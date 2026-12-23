@@ -65,6 +65,8 @@ public final class ChunkRetriever {
                     Map.entry("시작", List.of("main", "application", "bootstrap")),
                     Map.entry("로그인", List.of("login", "auth", "token")),
                     Map.entry("인증", List.of("auth", "security", "jwt", "token")),
+                    Map.entry("가입", List.of("signup", "register", "join")),
+                    Map.entry("비밀번호", List.of("password")),
                     Map.entry("회원", List.of("user", "member")),
                     Map.entry("사용자", List.of("user")),
                     Map.entry("주문", List.of("order")),

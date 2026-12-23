@@ -179,11 +179,11 @@ function clearSubmitted(submittedIds) {
 }
 watch([answers, confident], saveDraft)
 
-/** 하나라도 답했고 제출 전이면 떠날 때 묻는다 */
+/** 하나라도 답했고 제출 전이면 떠날 때 묻는다. ?only=가 바뀌면 답이 비워지므로 그때도 묻는다 (UX-17 AC39) */
 const dirty = computed(
   () => !attempt.value && shownQuestions.value.some((q) => answers.value[q.id] !== undefined),
 )
-const { open: leaveOpen, stay, leave } = useLeaveGuard(dirty)
+const { open: leaveOpen, stay, leave } = useLeaveGuard(dirty, { queryKeys: ['only'] })
 /**
  * 오답 복습 추가 요약. L-1c부터 카드마다 계획이 없는 가장 이른 날에 넣으므로 날짜가 다를 수 있다:
  * 하나면 그 날짜, 여럿이면 날짜순 개수를 붙인다 (PR #275 Codex 리뷰)

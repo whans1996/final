@@ -6,6 +6,7 @@ import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import StepRail from '@/components/common/StepRail.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import { SIGNUP_TO } from '@/views/landing/links'
 
 const SAMPLE_STEPS = [
   { key: 'structure', label: '1 설명' },
@@ -38,7 +39,7 @@ const step = computed({
         다른 샘플 보기
       </RouterLink>
       <BaseButton
-        :to="guest ? { name: 'signup' } : { name: 'analysis-new' }"
+        :to="guest ? SIGNUP_TO : { name: 'analysis-new' }"
         size="sm"
         data-action="sample-cta"
       >

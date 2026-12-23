@@ -25,6 +25,7 @@ import MethodBadge from '@/components/analysis/MethodBadge.vue'
 import ExplanationParagraph from '@/components/analysis/ExplanationParagraph.vue'
 import EvidenceMark from '@/components/common/EvidenceMark.vue'
 import InlineCode from '@/components/common/InlineCode.vue'
+import { keepRoomQuery } from '@/utils/codeLink'
 
 const props = defineProps({
   overview: { type: Object, default: null },
@@ -128,10 +129,9 @@ const DEPLOY_KINDS = {
 }
 
 function fileLink(fileId, line) {
-  const level = typeof route.query.level === 'string' ? { level: route.query.level } : {}
   return {
     query: {
-      ...level,
+      ...keepRoomQuery(route?.query),
       tab: 'files',
       file: String(fileId),
       ...(line ? { lines: String(line) } : {}),

@@ -2,7 +2,7 @@
 
 > **자동 생성 문서다. 손으로 고치지 않는다.** 다시 만들기: `node scripts/export-api-doc.mjs` (주간 `/progress`와 제출 전).
 > **정본은 Swagger**다. 실행 중이면 http://localhost:8080/swagger-ui/index.html, 파일은 [`docs/api/openapi.json`](../api/openapi.json) (테스트 `OpenApiExportTest`가 생성, CI가 코드와 일치 여부 검사).
-> WayCode API v1 · 엔드포인트 263개 · 스키마 454개
+> WayCode API v1 · 엔드포인트 264개 · 스키마 454개
 
 ## 공통 규칙
 
@@ -124,6 +124,7 @@
 | `PUT` | /api/analyses/{id}/flow-units/{unitId}/read | 흐름 따라 읽음 표시 | 로그인 |
 | `GET` | /api/analyses/{id}/flow-units/{unitId}/self-explanations | 흐름 내 말로 설명 목록 | 로그인 |
 | `POST` | /api/analyses/{id}/flow-units/{unitId}/self-explanations | 흐름 내 말로 설명 요청 | 로그인 |
+| `POST` | /api/analyses/{id}/flow-units/{unitId}/transcriptions | 흐름 내 말로 설명 받아쓰기 | 로그인 |
 | `GET` | /api/analyses/{id}/flows | 실행 흐름 목록 | 공개 |
 | `POST` | /api/analyses/{id}/flows | 실행 흐름 요청 | 로그인 |
 | `DELETE` | /api/analyses/{id}/flows/{flowId} | 실행 흐름 삭제 | 로그인 |
@@ -2025,6 +2026,7 @@ AI가 모든 파일에 쓴 역할·요약·태그·근거 줄 (AX-1 AC8). 근거
 | 202 | 접수됨 | [FlowUnitStartResponse](#flowunitstartresponse) |
 | 404 | 없는 분석이거나 다른 회원의 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
 | 409 | 분석이 DONE이 아님 (ANALYSIS_033), 전체 실행이 진행 중 (ANALYSIS_034), 흐름이 이미 DONE (ANALYSIS_035), 요청 경로가 아직 없음 (ANALYSIS_036) | [ErrorResponse](#errorresponse) |
+| 429 | 분석 하나를 실행할 수 있는 횟수(10번)를 다 씀 (ANALYSIS_040) | [ErrorResponse](#errorresponse) |
 | 503 | 비상 스위치·하루 토큰 예산 소진 (LLM_001) | [ErrorResponse](#errorresponse) |
 
 #### `POST` /api/analyses/{id}/flow-units/custom
@@ -2142,6 +2144,40 @@ AI가 모든 파일에 쓴 역할·요약·태그·근거 줄 (AX-1 AC8). 근거
 | 409 | 분석이 DONE이 아니거나 전체 실행을 껐거나 확인 문항을 담을 퀴즈가 없음 (ANALYSIS_033) | [ErrorResponse](#errorresponse) |
 | 429 | 내 말로 설명 하루 한도 (CONCEPT_004, 카드·파일·흐름 합산) | [ErrorResponse](#errorresponse) |
 | 503 | 비상 스위치·하루 토큰 예산 소진 (LLM_001) | [ErrorResponse](#errorresponse) |
+
+#### `POST` /api/analyses/{id}/flow-units/{unitId}/transcriptions
+
+**흐름 내 말로 설명 받아쓰기** · 권한: 로그인
+
+내 분석의 흐름 단원 "내 말로" 단계에서 녹음한 설명을 글로 받아쓴다 (UX-17 AC32). 음성은 저장하지 않는다. 받아쓴 글을 고쳐 POST …/flow-units/{unitId}/self-explanations로 보낸다. 형식·길이·하루 한도는 면접 음성 답과 같고 횟수를 함께 센다.
+
+**파라미터**
+
+| 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
+|---|---|---|---|---|---|
+| `id` | path | 필수 | integer(int64) | - | - |
+| `unitId` | path | 필수 | integer(int64) | - | - |
+| `durationSeconds` | query | 필수 | number(double) | 브라우저가 잰 녹음 길이(초, 0 초과 180 이하). 필수, 없으면 SPEECH_400. multipart 폼 필드로 보낸다(쿼리 문자열도 받는다) | `42.5` |
+
+**요청 본문** (`multipart/form-data`, 선택): object
+
+| 이름 | 타입 | 필수 | 설명 | 예 |
+|---|---|---|---|---|
+| `audio` | string(binary) | 선택 | 녹음 파일 (webm·ogg·mp4·m4a, 10MB·3분 이하) | - |
+
+**응답**
+
+| 상태 | 설명 | 스키마 |
+|---|---|---|
+| 200 | 받아쓰기 성공 | [TranscriptionResponse](#transcriptionresponse) |
+| 400 | audio 파트가 없거나 비었음, webm·ogg·mp4·m4a가 아님, durationSeconds가 0 이하·180초 초과 (SPEECH_400) | [ErrorResponse](#errorresponse) |
+| 401 | 토큰 없음·만료 (AUTH_401) | [ErrorResponse](#errorresponse) |
+| 404 | 없는 분석·다른 회원의 분석 (ANALYSIS_404), 없거나 다 만들지 못한 흐름 (ANALYSIS_037) | [ErrorResponse](#errorresponse) |
+| 409 | 앞서 보낸 받아쓰기가 진행 중 (SPEECH_409), 분석이 끝나지 않음 (ANALYSIS_033) | [ErrorResponse](#errorresponse) |
+| 413 | 음성 파일이 10MB 초과 (SPEECH_413, multipart 상한에 먼저 걸리면 COMMON_413) | [ErrorResponse](#errorresponse) |
+| 429 | 오늘 받아쓰기 하루 한도를 모두 씀 (SPEECH_429). 업로드가 한꺼번에 몰리면 COMMON_429와 Retry-After (MultipartConcurrencyFilter) | [ErrorResponse](#errorresponse) |
+| 502 | 받아쓰기 공급자 실패·공급자 없음. 하루 한도를 차감하지 않는다 (SPEECH_502) | [ErrorResponse](#errorresponse) |
+| 503 | 비상 스위치·서비스 전체 하루 토큰 상한으로 AI 요청을 잠시 받지 않음 (LLM_001, WP-2) | [ErrorResponse](#errorresponse) |
 
 #### `GET` /api/analyses/{id}/flows
 
@@ -3464,7 +3500,7 @@ X-Share-Token 헤더의 토큰이 가리키는 분석 id와 만료 시각. 비�
 
 **팔로워 목록** · 권한: 공개
 
-회원을 팔로우하는 사람을 팔로우한 시각 최신순(같으면 회원 id 내림차순)으로 페이지 조회한다. 비로그인도 쓸 수 있다.
+회원을 팔로우하는 사람을 팔로우한 시각 최신순(같으면 회원 id 내림차순)으로 페이지 조회한다. 비로그인도 쓸 수 있다. 항목의 following은 로그인한 내가 그 회원을 팔로우 중인지다 (UX-17 AC38).
 
 **파라미터**
 
@@ -3486,7 +3522,7 @@ X-Share-Token 헤더의 토큰이 가리키는 분석 id와 만료 시각. 비�
 
 **팔로잉 목록** · 권한: 공개
 
-회원이 팔로우하는 사람을 팔로우한 시각 최신순(같으면 회원 id 내림차순)으로 페이지 조회한다. 비로그인도 쓸 수 있다.
+회원이 팔로우하는 사람을 팔로우한 시각 최신순(같으면 회원 id 내림차순)으로 페이지 조회한다. 비로그인도 쓸 수 있다. 항목의 following은 로그인한 내가 그 회원을 팔로우 중인지다 (UX-17 AC38).
 
 **파라미터**
 
@@ -5826,6 +5862,7 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | 이름 | 위치 | 필수 | 타입 | 설명 | 예 |
 |---|---|---|---|---|---|
 | `analysisId` | path | 필수 | integer(int64) | - | - |
+| `unitId` | query | 선택 | integer(int64) | 흐름 단원 ID. 주면 그 흐름의 확인 문항을 주고, 보여 줄 것이 없으면 분석 전체 문항을 준다 | `1` |
 
 **응답**
 
@@ -7720,6 +7757,7 @@ API 하나 (개요 apis의 method·path 그대로)
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `followedAt` | string(date-time) | 필수 | 팔로우한 시각 (follows.created_at) | `2026-11-20T15:02:11+09:00` |
+| `following` | boolean | 필수 | 로그인한 내가 이 회원을 팔로우 중인지 (비로그인이거나 나 자신이면 false) | `true` |
 | `id` | integer(int64) | 필수 | 회원 ID | `7` |
 | `level` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 학습 수준 | `JUNIOR` |
 | `nickname` | string | 필수 | 닉네임 | `java러버` |
@@ -10062,8 +10100,8 @@ NCS 능력단위 요약
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `answerIndex` | integer(int32) | 필수 | 정답 선택지 번호 (0부터) | `0` |
-| `choices` | string[] | 필수 | 선택지 (MCQ·CODE_BLANK 4개, OX 2개) | - |
-| `code` | string · null 가능 | 선택 | CODE_BLANK의 코드 조각 (빈칸 ____ 1개). 그 밖에는 null | - |
+| `choices` | string[] | 필수 | 선택지 (OX 2개, 그 밖에는 4개) | - |
+| `code` | string · null 가능 | 선택 | CODE_BLANK의 코드 조각 (빈칸 ____ 1개), PREDICT_NEXT의 지금 코드. 그 밖에는 null | - |
 | `conceptId` | integer(int64) · null 가능 | 선택 | 연결된 개념 카드 ID. 카드가 지워졌으면 null | `31` |
 | `explanation` | string · null 가능 | 선택 | 해설 | `MyBatis는 namespace + id로 매퍼 인터페이스 메서드와 연결합니다.` |
 | `id` | integer(int64) | 필수 | 문항 ID | `301` |
@@ -10077,7 +10115,7 @@ NCS 능력단위 요약
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `analysisId` | integer(int64) | 필수 | 분석 ID | `7` |
-| `questions` | [SampleQuizQuestion](#samplequizquestion)[] | 필수 | 문항 (id 순) | - |
+| `questions` | [SampleQuizQuestion](#samplequizquestion)[] | 필수 | 문항 (id 순, unitId를 주면 단계 순) | - |
 
 ### SampleResponse
 

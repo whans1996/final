@@ -7,6 +7,7 @@ import { RouterLink } from 'vue-router'
 import BrandName from '@/components/brand/BrandName.vue'
 import QLogo from '@/components/motion/QLogo.vue'
 import CommandPaletteButton from './CommandPaletteButton.vue'
+import GuideButton from './GuideButton.vue'
 
 defineProps({
   /** 회원 셸(AppShell)이면 true: 로고가 대시보드로 간다 */
@@ -33,6 +34,7 @@ defineProps({
       <div v-if="$slots.tabs" class="flex min-w-0 flex-1 items-center"><slot name="tabs" /></div>
       <div class="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2.5">
         <CommandPaletteButton :class="compactSearch ? 'max-sm:hidden' : ''" />
+        <GuideButton :class="compactSearch ? 'max-sm:hidden' : ''" />
         <slot name="notifications" />
         <slot name="account" />
       </div>

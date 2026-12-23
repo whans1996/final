@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import NotificationsView from '@/views/NotificationsView.vue'
 import * as api from '@/api/notifications'
+import { screenKey } from '@/composables/useOpenLink'
 import { useAuthStore } from '@/stores/auth'
 import { useNotificationsStore } from '@/stores/notifications'
 import { authGuard, routes } from '@/router'
@@ -206,5 +207,21 @@ describe('NotificationsView 모두 읽음 빛 쓸기 (NU-1h AC-H1)', () => {
     await flushPromises()
     expect(animate).not.toHaveBeenCalled()
     expect(rows(wrapper)[0].attributes('data-read')).toBe('true')
+  })
+})
+
+describe('NotificationsView 같은 화면 알림 (UX-17 AC39)', () => {
+  beforeEach(() => vi.resetAllMocks())
+  afterEach(() => mounted?.wrapper.unmount())
+
+  it('UX-17 AC39 링크가 지금 화면이면 화면을 새로 그린다', async () => {
+    api.fetchNotifications.mockResolvedValue(
+      page([notification(1, { read: true, link: '/notifications' })]),
+    )
+    const { wrapper } = await mountView()
+    const before = screenKey.value
+    await rows(wrapper)[0].trigger('click')
+    await flushPromises()
+    expect(screenKey.value).toBe(before + 1)
   })
 })

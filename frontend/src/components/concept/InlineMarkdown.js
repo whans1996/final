@@ -4,7 +4,8 @@
 import { h } from 'vue'
 import { renderInline } from './markdown'
 
-export const INLINE_CODE_CLASS = 'rounded-sm bg-code-bg px-1 text-sm text-code-text'
+export const INLINE_CODE_CLASS =
+  'rounded-[6px] bg-code-bg px-1.5 py-0.5 box-decoration-clone text-[0.92em] text-code-text'
 
 /** 인라인 토큰(text·code·strong) 하나를 VNode나 문자열(텍스트 노드)로 */
 export function renderInlineToken(token) {

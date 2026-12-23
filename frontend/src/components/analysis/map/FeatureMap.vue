@@ -7,6 +7,8 @@ import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
 import { fetchRoutes } from '@/api/analyses'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { apiTitle, groupFeatures, plainPath } from '@/utils/features'
+import EmptyState from '@/components/common/EmptyState.vue'
+import BaseButton from '@/components/common/BaseButton.vue'
 import FlowLineMap from './FlowLineMap.vue'
 
 const props = defineProps({
@@ -17,14 +19,18 @@ const props = defineProps({
   run: { type: Object, default: null },
   /** 흐름·경로를 아직 만드는 중 */
   picking: { type: Boolean, default: false },
+  /** 대표 흐름 목록을 아직 불러오는 중 */
+  waiting: { type: Boolean, default: false },
 })
-const emit = defineEmits(['select-file', 'replay'])
+// links: 그릴 길이 없을 때 파일 연결 보기로 간다
+const emit = defineEmits(['select-file', 'replay', 'links'])
 
 const PAGE = 5
 const CHIPS = 8
 const TOP = 'top'
 
 const routes = ref([])
+const loaded = ref(false)
 const latest = useLatestRequest()
 async function load() {
   const req = latest.begin()
@@ -35,10 +41,11 @@ async function load() {
     // 경로를 못 받아도 대표 흐름과 파일 지도는 그대로 쓴다
     if (req.isCurrent()) routes.value = []
   }
+  if (req.isCurrent()) loaded.value = true
 }
+const features = computed(() => groupFeatures(routes.value))
 watch(() => [props.analysisId, props.picking], load, { immediate: true })
 
-const features = computed(() => groupFeatures(routes.value))
 const chosen = ref(null)
 const feature = computed(() => {
   const found = features.value.find((f) => f.key === chosen.value)
@@ -102,7 +109,7 @@ const ARROW =
       <span class="text-text-muted">
         파일을 모두 읽으면 여기에 나와요<template v-if="digest?.total">
           (지금 {{ digest.done.toLocaleString() }}/{{ digest.total.toLocaleString() }})</template
-        >. 그동안 아래 지도를 볼 수 있어요.</span
+        >. 그동안 파일 연결을 볼 수 있어요.</span
       >
     </p>
     <div
@@ -203,4 +210,16 @@ const ARROW =
       </div>
     </template>
   </section>
+  <EmptyState
+    v-else-if="loaded && !waiting"
+    message="이 코드에서는 요청이 지나는 길을 찾지 못했어요. 파일끼리의 연결은 볼 수 있어요."
+    data-state="no-features"
+  >
+    <template #action>
+      <BaseButton variant="secondary" data-action="open-links" @click="emit('links')">
+        파일 연결 보기
+      </BaseButton>
+    </template>
+  </EmptyState>
+  <p v-else class="m-0 text-text-muted" role="status">불러오는 중</p>
 </template>

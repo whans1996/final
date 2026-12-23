@@ -13,6 +13,7 @@ import NotificationItem from '@/components/notification/NotificationItem.vue'
 import { NOTIFICATION_PAGE_SIZE, fetchNotifications } from '@/api/notifications'
 import { errorMessage } from '@/api/http'
 import { useMoreList } from '@/composables/useMoreList'
+import { openLink } from '@/composables/useOpenLink'
 import { useNotificationsStore } from '@/stores/notifications'
 
 const route = useRoute()
@@ -60,7 +61,7 @@ function select(notification) {
     notification.read = true
     store.markRead(notification.id).catch(() => {})
   }
-  router.push(notification.link)
+  openLink(router, notification.link)
 }
 
 const markingAll = ref(false)

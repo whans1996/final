@@ -24,6 +24,8 @@ import InterviewAnswerHistory from '@/components/interview/InterviewAnswerHistor
 import InterviewFeedback from '@/components/interview/InterviewFeedback.vue'
 import AnswerMatch from '@/components/interview/AnswerMatch.vue'
 import VoiceAnswerRecorder from '@/components/interview/voice/VoiceAnswerRecorder.vue'
+import CodeNameChips from '@/components/interview/voice/CodeNameChips.vue'
+import { codeNames } from '@/utils/codeNames'
 import { readInterviewDraft, writeInterviewDraft } from '@/components/interview/interviewDraft'
 import { answerStateKey } from '@/components/interview/answerState'
 import {
@@ -85,6 +87,8 @@ watch([draft, followUp, voice], ([text, context, spoken]) =>
 )
 /** 녹음 중·받아쓰는 중이거나 보내지 못한 녹음이 있다 */
 const recording = ref(false)
+/** 녹음 중이거나 받아쓰는 중: 말한 내용이 빠진 답이 나가지 않게 보내기를 막는다 */
+const speaking = ref(false)
 // 다른 화면으로 가면 묻는다 (분석 상세 안 탭 이동은 쿼리만 바뀌어 묻지 않는다).
 // 읽기 전용(보관·다시 만드는 중) 질문은 답 칸이 없어 초안을 보거나 지울 수 없으므로 묻지 않는다 (PR #499 Codex)
 const {
@@ -112,6 +116,13 @@ const leaveDialog = computed(() => ({
 // 녹음을 시작할 때의 답 칸. 받아쓰기가 오기 전에 답 칸을 고쳤으면 덮어쓰지 않는다 (Codex 리뷰: 기다리는 사이 쓴 글이 사라짐)
 let draftAtRecord = null
 const transcriptNote = ref('')
+/** 받아쓴 글에서 잘못 적힌 이름을 바로 고칠 때 보일 코드 이름 (UX-17 AC31) */
+const names = computed(() =>
+  codeNames(
+    (props.question.evidence ?? []).map((e) => e.path),
+    props.question.question,
+  ),
+)
 function onRecordStarted() {
   draftAtRecord = draft.value
   transcriptNote.value = ''
@@ -130,7 +141,8 @@ function onTranscribed({ text, delivery, sample }) {
     transcriptNote.value = '받아쓰는 동안 쓴 글은 그대로 두고, 받아쓴 글을 아래에 붙였어요.'
   } else {
     draft.value = text
-    transcriptNote.value = ''
+    transcriptNote.value =
+      '말한 대로 받아쓴 글이에요. 다르게 적힌 곳이 있으면 고친 뒤 피드백을 받아 보세요.'
   }
   if (sample)
     transcriptNote.value =
@@ -156,6 +168,7 @@ const pending = computed(() => latestAnswer.value?.status === 'PENDING')
 const canSend = computed(
   () =>
     !sending.value &&
+    !speaking.value &&
     !pending.value &&
     !exhausted.value &&
     length.value >= ANSWER_MIN &&
@@ -457,6 +470,7 @@ onMounted(() => {
         :aria-invalid="length > ANSWER_MAX ? 'true' : undefined"
         data-input="answer"
       />
+      <CodeNameChips v-if="transcriptNote" v-model="draft" :names="names" :input="textarea" />
       <div class="flex flex-wrap items-center gap-2">
         <VoiceAnswerRecorder
           :question-id="question.id"
@@ -465,6 +479,7 @@ onMounted(() => {
           @started="onRecordStarted"
           @transcribed="onTranscribed"
           @busy="recording = $event"
+          @working="speaking = $event"
         />
         <slot name="tools" />
         <div class="ms-auto flex flex-wrap items-center justify-end gap-3">

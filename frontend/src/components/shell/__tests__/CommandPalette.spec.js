@@ -138,6 +138,7 @@ describe('CommandPalette 목록 (WP-12b AC10·AC11)', () => {
     expect(options().map((o) => o.textContent.trim())).toEqual([
       "개념 카드에서 'spring' 검색",
       "커뮤니티에서 'spring' 검색",
+      "공개 분석에서 'spring' 검색",
     ])
     // 맞는 화면이 없으면 검색 묶음이 있어도 "찾는 화면이 없어요" 한 줄을 보인다 (PR 리뷰)
     expect(dialog().textContent).toContain('찾는 화면이 없어요')
@@ -146,14 +147,14 @@ describe('CommandPalette 목록 (WP-12b AC10·AC11)', () => {
     expect(dialog().textContent).not.toContain('찾는 화면이 없어요')
   })
 
-  it('AC11 ↑↓·Home·End는 포커스를 입력에 둔 채 활성 항목을 옮기고 선택 표시(왼쪽 3px 줄)가 따라간다', async () => {
+  it('AC11 ↑↓·Home·End는 포커스를 입력에 둔 채 활성 항목을 옮기고 선택 표시(연한 바탕)가 따라간다', async () => {
     await mountPalette()
     paletteOpen.value = true
     await flushPromises()
 
     expect(active()).toBe(options()[0])
     expect(active().getAttribute('aria-selected')).toBe('true')
-    expect(active().className).toContain('border-l-text')
+    expect(active().className).toContain('bg-primary-soft')
 
     press('ArrowDown')
     await nextTick()
@@ -246,5 +247,58 @@ describe('CommandPalette 목록 (WP-12b AC10·AC11)', () => {
 
     expect(paletteOpen.value).toBe(false)
     expect(hotkeyHelpOpen.value).toBe(true)
+  })
+})
+
+describe('CommandPalette 검색 (UX-17 AC37)', () => {
+  async function openPaletteAt(path) {
+    await mountPalette(path)
+    paletteOpen.value = true
+    await flushPromises()
+  }
+
+  it('UX-17 AC37 한글을 조합하는 중에도 마지막 글자까지 목록에 반영한다', async () => {
+    await openPaletteAt('/')
+    input().dispatchEvent(new Event('compositionstart'))
+    await type('결제')
+
+    expect(options().map((o) => o.textContent.trim())).toContain("개념 카드에서 '결제' 검색")
+  })
+
+  it('UX-17 AC37 조합을 끝내는 Enter(isComposing·keyCode 229)는 이동하지 않는다', async () => {
+    await openPaletteAt('/')
+    await type('결제')
+    press('Enter', { isComposing: true })
+    press('Enter', { keyCode: 229 }) // Safari는 compositionend 뒤에 isComposing 없이 229를 보낸다
+    await flushPromises()
+    expect(paletteOpen.value).toBe(true)
+
+    press('Enter')
+    await flushPromises()
+    expect(router.currentRoute.value.query.keyword).toBe('결제')
+  })
+
+  it('UX-17 AC37 공백만 넣으면 처음 목록 그대로이고 검색 묶음이 없다', async () => {
+    await openPaletteAt('/')
+    const before = options().length
+    await type('   ')
+    expect(options()).toHaveLength(before)
+    expect(dialog().textContent).not.toContain('검색해 보세요')
+  })
+
+  it('UX-17 AC37 이미 그 목록 화면이어도 새 검색어로 주소를 바꾼다', async () => {
+    await openPaletteAt('/concepts?keyword=jwt')
+    await type('100%_')
+    press('Enter')
+    await flushPromises()
+
+    expect(router.currentRoute.value.path).toBe('/concepts')
+    expect(router.currentRoute.value.query).toEqual({ keyword: '100%_' })
+  })
+
+  it('UX-17 AC37 맞는 화면이 없으면 아래 검색을 쓰라고 알린다', async () => {
+    await openPaletteAt('/')
+    await type('spring')
+    expect(dialog().textContent).toContain('찾는 화면이 없어요. 아래에서 검색해 보세요')
   })
 })

@@ -242,7 +242,7 @@ CREATE TABLE team_peer_questions (
 | 컴포넌트 | `components/team/TeamStatusSummary.vue`(요약 카드), `TeamMemberStatusList.vue`(멤버 행), `OwnershipMap.vue`(담당 지도), `PeerQuestionPanel.vue`·`PeerQuestionForm.vue`(P13), `MemberStatusDrawer.vue`(서랍). SC-23 `TeamDetailView.vue` 요약 한 줄·`ConfirmDialog` 3곳, `TeamAnalysisList.vue`·`TeamAnalysisPicker.vue` 내용 공개, SC-29 `TeamProjectView.vue` `missingPaths` 배지 |
 | 공통 부품 | `ConfirmDialog`·`BaseButton`·`EmptyState` 등 WP-12a 부품. 새 공통 부품 없음 |
 | API 함수 | `src/api/teams.js`: `fetchTeamStatus(id, {days, projectId})`, `updateTeamAnalysisOpen(id, analysisId, openContent)`, `fetchPeerQuestions(id, box, {signal})`, `sendPeerQuestion(id, body)`, `answerPeerQuestion(id, qid, answer)`, `deletePeerQuestion(id, qid)`, `fetchMemberStatus(id, userId)`. 기간·프로젝트를 빨리 바꿀 때 늦은 응답은 `useLatestRequest`로 버린다 |
-| 상태별 UI | 로딩 스켈레톤 / 학습 기록 0이면 "이번 기간에 학습 기록이 없어요" / 에러 메시지와 다시 시도 / 404면 팀 목록으로 |
+| 상태별 UI | 로딩 스켈레톤 / 학습 기록 0이면 "이번 기간에 학습 기록이 없어요" / 에러 메시지와 다시 시도 / 404면 까닭과 "내 팀으로" 링크 (UX-17 AC39) |
 | 날짜 | 모든 "오늘"·기간 표시는 `todayInSeoul()` (N13) |
 
 ## 6. LLM

@@ -7,7 +7,7 @@
 // ProjectInterviewView가 받는 tab(pitch·cover-letter)만 넘기고 그 밖의 값은 버린다.
 // UX-17: 질문을 만든 프로젝트가 있으면 그 프로젝트의 질문·소개·자소서·리허설을 위에 펼치고, 프로젝트 고르기는 그 아래에 둔다.
 import { ArrowRight } from 'lucide-vue-next'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { fetchProjects } from '@/api/projects'
 import { fetchInterviewReadiness } from '@/api/users'
@@ -92,7 +92,7 @@ async function loadReadiness() {
       { signal: request.signal },
     )
     if (!request.isCurrent()) return
-    loadFeatured(result?.projects ?? [])
+    readyProjects.value = result?.projects ?? []
     readiness.value = new Map((result?.projects ?? []).map((p) => [p.projectId, p]))
   } catch {
     // 준비도 줄만 빠진다. 카드와 면접 준비 이동은 그대로다
@@ -116,9 +116,17 @@ async function loadFeaturedPitch(analysisId) {
   }
 }
 
+const readyProjects = ref(null)
+// ?tab=으로 온 때(포트폴리오·자소서)는 프로젝트를 고르는 화면이라 질문을 펼치지 않는다.
+// 같은 화면에서 메뉴로 "면접 질문"에 오면 그때 한 번 불러온다 (UX-17 AC39)
+let featuredAsked = false
+watch([readyProjects, passedTab], ([projects, tab]) => {
+  if (!projects || tab || featuredAsked) return
+  featuredAsked = true
+  loadFeatured(projects)
+})
+
 async function loadFeatured(projects) {
-  // ?tab=으로 온 때(포트폴리오·자소서)는 프로젝트를 고르는 화면이라 질문을 펼치지 않는다
-  if (passedTab.value) return
   const target = projects.find((p) => p.analysisStatus === 'DONE' && p.questionCount > 0)
   if (!target) return
   loadFeaturedPitch(target.analysisId)
@@ -169,7 +177,13 @@ onMounted(() => {
   <section class="flex flex-col gap-5 py-6 lg:py-9">
     <header class="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
       <h1 class="min-w-0 wrap-anywhere">
-        {{ showFeatured ? `${featured.projectName} 면접 준비` : '면접 준비' }}
+        {{
+          showFeatured
+            ? `${featured.projectName} 면접 준비`
+            : passedTab
+              ? '포트폴리오·자소서'
+              : '면접 준비'
+        }}
       </h1>
       <p v-if="showFeatured" class="font-num font-semibold" data-role="featured-counts">
         질문 {{ featured.questionCount }} · 답한 질문 {{ featured.answeredCount }} · 잘 답한 질문
@@ -269,8 +283,12 @@ onMounted(() => {
         <!-- UX-8 AC45: 한 줄 + 점 3개 -->
         <MoreText
           class="mt-1"
-          lead="프로젝트를 고르면 최신 버전 분석으로 면접 예상 질문을 보고, 내 답에 AI 피드백을 받아요."
-          :points="HOME_POINTS"
+          :lead="
+            passedTab
+              ? '프로젝트를 고르면 소개 글을 만들고, 자소서 문장마다 내 코드 근거가 있는지 확인해요.'
+              : '프로젝트를 고르면 최신 버전 분석으로 면접 예상 질문을 보고, 내 답에 AI 피드백을 받아요.'
+          "
+          :points="passedTab ? [] : HOME_POINTS"
         />
       </div>
 

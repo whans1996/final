@@ -10,6 +10,7 @@ import AsyncState from '@/components/common/AsyncState.vue'
 import { errorMessage } from '@/api/http'
 import { NOTIFICATION_PAGE_SIZE, fetchNotifications } from '@/api/notifications'
 import { useMoreList } from '@/composables/useMoreList'
+import { openLink } from '@/composables/useOpenLink'
 import { usePolling } from '@/composables/usePolling'
 import { useAuthStore } from '@/stores/auth'
 import { useNotificationsStore } from '@/stores/notifications'
@@ -88,7 +89,7 @@ function select(notification) {
     store.markRead(notification.id).catch(() => {})
   }
   open.value = false
-  router.push(notification.link)
+  openLink(router, notification.link)
 }
 
 const markingAll = ref(false)

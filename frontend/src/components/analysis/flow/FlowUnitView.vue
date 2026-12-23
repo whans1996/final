@@ -48,7 +48,12 @@ const error = ref('')
 const notFound = ref(false)
 const latest = useLatestRequest()
 
-async function load({ quiet = false } = {}) {
+function showError(e) {
+  if (['ANALYSIS_037', 'ANALYSIS_404'].includes(errorCode(e))) notFound.value = true
+  else error.value = errorMessage(e)
+}
+
+async function load({ quiet = false, rethrow = false } = {}) {
   const req = latest.begin()
   if (!quiet) {
     loading.value = true
@@ -64,9 +69,9 @@ async function load({ quiet = false } = {}) {
     if (entryStage.value == null)
       entryStage.value = data.checks?.available === false ? 'read' : stageOfNext(data.nextStage)
   } catch (e) {
-    if (!req.isCurrent() || quiet) return
-    if (['ANALYSIS_037', 'ANALYSIS_404'].includes(errorCode(e))) notFound.value = true
-    else error.value = errorMessage(e)
+    if (!req.isCurrent()) return
+    if (rethrow) throw e
+    if (!quiet) showError(e)
   } finally {
     if (req.isCurrent()) loading.value = false
   }
@@ -85,18 +90,28 @@ watch(
 // FR-1d AC46: 선택 단원은 접수 즉시 PENDING 행이 생긴다. 만드는 중이면 2초마다 다시 받아 끝나기를 기다린다
 const building = computed(() => unit.value?.status === 'PENDING')
 const buildFailed = computed(() => unit.value?.status === 'FAILED')
-const buildPolling = usePolling(async (isCurrent) => {
-  await load({ quiet: true })
-  if (!isCurrent()) return false
-  if (unit.value?.status !== 'PENDING') {
-    // 처음 연 nextStage는 만든 뒤 진행으로 다시 정한다
-    entryStage.value = null
-    if (unit.value) entryStage.value = stageOfNext(unit.value.nextStage)
-    emit('changed')
-    return false
-  }
-  return true
-})
+const buildPolling = usePolling(
+  async (isCurrent) => {
+    await load({ quiet: true, rethrow: true })
+    if (!isCurrent()) return false
+    if (unit.value?.status !== 'PENDING') {
+      // 처음 연 nextStage는 만든 뒤 진행으로 다시 정한다
+      entryStage.value = null
+      if (unit.value) entryStage.value = stageOfNext(unit.value.nextStage)
+      emit('changed')
+      return false
+    }
+    return true
+  },
+  {
+    // UX-17 AC39: 계속 실패하거나 분석이 지워졌으면 "만드는 중"에 머물지 않고 까닭과 다시 시도를 보인다
+    onError: (e, { stopped }) => {
+      if (!stopped) return
+      unit.value = null
+      showError(e)
+    },
+  },
+)
 watch(building, (now, before) => {
   if (now && !before) buildPolling.start({ delay: 2000 })
 })
@@ -319,6 +334,7 @@ const BACK =
           v-else-if="current === 'explain'"
           :analysis-id="analysisId"
           :unit-id="unitId"
+          :paths="unit.steps.map((s) => s.path)"
           @explained="refresh"
           @go-step="goStep"
           @next="goStage('interview')"

@@ -10,6 +10,7 @@ public class FollowUser {
     private String nickname;
     private Level level;
     private LocalDateTime followedAt;
+    private boolean following;
 
     public Long getId() {
         return id;
@@ -25,5 +26,10 @@ public class FollowUser {
 
     public LocalDateTime getFollowedAt() {
         return followedAt;
+    }
+
+    /** 보는 사람이 이 회원을 팔로우 중인지 (비로그인이면 false). */
+    public boolean isFollowing() {
+        return following;
     }
 }

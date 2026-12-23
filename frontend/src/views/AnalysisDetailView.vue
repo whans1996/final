@@ -30,6 +30,7 @@ import ChallengeProgressNotice from '@/components/challenge/ChallengeProgressNot
 import BaseDisclosure from '@/components/common/BaseDisclosure.vue'
 import BackLink from '@/components/common/BackLink.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import { SIGNUP_TO } from '@/views/landing/links'
 
 const route = useRoute()
 const router = useRouter()
@@ -155,7 +156,7 @@ function selectSampleStep(key) {
             : '지금 보는 것은 공개된 분석이에요.'
         }}
       </p>
-      <BaseButton :to="{ name: 'signup' }" size="sm" class="shrink-0" data-action="guest-signup">
+      <BaseButton :to="SIGNUP_TO" size="sm" class="shrink-0" data-action="guest-signup">
         가입하고 내 코드로 분석하기
       </BaseButton>
     </div>

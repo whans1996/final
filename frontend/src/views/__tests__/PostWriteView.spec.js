@@ -109,6 +109,20 @@ describe('PostWriteView (F-17 AC17·AC18)', () => {
     vi.restoreAllMocks()
   })
 
+  it('UX-17 AC39 글을 올린 뒤 뒤로 가면 빈 글쓰기 폼이 아니라 그 앞 화면이다', async () => {
+    postsApi.createPost.mockResolvedValue({ id: 42 })
+    const { wrapper, router } = await mountWrite('/terms')
+    await router.push('/community/write')
+    await fillForm(wrapper)
+    await submitForm(wrapper)
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/community/42'), {
+      timeout: 5000,
+    })
+
+    router.back()
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/terms'))
+  })
+
   it('AC17 게시판(기본 Q&A)·제목·본문을 입력해 등록하면 createPost 후 그 글로 간다', async () => {
     postsApi.createPost.mockResolvedValue({ id: 42 })
     const { wrapper, router } = await mountWrite()
@@ -144,6 +158,21 @@ describe('PostWriteView (F-17 AC17·AC18)', () => {
     await fillForm(wrapper, { title: '제목', content: '본문입니다' })
     expect(submitButton(wrapper).attributes('disabled')).toBeUndefined()
     expect(wrapper.find('[data-role="content-count"]').text()).toBe('5/5000')
+  })
+
+  it('UX-17 AC39 등록을 기다리는 사이 떠났으면 새 글로 끌어오지 않는다', async () => {
+    let answer
+    postsApi.createPost.mockReturnValue(new Promise((r) => (answer = r)))
+    const { wrapper, router } = await mountWrite()
+    await fillForm(wrapper)
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+    wrapper.unmount()
+    mountedWrappers.length = 0
+    await router.push('/concepts')
+    answer({ id: 42 })
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/concepts')
   })
 
   it('AC17 고른 첨부를 보내고 저장 중에는 버튼이 비활성이다', async () => {

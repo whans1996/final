@@ -4,7 +4,7 @@
 // NU-1h AC-H3 (시안 Q-Settings-Admin "설정"): 1024 이상은 왼쪽 목차 + 오른쪽 설정 카드. 연출은 하나 — 목차 길 위를 점이 미끄러져
 // 지금 절을 가리킨다(목차를 누르거나 스크롤해 지금 절이 바뀔 때만). 동작 줄이기면 미끄러지지 않고 바로 옮겨 간다.
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import BaseButton from '@/components/common/BaseButton.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
@@ -22,6 +22,7 @@ import { BIO_MAX, LEVELS, validateProfile } from '@/utils/authValidation'
 import { useReducedMotion } from '@/composables/useReducedMotion'
 
 const auth = useAuthStore()
+const route = useRoute()
 const router = useRouter()
 
 const loading = ref(true)
@@ -174,7 +175,20 @@ watch(loading, async (isLoading) => {
   if (isLoading || loadError.value) return
   await nextTick()
   watchSections()
+  goToHash()
 })
+
+// UX-17 AC39: "알림 설정"(#notifications) 같은 링크는 이동할 때 아직 불러오는 중이라 절이 없다. 그린 뒤에 간다
+function goToHash() {
+  const id = route.hash.slice(1)
+  if (TOC.some((t) => t.id === id)) goToSection(id)
+}
+watch(
+  () => route.hash,
+  () => {
+    if (!loading.value && !loadError.value) goToHash()
+  },
+)
 
 /** 정보 수정을 저장한다. 성공하면 true (AU-1 AC62: 실패하면 저장 버튼 하나가 나머지 절을 저장하지 않는다) */
 async function onSave() {

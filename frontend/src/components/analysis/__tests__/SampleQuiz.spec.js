@@ -62,12 +62,31 @@ describe('SampleQuiz', () => {
     vi.restoreAllMocks()
   })
 
+  it('UX-17 AC41 흐름을 주면 그 흐름의 문항을 받고, 다음 단계 맞히기에는 지금 코드를 보인다', async () => {
+    samplesApi.fetchSampleQuiz.mockResolvedValue({
+      analysisId: 9,
+      questions: [
+        {
+          ...quiz.questions[0],
+          type: 'PREDICT_NEXT',
+          question: '이 코드 다음에 실행되는 곳은?',
+          code: 'return authService.login(request);',
+        },
+      ],
+    })
+    const wrapper = mountQuiz({ guest: true, unitId: 4 })
+    await flushPromises()
+
+    expect(samplesApi.fetchSampleQuiz).toHaveBeenCalledWith(9, 4)
+    expect(wrapper.find('[data-part="code"]').text()).toContain('authService.login')
+  })
+
   it('AC16 모두 고른 뒤 채점하면 정답·해설·점수를 보이고, 서버에 아무것도 보내지 않는다', async () => {
     samplesApi.fetchSampleQuiz.mockResolvedValue(quiz)
     const wrapper = mountQuiz({ guest: true })
     await flushPromises()
 
-    expect(samplesApi.fetchSampleQuiz).toHaveBeenCalledWith(9)
+    expect(samplesApi.fetchSampleQuiz).toHaveBeenCalledWith(9, undefined)
     const grade = wrapper.find('[data-action="grade"]')
     expect(grade.attributes('disabled')).toBeDefined()
     await pick(wrapper, 1, 1)
@@ -91,7 +110,9 @@ describe('SampleQuiz', () => {
     expect(wrapper.find('[data-action="sample-quiz-cta"]').text()).toBe(
       '가입하고 내 코드로 분석하기',
     )
-    expect(wrapper.find('[data-action="sample-quiz-cta"]').attributes('href')).toBe('/signup')
+    expect(wrapper.find('[data-action="sample-quiz-cta"]').attributes('href')).toBe(
+      '/signup?redirect=/analyses/new',
+    )
     expect(wrapper.find('[data-action="other-samples"]').attributes('href')).toBe('/samples')
     expect(post).not.toHaveBeenCalled()
   })

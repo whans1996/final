@@ -15,6 +15,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import SearchPill from '@/components/explore/SearchPill.vue'
 import PageNav from '@/components/common/PageNav.vue'
 import { overflowLastPage } from '@/utils/pagination'
+import { KEYWORD_MAX } from '@/utils/searchTargets'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 
 const PAGE_SIZE = 20
@@ -39,7 +40,7 @@ const conditions = computed(() => {
   const boardType = text(q.boardType)
   return {
     boardType: isBoardType(boardType) ? boardType : '',
-    keyword: text(q.keyword).trim(),
+    keyword: text(q.keyword).trim().slice(0, KEYWORD_MAX).trim(),
     page: page >= 1 ? page : 1,
   }
 })
@@ -62,7 +63,10 @@ async function load() {
   let redirecting = false
   loading.value = true
   loadError.value = ''
-  keywordInput.value = conditions.value.keyword
+  // 앞뒤 공백만 다르면 그대로 둔다: "spring "에서 멈췄을 때 공백을 지우면 다음 글자가 붙어 버린다 (AC37)
+  if (keywordInput.value.trim() !== conditions.value.keyword) {
+    keywordInput.value = conditions.value.keyword
+  }
   try {
     const result = await fetchPosts(
       { ...conditions.value, size: PAGE_SIZE },
@@ -141,7 +145,7 @@ function goWrite() {
           <SearchPill
             v-model="keywordInput"
             name="keyword"
-            maxlength="50"
+            :maxlength="KEYWORD_MAX"
             placeholder="제목·본문 검색"
             label="게시글 검색어"
           />
@@ -160,8 +164,12 @@ function goWrite() {
         class="flex flex-col items-start gap-3 rounded-md bg-surface p-5 sm:p-7"
         data-section="empty"
       >
-        <p class="m-0 text-lg font-bold">게시글이 없어요</p>
-        <p class="m-0">
+        <p class="m-0 text-lg font-bold wrap-anywhere">
+          {{
+            conditions.keyword ? `'${conditions.keyword}'에 맞는 글이 없어요` : '게시글이 없어요'
+          }}
+        </p>
+        <p v-if="!conditions.keyword" class="m-0">
           막힌 코드나 배운 점을 직접 남겨 보세요. 분석이나 개념 카드를 붙일 수 있어요.
         </p>
         <BaseButton

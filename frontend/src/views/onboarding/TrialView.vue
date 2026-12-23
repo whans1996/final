@@ -1,8 +1,8 @@
 <script setup>
 // FR-1b AC15~AC17 샘플 흐름 체험 (/try): 공개 샘플 분석의 흐름 단원 하나를 4단계로 따라간다. LLM 호출·저장 없음.
 // 읽기(흐름 단계) → 확인(샘플 퀴즈, 화면에서 채점) → 내 말로 → 면접. 내 말로·면접은 분석 주인만 할 수 있어(UX-8 AC33) 샘플에서는
-// 가입해도 할 수 없다: 그 단계는 내 코드로 하는 일이라고 알린다. 이 두 단계·"가입하고 이어 하기"·"내 코드 넣기"는
-// 비회원이면 가입 화면으로 가고, 가입하면 같은 체험 자리(?analysis=&unit=&stage=)로 돌아온다 (redirect).
+// 가입해도 할 수 없다: 그 단계는 내 코드로 하는 일이라고 알린다. 비회원이 "가입하고 이어 하기"를
+// 누르면 가입 뒤 같은 체험 자리(?analysis=&unit=&stage=)로 돌아오고, "내 코드로 해 보기"·"내 코드 넣기"는 분석 요청으로 간다 (redirect).
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -81,7 +81,7 @@ watch(
 
 // 확인 단계 퀴즈는 한 번 열면 단계를 오가도 그대로 둔다 (고른 답·채점 결과 유지, Codex 리뷰). 샘플 분석이 바뀌면 새로
 const quizOpened = ref(false)
-watch(analysisId, () => (quizOpened.value = stage.value === 'check'))
+watch([analysisId, () => unit.value?.id], () => (quizOpened.value = stage.value === 'check'))
 watch(
   stage,
   (key) => {
@@ -197,7 +197,12 @@ function goStage(key) {
           @done="goStage('check')"
         />
         <div v-if="quizOpened" v-show="stage === 'check'" data-trial-check>
-          <SampleQuiz :key="analysisId" :analysis-id="analysisId" :guest="!auth.isLoggedIn" />
+          <SampleQuiz
+            :key="`${analysisId}-${unit.id}`"
+            :analysis-id="analysisId"
+            :unit-id="unit.id"
+            :guest="!auth.isLoggedIn"
+          />
           <div class="flex justify-end py-4">
             <BaseButton
               class="min-h-14 px-8 text-lg"
@@ -227,7 +232,7 @@ function goStage(key) {
           <BaseButton
             v-if="!auth.isLoggedIn"
             class="min-h-14 px-8 text-lg"
-            :to="signupTo(stage)"
+            :to="{ name: 'signup', query: { redirect: '/analyses/new' } }"
             :data-action="stage === 'explain' ? 'trial-explain' : 'trial-interview'"
           >
             가입하고 내 코드로 해 보기

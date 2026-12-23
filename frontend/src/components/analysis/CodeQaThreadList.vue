@@ -1,5 +1,6 @@
 <script setup>
 // 좁은 칸은 선택 상자, 넓은 칸은 대화 행 목록. 기준은 CodeQaPanel 2단과 같은 담는 칸 폭(@container @3xl = 48rem, PR #564 Codex)
+// UX-17 AC36: 좁은 칸은 새 대화 · 대화 고르기 · 지우기를 한 줄로 둔다 (더 보기·오류는 다음 줄). 누르는 높이는 44px.
 // "묻기" 탭 대화 목록 (WP-15 AC15·AC16). 데스크톱(1024 이상)은 왼쪽 행 목록, 그보다 좁으면 위 선택 상자로 고른다.
 // 고르기·새 대화·삭제는 부모(CodeQaPanel)에 알린다. 삭제 확인(ConfirmDialog)과 서버 호출도 부모가 한다.
 // emphasizeNew면 대화가 길어 더 이어 갈 수 없다는 안내와 함께 "새 대화" 버튼을 강조한다 (AC16 400).
@@ -39,10 +40,14 @@ const when = formatMonthDayTime
 </script>
 
 <template>
-  <nav class="flex min-w-0 flex-col gap-2" aria-label="대화 목록" data-section="qa-threads">
+  <nav
+    class="flex min-w-0 flex-wrap items-center gap-2 border-b border-border px-4 py-2 @3xl:flex-col @3xl:flex-nowrap @3xl:items-stretch @3xl:overflow-y-auto @3xl:border-e @3xl:border-b-0 @3xl:py-4"
+    aria-label="대화 목록"
+    data-section="qa-threads"
+  >
     <button
       type="button"
-      class="flex h-9 items-center justify-center gap-1 rounded-sm border px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-text"
+      class="flex min-h-11 shrink-0 items-center justify-center gap-1 rounded-sm border px-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-text"
       :class="
         emphasizeNew
           ? 'border-text bg-text text-on-solid hover:bg-text'
@@ -57,11 +62,11 @@ const when = formatMonthDayTime
     </button>
 
     <!-- 좁은 화면: 위 선택 상자 -->
-    <div class="flex items-center gap-2 @3xl:hidden">
+    <div class="flex min-w-0 flex-1 items-center gap-2 @3xl:hidden">
       <label class="sr-only" for="qa-thread-select">대화 고르기</label>
       <select
         id="qa-thread-select"
-        class="h-9 min-w-0 flex-1 rounded-sm border border-border bg-surface px-2 text-sm text-text"
+        class="h-11 min-w-0 flex-1 rounded-sm border border-border bg-surface px-2 text-sm text-text"
         :value="selectValue"
         data-control="thread-select"
         @change="onSelectChange"
@@ -79,7 +84,7 @@ const when = formatMonthDayTime
       <button
         v-if="selectedId != null"
         type="button"
-        class="flex size-11 sm:size-9 items-center justify-center rounded-sm border border-border text-text-muted hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-text"
+        class="flex size-11 shrink-0 sm:size-9 items-center justify-center rounded-sm border border-border text-text-muted hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-text"
         aria-label="이 대화 지우기"
         data-action="delete-selected"
         @click="emit('delete', selectedId)"
@@ -122,7 +127,7 @@ const when = formatMonthDayTime
           </button>
           <button
             type="button"
-            class="flex w-9 shrink-0 items-center justify-center text-text-muted hover:bg-primary-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-text"
+            class="flex w-11 shrink-0 items-center justify-center text-text-muted hover:bg-primary-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-text"
             :aria-label="`대화 지우기: ${item.title}`"
             data-action="delete-conversation"
             @click="emit('delete', item.conversationId)"
@@ -135,7 +140,7 @@ const when = formatMonthDayTime
     <button
       v-if="hasMore"
       type="button"
-      class="self-start text-sm text-text underline hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-text"
+      class="min-h-11 basis-full text-start @3xl:basis-auto text-sm text-text underline hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-text"
       :disabled="loading"
       data-action="more-conversations"
       @click="emit('more')"
@@ -145,14 +150,14 @@ const when = formatMonthDayTime
     <!-- 좁은 화면은 행 목록이 숨으므로 에러와 다시 시도를 여기에 (Codex 리뷰) -->
     <div
       v-if="error"
-      class="flex flex-wrap items-center gap-2 @3xl:hidden"
+      class="flex basis-full flex-wrap items-center gap-2 @3xl:hidden"
       role="alert"
       data-error="threads"
     >
       <p class="m-0 text-sm text-danger">{{ error }}</p>
       <button
         type="button"
-        class="h-8 rounded-sm border border-border bg-surface px-3 text-sm font-semibold text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-text"
+        class="min-h-11 rounded-sm border border-border bg-surface px-3 text-sm font-semibold text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-text"
         data-action="retry-threads"
         @click="emit('retry')"
       >

@@ -38,6 +38,7 @@ describe('commandItems (WP-12b AC10)', () => {
       '개념 카드',
       '커뮤니티',
       '내 프로필',
+      '내 팔로우 목록',
       '설정',
       '도움말',
     ])
@@ -79,6 +80,8 @@ describe('commandItems (WP-12b AC10)', () => {
       "개념 카드에서 'api' 검색",
       "커뮤니티에서 'api' 검색",
       "내 프로젝트에서 'api' 검색",
+      "공개 분석에서 'api' 검색",
+      "사람 찾기에서 'api' 검색",
     ])
     expect(search.items[0].to).toEqual({ path: '/concepts', query: { keyword: 'api' } })
     expect(search.items[1].to).toEqual({ path: '/community', query: { keyword: 'api' } })
@@ -88,14 +91,20 @@ describe('commandItems (WP-12b AC10)', () => {
   it('AC5 (WP-11) 비회원 검색 묶음에는 "내 분석"이 없다', () => {
     const search = byKey(commandSections(routes, guest, '결제'), 'search')
 
-    expect(labels(search)).toEqual(["개념 카드에서 '결제' 검색", "커뮤니티에서 '결제' 검색"])
+    expect(labels(search)).toEqual([
+      "개념 카드에서 '결제' 검색",
+      "커뮤니티에서 '결제' 검색",
+      "공개 분석에서 '결제' 검색",
+    ])
   })
 
   it('AC10 검색 묶음의 검색어는 목록 API 한도(50자)까지만 넘긴다 (Codex 리뷰)', () => {
     const long = 'a'.repeat(60)
     const search = byKey(commandSections(routes, member, long), 'search')
 
-    search.items.forEach((item) => expect(item.to.query.keyword).toBe('a'.repeat(50)))
+    search.items
+      .filter((item) => item.id !== 'search:people')
+      .forEach((item) => expect(item.to.query.keyword).toBe('a'.repeat(50)))
     expect(search.items[0].label).toBe(`개념 카드에서 '${'a'.repeat(50)}' 검색`)
   })
 
@@ -111,7 +120,14 @@ describe('commandItems (WP-12b AC10)', () => {
     const ids = items.map((i) => i.id)
 
     expect(new Set(ids).size).toBe(ids.length)
-    expect(items.map((i) => i.kind)).toEqual(['screen', 'search', 'search', 'search'])
+    expect(items.map((i) => i.kind)).toEqual([
+      'screen',
+      'search',
+      'search',
+      'search',
+      'search',
+      'search',
+    ])
   })
 })
 
@@ -140,6 +156,7 @@ describe('commandItems 묶음 화면 (NU-3 AC7)', () => {
       '챌린지',
       '프로젝트',
       '내 프로필',
+      '내 팔로우 목록',
       '설정',
       '도움말',
     ])
@@ -150,5 +167,37 @@ describe('commandItems 묶음 화면 (NU-3 AC7)', () => {
       '챌린지',
       '도움말',
     ])
+  })
+})
+
+describe('commandItems 검색 대상 (UX-17 AC37·AC38)', () => {
+  const target = (auth, query, id) =>
+    byKey(commandSections(routes, auth, query), 'search').items.find((i) => i.id === id)
+
+  it('UX-17 AC37 공개 분석은 누구나, 사람 찾기는 회원만 검색 대상에 있다', () => {
+    expect(target(guest, '김', 'search:showcase').to).toEqual({
+      path: '/showcase',
+      query: { keyword: '김' },
+    })
+    expect(target(guest, '김', 'search:people')).toBeUndefined()
+
+    const people = target(member, '김', 'search:people')
+    expect(people.label).toBe("사람 찾기에서 '김' 검색")
+    expect(people.to).toEqual({ path: '/feed', query: { tab: 'people', q: '김' } })
+  })
+
+  it('UX-17 AC37 사람 검색어는 회원 검색 API 한도(30자)까지만 넘기고 보이는 글자도 같다', () => {
+    const people = target(member, 'a'.repeat(60), 'search:people')
+
+    expect(people.to.query.q).toBe('a'.repeat(30))
+    expect(people.label).toBe(`사람 찾기에서 '${'a'.repeat(30)}' 검색`)
+  })
+
+  it('UX-17 AC38 "팔로우"를 치면 내 팔로우 목록으로 바로 간다 (회원만)', () => {
+    const screens = byKey(commandSections(routes, member, '팔로우'), 'screens')
+    expect(screens.items).toEqual([
+      expect.objectContaining({ label: '내 팔로우 목록', to: '/users/7/follows?tab=followings' }),
+    ])
+    expect(byKey(commandSections(routes, guest, '팔로우'), 'screens')).toBeUndefined()
   })
 })

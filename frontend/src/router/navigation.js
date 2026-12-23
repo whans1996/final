@@ -1,5 +1,5 @@
 // 화면 이동의 기본기 (WP-12b). router/index.js는 붙이기만 한다.
-// - AC13 scrollBehavior: 새 경로 맨 위, 뒤로·앞으로는 저장된 위치, 같은 경로에서 쿼리만 바뀌면 그대로, 해시는 그 요소(헤더 높이만큼 띄움)
+// - AC13 scrollBehavior: 새 경로 맨 위, 뒤로·앞으로는 저장된 위치(화면이 길어질 때까지 기다린다, UX-17 AC39), 같은 경로에서 쿼리만 바뀌면 그대로, 해시는 그 요소(헤더 높이만큼 띄움)
 // - AC16 재배포 뒤 열려 있던 탭의 화면 조각(동적 import) 로드 실패: 가려던 주소로 전체 새로고침.
 //   같은 주소에서 RETRY_WINDOW_MS 안에 다시 실패하면 새로고침하지 않고(무한 반복 방지, sessionStorage) ChunkReloadNotice를 띄운다
 // - AC14 탭 제목 `{meta.title} · 왜이코드`(없으면 nav.label). 상세 화면은 usePageTitle로 데이터 제목을 덮는다
@@ -26,8 +26,56 @@ function focusMain() {
 /** 고정 헤더(h-14 = 56px) + 8px. 해시로 가는 요소가 헤더 밑에 가리지 않게 */
 export const HASH_OFFSET = 64
 
+// UX-17 AC39: 지금(마지막) 이동이 브라우저 뒤로·앞으로 가기인가. 가드와 화면이 새 이동과 나눠 다룬다
+let popped = false
+export const isPopNavigation = () => popped
+export function trackPopNavigation(router) {
+  let pending = false
+  router.options.history.listen(() => {
+    pending = true
+  })
+  router.beforeEach(() => {
+    popped = pending
+    pending = false
+  })
+}
+
+/** 저장된 위치로 돌아가려고 화면이 길어지기를 기다리는 최대 시간 */
+export const SCROLL_WAIT_MS = 1500
+const SCROLL_CHECK_MS = 50
+const USER_SCROLL = ['wheel', 'touchmove', 'keydown']
+/** 기다리는 중인 위치 복원을 그만둔다. 라우터는 늦게 온 답도 그대로 적용하므로 다음 이동이 불러 준다 */
+let cancelRestore = null
+
+/**
+ * UX-17 AC39: 뒤로 온 목록은 다시 불러오는 동안 짧아서 바로 옮기면 맨 위에 멈춘다. 저장된 위치까지 길어지면 옮긴다.
+ * 끝내 짧으면 갈 수 있는 데까지 가고, 그사이 사용자가 직접 움직였거나 다른 곳으로 갔으면 건드리지 않는다(false).
+ */
+function restorePosition(saved) {
+  const tallEnough = () =>
+    document.documentElement.scrollHeight >= (saved.top ?? 0) + window.innerHeight
+  if (!saved.top || tallEnough()) return saved
+  return new Promise((resolve) => {
+    let waited = 0
+    const finish = (position) => {
+      clearInterval(timer)
+      cancelRestore = null
+      USER_SCROLL.forEach((name) => window.removeEventListener(name, stop))
+      resolve(position)
+    }
+    const stop = () => finish(false)
+    cancelRestore = stop
+    const timer = setInterval(() => {
+      waited += SCROLL_CHECK_MS
+      if (tallEnough() || waited >= SCROLL_WAIT_MS) finish(saved)
+    }, SCROLL_CHECK_MS)
+    USER_SCROLL.forEach((name) => window.addEventListener(name, stop, { passive: true }))
+  })
+}
+
 export function scrollBehavior(to, from, savedPosition) {
-  if (savedPosition) return savedPosition
+  cancelRestore?.()
+  if (savedPosition) return restorePosition(savedPosition)
   const samePath = to.path === from.path
   if (to.hash && (!samePath || to.hash !== from.hash)) return { el: to.hash, top: HASH_OFFSET }
   if (samePath) return false

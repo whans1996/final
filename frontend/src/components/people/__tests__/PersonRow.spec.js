@@ -43,7 +43,7 @@ describe('PersonRow (NU-1h AC-H1)', () => {
     expect(wrapper.find('[data-person-id="31"]').exists()).toBe(true)
     expect(wrapper.find('span[aria-hidden="true"]').text()).toBe('D')
     expect(wrapper.find('[data-role="reason"]').text()).toBe('팔로워가 많은 회원')
-    expect(button(wrapper).attributes('aria-pressed')).toBe('false')
+    expect(button(wrapper).text()).toBe('팔로우')
     expect(check(wrapper).exists()).toBe(false)
   })
 
@@ -59,8 +59,23 @@ describe('PersonRow (NU-1h AC-H1)', () => {
     const wrapper = mountRow()
     await button(wrapper).trigger('click')
     await flushPromises()
-    expect(button(wrapper).attributes('aria-pressed')).toBe('true')
+    expect(button(wrapper).text()).toBe('팔로우 취소')
     expect(check(wrapper).attributes('style')).toContain('vn-draw 450ms')
+  })
+
+  it('UX-17 AC38 팔로우 중이면 상태와 "팔로우 취소" 버튼이 따로 보이고 결과를 글자로 알린다', async () => {
+    mockMatchMedia({})
+    followsApi.unfollow.mockResolvedValue({ following: false, followerCount: 2 })
+    const wrapper = mountRow({ following: true })
+    expect(wrapper.find('[data-role="following"]').text()).toBe('팔로우 중')
+    expect(button(wrapper).text()).toBe('팔로우 취소')
+    expect(button(wrapper).attributes('aria-label')).toBe('devmin님 팔로우 취소')
+
+    await button(wrapper).trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-role="following"]').exists()).toBe(false)
+    expect(wrapper.find('[role="status"]').text()).toBe('팔로우를 취소했어요.')
+    expect(wrapper.emitted('change')).toEqual([[{ id: 31, following: false, followerCount: 2 }]])
   })
 
   it('NU1h AC-H1 동작 줄이기면 누른 뒤 체크가 바로 다 보인다', async () => {

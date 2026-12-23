@@ -22,6 +22,8 @@ const props = defineProps({
   deletedFiles: { type: Array, default: () => [] },
 })
 
+// 층 이름은 지도의 다른 보기와 같게 (utils/layers.js)
+const LAYER_NAME = { SERVICE: '업무 처리' }
 const CHANGE_LABEL = { ADDED: '새 파일', MODIFIED: '바뀜' }
 
 // changedOnly면 바뀐 파일만 남기고 빈 모듈·층은 뺀다. 지워진 파일만 있는 모듈은 그 삭제를 보이도록 남긴다 (AC33, Codex 리뷰)
@@ -137,7 +139,7 @@ const guessBox = (grounded, summary) => (summary && !grounded ? 'border-dashed' 
     <li
       v-for="layer in shown"
       :key="layer.group"
-      class="rounded-md border border-border bg-surface"
+      class="rounded-md bg-surface"
       :class="guessBox(layer.grounded, layer.summary)"
       :data-layer="layer.group"
     >
@@ -150,7 +152,7 @@ const guessBox = (grounded, summary) => (summary && !grounded ? 'border-dashed' 
       >
         <span class="flex flex-wrap items-center gap-2">
           <span aria-hidden="true">{{ openLayers.has(layer.group) ? '▾' : '▸' }}</span>
-          <span class="font-semibold">{{ layer.label }}</span>
+          <span class="font-semibold">{{ LAYER_NAME[layer.group] ?? layer.label }}</span>
           <span class="font-num text-sm text-text-muted">파일 {{ layer.fileCount }}개</span>
           <BaseBadge v-if="layer.summary && !layer.grounded">추정</BaseBadge>
           <BaseBadge v-if="changedCount(layer) > 0" data-badge="layer-changed"
@@ -168,7 +170,7 @@ const guessBox = (grounded, summary) => (summary && !grounded ? 'border-dashed' 
         <li
           v-for="m in layer.modules"
           :key="m.key"
-          class="rounded-sm border border-border"
+          class="rounded-sm bg-field"
           :class="guessBox(m.grounded, m.summary)"
           :data-module="m.key"
         >

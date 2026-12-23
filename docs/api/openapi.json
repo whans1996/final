@@ -5581,6 +5581,11 @@
             "format" : "date-time",
             "type" : "string"
           },
+          "following" : {
+            "description" : "로그인한 내가 이 회원을 팔로우 중인지 (비로그인이거나 나 자신이면 false)",
+            "example" : true,
+            "type" : "boolean"
+          },
           "id" : {
             "description" : "회원 ID",
             "example" : 7,
@@ -5599,7 +5604,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "followedAt", "id", "level", "nickname" ],
+        "required" : [ "followedAt", "following", "id", "level", "nickname" ],
         "type" : "object"
       },
       "FullRunResponse" : {
@@ -12434,7 +12439,7 @@
             "type" : "integer"
           },
           "choices" : {
-            "description" : "선택지 (MCQ·CODE_BLANK 4개, OX 2개)",
+            "description" : "선택지 (OX 2개, 그 밖에는 4개)",
             "items" : {
               "example" : "CityMapper.findByState",
               "type" : "string"
@@ -12442,7 +12447,7 @@
             "type" : "array"
           },
           "code" : {
-            "description" : "CODE_BLANK의 코드 조각 (빈칸 ____ 1개). 그 밖에는 null",
+            "description" : "CODE_BLANK의 코드 조각 (빈칸 ____ 1개), PREDICT_NEXT의 지금 코드. 그 밖에는 null",
             "type" : [ "string", "null" ]
           },
           "conceptId" : {
@@ -12487,7 +12492,7 @@
             "type" : "integer"
           },
           "questions" : {
-            "description" : "문항 (id 순)",
+            "description" : "문항 (id 순, unitId를 주면 단계 순)",
             "items" : {
               "$ref" : "#/components/schemas/SampleQuizQuestion"
             },
@@ -19786,6 +19791,149 @@
           }
         },
         "summary" : "흐름 내 말로 설명 요청",
+        "tags" : [ "분석" ]
+      }
+    },
+    "/api/analyses/{id}/flow-units/{unitId}/transcriptions" : {
+      "post" : {
+        "description" : "내 분석의 흐름 단원 \"내 말로\" 단계에서 녹음한 설명을 글로 받아쓴다 (UX-17 AC32). 음성은 저장하지 않는다. 받아쓴 글을 고쳐 POST …/flow-units/{unitId}/self-explanations로 보낸다. 형식·길이·하루 한도는 면접 음성 답과 같고 횟수를 함께 센다.",
+        "operationId" : "transcribeFlow",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "path",
+          "name" : "unitId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "description" : "브라우저가 잰 녹음 길이(초, 0 초과 180 이하). 필수, 없으면 SPEECH_400. multipart 폼 필드로 보낸다(쿼리 문자열도 받는다)",
+          "example" : 42.5,
+          "in" : "query",
+          "name" : "durationSeconds",
+          "required" : true,
+          "schema" : {
+            "format" : "double",
+            "type" : "number"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "audio" : {
+                    "description" : "녹음 파일 (webm·ogg·mp4·m4a, 10MB·3분 이하)",
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TranscriptionResponse"
+                }
+              }
+            },
+            "description" : "받아쓰기 성공"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "audio 파트가 없거나 비었음, webm·ogg·mp4·m4a가 아님, durationSeconds가 0 이하·180초 초과 (SPEECH_400)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "토큰 없음·만료 (AUTH_401)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "없는 분석·다른 회원의 분석 (ANALYSIS_404), 없거나 다 만들지 못한 흐름 (ANALYSIS_037)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "앞서 보낸 받아쓰기가 진행 중 (SPEECH_409), 분석이 끝나지 않음 (ANALYSIS_033)"
+          },
+          "413" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "음성 파일이 10MB 초과 (SPEECH_413, multipart 상한에 먼저 걸리면 COMMON_413)"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "오늘 받아쓰기 하루 한도를 모두 씀 (SPEECH_429). 업로드가 한꺼번에 몰리면 COMMON_429와 Retry-After (MultipartConcurrencyFilter)"
+          },
+          "502" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "받아쓰기 공급자 실패·공급자 없음. 하루 한도를 차감하지 않는다 (SPEECH_502)"
+          },
+          "503" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "비상 스위치·서비스 전체 하루 토큰 상한으로 AI 요청을 잠시 받지 않음 (LLM_001, WP-2)"
+          }
+        },
+        "summary" : "흐름 내 말로 설명 받아쓰기",
         "tags" : [ "분석" ]
       }
     },
@@ -27557,6 +27705,16 @@
             "format" : "int64",
             "type" : "integer"
           }
+        }, {
+          "description" : "흐름 단원 ID. 주면 그 흐름의 확인 문항을 주고, 보여 줄 것이 없으면 분석 전체 문항을 준다",
+          "example" : 1,
+          "in" : "query",
+          "name" : "unitId",
+          "required" : false,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -31652,7 +31810,7 @@
     },
     "/api/users/{id}/followers" : {
       "get" : {
-        "description" : "회원을 팔로우하는 사람을 팔로우한 시각 최신순(같으면 회원 id 내림차순)으로 페이지 조회한다. 비로그인도 쓸 수 있다.",
+        "description" : "회원을 팔로우하는 사람을 팔로우한 시각 최신순(같으면 회원 id 내림차순)으로 페이지 조회한다. 비로그인도 쓸 수 있다. 항목의 following은 로그인한 내가 그 회원을 팔로우 중인지다 (UX-17 AC38).",
         "operationId" : "followers",
         "parameters" : [ {
           "description" : "회원 ID",
@@ -31733,7 +31891,7 @@
     },
     "/api/users/{id}/followings" : {
       "get" : {
-        "description" : "회원이 팔로우하는 사람을 팔로우한 시각 최신순(같으면 회원 id 내림차순)으로 페이지 조회한다. 비로그인도 쓸 수 있다.",
+        "description" : "회원이 팔로우하는 사람을 팔로우한 시각 최신순(같으면 회원 id 내림차순)으로 페이지 조회한다. 비로그인도 쓸 수 있다. 항목의 following은 로그인한 내가 그 회원을 팔로우 중인지다 (UX-17 AC38).",
         "operationId" : "followings",
         "parameters" : [ {
           "description" : "회원 ID",

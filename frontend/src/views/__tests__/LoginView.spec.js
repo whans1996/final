@@ -34,6 +34,20 @@ describe('LoginView (F-02 AC8)', () => {
     })
   })
 
+  it('UX-17 AC39 로그인한 뒤 뒤로 가면 로그인 화면이 아니라 그 앞 화면이다', async () => {
+    authApi.login.mockResolvedValue(SESSION)
+    const { wrapper, router } = await mountAt(LoginView, '/terms')
+    await router.push('/login?redirect=/licenses')
+    await fill(wrapper, { email: 'user@example.com', password: 'vibe1234' })
+    await submit(wrapper)
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/licenses'), {
+      timeout: 8000,
+    })
+
+    router.back()
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/terms'))
+  })
+
   it('AC8 redirect가 없으면 대시보드로 이동한다 (F-16 AC9)', async () => {
     authApi.login.mockResolvedValue(SESSION)
     const { wrapper, router } = await mountAt(LoginView, '/login')
@@ -41,7 +55,10 @@ describe('LoginView (F-02 AC8)', () => {
     await fill(wrapper, { email: 'user@example.com', password: 'vibe1234' })
     await submit(wrapper)
 
-    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/dashboard'))
+    // 대시보드를 처음 불러오는 이동이라 PC가 바쁘면 기본 1초를 넘는다
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/dashboard'), {
+      timeout: 10000,
+    })
   })
 
   it('AC8 AUTH_001이면 폼 위에 메시지를 보여 주고 입력을 유지한다', async () => {

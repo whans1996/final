@@ -27,7 +27,9 @@ describe('SampleTourBand', () => {
     await stations[2].trigger('click')
     expect(wrapper.emitted('select')).toEqual([['quiz']])
     expect(wrapper.find('[data-action="sample-cta"]').text()).toBe('가입하고 내 코드로 분석하기')
-    expect(wrapper.find('[data-action="sample-cta"]').attributes('href')).toBe('/signup')
+    expect(wrapper.find('[data-action="sample-cta"]').attributes('href')).toBe(
+      '/signup?redirect=/analyses/new',
+    )
     expect(wrapper.find('[data-action="other-samples"]').attributes('href')).toBe('/samples')
   })
 

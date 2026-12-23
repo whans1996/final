@@ -13,6 +13,7 @@ import { LEVELS } from '@/utils/authValidation'
 import SectionTabs from '@/components/common/SectionTabs.vue'
 import RowList from '@/components/common/RowList.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import { SIGNUP_TO } from '@/views/landing/links'
 import QCodeMap3D from '@/components/motion/QCodeMap3D.vue'
 
 const auth = useAuthStore()
@@ -98,7 +99,7 @@ onMounted(load)
               :layers="MAP_LAYERS"
               :current="active === sample.analysisId ? AT_BOTTOM : AT_TOP"
               :size="110"
-              :gap="24"
+              :gap="36"
             />
           </span>
           <span class="flex flex-col gap-1.5 p-5 sm:p-7">
@@ -122,7 +123,7 @@ onMounted(load)
       예시 분석 결과 둘러보기
     </BaseButton>
     <BaseButton
-      :to="auth.isLoggedIn ? { name: 'analysis-new' } : { name: 'signup' }"
+      :to="auth.isLoggedIn ? { name: 'analysis-new' } : SIGNUP_TO"
       variant="secondary"
       class="self-start"
       data-action="sample-cta"

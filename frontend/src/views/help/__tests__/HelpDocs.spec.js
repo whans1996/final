@@ -7,7 +7,7 @@ import HelpGlossaryView from '@/views/help/HelpGlossaryView.vue'
 import { routes } from '@/router'
 import { GLOSSARY } from '@/utils/glossary'
 import { LAYER_LABELS } from '@/utils/layers'
-import { JOURNEY_STEPS } from '@/utils/journeyNext'
+import { FLOW_STAGES } from '@/components/analysis/flow/flowStages'
 import { mountAt } from '@/views/__tests__/viewTestUtils'
 
 const wrappers = []
@@ -61,19 +61,17 @@ describe('도움말 문서 세 편 (UX-7 AC79)', () => {
     expect(wrapper.find('h1').text()).toBe('처음 시작하기')
     expect(wrapper.text()).toContain('왜이코드는 무엇인가요?')
     const steps = wrapper.findAll('[data-role="journey-steps"] li b').map((b) => b.text())
-    expect(steps).toEqual(['읽기', '정리하기', '풀어 보기', '말해 보기'])
-    expect(steps).toEqual(JOURNEY_STEPS.map((s) => s.label))
+    // UX-17: 흐름 화면 탭과 같은 이름이어야 도움말을 보고 찾아갈 수 있다
+    expect(steps).toEqual(['읽기', '확인', '내 말로', '면접'])
+    expect(steps).toEqual(FLOW_STAGES.map((s) => s.label))
     expect(wrapper.find('[data-action="go-request"]').attributes('href')).toBe('/analyses/new')
     const now = wrapper.find('[data-role="where-now"]').text()
     expect(now).toContain('지금 할 일')
     expect(now).toContain('이어서 하기')
     expect(now).toContain('다음 할 일')
-    // #582: 다음 할 일은 여정 막대에 있다 (예전 학습 길 막대·머리 바 문구는 남기지 않는다)
-    expect(now).toContain('여정 막대')
-    expect(now).not.toContain('한 줄 바')
-    const path = wrapper.find('[aria-labelledby="start-path"]').text()
-    expect(path).toContain('여정 막대')
-    expect(path).not.toContain('위 막대')
+    // UX-17: 다음 할 일은 화면 위쪽 주황 버튼이다 (지난 화면의 막대 이름은 남기지 않는다)
+    expect(now).toContain('위쪽의 주황 버튼')
+    expect(wrapper.text()).not.toContain('여정 막대')
   })
 
   it('UX-7 AC79 코드 지도 읽는 법: 층 이름은 지도와 같은 LAYER_LABELS를 쓴다', async () => {

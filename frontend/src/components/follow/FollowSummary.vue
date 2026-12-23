@@ -1,18 +1,21 @@
 <script setup>
-// SC-18 프로필 닉네임 아래 "팔로워 N · 팔로잉 N"과 팔로우 버튼 (F-04 AC9).
-// 응답을 받은 뒤에 버튼·숫자를 바꾼다 (요청 중 비활성). 비로그인은 요청 없이 로그인 화면으로 보낸다.
+// SC-18 프로필 닉네임 아래 "팔로워 N"·"팔로잉 N" 버튼(누르면 목록)과 팔로우 버튼 (F-04 AC9, UX-17 AC38).
+// 응답을 받은 뒤에 버튼·숫자를 바꾸고 결과를 글자로 알린다 (요청 중 비활성). 비로그인은 요청 없이 로그인 화면으로 보낸다.
 // 상태 조회·요청이 실패해도 프로필은 그대로 두고 이 영역에만 서버 message를 보인다.
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { fetchFollowStatus, follow, unfollow } from '@/api/follows'
 import { errorMessage } from '@/api/http'
+import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import FollowButton from '@/components/follow/FollowButton.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 
 const props = defineProps({
   userId: { type: Number, required: true },
   isMe: { type: Boolean, default: false },
+  nickname: { type: String, default: '' },
 })
 
 const auth = useAuthStore()
@@ -22,24 +25,25 @@ const status = ref(null)
 const loadError = ref('')
 const pending = ref(false)
 const actionError = ref('')
-const hovering = ref(false)
-
-const label = computed(() => {
-  if (!status.value?.following) return '팔로우'
-  return hovering.value ? '언팔로우' : '팔로잉'
-})
+/** 방금 한 일: '' | 'followed' | 'unfollowed' */
+const done = ref('')
+const who = computed(() => (props.nickname ? `${props.nickname}님` : ''))
 
 // userId를 빠르게 바꾸거나 컴포넌트가 사라지면 늦게 도착한 이전 요청의 응답은 버린다 (V-4)
 const latest = useLatestRequest()
+const action = useLatestRequest()
 
-async function load(id) {
+async function load() {
   const request = latest.begin()
+  // 앞 회원에게 보낸 팔로우 요청이 새 회원의 버튼을 막거나 바꾸지 않게 한다
+  action.invalidate()
+  pending.value = false
   status.value = null
   loadError.value = ''
   actionError.value = ''
-  hovering.value = false
+  done.value = ''
   try {
-    const result = await fetchFollowStatus(id)
+    const result = await fetchFollowStatus(props.userId)
     if (request.isCurrent()) status.value = result
   } catch (e) {
     if (request.isCurrent()) loadError.value = errorMessage(e)
@@ -51,71 +55,72 @@ async function toggle() {
     router.push({ path: '/login', query: { redirect: `/users/${props.userId}` } })
     return
   }
-  const id = props.userId
+  const request = action.begin()
+  const removing = status.value.following
   pending.value = true
   actionError.value = ''
+  done.value = ''
   try {
-    const result = status.value.following ? await unfollow(id) : await follow(id)
-    if (id === props.userId) {
-      status.value = result
-      // 누를 때 마우스가 버튼 위에 있으므로, 팔로우 직후에는 "언팔로우"가 아니라 "팔로잉"을 보인다
-      hovering.value = false
-    }
+    const result = await (removing ? unfollow(props.userId) : follow(props.userId))
+    if (!request.isCurrent()) return
+    status.value = result
+    done.value = removing ? 'unfollowed' : 'followed'
   } catch (e) {
-    if (id === props.userId) actionError.value = errorMessage(e)
+    if (request.isCurrent()) actionError.value = errorMessage(e)
   } finally {
-    pending.value = false
+    if (request.isCurrent()) pending.value = false
   }
 }
 
-watch(() => props.userId, load, { immediate: true })
+// 로그인이 뒤늦게 복원되면 내가 팔로우 중인지가 달라지므로 다시 부른다
+watch([() => props.userId, () => auth.isLoggedIn], load, { immediate: true })
 </script>
 
 <template>
-  <!-- 480px는 이전 전 @media(max-width:480px) 배치를 그대로 지키려고 남긴 임의 브레이크포인트다 (sm: 640이면 480~640px 배치가 바뀜, CD-1b) -->
-  <div
-    class="flex flex-col flex-wrap items-start gap-3 min-[480px]:flex-row min-[480px]:items-center"
-    data-section="follow"
-  >
-    <p v-if="loadError" class="m-0 text-danger" role="alert">{{ loadError }}</p>
+  <div class="mt-2 flex flex-col items-start gap-2" data-section="follow">
+    <div v-if="loadError" class="flex flex-wrap items-center gap-3">
+      <p class="m-0 text-danger" role="alert">{{ loadError }}</p>
+      <BaseButton size="sm" variant="secondary" data-action="retry-follow" @click="load">
+        다시 시도
+      </BaseButton>
+    </div>
     <template v-else-if="status">
-      <!-- NU-1h AC-H1 (시안 Q-Social 프로필): 잉크 글자 링크 + 굵은 숫자, 44px 누를 자리 -->
-      <p class="m-0 flex flex-wrap items-center gap-2.5">
-        <RouterLink
-          :to="{ path: `/users/${userId}/follows`, query: { tab: 'followers' } }"
-          class="inline-flex min-h-11 items-center gap-1 text-text no-underline hover:underline"
-          data-link="followers"
-          >팔로워 <b class="font-num">{{ status.followerCount }}</b></RouterLink
-        >
-        <span aria-hidden="true">·</span>
-        <RouterLink
-          :to="{ path: `/users/${userId}/follows`, query: { tab: 'followings' } }"
-          class="inline-flex min-h-11 items-center gap-1 text-text no-underline hover:underline"
-          data-link="followings"
-          >팔로잉 <b class="font-num">{{ status.followingCount }}</b></RouterLink
-        >
-      </p>
-      <div v-if="!isMe" class="flex flex-wrap items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <BaseButton
           size="sm"
-          :variant="status.following ? 'secondary' : 'primary'"
-          class="min-w-[6.5em]"
-          :class="{
-            'hover:border-danger hover:text-danger focus-visible:text-danger': status.following,
-          }"
-          :disabled="pending"
-          :aria-pressed="status.following ? 'true' : 'false'"
-          data-action="follow"
-          @click="toggle"
-          @mouseenter="hovering = true"
-          @mouseleave="hovering = false"
-          @focus="hovering = true"
-          @blur="hovering = false"
+          variant="secondary"
+          class="text-base!"
+          :to="{ path: `/users/${userId}/follows`, query: { tab: 'followers' } }"
+          data-link="followers"
+          >팔로워 <b class="font-num">{{ status.followerCount }}</b></BaseButton
         >
-          {{ label }}
-        </BaseButton>
-        <span v-if="actionError" class="m-0 text-danger" role="alert">{{ actionError }}</span>
+        <BaseButton
+          size="sm"
+          variant="secondary"
+          class="text-base!"
+          :to="{ path: `/users/${userId}/follows`, query: { tab: 'followings' } }"
+          data-link="followings"
+          >팔로잉 <b class="font-num">{{ status.followingCount }}</b></BaseButton
+        >
+        <template v-if="!isMe">
+          <FollowButton
+            primary
+            :following="status.following"
+            :pending="pending"
+            data-action="follow"
+            @click="toggle"
+          />
+          <BaseBadge v-if="status.following" tone="info" data-role="following">팔로우 중</BaseBadge>
+        </template>
       </div>
+      <p v-if="actionError" class="m-0 text-danger" role="alert">{{ actionError }}</p>
+      <p v-if="done === 'followed'" class="m-0" role="status" data-message="follow">
+        {{ who ? `${who}을 팔로우했어요.` : '팔로우했어요.' }}
+        <RouterLink to="/feed" class="font-semibold">소식에서 활동 보기</RouterLink>
+      </p>
+      <p v-else-if="done === 'unfollowed'" class="m-0" role="status" data-message="follow">
+        {{ who ? `${who} 팔로우를 취소했어요.` : '팔로우를 취소했어요.' }}
+      </p>
     </template>
   </div>
 </template>

@@ -6,11 +6,14 @@
 // SC-07에서는 근거 줄을 누르면 파일 탭의 그 줄로 간다(?tab=files&file=&lines=, AC10).
 // WP-5 AC17: 선별 밖 파일은 "설명 없음"과 "이 파일 설명 받기"(파일 탭의 F-28b 요청)를, 확대 단계가 있으면 "메서드 보기"(enter)를 보인다.
 import { computed } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import EvidenceMark from '@/components/common/EvidenceMark.vue'
 import { firstSentences } from '@/utils/structureGraph'
 import InlineCode from '@/components/common/InlineCode.vue'
+import { keepRoomQuery } from '@/utils/codeLink'
+
+const route = useRoute()
 
 const props = defineProps({
   // 노드 data { fileId, name, path, layerLabel, role } 또는 null(선택 없음)
@@ -30,8 +33,18 @@ const emit = defineEmits(['clear', 'open-file', 'enter'])
 
 const summary = computed(() => firstSentences(props.node?.summary, 3))
 
+function fileLink(fileId) {
+  return { query: { ...keepRoomQuery(route?.query), tab: 'files', file: String(fileId) } }
+}
 function lineLink(item) {
-  return { query: { tab: 'files', file: String(item.fileId), lines: String(item.line) } }
+  return {
+    query: {
+      ...keepRoomQuery(route?.query),
+      tab: 'files',
+      file: String(item.fileId),
+      lines: String(item.line),
+    },
+  }
 }
 </script>
 
@@ -77,11 +90,7 @@ function lineLink(item) {
         </ul>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <RouterLink
-          v-if="!openableFileIds"
-          :to="{ query: { tab: 'files', file: String(node.fileId) } }"
-          data-action="open-file"
-        >
+        <RouterLink v-if="!openableFileIds" :to="fileLink(node.fileId)" data-action="open-file">
           코드 보기
         </RouterLink>
         <BaseButton
@@ -98,7 +107,7 @@ function lineLink(item) {
         </p>
         <RouterLink
           v-if="!openableFileIds && node.unselected"
-          :to="{ query: { tab: 'files', file: String(node.fileId) } }"
+          :to="fileLink(node.fileId)"
           data-action="request-explain"
         >
           이 파일 설명 받기

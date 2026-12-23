@@ -79,7 +79,7 @@ function onAnswersChange(value) {
 <template>
   <article
     class="flex min-w-0 flex-col"
-    :class="forceOpen ? 'gap-5' : 'gap-3 rounded-md bg-surface p-5 sm:p-7'"
+    :class="forceOpen ? 'gap-3' : 'gap-3 rounded-md bg-surface p-5 sm:p-7'"
     :data-question="question.no"
     :data-posting-match="matchedKeywords.length ? 'true' : null"
   >
@@ -157,7 +157,7 @@ function onAnswersChange(value) {
       v-else-if="forceOpen"
       :id="`interview-title-${question.id}`"
       tabindex="-1"
-      class="scroll-mt-24 text-xl leading-tight font-black tracking-tight wrap-anywhere text-primary focus:outline-none sm:text-2xl"
+      class="scroll-mt-24 text-xl leading-tight font-black tracking-tight wrap-anywhere text-primary focus:outline-none"
     >
       <span class="sr-only">Q{{ number ?? question.no }}. </span
       ><InlineCode :text="question.question" />

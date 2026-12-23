@@ -33,14 +33,15 @@ const PALETTE = {
   highlight: ['#ffd9c7', '#4a2a1c'],
   'on-highlight': ['#10262e', '#ffd9c7'],
   'highlight-line': ['#ffd9c7', 'rgb(255 92 26 / 0.3)'],
-  bg: ['#edf2f1', '#0b1a20'],
+  bg: ['#e4ecea', '#0b1a20'],
+  'card-line': ['#bccbca', '#35525d'],
   surface: ['#ffffff', '#12262e'],
   'surface-raised': ['#ffffff', '#19323b'],
   text: ['#10262e', '#edf2f1'],
   'text-muted': ['#4c6470', '#a9bcc2'],
   border: ['#e0e8e7', '#27414b'],
   'border-input': ['#7f969f', '#5f7b86'],
-  'code-bg': ['#e6eceb', '#1b343d'],
+  'code-bg': ['#dbe5e3', '#1b343d'],
   'code-text': ['#10262e', '#edf2f1'],
   'on-solid': ['#ffffff', '#10262e'],
   success: ['#17664c', '#7fd8b6'],
@@ -104,10 +105,10 @@ describe('디자인 토큰 (F-29a 구조, NU-1a 물음길 값)', () => {
 
   it('NU1a AC-A6 글자 크기·줄 간격·굵기·반응형 토큰이 spec 5.3절 값이다', () => {
     const TEXT = {
-      xs: ['0.875rem', '1.5'],
-      sm: ['0.9375rem', '1.55'],
-      base: ['1.0625rem', '1.65'],
-      lg: ['1.25rem', '1.4'],
+      xs: ['0.9375rem', '1.5'],
+      sm: ['1rem', '1.55'],
+      base: ['1.125rem', '1.65'],
+      lg: ['1.375rem', '1.4'],
       xl: ['1.75rem', '1.3'],
       '2xl': ['2.5rem', '1.25'],
     }
@@ -140,7 +141,7 @@ describe('디자인 토큰 (F-29a 구조, NU-1a 물음길 값)', () => {
     expect(theme['--breakpoint-lg']).toBe('64rem')
   })
 
-  it('NU1a AC-A6 본문은 base 17px·줄 1.65로 그린다', () => {
+  it('NU1a AC-A6 본문은 base 18px·줄 1.65로 그린다', () => {
     const body = css.slice(css.indexOf('@layer base {'))
     expect(body).toMatch(/body \{[^}]*font-size: var\(--text-base\);[^}]*line-height: 1\.65;/)
   })

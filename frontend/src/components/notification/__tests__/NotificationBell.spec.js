@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import NotificationBell from '@/components/notification/NotificationBell.vue'
 import * as api from '@/api/notifications'
+import { screenKey } from '@/composables/useOpenLink'
 import { useAuthStore } from '@/stores/auth'
 import { useNotificationsStore } from '@/stores/notifications'
 import appShellSource from '@/layouts/AppShell.vue?raw'
@@ -203,6 +204,19 @@ describe('NotificationBell (NT-1 AC13~AC16)', () => {
     resolve(page([]))
     await flushPromises()
     expect(panel().textContent).toContain('새 알림이 없어요')
+    wrapper.unmount()
+  })
+
+  it('UX-17 AC39 지금 보고 있는 화면의 알림을 누르면 그 화면을 새로 그린다', async () => {
+    api.fetchNotifications.mockResolvedValue(page([notification(2, { read: true })]))
+    const { wrapper, router } = await mountBell()
+    await router.push('/community/2')
+    const before = screenKey.value
+
+    await openPanel(wrapper)
+    items()[0].click()
+    await flushPromises()
+    expect(screenKey.value).toBe(before + 1)
     wrapper.unmount()
   })
 

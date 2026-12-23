@@ -12,6 +12,7 @@ import TabActiveScope from '@/components/common/TabActiveScope.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import FlowUnitHome from '@/components/analysis/flow/FlowUnitHome.vue'
 import FlowUnitView from '@/components/analysis/flow/FlowUnitView.vue'
+import FlowListFailed from '@/components/analysis/flow/FlowListFailed.vue'
 import FlowSummaryLine from '@/components/analysis/flow/FlowSummaryLine.vue'
 import AnalysisConceptRerun from '@/components/analysis/AnalysisConceptRerun.vue'
 import AnalysisConceptsTab from '@/components/analysis/AnalysisConceptsTab.vue'
@@ -107,6 +108,11 @@ const { load: loadJobFocus, conceptIds: jobConceptIds } = ctx.jobFocus
       v-if="unitId == null && flowMode && flowList"
       :summary="flowList.summary"
       :mine="mine"
+    />
+    <FlowListFailed
+      v-if="unitId == null && ctx.flowListError.value"
+      class="rounded-md bg-surface px-5 py-4"
+      @retry="ctx.reloadFlows"
     />
     <FlowUnitView
       v-if="unitId != null"

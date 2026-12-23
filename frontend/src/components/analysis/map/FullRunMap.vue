@@ -145,7 +145,11 @@ function openFileId(fileId) {
           (기준: {{ map.base.versionNumber != null ? `v${map.base.versionNumber}` : '이전 분석' }})
         </span>
       </label>
-      <div v-if="hasLayers" class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
+      <div
+        v-if="hasLayers"
+        class="grid gap-4"
+        :class="selectedFile ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]' : ''"
+      >
         <LayerMap
           :layers="map.layers"
           :selected-file-id="selectedFile?.fileId ?? null"

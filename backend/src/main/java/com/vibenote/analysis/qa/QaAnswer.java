@@ -4,8 +4,10 @@ import com.vibenote.analysis.explain.LlmJsonCall;
 import com.vibenote.analysis.explain.LlmJsonCall.InvalidResponseException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import tools.jackson.databind.JsonNode;
@@ -26,11 +28,15 @@ record QaAnswer(boolean found, String answer, List<RawCitation> citations, boole
     static final int MAX_CITATIONS = 5;
 
     /**
-     * 코드 표기·코드 블록(그룹 1, 그대로 둔다)이거나 출처 표시 {@code [n]}(그룹 2). 식별자·{@code ]}·{@code )} 바로 뒤의 {@code
-     * [0]}은 코드 인덱스라 출처로 보지 않는다. 번호는 두 자리까지(조각은 최대 6개)라 큰 숫자도 예외 없이 지나간다.
+     * 코드 표기·코드 블록(그룹 1, 그대로 둔다)이거나 출처 표시 {@code [n]}(그룹 2, {@code [1][3]}처럼 붙어 있으면 한 묶음).
+     * 식별자·{@code ]}·{@code )} 바로 뒤의 {@code [0]}은 코드 인덱스라 출처로 보지 않는다. 번호는 두 자리까지(조각은 최대 6개)라 큰 숫자도
+     * 예외 없이 지나간다.
      */
     private static final Pattern MARK =
-            Pattern.compile("(`+)[\\s\\S]*?\\1|(?: |(?<![\\w\\])]))\\[(\\d{1,2})]");
+            Pattern.compile("(`+)[\\s\\S]*?\\1|(?: |(?<![\\w\\])]))((?:\\[\\d{1,2}])+)");
+
+    /** 출처 표시 묶음 안의 번호 하나. */
+    private static final Pattern MARK_NUMBER = Pattern.compile("\\d+");
 
     record RawCitation(int chunk, int startLine, int endLine) {}
 
@@ -138,9 +144,18 @@ record QaAnswer(boolean found, String answer, List<RawCitation> citations, boole
                 m.appendReplacement(out, Matcher.quoteReplacement(m.group()));
                 continue;
             }
-            Integer k = order.get(Integer.parseInt(m.group(2)));
-            String replacement = k == null ? "" : m.group().replaceFirst("\\d+", String.valueOf(k));
-            m.appendReplacement(out, Matcher.quoteReplacement(replacement));
+            // 붙어 있는 묶음 안에서 같은 번호는 한 번만 ("[1][1]" 방지)
+            Set<Integer> seen = new LinkedHashSet<>();
+            Matcher number = MARK_NUMBER.matcher(m.group(2));
+            while (number.find()) {
+                Integer k = order.get(Integer.parseInt(number.group()));
+                if (k != null) seen.add(k);
+            }
+            StringBuilder marks = new StringBuilder();
+            seen.forEach(k -> marks.append('[').append(k).append(']'));
+            // 남은 번호가 없으면 앞 공백까지 지운다
+            String space = !marks.isEmpty() && m.group().startsWith(" ") ? " " : "";
+            m.appendReplacement(out, Matcher.quoteReplacement(space + marks));
         }
         m.appendTail(out);
         return new Resolved(true, LlmJsonCall.cut(out.toString().strip(), MAX_ANSWER), kept);

@@ -107,7 +107,7 @@ describe('PeopleView (WP-13b AC19)', () => {
     expect(wrapper.text()).not.toContain('팔로워가 많은 회원')
   })
 
-  it('ST-1 목록 행의 팔로우 버튼은 검정이 아니다 (팔로우 테두리, 팔로잉 테두리 없음)', async () => {
+  it('ST-1 목록 행의 팔로우 버튼은 주 버튼(주황)이 아니다', async () => {
     usersApi.fetchRecommendations.mockResolvedValue({
       items: [...RECOMMENDED.items, person(9, { reason: 'POPULAR', following: true })],
     })
@@ -116,7 +116,7 @@ describe('PeopleView (WP-13b AC19)', () => {
       r.find('[data-action="toggle-follow"]').attributes('data-variant'),
     )
 
-    expect(variants).toEqual(['secondary', 'secondary', 'secondary', 'ghost'])
+    expect(variants).toEqual(['secondary', 'secondary', 'secondary', 'secondary'])
   })
 
   it('AC19 입력하고 300ms 뒤 쿼리 q를 바꿔 검색하고, 20명씩 "더 보기"로 붙인다', async () => {
@@ -162,7 +162,7 @@ describe('PeopleView (WP-13b AC19)', () => {
 
     expect(button().text()).toBe('팔로우')
     await button().trigger('click')
-    expect(button().text()).toBe('팔로잉')
+    expect(button().text()).toBe('팔로우 취소')
     await flushPromises()
     expect(followsApi.follow).toHaveBeenCalledWith(31)
     expect(rows(wrapper)[0].text()).toContain('팔로워 4')
@@ -170,8 +170,31 @@ describe('PeopleView (WP-13b AC19)', () => {
     await button().trigger('click')
     await flushPromises()
     expect(followsApi.unfollow).toHaveBeenCalledWith(31)
-    expect(button().text()).toBe('팔로잉')
+    expect(button().text()).toBe('팔로우 취소')
     expect(rows(wrapper)[0].find('[role="alert"]').text()).toContain('서버 오류')
+  })
+
+  it('UX-17 AC38 추천에서 팔로우한 뒤 검색했다가 지우면 팔로우 중으로 남아 있다', async () => {
+    followsApi.follow.mockResolvedValueOnce({ following: true, followerCount: 4 })
+    usersApi.searchUsers.mockResolvedValue({ items: [], page: 1, size: 20, total: 0 })
+    const { wrapper, router } = await mountPeople()
+    await rows(wrapper)[0].find('[data-action="toggle-follow"]').trigger('click')
+    await flushPromises()
+
+    await router.push('/feed?tab=people&q=스프링')
+    await flushPromises()
+    await router.push('/feed?tab=people')
+    await flushPromises()
+
+    expect(rows(wrapper)[0].find('[data-action="toggle-follow"]').text()).toBe('팔로우 취소')
+    expect(rows(wrapper)[0].text()).toContain('팔로워 4')
+  })
+
+  it('UX-17 AC38 내 팔로우 목록으로 가는 버튼이 있다', async () => {
+    const { wrapper } = await mountPeople()
+    expect(wrapper.find('[data-link="my-follows"]').attributes('href')).toBe(
+      '/users/1/follows?tab=followings',
+    )
   })
 
   it('AC19 추천을 못 불러오면 오류와 다시 시도를 보인다', async () => {
@@ -198,9 +221,9 @@ describe('PeopleView 시안 모양 (NU-1h AC-H1)', () => {
   it('NU1h AC-H1 제목·리드 한 줄, 사람 행마다 이유와 팔로우 버튼(data-action=toggle-follow)', async () => {
     const { wrapper } = await mountPeople()
     expect(wrapper.find('h1').text()).toBe('함께하는 사람')
-    expect(wrapper.text()).toContain('팔로우하면 그 사람의 공개 분석·리뷰·챌린지가 피드에 보여요.')
+    expect(wrapper.text()).toContain('팔로우하면 그 사람의 공개 분석·리뷰·챌린지가 소식에 보여요.')
     const first = rows(wrapper)[0]
     expect(first.find('[data-role="reason"]').exists()).toBe(true)
-    expect(first.find('[data-action="toggle-follow"]').attributes('aria-pressed')).toBe('false')
+    expect(first.find('[data-action="toggle-follow"]').text()).toBe('팔로우')
   })
 })

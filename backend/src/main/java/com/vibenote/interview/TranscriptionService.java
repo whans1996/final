@@ -1,5 +1,6 @@
 package com.vibenote.interview;
 
+import com.vibenote.analysis.flow.unit.FlowUnitService;
 import com.vibenote.analysis.usage.AiLimitKind;
 import com.vibenote.analysis.usage.AiUsageService;
 import com.vibenote.common.exception.BusinessException;
@@ -14,6 +15,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.InvalidMediaTypeException;
@@ -51,6 +53,7 @@ public class TranscriptionService {
     private final AiUsageService aiUsageService;
     private final SpeechToTextClient client;
     private final SpeechProperties properties;
+    private final FlowUnitService flowUnitService;
 
     /** 받아쓰기가 진행 중인 회원. 끝나면(성공·실패 모두) 지워 항목이 쌓이지 않는다. */
     private final Set<Long> inFlight = ConcurrentHashMap.newKeySet();
@@ -60,12 +63,14 @@ public class TranscriptionService {
             UserService userService,
             AiUsageService aiUsageService,
             SpeechToTextClient client,
-            SpeechProperties properties) {
+            SpeechProperties properties,
+            FlowUnitService flowUnitService) {
         this.mapper = mapper;
         this.userService = userService;
         this.aiUsageService = aiUsageService;
         this.client = client;
         this.properties = properties;
+        this.flowUnitService = flowUnitService;
     }
 
     /**
@@ -74,6 +79,39 @@ public class TranscriptionService {
      */
     public TranscriptionResponse transcribe(
             long userId, long questionId, MultipartFile audio, Double durationSeconds) {
+        return transcribe(
+                userId,
+                audio,
+                durationSeconds,
+                () -> {
+                    mapper.findQuestionTarget(questionId, userId)
+                            .orElseThrow(() -> new BusinessException(ErrorCode.INTERVIEW_404));
+                    return mapper.findQuestion(questionId).map(TranscriptionHint::of).orElse(null);
+                });
+    }
+
+    /** 흐름 "내 말로" 단계의 녹음 (UX-17 AC32). 한도·형식·길이 규칙은 면접 답과 같다. */
+    public TranscriptionResponse transcribeFlow(
+            long userId,
+            long analysisId,
+            long unitId,
+            MultipartFile audio,
+            Double durationSeconds) {
+        return transcribe(
+                userId,
+                audio,
+                durationSeconds,
+                () ->
+                        TranscriptionHint.of(
+                                flowUnitService.explainablePaths(userId, analysisId, unitId),
+                                null));
+    }
+
+    /**
+     * @param target 받아쓸 대상이 내 것인지 확인하고 도움 글을 준다 (없으면 null)
+     */
+    private TranscriptionResponse transcribe(
+            long userId, MultipartFile audio, Double durationSeconds, Supplier<String> target) {
         if (audio == null || audio.isEmpty()) {
             throw new BusinessException(ErrorCode.SPEECH_400);
         }
@@ -86,8 +124,7 @@ public class TranscriptionService {
         if (audio.getSize() > properties.maxSize().toBytes()) {
             throw new BusinessException(ErrorCode.SPEECH_413);
         }
-        mapper.findQuestionTarget(questionId, userId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.INTERVIEW_404));
+        String hint = target.get();
         if (!client.enabled()) {
             throw new BusinessException(ErrorCode.SPEECH_502);
         }
@@ -104,7 +141,6 @@ public class TranscriptionService {
                 throw new BusinessException(ErrorCode.SPEECH_400);
             }
             aiUsageService.checkAvailable(userService.getActiveMember(userId), AiLimitKind.SPEECH);
-            String hint = mapper.findQuestion(questionId).map(TranscriptionHint::of).orElse(null);
             Transcription result = client.transcribe(bytes, format, hint, userId);
             Double duration =
                     result.durationSeconds() != null ? result.durationSeconds() : round1(measured);

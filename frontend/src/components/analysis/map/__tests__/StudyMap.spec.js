@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import StudyMap from '@/components/analysis/map/StudyMap.vue'
 
 const structure = {
@@ -51,7 +51,7 @@ describe('StudyMap 가로 넘침 안내 (UX-2)', () => {
   it('UX-2 지도가 상자보다 넓으면 옆으로 밀어 보라는 안내를 보인다', async () => {
     widths = { scroll: 1344, client: 1100 }
     const w = mount(StudyMap, { props: { structure } })
-    await w.vm.$nextTick()
+    await flushPromises()
     expect(w.find('[data-role="study-scroll-hint"]').exists()).toBe(true)
   })
 
@@ -90,7 +90,7 @@ describe('StudyMap 가로 넘침 안내 (UX-2)', () => {
     // 옆 패널이 열려 상자가 716px로 줄었다
     widths = { scroll: 1100, client: 716 }
     observers[0].cb([])
-    await w.vm.$nextTick()
+    await flushPromises()
     expect(w.find('[data-role="study-scroll-hint"]').exists()).toBe(true)
 
     w.unmount()
@@ -136,6 +136,7 @@ describe('StudyMap 선 얽힘 줄이기 (UX-3)', () => {
 
   it('UX-3 거꾸로 가는 선(라우터 → 화면)은 점선이고 범례에 점선 뜻이 보인다', async () => {
     const w = mount(StudyMap, { props: { structure: linked } })
+    await w.get('[data-action="toggle-all-lines"]').trigger('click')
     const back = edge(w, 3, 1)
     expect(back.attributes('data-kind')).toBe('back')
     expect(back.get('path').attributes('stroke-dasharray')).toBe('6 4')
@@ -146,6 +147,7 @@ describe('StudyMap 선 얽힘 줄이기 (UX-3)', () => {
 
   it('UX-3 파일에 마우스를 올리면 그 파일의 선만 진하게, 나머지 선과 이어지지 않은 파일은 흐리게 한다', async () => {
     const w = mount(StudyMap, { props: { structure: linked } })
+    await w.get('[data-action="toggle-all-lines"]').trigger('click')
     expect(w.findAll('[data-state="normal"]')).toHaveLength(3)
 
     await w.get('[data-study-node="4"]').trigger('mouseenter')
@@ -156,6 +158,20 @@ describe('StudyMap 선 얽힘 줄이기 (UX-3)', () => {
 
     await w.get('[data-study-node="4"]').trigger('mouseleave')
     expect(w.findAll('[data-state="normal"]')).toHaveLength(3)
+  })
+
+  it('UX-17 AC30 처음에는 연결이 가장 많은 파일의 길만 그리고, "모든 연결 보기"를 켜면 나머지도 그린다', async () => {
+    const w = mount(StudyMap, { props: { structure: linked } })
+    const keys = () => w.findAll('[data-study-edge]').map((e) => e.attributes('data-key'))
+    const few = keys()
+    expect(few.length).toBeGreaterThan(0)
+    expect(w.findAll('[data-study-edge][data-state="on"]')).toHaveLength(few.length)
+    await w.get('[data-action="toggle-all-lines"]').trigger('click')
+    expect(keys()).toHaveLength(linked.edges.length)
+    // 파일에 올리면 그 파일의 길만 남긴다
+    await w.get('[data-action="toggle-all-lines"]').trigger('click')
+    await w.get('[data-study-node="4"]').trigger('mouseenter')
+    expect(keys()).toEqual(['1-4'])
   })
 
   it('UX-17 파일마다 하는 일을 상자와 지도 아래에 보이고, 올린 파일의 부르는 곳·불리는 곳을 알린다', async () => {
@@ -181,6 +197,7 @@ describe('StudyMap 선 얽힘 줄이기 (UX-3)', () => {
 
   it('UX-3 옆 패널에 연 파일이 있으면 그 파일의 선을 강조하고, 키보드 초점도 같다', async () => {
     const w = mount(StudyMap, { props: { structure: linked, openFileId: 3 } })
+    await w.get('[data-action="toggle-all-lines"]').trigger('click')
     expect(edge(w, 3, 1).attributes('data-state')).toBe('on')
     expect(edge(w, 3, 2).attributes('data-state')).toBe('on')
     expect(edge(w, 1, 4).attributes('data-state')).toBe('off')

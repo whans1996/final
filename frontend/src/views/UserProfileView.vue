@@ -84,10 +84,27 @@ watch(userId, load, { immediate: true })
   <!-- UX-17 시안 Me: 한 줄 머리(얼굴·이름·소개 | 숫자 셋 | 정보 수정) 아래 공개 분석·찜한 카드·챌린지 세 판 -->
   <section class="flex min-w-0 flex-col gap-4 pt-6 pb-8 sm:gap-5 sm:pt-7">
     <p v-if="loading" class="m-0 text-text-muted">불러오는 중…</p>
-    <p v-else-if="notFound" class="m-0 rounded-md bg-surface p-5 text-lg font-bold sm:p-7">
-      탈퇴했거나 없는 사용자예요.
-    </p>
-    <p v-else-if="loadError" class="m-0 text-danger" role="alert">{{ loadError }}</p>
+    <!-- UX-17 AC38: 막다른 화면이 되지 않게 다시 시도와 사람 찾기로 가는 길을 둔다 -->
+    <div
+      v-else-if="notFound || loadError"
+      class="flex flex-col items-start gap-4 rounded-md bg-surface p-5 sm:p-7"
+      data-section="profile-problem"
+    >
+      <p v-if="notFound" class="m-0 text-lg font-bold">탈퇴했거나 없는 사용자예요.</p>
+      <p v-else class="m-0 text-danger" role="alert">{{ loadError }}</p>
+      <div class="flex flex-wrap gap-3">
+        <BaseButton v-if="!notFound" data-action="retry-profile" @click="load(userId)">
+          다시 시도
+        </BaseButton>
+        <BaseButton
+          variant="secondary"
+          :to="{ path: '/feed', query: { tab: 'people' } }"
+          data-action="find-people"
+        >
+          사람 찾기
+        </BaseButton>
+      </div>
+    </div>
 
     <template v-else-if="profile">
       <header
@@ -105,8 +122,8 @@ watch(userId, load, { immediate: true })
             <p v-if="profile.bio" class="m-0 whitespace-pre-wrap wrap-anywhere">
               {{ profile.bio }}
             </p>
-            <p class="m-0 text-sm text-text-muted">{{ levelLabel }} · {{ joinedAt }} 가입</p>
-            <FollowSummary :user-id="userId" :is-me="isMe" />
+            <p class="m-0 text-text-muted">{{ levelLabel }} · {{ joinedAt }} 가입</p>
+            <FollowSummary :user-id="userId" :is-me="isMe" :nickname="profile.nickname" />
           </div>
         </div>
         <section aria-labelledby="profile-stats-h" class="max-sm:w-full">
@@ -119,7 +136,7 @@ watch(userId, load, { immediate: true })
               class="flex flex-col-reverse items-center gap-1 text-center"
               v-bind="item.attrs"
             >
-              <dt class="text-sm">{{ item.label }}</dt>
+              <dt>{{ item.label }}</dt>
               <dd class="m-0 font-num text-xl leading-none font-black sm:text-2xl">
                 {{ item.value ?? '-' }}
               </dd>

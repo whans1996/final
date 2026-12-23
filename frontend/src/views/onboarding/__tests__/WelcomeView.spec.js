@@ -82,6 +82,16 @@ describe('WelcomeView (FR-1b AC18·AC19 가입 직후 3질문)', () => {
     setMotionPreference(null)
   })
 
+  it('UX-17 AC39 3질문을 건너뛴 뒤 뒤로 가면 3질문이 아니라 그 앞 화면이다', async () => {
+    ;({ wrapper, router } = await open('/terms'))
+    await router.push('/welcome?redirect=/licenses')
+    await wrapper.find('[data-action="welcome-skip"]').trigger('click')
+    await arrived(() => expect(router.currentRoute.value.path).toBe('/licenses'))
+
+    router.back()
+    await arrived(() => expect(router.currentRoute.value.path).toBe('/terms'))
+  })
+
   it('AC18 ① 직무 ② 내 프로젝트 ③ 코드 3줄 자가 진단을 차례로 묻고 답하기 전에는 다음으로 못 간다', async () => {
     ;({ wrapper } = await open())
     expect(wrapper.find('[data-question="job"]').exists()).toBe(true)

@@ -242,4 +242,29 @@ class CodeConversationControllerTest extends QaTestSupport {
                                 .header("X-Share-Token", token))
                 .andExpect(status().isNoContent());
     }
+
+    /** 앞 질문의 코드만 많은 대화에서 주제를 바꿔 물으면 이번 질문의 코드가 근거 자리를 얻는다 (배포 점검 12-23). */
+    @Test
+    void UX17_AC36_대화_중에_주제를_바꿔_물어도_이번_질문의_코드가_근거에_든다() throws Exception {
+        long me = createUser("ux17qa1", "BEGINNER");
+        long id = sample(me);
+        for (int i = 1; i <= 9; i++) {
+            file(id, "src/order/OrderSave" + i + "Service.java", SERVICE + "// " + i, true);
+        }
+        file(
+                id,
+                "src/auth/AuthService.java",
+                "class AuthService { void signup(Request r) {"
+                        + " users.add(passwordEncoder.encode(r.password())); } }",
+                true);
+        long cid = askOk(me, id, "OrderService에서 주문 저장은 어디서 트랜잭션을 거나요?", null);
+
+        ask(me, id, "가입할 때 비밀번호는 어떻게 저장해?", cid);
+        assertThat(lastQaPrompt()).contains("src/auth/AuthService.java");
+
+        // 이어지는 질문은 그대로 앞 질문의 코드를 찾는다 (WP-15 AC10)
+        long other = askOk(me, id, "OrderService에서 주문 저장은 어디서 트랜잭션을 거나요?", null);
+        ask(me, id, "그럼 롤백은 언제 되나요?", other);
+        assertThat(lastQaPrompt()).contains("OrderService.java");
+    }
 }

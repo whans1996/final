@@ -6,6 +6,7 @@ import App from '@/App.vue'
 import CommandPalette from '@/components/shell/CommandPalette.vue'
 import HotkeyHelpDialog from '@/components/shell/HotkeyHelpDialog.vue'
 import { routes } from '@/router'
+import { screenKey } from '@/composables/useOpenLink'
 import { useAuthStore } from '@/stores/auth'
 import { fetchLearningSummary } from '@/api/learning'
 
@@ -78,9 +79,26 @@ describe('App 셸 선택 (F-29b AC6·AC7, F-00b AC8)', () => {
     expect(wrapper.find('nav[aria-label="하단 탭"]').exists()).toBe(false)
     expect(topLinks(wrapper)).toEqual(['샘플 체험', '개념 카드', '커뮤니티', '공개 분석', '챌린지']) // WP-4 샘플·WP-13a 쇼케이스
     expect(wrapper.find('header nav a[aria-current="page"]').text()).toBe('개념 카드')
-    expect(wrapper.find('header a[href="/login"]').text()).toBe('로그인')
-    expect(wrapper.find('header a[href="/signup"]').text()).toBe('회원가입')
+    // UX-17 AC39: 로그인·가입한 뒤 보던 화면으로 돌아온다
+    expect(wrapper.find('header a[href="/login?redirect=/concepts"]').text()).toBe('로그인')
+    expect(wrapper.find('header a[href="/signup?redirect=/concepts"]').text()).toBe('회원가입')
     expect(wrapper.find('header button[aria-label="메뉴 열기"]').exists()).toBe(true)
+  })
+
+  it.each(['/no-such-page', '/shared#secret-token'])(
+    'UX-17 AC39 없는 주소·비밀 링크(%s)에서는 지금 주소를 로그인 화면에 넘기지 않는다',
+    async (path) => {
+      const wrapper = await mountApp(path)
+      expect(wrapper.find('header a[href="/login"]').exists()).toBe(true)
+    },
+  )
+
+  it('UX-17 AC39 보고 있는 화면의 알림을 열면 화면을 새로 그린다', async () => {
+    const wrapper = await mountApp('/test/plain', 'USER')
+    const first = wrapper.get('#page').element
+    screenKey.value += 1
+    await flushPromises()
+    expect(wrapper.get('#page').element).not.toBe(first)
   })
 
   it('AC2 회원은 공개 화면(개념 카드)에서도 회원 셸: 묶음 레일·헤더 탭·하단 탭·내 메뉴 (관리자 없음)', async () => {

@@ -29,9 +29,13 @@ Inline.props = ['tokens']
       </h4>
       <pre
         v-else-if="block.type === 'pre'"
-        class="my-3 overflow-x-auto rounded-sm border border-border bg-code-bg p-3 text-sm text-code-text"
+        class="my-3 overflow-x-auto rounded-sm bg-night p-4 text-sm text-night-text"
       ><code>{{ block.code }}</code></pre>
-      <ul v-else-if="block.type === 'ul'" class="my-2 ps-6">
+      <component
+        :is="block.type"
+        v-else-if="block.type === 'ul' || block.type === 'ol'"
+        class="my-2 ps-6"
+      >
         <li v-for="(item, itemIndex) in block.items" :key="itemIndex">
           <Inline :tokens="item.inline" />
           <ul v-if="item.children.length" class="my-2 ps-6">
@@ -40,7 +44,7 @@ Inline.props = ['tokens']
             </li>
           </ul>
         </li>
-      </ul>
+      </component>
       <p v-else class="my-2 whitespace-pre-line"><Inline :tokens="block.inline" /></p>
     </template>
   </div>

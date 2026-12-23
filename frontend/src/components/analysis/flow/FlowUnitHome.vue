@@ -5,6 +5,7 @@
 // FR-1d AC41: 목록은 추천 순서(BE no 순서: 인증 경로 먼저 → 점수순)이고, 내 분석이면 아직 안 끝난 첫 흐름을 "다음 추천"으로
 // 그 줄만 주황 버튼이다 (UX-17 시안 Learn). 한눈에 카드는 목록 아래로 내렸다(한눈에 방과 겹친다). 잠금은 없어 나머지도 언제든 누를 수 있다 (결정 23①).
 import { computed } from 'vue'
+import BaseButton from '@/components/common/BaseButton.vue'
 import FlowGlance from './FlowGlance.vue'
 import FlowUnitRow from './FlowUnitRow.vue'
 import FlowToolsBar from './FlowToolsBar.vue'
@@ -68,9 +69,25 @@ const nextUp = computed(() =>
       >
         일부 흐름은 이름·설명 없이 경로만 보여요.
       </p>
+      <!-- UX-17 AC28: 대표 흐름 밖의 기능도 지도에서 볼 수 있다는 것을 알린다 -->
+      <p
+        v-if="units.length && !picking"
+        class="m-0 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-surface px-5 py-4 text-sm"
+        data-section="more-flows"
+      >
+        <span class="min-w-0 flex-1">여기 없는 기능은 지도에서 기능별로 볼 수 있어요.</span>
+        <BaseButton
+          variant="secondary"
+          size="sm"
+          data-action="more-flows"
+          @click="emit('tool', 'features')"
+          >다른 기능 흐름 보기</BaseButton
+        >
+      </p>
     </section>
 
-    <FlowGlance :analysis="analysis" :mine="mine" />
+    <!-- 같은 내용이 "한눈에" 방에 있어 흐름을 기다리는 동안에만 보인다 (UX-17 AC33) -->
+    <FlowGlance v-if="picking || !units.length" :analysis="analysis" :mine="mine" />
     <FlowToolsBar :mine="mine" @tool="emit('tool', $event)" />
   </div>
 </template>

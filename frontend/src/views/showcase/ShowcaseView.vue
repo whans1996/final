@@ -32,7 +32,7 @@ const conditions = computed(() => {
   const page = Number.parseInt(text(q.page), 10)
   const userId = Number.parseInt(text(q.userId), 10)
   return {
-    keyword: text(q.keyword).trim().slice(0, 50),
+    keyword: text(q.keyword).trim().slice(0, 50).trim(),
     userId: userId > 0 ? userId : null,
     page: page >= 1 ? page : 1,
   }
@@ -100,7 +100,8 @@ watch(
   conditions,
   (next, prev) => {
     if (route.name !== 'showcase') return
-    keywordInput.value = next.keyword
+    // 앞뒤 공백만 다르면 그대로 둔다 (쓰는 중인 낱말 사이 공백을 지우지 않게, AC37)
+    if (keywordInput.value.trim() !== next.keyword) keywordInput.value = next.keyword
     if (next.userId !== prev?.userId) loadOwner(next.userId)
     load()
   },

@@ -123,6 +123,13 @@ describe('ConceptListView (F-09 AC9~AC11)', () => {
     expect(wrapper.find('select[name="sort"]').element.value).toBe('LATEST')
   })
 
+  it('UX-17 AC37 주소의 검색어가 50자를 넘으면 앞 50자로 찾는다', async () => {
+    await mountAt(ConceptListView, `/concepts?keyword=${'가'.repeat(60)}`)
+    await flushPromises()
+
+    expect(conceptsApi.fetchConcepts.mock.calls[0][0].keyword).toBe('가'.repeat(50))
+  })
+
   it('AC10 쿼리가 없으면 기본값(인기순, 1페이지, 조건 없음)으로 조회한다', async () => {
     conceptsApi.fetchConcepts.mockResolvedValue(page([concept()]))
 

@@ -97,7 +97,9 @@ public class FollowController {
 
     @Operation(
             summary = "팔로워 목록",
-            description = "회원을 팔로우하는 사람을 팔로우한 시각 최신순(같으면 회원 id 내림차순)으로 페이지 조회한다. 비로그인도 쓸 수 있다.")
+            description =
+                    "회원을 팔로우하는 사람을 팔로우한 시각 최신순(같으면 회원 id 내림차순)으로 페이지 조회한다. 비로그인도 쓸 수 있다."
+                            + " 항목의 following은 로그인한 내가 그 회원을 팔로우 중인지다 (UX-17 AC38).")
     @SecurityRequirements
     @ApiResponse(responseCode = "200", description = "조회 성공")
     @ApiResponse(
@@ -111,13 +113,16 @@ public class FollowController {
     @GetMapping("/followers")
     public PageResponse<FollowUserResponse> followers(
             @Parameter(description = "회원 ID", example = "7") @PathVariable long id,
+            @AuthenticationPrincipal AuthUser user,
             @Valid @ParameterObject PageQuery page) {
-        return followService.followers(id, page);
+        return followService.followers(id, user == null ? null : user.id(), page);
     }
 
     @Operation(
             summary = "팔로잉 목록",
-            description = "회원이 팔로우하는 사람을 팔로우한 시각 최신순(같으면 회원 id 내림차순)으로 페이지 조회한다. 비로그인도 쓸 수 있다.")
+            description =
+                    "회원이 팔로우하는 사람을 팔로우한 시각 최신순(같으면 회원 id 내림차순)으로 페이지 조회한다. 비로그인도 쓸 수 있다."
+                            + " 항목의 following은 로그인한 내가 그 회원을 팔로우 중인지다 (UX-17 AC38).")
     @SecurityRequirements
     @ApiResponse(responseCode = "200", description = "조회 성공")
     @ApiResponse(
@@ -131,7 +136,8 @@ public class FollowController {
     @GetMapping("/followings")
     public PageResponse<FollowUserResponse> followings(
             @Parameter(description = "회원 ID", example = "7") @PathVariable long id,
+            @AuthenticationPrincipal AuthUser user,
             @Valid @ParameterObject PageQuery page) {
-        return followService.followings(id, page);
+        return followService.followings(id, user == null ? null : user.id(), page);
     }
 }

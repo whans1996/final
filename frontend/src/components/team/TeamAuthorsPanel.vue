@@ -228,6 +228,7 @@ const mapLink = computed(() =>
   props.myAnalysisId === null
     ? null
     : roomLink(props.myAnalysisId, 'MAP', {
+        tab: 'structure',
         team: String(props.teamId),
         teamProject: String(props.projectId),
       }),

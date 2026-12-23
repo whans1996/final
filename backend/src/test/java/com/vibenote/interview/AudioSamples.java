@@ -7,7 +7,7 @@ import java.nio.charset.StandardCharsets;
  * FR-1e AC59 테스트용 최소 녹음 파일. MediaRecorder가 쓰는 모양(webm: Segment·Cluster 크기 "모름", ogg:
  * OpusHead·OpusTags 뒤 오디오 패킷, mp4: stsz와 조각 trun)을 따른다. Opus 패킷은 CELT 20ms 1프레임(TOC 0xF8)이다.
  */
-final class AudioSamples {
+public final class AudioSamples {
 
     private AudioSamples() {}
 
@@ -19,7 +19,7 @@ final class AudioSamples {
 
     // ── webm ──
 
-    static byte[] webmOpus(double seconds) {
+    public static byte[] webmOpus(double seconds) {
         return webm("A_OPUS", opusPackets(seconds), 0x80);
     }
 

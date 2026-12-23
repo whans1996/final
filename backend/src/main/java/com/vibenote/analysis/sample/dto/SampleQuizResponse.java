@@ -15,7 +15,7 @@ public record SampleQuizResponse(
                         arraySchema =
                                 @Schema(
                                         requiredMode = Schema.RequiredMode.REQUIRED,
-                                        description = "문항 (id 순)"))
+                                        description = "문항 (id 순, unitId를 주면 단계 순)"))
                 List<Question> questions) {
 
     @Schema(name = "SampleQuizQuestion", description = "샘플 퀴즈 문항")
@@ -34,7 +34,7 @@ public record SampleQuizResponse(
                             arraySchema =
                                     @Schema(
                                             requiredMode = Schema.RequiredMode.REQUIRED,
-                                            description = "선택지 (MCQ·CODE_BLANK 4개, OX 2개)"),
+                                            description = "선택지 (OX 2개, 그 밖에는 4개)"),
                             schema = @Schema(example = "CityMapper.findByState"))
                     List<String> choices,
             @Schema(
@@ -57,7 +57,11 @@ public record SampleQuizResponse(
                             example = "MCQ",
                             allowableValues = {"MCQ", "OX", "CODE_BLANK", "PREDICT_NEXT"})
                     QuestionType type,
-            @Schema(description = "CODE_BLANK의 코드 조각 (빈칸 ____ 1개). 그 밖에는 null", nullable = true)
+            @Schema(
+                            description =
+                                    "CODE_BLANK의 코드 조각 (빈칸 ____ 1개), PREDICT_NEXT의 지금 코드. 그 밖에는"
+                                            + " null",
+                            nullable = true)
                     String code) {
 
         static Question from(SampleQuestion q) {

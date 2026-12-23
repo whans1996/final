@@ -33,6 +33,24 @@ const selected = () => tabs().map((t) => t.attributes('aria-selected'))
 
 // F-29a AC11: Reka UI Tabs를 감싼 공통 탭
 describe('BaseTabs (F-29a AC11)', () => {
+  it('UX-17 AC36 fill이면 탭 줄은 고정되고 내용이 남은 높이에서 스크롤되며 #end를 줄 오른쪽에 둔다', () => {
+    wrapper = mount(BaseTabs, {
+      props: { items, modelValue: 'easy', fill: true },
+      slots: { easy: '<p>쉬운 설명</p>', end: '<button data-end>닫기</button>' },
+    })
+    expect(wrapper.classes()).toEqual(expect.arrayContaining(['min-h-0', 'flex-1']))
+    expect(wrapper.get('[role="tabpanel"]').classes()).toContain('overflow-y-auto')
+    const row = wrapper.get('[data-tabs-fill]')
+    expect(row.classes()).toContain('shrink-0')
+    expect(row.find('[data-end]').exists()).toBe(true)
+  })
+
+  it('UX-17 AC36 fill이 아니면 내용 칸은 스크롤 상자가 아니다', () => {
+    mountTabs()
+    expect(wrapper.get('[role="tabpanel"]').classes()).not.toContain('overflow-y-auto')
+    expect(wrapper.find('[data-tabs-fill]').exists()).toBe(false)
+  })
+
   it('AC11 tablist·tab·tabpanel 역할과 aria-selected가 맞다', () => {
     mountTabs('normal')
     expect(wrapper.find('[role="tablist"]').exists()).toBe(true)

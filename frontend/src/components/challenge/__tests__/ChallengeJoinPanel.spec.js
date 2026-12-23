@@ -191,7 +191,7 @@ describe('ChallengeJoinPanel (F-25 AC13)', () => {
   it.each([
     ['ANALYSIS_COUNT', '분석 요청하기', '/analyses/new'],
     ['QUIZ_COUNT', '퀴즈 풀러 가기', '/analyses'],
-    ['REVIEW_COUNT', '복습하러 가기', '/review?tab=plans'], // NU-3 AC10
+    ['REVIEW_COUNT', '복습하러 가기', '/review'], // UX-17 AC39 바로 복습하는 오늘 탭
   ])(
     '#211 참여 중인 진행 중 %s 챌린지는 목표를 채우러 갈 링크를 보여 준다',
     async (goalType, label, href) => {

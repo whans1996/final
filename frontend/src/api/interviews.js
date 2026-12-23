@@ -111,12 +111,24 @@ function audioExtension(type) {
  * @returns {Promise<{ text: string, durationSeconds: number|null, sample: boolean }>} sample이면 연습용 서버의 예시 글
  */
 export function transcribeAnswer(questionId, audio, durationSeconds = null) {
+  return postRecording(`/interview-questions/${questionId}/transcriptions`, audio, durationSeconds)
+}
+
+/**
+ * 흐름 "내 말로" 단계의 녹음을 받아쓴다 (UX-17 AC32). 규칙·응답은 transcribeAnswer와 같고 하루 횟수도 함께 센다.
+ * 404 ANALYSIS_404·ANALYSIS_037, 409 SPEECH_409·ANALYSIS_033
+ */
+export function transcribeFlowExplanation(analysisId, unitId, audio, durationSeconds = null) {
+  return postRecording(
+    `/analyses/${analysisId}/flow-units/${unitId}/transcriptions`,
+    audio,
+    durationSeconds,
+  )
+}
+
+function postRecording(url, audio, durationSeconds) {
   const data = new FormData()
   data.append('audio', audio, `answer.${audioExtension(audio.type)}`)
   if (durationSeconds != null) data.append('durationSeconds', String(durationSeconds))
-  return http
-    .post(`/interview-questions/${questionId}/transcriptions`, data, {
-      timeout: TRANSCRIBE_TIMEOUT_MS,
-    })
-    .then((res) => res.data)
+  return http.post(url, data, { timeout: TRANSCRIBE_TIMEOUT_MS }).then((res) => res.data)
 }

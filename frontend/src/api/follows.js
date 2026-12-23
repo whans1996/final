@@ -6,7 +6,8 @@ export const FOLLOW_PAGE_SIZE = 20
 
 /**
  * @typedef {{ following: boolean, followerCount: number, followingCount: number }} FollowStatus
- * @typedef {{ id: number, nickname: string, level: string, followedAt: string }} FollowUser
+ * @typedef {{ id: number, nickname: string, level: string, followedAt: string, following: boolean }} FollowUser
+ *   following은 로그인한 내가 그 회원을 팔로우 중인지 (비로그인·나 자신이면 false, UX-17 AC38)
  */
 
 /** 공개. 비로그인·내 프로필이면 following=false. 없거나 탈퇴했으면 404 USER_404. @returns {Promise<FollowStatus>} */

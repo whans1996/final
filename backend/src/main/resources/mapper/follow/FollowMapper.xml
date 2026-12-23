@@ -30,8 +30,13 @@
         WHERE f.follower_id = #{userId}
     </select>
 
+    <!-- 보는 사람(viewerId)이 목록의 회원 u를 팔로우 중인지. 비로그인(null)이면 비교가 참이 되지 않아 false다 (UX-17 AC38) -->
+    <sql id="viewerFollowing">
+        EXISTS (SELECT 1 FROM follows v WHERE v.follower_id = #{viewerId} AND v.following_id = u.id) AS following
+    </sql>
+
     <select id="findFollowers" resultType="com.vibenote.follow.domain.FollowUser">
-        SELECT u.id, u.nickname, u.level, f.created_at AS followed_at
+        SELECT u.id, u.nickname, u.level, f.created_at AS followed_at, <include refid="viewerFollowing"/>
         FROM follows f JOIN users u ON u.id = f.follower_id AND u.status = 'ACTIVE'
         WHERE f.following_id = #{userId}
         ORDER BY f.created_at DESC, u.id DESC
@@ -39,7 +44,7 @@
     </select>
 
     <select id="findFollowings" resultType="com.vibenote.follow.domain.FollowUser">
-        SELECT u.id, u.nickname, u.level, f.created_at AS followed_at
+        SELECT u.id, u.nickname, u.level, f.created_at AS followed_at, <include refid="viewerFollowing"/>
         FROM follows f JOIN users u ON u.id = f.following_id AND u.status = 'ACTIVE'
         WHERE f.follower_id = #{userId}
         ORDER BY f.created_at DESC, u.id DESC
