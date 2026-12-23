@@ -39,6 +39,15 @@ function toNodes(steps) {
   return list.slice(0, MAX_NODES)
 }
 
+// 대시보드(journey.next)·지도와 같은 규칙: 네 단계를 다 끝내지 않은 첫 흐름
+const nowOf = (list) => list.find((u) => u.nextStage !== 'DONE' && u.status !== 'PENDING')
+// 앞의 limit개만 보인다. 지금 흐름이 그 뒤에 있으면 마지막 줄을 그 흐름으로 바꿔, 지금 갈 길이 늘 보이게 한다
+function shown(all) {
+  const list = all.slice(0, props.limit)
+  const now = nowOf(all)
+  return now && !list.includes(now) ? [...list.slice(0, -1), now] : list
+}
+
 let run = 0
 watch(
   () => props.analysisId,
@@ -49,7 +58,7 @@ watch(
     try {
       const data = await fetchFlowUnits(id)
       if (mine !== run) return
-      units.value = (data?.units ?? []).slice(0, props.limit)
+      units.value = shown(data?.units ?? [])
       emit('loaded', data?.summary ?? null)
       const details = await Promise.all(
         units.value.map((u) => fetchFlowUnit(id, u.id).catch(() => null)),
@@ -65,10 +74,7 @@ watch(
   { immediate: true },
 )
 
-// 대시보드(journey.next)·지도와 같은 규칙: 네 단계를 다 끝내지 않은 첫 흐름
-const nowId = computed(
-  () => units.value.find((u) => u.nextStage !== 'DONE' && u.status !== 'PENDING')?.id ?? null,
-)
+const nowId = computed(() => nowOf(units.value)?.id ?? null)
 const TONE = {
   done: { line: 'bg-ink', dot: 'border-ink' },
   now: { line: 'bg-way', dot: 'border-way' },

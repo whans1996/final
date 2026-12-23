@@ -89,6 +89,10 @@ public class FlowUnitController {
                             + " (ANALYSIS_035), 요청 경로가 아직 없음 (ANALYSIS_036)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
+            responseCode = "429",
+            description = "분석 하나를 실행할 수 있는 횟수(10번)를 다 씀 (ANALYSIS_040)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
             responseCode = "503",
             description = "비상 스위치·하루 토큰 예산 소진 (LLM_001)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))

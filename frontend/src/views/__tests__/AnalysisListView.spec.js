@@ -490,6 +490,27 @@ describe('AnalysisListView 흐름 길 (UX-17 시안 Projects)', () => {
     expect(rows[0].text()).toContain('이어서 · 읽기')
   })
 
+  it('AC25 지금 흐름이 앞의 네 개 뒤에 있으면 마지막 줄에 그 흐름을 보인다', async () => {
+    analysesApi.fetchAnalyses.mockResolvedValue(page([item({ id: 42 })]))
+    analysesApi.fetchFlowUnits.mockResolvedValue({
+      summary: { total: 6, explained: 4 },
+      units: [1, 2, 3, 4, 5, 6].map((id) => ({
+        id,
+        title: `흐름 ${id}`,
+        progress: { explained: id < 5 },
+        nextStage: id < 5 ? 'DONE' : 'READ',
+      })),
+    })
+    analysesApi.fetchFlowUnit.mockResolvedValue({ steps: [] })
+
+    const { wrapper } = await mountList()
+    await flushPromises()
+
+    const rows = wrapper.findAll('[data-flow-route]')
+    expect(rows.map((r) => r.attributes('data-flow-route'))).toEqual(['1', '2', '3', '5'])
+    expect(rows.at(-1).attributes('data-state')).toBe('now')
+  })
+
   it('흐름을 못 불러와도 목록은 그대로다', async () => {
     analysesApi.fetchAnalyses.mockResolvedValue(page([item({ id: 42 })]))
     analysesApi.fetchFlowUnits.mockRejectedValue(new Error('끊김'))

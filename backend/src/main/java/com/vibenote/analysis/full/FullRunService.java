@@ -166,8 +166,8 @@ public class FullRunService {
     }
 
     /**
-     * 흐름 단원만 다시 만든다 (UX-8a AC10). 호출자가 주인·DONE·ROUTE 끝남을 확인한 뒤 부른다. 실행이 진행 중이면 ANALYSIS_034, 서비스 전체
-     * 한도면 LLM_001.
+     * 흐름 단원만 다시 만든다 (UX-8a AC10). 호출자가 주인·DONE·ROUTE 끝남을 확인한 뒤 부른다. 실행이 진행 중이면 ANALYSIS_034,
+     * {@value #MAX_ATTEMPTS}번을 다 썼으면 ANALYSIS_040, 서비스 전체 한도면 LLM_001.
      */
     public void restartFlows(long analysisId) {
         if (!budget.available()) {
@@ -176,6 +176,9 @@ public class FullRunService {
         FullRunRow row =
                 mapper.findRun(analysisId)
                         .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_036));
+        if (!FullRunStatus.valueOf(row.status()).inProgress() && row.attempts() >= MAX_ATTEMPTS) {
+            throw new BusinessException(ErrorCode.ANALYSIS_040);
+        }
         List<PhaseProgress> phases = new ArrayList<>();
         boolean seen = false;
         for (PhaseProgress p : FullRunJson.phases(row.phases())) {

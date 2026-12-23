@@ -498,6 +498,23 @@ class FlowUnitIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    void 자체점검_실행_횟수를_다_쓰면_흐름_다시_만들기도_429_ANALYSIS_040이다() throws Exception {
+        long me = user("ac10m");
+        long id = sample(me, false, true);
+        runNow(id);
+        jdbc.update("DELETE FROM analysis_flow_units WHERE analysis_id = ?", id);
+        jdbc.update(
+                "UPDATE analysis_full_runs SET phases = JSON_REMOVE(phases, '$[3]'), attempts = ?"
+                        + " WHERE analysis_id = ?",
+                FullRunService.MAX_ATTEMPTS,
+                id);
+
+        perform(post("/api/analyses/{id}/flow-units", id), me)
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_040"));
+    }
+
+    @Test
     void AC4_다시_채우기가_흐름_전에_멈춰도_끝난_FLOWS는_DONE으로_남는다() {
         long me = user("ac4h");
         long id = sample(me, false, true);
