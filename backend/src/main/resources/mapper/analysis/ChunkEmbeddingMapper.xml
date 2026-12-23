@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- WP-11 AC23 조각 임베딩 재사용 (조각 원문 SHA-256 + 모델) -->
+<mapper namespace="com.vibenote.analysis.qa.ChunkEmbeddingMapper">
+
+    <resultMap id="storedVector" type="com.vibenote.analysis.qa.ChunkEmbeddingMapper$StoredVector">
+        <constructor>
+            <arg column="chunk_hash" javaType="java.lang.String"/>
+            <arg column="vector" javaType="_byte[]"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findVectors" resultMap="storedVector">
+        SELECT chunk_hash, vector FROM code_chunk_embeddings
+        WHERE model = #{model} AND chunk_hash IN
+        <foreach collection="hashes" item="h" open="(" separator="," close=")">#{h}</foreach>
+    </select>
+
+    <!-- AX-1 AC31: phases는 [{phase, status, ...}] 배열 -->
+    <select id="embedReady" resultType="boolean">
+        SELECT COALESCE(MAX(JSON_CONTAINS(phases, '{"phase":"EMBED","status":"DONE"}')
+                         OR JSON_CONTAINS(phases, '{"phase":"EMBED","status":"PARTIAL"}')), FALSE)
+        FROM analysis_full_runs WHERE analysis_id = #{analysisId}
+    </select>
+
+    <select id="findDigestSummaries" resultType="com.vibenote.analysis.qa.ChunkEmbeddingMapper$FileSummary">
+        SELECT f.id AS file_id, d.summary
+        FROM analysis_files f
+        JOIN file_digests d ON d.content_hash = f.digest_hash AND d.prompt_version = f.digest_prompt_version
+                           AND d.model = f.digest_model
+        WHERE f.analysis_id = #{analysisId} AND d.summary IS NOT NULL
+        ORDER BY f.id
+    </select>
+
+    <insert id="insertIgnore">
+        INSERT IGNORE INTO code_chunk_embeddings (chunk_hash, model, dims, vector)
+        VALUES (#{hash}, #{model}, #{dims}, #{vector})
+    </insert>
+</mapper>

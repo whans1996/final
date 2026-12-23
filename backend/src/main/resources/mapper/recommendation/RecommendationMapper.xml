@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vibenote.recommendation.RecommendationMapper">
+
+    <resultMap id="conceptCount" type="com.vibenote.recommendation.domain.ConceptCount">
+        <constructor>
+            <arg column="concept_id" javaType="_long"/>
+            <arg column="count" javaType="_int"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="reason" type="com.vibenote.recommendation.domain.RecommendationReason">
+        <constructor>
+            <arg column="concept_id" javaType="_long"/>
+            <arg column="reason" javaType="java.lang.String"/>
+            <arg column="signal_key" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <!-- L-1c AC10: 오답 노트에 있는(지금 열 수 있는 퀴즈에서 마지막 답이 틀린) 문항 수, 카드별 -->
+    <select id="countWrongByConcept" resultMap="conceptCount">
+        SELECT oq.concept_id, COUNT(*) AS count
+        FROM (<include refid="com.vibenote.learning.LearningMapper.openableQuestions"/>) oq
+        JOIN (<include refid="com.vibenote.learning.LearningMapper.lastAnswers"/>) la
+          ON la.question_id = oq.question_id AND NOT la.is_correct
+        GROUP BY oq.concept_id
+    </select>
+
+    <select id="findMyConceptIds" resultType="long">
+        SELECT DISTINCT ac.concept_id
+        FROM analyses a
+        JOIN analysis_concepts ac ON ac.analysis_id = a.id
+        WHERE a.user_id = #{userId} AND a.deleted_at IS NULL
+    </select>
+
+    <select id="findDueTodoConceptIds" resultType="long">
+        SELECT DISTINCT concept_id
+        FROM review_plans
+        WHERE user_id = #{userId} AND status = 'TODO' AND plan_date &lt;= #{today}
+    </select>
+
+    <select id="findReasons" resultMap="reason">
+        SELECT concept_id, reason, signal_key
+        FROM recommendation_reasons
+        WHERE user_id = #{userId}
+          AND concept_id IN
+        <foreach collection="conceptIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <!-- WP-4 AC3·AC4 (idx_recommendation_llm_calls_user) -->
+    <insert id="insertLlmCall">
+        INSERT INTO recommendation_llm_calls (user_id, succeeded, created_at)
+        VALUES (#{userId}, #{succeeded}, #{createdAt})
+    </insert>
+
+    <select id="countLlmCallsSince" resultType="long">
+        SELECT COUNT(*) FROM recommendation_llm_calls WHERE user_id = #{userId} AND created_at &gt;= #{since}
+    </select>
+
+    <select id="findLastFailedLlmCallAt" resultType="java.time.LocalDateTime">
+        SELECT MAX(created_at) FROM recommendation_llm_calls WHERE user_id = #{userId} AND succeeded = FALSE
+    </select>
+
+    <insert id="upsertReasons">
+        INSERT INTO recommendation_reasons (user_id, concept_id, reason, signal_key, created_at)
+        VALUES
+        <foreach collection="reasons" item="r" separator=",">
+            (#{userId}, #{r.conceptId}, #{r.reason}, #{r.signalKey}, #{createdAt})
+        </foreach>
+        AS fresh
+        ON DUPLICATE KEY UPDATE
+            reason = fresh.reason, signal_key = fresh.signal_key, created_at = fresh.created_at
+    </insert>
+</mapper>

@@ -1,0 +1,27 @@
+{
+  "materials": [
+    {
+      "no": 1,
+      "title": "할 일 등록 API",
+      "detail": "컨트롤러가 등록 요청을 받아 서비스에 넘깁니다.",
+      "evidence": [{ "fileNo": 1, "lines": "L1-L3" }],
+      "conceptIds": []
+    },
+    {
+      "no": 2,
+      "title": "트랜잭션으로 묶은 저장",
+      "detail": "서비스 메서드에 @Transactional을 두어 저장을 한 단위로 처리합니다.",
+      "evidence": [{ "fileNo": 2, "lines": "L1-L2" }],
+      "conceptIds": []
+    }
+  ],
+  "blanks": [
+    { "materialNo": 1, "question": "등록 API를 만들 때 가장 먼저 정한 것은 무엇이었나요?" },
+    { "materialNo": 1, "question": "요청 형식을 바꿔야 했던 적이 있나요?" },
+    { "materialNo": 2, "question": "트랜잭션이 없으면 어떤 문제가 생길 수 있다고 봤나요?" }
+  ],
+  "star": [
+    { "materialNo": 1, "situation": "할 일을 화면에서 바로 추가할 방법이 없던 상태", "task": "등록 요청을 받을 API 만들기" },
+    { "materialNo": 2, "situation": "저장 중 오류가 나면 일부만 남을 수 있던 상태", "task": "저장을 한 단위로 묶기" }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["files"],
+  "properties": {
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["no", "role", "explanation", "whyThisWay", "commonMisconception"],
+        "properties": {
+          "no": { "type": "integer" },
+          "role": { "type": "string" },
+          "explanation": { "type": "string" },
+          "whyThisWay": { "type": ["string", "null"] },
+          "commonMisconception": { "type": ["string", "null"] }
+        }
+      }
+    }
+  }
+}

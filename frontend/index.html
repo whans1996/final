@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>왜이코드 · AI가 만든 내 프로젝트, 면접에서 설명할 수 있게</title>
+    <!-- 기본 공유 미리보기 (WP-12b AC29). 한 줄 문구는 src/utils/tagline.js와 같게 (UX-8 AC46, tagline.spec.js가 확인). 봇 요청은 Caddy가 BE OG HTML로 보내고(이미지·주소 포함), 여기는 그 밖의 기본값이다 -->
+    <meta
+      name="description"
+      content="AI가 만든 내 프로젝트, 면접에서 설명할 수 있게. 핵심 흐름을 따라 읽고, 확인 문제를 풀고, 내 말로 설명해 면접을 준비하세요."
+    />
+    <meta property="og:site_name" content="왜이코드" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="왜이코드 — AI가 만든 내 프로젝트, 면접에서 설명할 수 있게" />
+    <meta
+      property="og:description"
+      content="AI가 만든 내 프로젝트, 면접에서 설명할 수 있게. 핵심 흐름을 따라 읽고, 확인 문제를 풀고, 내 말로 설명해 면접을 준비하세요."
+    />
+    <!-- 첫 칠하기 전에 테마 클래스를 붙여 라이트→다크 깜빡임을 막는다. 키·규칙은 src/composables/useTheme.js와 같다 (F-29a AC5)
+         저장값이 light·dark가 아니면(system·없음) OS 설정을 따른다 (FOLLOW_SYSTEM=true, AM-1 AC10) -->
+    <script>
+      var t
+      try {
+        t = localStorage.getItem('vibenote.theme')
+      } catch (e) {} // 저장소가 막히면 system으로 본다
+      try {
+        var os = t !== 'light' && t !== 'dark' && window.matchMedia
+        var dark = t === 'dark' || (os && window.matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.classList.toggle('dark', Boolean(dark))
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

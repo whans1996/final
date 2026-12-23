@@ -1,0 +1,14 @@
+# FE 이미지 빌드 맥락에서 뺄 것 (docs/specs/WP-2-deploy-base.md AC8, R26). 비밀(.env)이 이미지 층에 들어가지 않게 한다
+.env
+**/.env
+*.env
+.env.*
+build/
+uploads/
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+.vite/
+.eslintcache

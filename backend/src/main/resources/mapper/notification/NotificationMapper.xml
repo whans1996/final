@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vibenote.notification.NotificationMapper">
+
+    <!--
+      수신자 활성 여부를 같은 문장에서 본다 (NT-1 AC6: 탈퇴했거나 없으면 0행).
+      받는 사람이 그 종류를 껐으면 넣지 않는다 (WP-3 AC28, I11)
+    -->
+    <insert id="insertForActive">
+        INSERT INTO notifications (recipient_id, type, actor_id, message, link, created_at)
+        SELECT u.id, #{type}, #{actorId}, #{message}, #{link}, #{createdAt}
+        FROM users u
+        WHERE u.id = #{recipientId} AND u.status = 'ACTIVE'
+          AND NOT EXISTS (
+              SELECT 1 FROM notification_mutes m WHERE m.user_id = u.id AND m.type = #{type}
+          )
+    </insert>
+
+    <!-- 알림 종류별 끄기 (WP-3 AC27·AC28). 행이 있으면 끈 것이다 -->
+    <select id="findMutedTypes" resultType="java.lang.String">
+        SELECT type FROM notification_mutes WHERE user_id = #{userId}
+    </select>
+
+    <insert id="insertMute">
+        <!-- 이미 꺼져 있으면 그대로 둔다. INSERT IGNORE는 FK 위반 같은 다른 오류까지 경고로 삼켜 쓰지 않는다 (리뷰) -->
+        INSERT INTO notification_mutes (user_id, type, created_at) VALUES (#{userId}, #{type}, #{createdAt})
+        ON DUPLICATE KEY UPDATE user_id = user_id
+    </insert>
+
+    <delete id="deleteMute">
+        DELETE FROM notification_mutes WHERE user_id = #{userId} AND type = #{type}
+    </delete>
+
+    <delete id="deleteMutesOf">
+        DELETE FROM notification_mutes WHERE user_id = #{userId}
+    </delete>
+
+    <select id="existsUnread" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1 FROM notifications
+            WHERE recipient_id = #{recipientId} AND read_at IS NULL
+              AND type = #{type} AND actor_id = #{actorId}
+        )
+    </select>
+
+    <!-- A NT-2 AC6·AC10. idx_notifications_recipient_created (recipient_id, created_at, id) 범위 -->
+    <select id="existsSince" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1 FROM notifications
+            WHERE recipient_id = #{recipientId} AND created_at &gt;= #{since} AND type = #{type}
+        )
+    </select>
+
+    <!-- A NT-2 AC7 -->
+    <update id="markReadBefore">
+        UPDATE notifications SET read_at = #{readAt}
+        WHERE recipient_id = #{recipientId} AND type = #{type}
+          AND created_at &lt; #{before} AND read_at IS NULL
+    </update>
+
+    <select id="countByRecipient" resultType="long">
+        SELECT COUNT(*) FROM notifications WHERE recipient_id = #{recipientId}
+    </select>
+
+    <!-- idx_notifications_recipient_created (recipient_id, created_at, id)를 거꾸로 탄다 -->
+    <select id="findPage" resultType="com.vibenote.notification.domain.NotificationRow">
+        SELECT n.id, n.type, n.message, n.link, n.read_at, n.created_at,
+               u.id AS actor_id, u.nickname AS actor_nickname
+        FROM notifications n
+        LEFT JOIN users u ON u.id = n.actor_id
+        WHERE n.recipient_id = #{recipientId}
+        <if test="unreadOnly">AND n.read_at IS NULL</if>
+        ORDER BY n.created_at DESC, n.id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countUnread" resultType="long">
+        SELECT COUNT(*) FROM notifications WHERE recipient_id = #{recipientId} AND read_at IS NULL
+    </select>
+
+    <update id="markRead">
+        UPDATE notifications SET read_at = #{readAt}
+        WHERE id = #{id} AND recipient_id = #{recipientId} AND read_at IS NULL
+    </update>
+
+    <select id="existsOwned" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM notifications WHERE id = #{id} AND recipient_id = #{recipientId})
+    </select>
+
+    <update id="markAllRead">
+        UPDATE notifications SET read_at = #{readAt}
+        WHERE recipient_id = #{recipientId} AND read_at IS NULL
+    </update>
+
+    <delete id="deleteByRecipient">
+        DELETE FROM notifications WHERE recipient_id = #{recipientId}
+    </delete>
+
+    <delete id="deleteCreatedBefore">
+        DELETE FROM notifications WHERE created_at &lt; #{cutoff}
+    </delete>
+</mapper>

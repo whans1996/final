@@ -1,0 +1,8 @@
+{
+  "items": [
+    { "verdict": "CORRECT", "quote": "(mock 학습자 글 앞부분)", "comment": "(mock) 흐름의 시작점을 맞게 짚었어요.", "stepOrder": 1, "startLine": 1, "endLine": 1 },
+    { "verdict": "CORRECT", "quote": "(mock 학습자 글 앞부분)", "comment": "(mock) 서버가 요청을 넘기는 순서를 맞게 말했어요.", "stepOrder": 2, "startLine": 1, "endLine": 1 },
+    { "verdict": "MISSING", "quote": null, "comment": "(mock) 응답으로 무엇을 돌려주는지는 빠졌어요.", "stepOrder": 2, "startLine": 1, "endLine": 1 }
+  ],
+  "feedback": "(mock) 각 단계가 왜 필요한지까지 말하면 면접에서 더 단단해요."
+}

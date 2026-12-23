@@ -1,61 +1,50 @@
 #!/usr/bin/env node
-// PreToolUse(Bash|PowerShell) hook: 되돌리기 어려운 git 조작과 비밀 파일 접근을 막는다.
-// 차단 시 exit 2 + stderr 메시지 → Claude에게 사유가 전달된다.
-import { existsSync } from 'node:fs';
-import { PROTECTED_BRANCHES, currentBranch, hasCommits, isMerging, readStdinJson } from '../../scripts/lib/common.mjs';
+// PreToolUse(Bash|PowerShell|Desktop Commander start_process·interact_with_process) hook:
+// 되돌리기 어려운 git 조작, 머지·저장소 설정 우회, 비밀 파일 접근, 김동환 PC의 eval 열람을 막는다.
+// 판정은 scripts/lib/guard.mjs(셸 토큰 파서, 테스트 있음)가 한다: 따옴표·heredoc 안 글자는 무시하고,
+// `cd <경로> &&`·`git -C <경로>`·`bash -c "..."`·명령 치환·`node -e` 코드 안의 명령까지 본다.
+// MCP 셸 도구도 같은 판정을 받는다 (H-1: 예전에는 이 도구로 모든 가드를 우회할 수 있었다).
+// 단, Desktop Commander는 Claude의 cwd가 아니라 MCP 서버 쪽 위치에서 실행하므로 상대 경로 판정(보호 브랜치·eval)은 근사다.
+// 차단 시 exit 2 + stderr 메시지 → Claude에게 사유가 전달된다. 차단은 .harness/metrics/guard.jsonl에 사유만 남긴다 (주간 지표).
+// 명령 원문은 남기지 않는다: 차단된 명령에 비밀값이 들어 있을 수 있다 (#135).
+import { appendFileSync, existsSync, mkdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { MAIN_ROOT, PROTECTED_BRANCHES, ROOT, SHARED_HARNESS_DIR, currentBranch, hasCommits, isMerging, localPcId, ownerKey, readStdinJson } from '../../scripts/lib/common.mjs';
+import { checkTool } from '../../scripts/lib/guard.mjs';
+import { EVAL_DIR_REL, evalBlockedFor } from '../../scripts/lib/protect.mjs';
+import { secretFilesUnder } from '../../scripts/lib/secret-files.mjs';
 
 const input = readStdinJson();
-const command = String(input?.tool_input?.command || '');
-if (!command) process.exit(0);
-// "cd <경로> && git commit ..." 이면 그 경로 기준으로 브랜치를 판단한다
-const cdMatch = /^\s*cd\s+(?:"([^"]+)"|'([^']+)'|(\S+))\s*(&&|;)/.exec(command);
-const cdTarget = cdMatch ? cdMatch[1] || cdMatch[2] || cdMatch[3] : null;
-const cwd = cdTarget && existsSync(cdTarget) ? cdTarget : input.cwd || process.cwd();
+const reason = checkTool(input?.tool_name, input?.tool_input || {}, {
+  cwd: input?.cwd || process.cwd(),
+  exists: existsSync,
+  isDir: (p) => {
+    try {
+      return statSync(p).isDirectory();
+    } catch {
+      return false;
+    }
+  },
+  // 검색 폴더 아래 실제 비밀 파일 (#188 재귀 검색. git 조회는 재귀 검색일 때만)
+  secretFiles: secretFilesUnder,
+  // eval 블라인드 (HX-2): 김동환 PC에서만 data/raw/eval 접근을 막는다. data/raw/는 gitignore라 실제 데이터는 메인 작업 트리에만 있다 →
+  // 레인 세션(#372)도 메인의 eval 폴더를 막는다 (레인 ROOT 기준이면 빈 <레인>/data/raw/eval만 막던 회귀, reviewer)
+  evalDir: evalBlockedFor(ownerKey(localPcId())) ? join(MAIN_ROOT, EVAL_DIR_REL) : null,
+  // 보호 브랜치 직접 커밋 (첫 커밋, merge 진행 중은 예외)
+  commitBlocked: (cwd) => {
+    const branch = currentBranch(cwd);
+    return branch && PROTECTED_BRANCHES.includes(branch) && hasCommits(cwd) && !isMerging(cwd) ? branch : null;
+  },
+});
+if (!reason) process.exit(0);
 
-// 따옴표 안(커밋 메시지 등)의 내용은 검사에서 제외해 오탐을 줄인다
-const bare = command.replace(/"(?:\\.|[^"\\])*"|'[^']*'/g, '""');
-
-const block = (reason) => {
-  console.error(`🚫 하네스 가드가 명령을 차단했습니다: ${reason}`);
-  process.exit(2);
-};
-
-const ENV_FILE = /(^|[\s/\\"'=])\.env(\.(?!example\b)[\w.-]+)?(?=$|[\s"';|&)])/;
-
-const rules = [
-  [/--no-verify\b/, 'git hook 우회(--no-verify)는 금지입니다. 테스트가 실패하면 고치거나, 교대용이면 wip(F-xx): 로 커밋하세요.'],
-  [/\bgit\s+commit\b[^;&|]*\s-[a-zA-Z]*n[a-zA-Z]*\b/, 'git commit -n 은 --no-verify와 같습니다. 금지입니다.'],
-  [/\bgit\s+push\b[^;&|]*(\s--force(-with-lease)?\b|\s-[a-zA-Z]*f\b|\s\+\S)/, '강제 push는 금지입니다. 릴레이 중인 상대의 커밋이 사라질 수 있습니다.'],
-  [/\bgit\s+reset\b[^;&|]*--hard\b/, 'git reset --hard는 금지입니다. 미커밋 작업이 사라집니다. 필요하면 사용자에게 직접 실행을 요청하세요.'],
-  [/\bgit\s+clean\b[^;&|]*\s-[a-zA-Z]*f/, 'git clean -f는 금지입니다. 추적되지 않은 파일이 영구 삭제됩니다.'],
-  [/\bgit\s+(checkout|restore)\s+(--\s+)?\.(\s|$)/, '작업 트리 전체 되돌리기는 금지입니다. 파일을 지정하거나 사용자에게 확인하세요.'],
-  [/\bgit\s+add\b[^;&|]*\s(-f|--force)\b/, 'git add --force는 금지입니다. .gitignore된 비밀 파일이 커밋될 수 있습니다.'],
-  [/\bcore\.hooksPath\b(?!\s+\.githooks\b)/, 'git hook 경로 변경은 금지입니다.'],
-  [/\bbranch\s+-D\s+(main|develop)\b/, '보호 브랜치 삭제는 금지입니다.'],
-  // 최종 제출 저장소(lab.ssafy.com GitLab)는 사람이 직접 push한다
-  [
-    /\bgit\s+push\b(\s+-\S+)*\s+gitlab(\s|$)|\bgit\s+push\b[^;&|]*lab\.ssafy\.com/i,
-    'GitLab(lab.ssafy.com)은 최종 제출 전용이며 push는 사람이 직접 합니다. 개발 push는 origin(GitHub)으로 하세요.',
-  ],
-  // GitHub: 머지와 저장소 설정 변경은 사람이 CI를 확인하고 한다 (무료 private 플랜은 브랜치 보호가 없음)
-  [/\bgh\s+pr\s+merge\b/, 'PR 머지는 영역 오너가 CI 초록을 확인하고 GitHub에서 직접 합니다.'],
-  [/\bgh\s+repo\s+(delete|edit|rename|archive)\b/, '저장소 설정 변경·삭제는 사람이 직접 합니다.'],
-  [/\bgh\s+(release|secret|variable)\s+(delete|remove|set)\b/, '릴리스·시크릿·변수 변경은 사람이 직접 합니다.'],
-];
-for (const [re, reason] of rules) if (re.test(bare)) block(reason);
-
-// 비밀 파일 읽기·커밋 (.env.example은 허용)
-if (/\b(cat|type|more|less|head|tail|gc|Get-Content|Select-String|grep|rg|sed|awk|code|notepad)\b/i.test(bare) && ENV_FILE.test(command)) {
-  block('.env 파일 내용을 읽을 수 없습니다. 필요한 변수 이름은 .env.example을 보세요.');
+try {
+  // PC마다 하나 (레인 세션도 메인 작업 트리 것에 쌓는다, #372)
+  const dir = join(SHARED_HARNESS_DIR, 'metrics');
+  mkdirSync(dir, { recursive: true });
+  appendFileSync(join(dir, 'guard.jsonl'), JSON.stringify({ at: new Date().toISOString(), tool: input.tool_name, reason }) + '\n');
+} catch {
+  // 기록 실패는 차단에 영향을 주지 않는다
 }
-if (/\bgit\s+add\b/.test(bare) && ENV_FILE.test(command)) block('.env 파일은 커밋할 수 없습니다.');
-
-// 보호 브랜치 직접 커밋 (첫 커밋, merge 진행 중은 예외)
-if (/\bgit\s+(-C\s+\S+\s+)?commit\b/.test(bare)) {
-  const branch = currentBranch(cwd);
-  if (branch && PROTECTED_BRANCHES.includes(branch) && hasCommits(cwd) && !isMerging(cwd)) {
-    block(`보호 브랜치(${branch})에 직접 커밋할 수 없습니다. git switch -c feature/F-xx-slug 로 브랜치를 만드세요.`);
-  }
-}
-
-process.exit(0);
+console.error(`🚫 하네스 가드가 명령을 차단했습니다: ${reason}`);
+process.exit(2);

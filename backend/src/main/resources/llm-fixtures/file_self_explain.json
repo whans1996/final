@@ -1,0 +1,19 @@
+{
+  "items": [
+    {
+      "verdict": "CORRECT",
+      "quote": "(mock 학습자 글 앞부분)",
+      "comment": "(mock) 이 파일이 맡은 일을 맞게 짚었습니다.",
+      "startLine": 1,
+      "endLine": 1
+    },
+    {
+      "verdict": "MISSING",
+      "quote": null,
+      "comment": "(mock) 메서드가 어떤 값을 돌려주는지는 빠졌습니다.",
+      "startLine": 1,
+      "endLine": 1
+    }
+  ],
+  "feedback": "(mock) 메서드가 무엇을 받아 무엇을 돌려주는지까지 써 보세요."
+}

@@ -1,0 +1,329 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vibenote.quiz.QuizMapper">
+
+    <insert id="insertQuiz" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO quizzes (analysis_id, created_at) VALUES (#{analysisId}, #{createdAt})
+    </insert>
+
+    <insert id="insertQuestions">
+        INSERT INTO quiz_questions (quiz_id, concept_id, question, choices, answer_index, explanation, type, code, evidence) VALUES
+        <foreach collection="questions" item="q" separator=",">
+            (#{quizId}, #{q.conceptId}, #{q.question},
+             #{q.choices, javaType=java.util.List, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler},
+             #{q.answerIndex}, #{q.explanation}, #{q.type}, #{q.code},
+             #{q.evidence, javaType=com.vibenote.quiz.QuizEvidence, jdbcType=VARCHAR,
+               typeHandler=com.vibenote.common.mybatis.JsonTypeHandler})
+        </foreach>
+    </insert>
+
+    <!-- AX-1 AC29: 전체 파일 보강 문항 (origin=EXPANDED) -->
+    <insert id="insertExpandedQuestions">
+        INSERT INTO quiz_questions (quiz_id, concept_id, question, choices, answer_index, explanation, type, code, evidence, origin) VALUES
+        <foreach collection="questions" item="q" separator=",">
+            (#{quizId}, #{q.conceptId}, #{q.question},
+             #{q.choices, javaType=java.util.List, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler},
+             #{q.answerIndex}, #{q.explanation}, #{q.type}, #{q.code},
+             #{q.evidence, javaType=com.vibenote.quiz.QuizEvidence, jdbcType=VARCHAR,
+               typeHandler=com.vibenote.common.mybatis.JsonTypeHandler}, 'EXPANDED')
+        </foreach>
+    </insert>
+
+    <!-- UX-8a AC6: 흐름 확인 문항 (origin=FLOW, 틀리면 돌아갈 단계 step_order) -->
+    <insert id="insertFlowQuestions">
+        INSERT INTO quiz_questions (quiz_id, concept_id, question, choices, answer_index, explanation, type, code, evidence, origin,
+                                    flow_unit_id, step_order) VALUES
+        <foreach collection="questions" item="f" separator=",">
+            (#{quizId}, NULL, #{f.question.question},
+             #{f.question.choices, javaType=java.util.List, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler},
+             #{f.question.answerIndex}, #{f.question.explanation}, #{f.question.type}, #{f.question.code},
+             #{f.question.evidence, javaType=com.vibenote.quiz.QuizEvidence, jdbcType=VARCHAR,
+               typeHandler=com.vibenote.common.mybatis.JsonTypeHandler}, 'FLOW', #{f.flowUnitId}, #{f.stepOrder})
+        </foreach>
+    </insert>
+
+    <!--
+      FR-1d AC44: 근거 줄이 없는 문항. 분석 퀴즈 문항(flow_unit_id NULL)은 evidence가 없고, 흐름 확인 문항은 돌아갈 단계(step_order)가 없다.
+      규칙으로 만든 예측 문항(PREDICT_NEXT)은 코드 자체가 근거라 늘 근거 있음. V79 마이그레이션과 같은 판정이다
+    -->
+    <sql id="ungrounded">
+        (type &lt;&gt; 'PREDICT_NEXT'
+         AND ((flow_unit_id IS NULL AND (evidence IS NULL OR JSON_TYPE(evidence) = 'NULL'))
+              OR (flow_unit_id IS NOT NULL AND step_order IS NULL)))
+    </sql>
+
+    <select id="maxQuestionId" resultType="long">
+        SELECT COALESCE(MAX(id), 0) FROM quiz_questions WHERE quiz_id = #{quizId} FOR SHARE
+    </select>
+
+    <select id="existsVisibleGrounded" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM quiz_questions
+                       WHERE quiz_id = #{quizId} AND hidden_at IS NULL AND NOT <include refid="ungrounded"/>)
+    </select>
+
+    <!-- FR-1d AC44: 방금 넣은 문항(id > afterId) 가운데 근거 없는 것을 숨긴다 -->
+    <update id="hideUngroundedAfter">
+        UPDATE quiz_questions SET hidden_at = #{now}
+        WHERE quiz_id = #{quizId} AND id &gt; #{afterId} AND hidden_at IS NULL AND <include refid="ungrounded"/>
+    </update>
+
+    <select id="findByAnalysis" resultType="com.vibenote.quiz.domain.Quiz">
+        SELECT id, analysis_id, created_at FROM quizzes WHERE analysis_id = #{analysisId}
+    </select>
+
+    <select id="findActive" resultType="com.vibenote.quiz.domain.Quiz">
+        SELECT z.id, z.analysis_id, z.created_at, a.user_id AS owner_id
+        FROM quizzes z
+        JOIN analyses a ON a.id = z.analysis_id
+        WHERE z.id = #{quizId} AND a.deleted_at IS NULL
+    </select>
+
+    <resultMap id="question" type="com.vibenote.quiz.domain.QuizQuestion">
+        <constructor>
+            <arg column="id" javaType="_long"/>
+            <arg column="quiz_id" javaType="_long"/>
+            <arg column="concept_id" javaType="java.lang.Long"/>
+            <arg column="question" javaType="java.lang.String"/>
+            <arg column="choices" javaType="[Ljava.lang.String;"
+                 typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+            <arg column="answer_index" javaType="_int"/>
+            <arg column="explanation" javaType="java.lang.String"/>
+            <arg column="type" javaType="com.vibenote.quiz.domain.QuestionType"/>
+            <arg column="code" javaType="java.lang.String"/>
+            <arg column="origin" javaType="java.lang.String"/>
+            <arg column="evidence" javaType="com.vibenote.quiz.QuizEvidence"
+                 typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+            <arg column="flow_unit_id" javaType="java.lang.Long"/>
+            <arg column="step_order" javaType="java.lang.Integer"/>
+        </constructor>
+    </resultMap>
+
+    <!-- WP-7 AC19: 숨긴 문항(hidden_at)은 지금 퀴즈에서 빠진다 -->
+    <select id="findQuestions" resultMap="question">
+        SELECT id, quiz_id, concept_id, question, choices, answer_index, explanation, type, code, origin, evidence,
+               flow_unit_id, step_order
+        FROM quiz_questions WHERE quiz_id = #{quizId} AND hidden_at IS NULL
+        ORDER BY id
+    </select>
+
+    <select id="findAllQuestions" resultMap="question">
+        SELECT id, quiz_id, concept_id, question, choices, answer_index, explanation, type, code, origin, evidence,
+               flow_unit_id, step_order
+        FROM quiz_questions WHERE quiz_id = #{quizId}
+        ORDER BY id
+    </select>
+
+    <select id="findHiddenQuestions" resultMap="question">
+        SELECT id, quiz_id, concept_id, question, choices, answer_index, explanation, type, code, origin, evidence,
+               flow_unit_id, step_order
+        FROM quiz_questions WHERE quiz_id = #{quizId} AND hidden_at IS NOT NULL
+        ORDER BY id
+    </select>
+
+    <select id="lockQuiz" resultType="long">
+        SELECT id FROM quizzes WHERE id = #{quizId} FOR UPDATE
+    </select>
+
+    <update id="updateHidden">
+        UPDATE quiz_questions SET hidden_at = #{hiddenAt}
+        WHERE id = #{questionId} AND quiz_id = #{quizId}
+        <!-- UC-2 AC12: 확인 뒤 관리자 인정이 먼저 커밋돼도 무효 문항을 다시 보이게 하지 않는다 -->
+        <if test="hiddenAt == null">AND invalidated_at IS NULL</if>
+    </update>
+
+    <!-- UC-2 AC12: 신고 인정으로 무효가 된 문항 (주인이 다시 보이게 할 수 없다) -->
+    <select id="isInvalidated" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM quiz_questions
+                       WHERE id = #{questionId} AND quiz_id = #{quizId} AND invalidated_at IS NOT NULL)
+    </select>
+
+    <select id="findInvalidatedQuestionIds" resultType="long">
+        SELECT id FROM quiz_questions WHERE quiz_id = #{quizId} AND invalidated_at IS NOT NULL
+    </select>
+
+    <!-- 퀴즈당 상한은 처음 만든 문항과 "더 만들기" 문항만 센다. 전체 실행이 덧붙인 흐름·보강 문항까지 세면 더 만들기가 늘 막힌다 -->
+    <select id="countAllQuestions" resultType="int">
+        SELECT COUNT(*) FROM quiz_questions WHERE quiz_id = #{quizId} AND origin NOT IN ('FLOW', 'EXPANDED')
+    </select>
+
+    <select id="existsQuestion" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM quiz_questions WHERE id = #{questionId} AND quiz_id = #{quizId})
+    </select>
+
+    <!-- L-1c AC6: 퀴즈 문항이 다루는 검수 중(DRAFT) 카드 -->
+    <select id="findDraftConceptIds" resultType="long">
+        SELECT DISTINCT q.concept_id
+        FROM quiz_questions q
+        JOIN concepts c ON c.id = q.concept_id AND c.status = 'DRAFT'
+        WHERE q.quiz_id = #{quizId} AND q.hidden_at IS NULL
+    </select>
+
+    <!-- TR-1 AC6: 흐름 문항(개념 없음)이 묻는 단계의 파일에 연결된 카드 -->
+    <select id="findFlowStepConcepts" resultType="com.vibenote.quiz.FlowStepConcept">
+        SELECT q.id AS question_id, ac.concept_id, ac.line_hint, s.start_line, s.end_line,
+               c.status = 'DRAFT' AS draft
+        FROM quiz_questions q
+        JOIN analysis_flow_units u ON u.id = q.flow_unit_id AND u.analysis_id = #{analysisId}
+        JOIN JSON_TABLE(u.steps, '$[*]' COLUMNS (
+                 step_order INT    PATH '$.order',
+                 file_id    BIGINT PATH '$.fileId',
+                 start_line INT    PATH '$.startLine',
+                 end_line   INT    PATH '$.endLine')) s ON s.step_order = q.step_order
+        JOIN analysis_concepts ac
+          ON ac.analysis_id = u.analysis_id AND ac.file_id = s.file_id AND ac.hidden_at IS NULL
+        JOIN concepts c ON c.id = ac.concept_id AND c.status IN ('PUBLISHED', 'DRAFT')
+        WHERE q.concept_id IS NULL AND q.id IN
+        <foreach collection="questionIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <!-- WP-7 AC16: 일부 문항 풀이(partial)는 빼고 마지막 전체 풀이 -->
+    <select id="findLastAttempt" resultType="com.vibenote.quiz.domain.QuizAttempt">
+        SELECT id, quiz_id, user_id, score, total, created_at, partial
+        FROM quiz_attempts
+        WHERE quiz_id = #{quizId} AND user_id = #{userId} AND NOT partial
+        ORDER BY created_at DESC, id DESC
+        LIMIT 1
+    </select>
+
+    <select id="findAttempts" resultType="com.vibenote.quiz.domain.QuizAttempt">
+        SELECT id, quiz_id, user_id, score, total, created_at
+        FROM quiz_attempts
+        WHERE quiz_id = #{quizId} AND user_id = #{userId}
+        ORDER BY created_at DESC, id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="findAttempt" resultType="com.vibenote.quiz.domain.QuizAttempt">
+        SELECT id, quiz_id, user_id, score, total, created_at
+        FROM quiz_attempts
+        WHERE id = #{attemptId} AND quiz_id = #{quizId} AND user_id = #{userId}
+    </select>
+
+    <resultMap id="answer" type="com.vibenote.quiz.QuizMapper$AnswerRow">
+        <constructor>
+            <arg column="question_id" javaType="_long"/>
+            <arg column="selected_index" javaType="_int"/>
+            <arg column="is_correct" javaType="_boolean"/>
+            <arg column="confident" javaType="_boolean"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findAnswers" resultMap="answer">
+        SELECT question_id, selected_index, is_correct, confident
+        FROM quiz_answers WHERE attempt_id = #{attemptId}
+        ORDER BY question_id
+    </select>
+
+    <!--
+      오답 노트 (L-1b 4절). 내 풀이의 답을 문항별로 최신순 번호를 매겨 마지막 답(rn = 1)이 오답인 문항만 남긴다.
+      wrong_count는 그 문항의 내 오답 수. 분석은 삭제되지 않았고 내 것이거나 내가 멤버인 팀에 공유된 것만 (TeamMapper.isSharedWith와 같은 JOIN).
+      분석 조건을 바꾸면 LearningMapper.xml openableQuestions도 같이 바꾼다 (L-1c "학습함 = 오답 노트에 없음").
+    -->
+    <sql id="wrongNotes">
+        WITH my_answers AS (
+            SELECT ans.question_id, ans.selected_index, ans.is_correct, t.created_at,
+                   ROW_NUMBER() OVER (PARTITION BY ans.question_id ORDER BY t.created_at DESC, t.id DESC) AS rn,
+                   SUM(CASE WHEN ans.is_correct THEN 0 ELSE 1 END) OVER (PARTITION BY ans.question_id) AS wrong_count
+            FROM quiz_attempts t
+            JOIN quiz_answers ans ON ans.attempt_id = t.id
+            WHERE t.user_id = #{userId}
+        )
+        SELECT m.question_id, q.quiz_id, z.analysis_id,
+               COALESCE(NULLIF(TRIM(a.title), ''), NULLIF(TRIM(p.name), '')) AS analysis_title,
+               q.concept_id, q.question, q.choices, q.answer_index, q.explanation,
+               m.selected_index, m.wrong_count, m.created_at AS last_answered_at, q.type, q.code, q.evidence,
+               q.flow_unit_id, q.step_order
+        FROM my_answers m
+        JOIN quiz_questions q ON q.id = m.question_id AND q.hidden_at IS NULL
+        JOIN quizzes z ON z.id = q.quiz_id
+        JOIN analyses a ON a.id = z.analysis_id AND a.deleted_at IS NULL
+        LEFT JOIN projects p ON p.id = a.project_id
+        WHERE m.rn = 1 AND NOT m.is_correct
+          AND (a.user_id = #{userId}
+               OR EXISTS (SELECT 1
+                          FROM team_analyses ta
+                          JOIN team_members tm ON tm.team_id = ta.team_id AND tm.user_id = #{userId}
+                          WHERE ta.analysis_id = a.id))
+    </sql>
+
+    <select id="countWrongNotes" resultType="int">
+        SELECT COUNT(*) FROM (<include refid="wrongNotes"/>) w
+    </select>
+
+    <resultMap id="wrongNote" type="com.vibenote.quiz.domain.WrongNoteRow">
+        <constructor>
+            <arg column="question_id" javaType="_long"/>
+            <arg column="quiz_id" javaType="_long"/>
+            <arg column="analysis_id" javaType="_long"/>
+            <arg column="analysis_title" javaType="java.lang.String"/>
+            <arg column="concept_id" javaType="java.lang.Long"/>
+            <arg column="question" javaType="java.lang.String"/>
+            <arg column="choices" javaType="[Ljava.lang.String;"
+                 typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+            <arg column="answer_index" javaType="_int"/>
+            <arg column="explanation" javaType="java.lang.String"/>
+            <arg column="selected_index" javaType="_int"/>
+            <arg column="wrong_count" javaType="_int"/>
+            <arg column="last_answered_at" javaType="java.time.LocalDateTime"/>
+            <arg column="type" javaType="com.vibenote.quiz.domain.QuestionType"/>
+            <arg column="code" javaType="java.lang.String"/>
+            <arg column="evidence" javaType="com.vibenote.quiz.QuizEvidence"
+                 typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+            <arg column="flow_unit_id" javaType="java.lang.Long"/>
+            <arg column="step_order" javaType="java.lang.Integer"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findWrongNotes" resultMap="wrongNote">
+        <include refid="wrongNotes"/>
+        ORDER BY last_answered_at DESC, m.question_id
+        LIMIT #{limit}
+    </select>
+
+    <insert id="insertAttempt" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO quiz_attempts (quiz_id, user_id, score, total, created_at, partial)
+        VALUES (#{quizId}, #{userId}, #{score}, #{total}, #{createdAt}, #{partial})
+    </insert>
+
+    <insert id="insertAnswers">
+        INSERT INTO quiz_answers (attempt_id, question_id, selected_index, is_correct, confident) VALUES
+        <foreach collection="answers" item="a" separator=",">
+            (#{attemptId}, #{a.questionId}, #{a.selectedIndex}, #{a.correct}, #{a.confident})
+        </foreach>
+    </insert>
+
+    <!-- #464 AC7: 주어진 개념 가운데 [from, to)에 그 회원이 한 번이라도 틀린 개념. 숨김·무효 문항의 답은 뺀다 (UC-2 R2) -->
+    <select id="findConceptsAnsweredWrong" resultType="long">
+        SELECT DISTINCT q.concept_id
+        FROM quiz_attempts t
+        JOIN quiz_answers a ON a.attempt_id = t.id AND NOT a.is_correct
+        JOIN quiz_questions q ON q.id = a.question_id AND q.hidden_at IS NULL
+        WHERE t.user_id = #{userId} AND t.created_at &gt;= #{from} AND t.created_at &lt; #{to}
+          AND q.concept_id IN
+          <foreach collection="conceptIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <select id="findFlowQuestionsAnsweredWrong" resultType="com.vibenote.quiz.QuizMapper$WrongFlowQuestion">
+        SELECT DISTINCT u.analysis_id, q.id AS question_id
+        FROM quiz_attempts t
+        JOIN quiz_answers a ON a.attempt_id = t.id AND NOT a.is_correct
+        JOIN quiz_questions q ON q.id = a.question_id AND q.hidden_at IS NULL AND q.concept_id IS NULL
+        JOIN analysis_flow_units u ON u.id = q.flow_unit_id
+        WHERE t.user_id = #{userId} AND t.created_at &gt;= #{from} AND t.created_at &lt; #{to}
+    </select>
+
+    <!--
+      #464 AC1: 이 풀이의 답 가운데 그날(from 이상 to 미만) 같은 회원이 다른 풀이로 아직 답하지 않은 문항 수.
+      학습한 날 퀴즈 수는 하루에 문항마다 한 번만 센다 (다시 풀기로 하루 목표를 채우지 않게)
+    -->
+    <select id="countFirstAnswersOfDay" resultType="int">
+        SELECT COUNT(*)
+        FROM quiz_answers a
+        WHERE a.attempt_id = #{attemptId}
+          AND NOT EXISTS (SELECT 1
+                          FROM quiz_attempts t
+                          JOIN quiz_answers b ON b.attempt_id = t.id AND b.question_id = a.question_id
+                          WHERE t.user_id = #{userId} AND t.id &lt;&gt; #{attemptId}
+                            AND t.created_at &gt;= #{from} AND t.created_at &lt; #{to})
+    </select>
+</mapper>

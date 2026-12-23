@@ -1,0 +1,56 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["verdicts", "why", "tradeoff", "followUp", "consistency"],
+  "properties": {
+    "verdicts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["claim", "reason", "verdict", "fileId", "startLine", "endLine"],
+        "properties": {
+          "claim": { "type": "integer" },
+          "reason": { "type": "string" },
+          "verdict": { "type": "string", "enum": ["SUPPORTED", "NOT_FOUND", "CONTRADICTED"] },
+          "fileId": { "type": ["integer", "null"] },
+          "startLine": { "type": ["integer", "null"] },
+          "endLine": { "type": ["integer", "null"] }
+        }
+      }
+    },
+    "why": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reasonQuote", "score", "tip"],
+      "properties": {
+        "reasonQuote": { "type": ["string", "null"] },
+        "score": { "type": "integer" },
+        "tip": { "type": "string" }
+      }
+    },
+    "tradeoff": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["otherWay", "whyNot", "score", "tip"],
+      "properties": {
+        "otherWay": { "type": ["string", "null"] },
+        "whyNot": { "type": ["string", "null"] },
+        "score": { "type": "integer" },
+        "tip": { "type": "string" }
+      }
+    },
+    "followUp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["question", "fileId", "startLine", "endLine"],
+      "properties": {
+        "question": { "type": "string" },
+        "fileId": { "type": ["integer", "null"] },
+        "startLine": { "type": ["integer", "null"] },
+        "endLine": { "type": ["integer", "null"] }
+      }
+    },
+    "consistency": { "type": "string", "enum": ["SAME", "PARTIAL", "DIFFERENT", "NONE"] }
+  }
+}

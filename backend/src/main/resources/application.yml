@@ -1,0 +1,419 @@
+spring:
+  application:
+    name: vibenote
+  config:
+    # PC마다 저장소 밖 ~/.vibenote/.env를 읽는다 (#249. 비밀을 AI가 검색하는 저장소 폴더에 두지 않는다). 없으면 무시한다.
+    # 옮기는 동안은 저장소 루트 .env(backend 폴더에서 실행 기준)도 읽는다. 키 단위로 합쳐지고 같은 키는 뒤에 적은 ~/.vibenote가 이긴다
+    # (루트에만 있는 키는 계속 쓰인다). 순서는 EnvFileImportTest가 지킨다.
+    import:
+      - optional:file:../.env[.properties]
+      - optional:file:${user.home}/.vibenote/.env[.properties]
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/vibenote?serverTimezone=Asia/Seoul&characterEncoding=UTF-8}
+    username: ${DB_USERNAME:vibenote}
+    password: ${DB_PASSWORD:}
+    hikari:
+      # DEFAULT CURRENT_TIMESTAMP·NOW()가 Asia/Seoul 시각이 되게 연결마다 세션 시간대를 고정한다 (#17).
+      # URL의 serverTimezone은 드라이버에 서버 시간대를 알려 줄 뿐 세션을 바꾸지 않아, UTC MySQL에서는 9시간 어긋난다.
+      # 이름('Asia/Seoul') 대신 오프셋을 쓴다. 시간대 테이블이 빈 MySQL(Windows 설치본 등)에서도 동작하고, 한국은 서머타임이 없다.
+      connection-init-sql: SET time_zone = '+09:00'
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    # 시드 카드 본문·예제에 MyBatis ${}·JS 템플릿 리터럴이 들어 있다. 플레이스홀더는 쓰지 않으므로 치환을 끈다.
+    placeholder-replacement: false
+  jackson:
+    time-zone: Asia/Seoul
+    default-property-inclusion: always
+    factory:
+      constraints:
+        read:
+          # JSON 요청 본문 상한 1MB (#55). 다 읽은 뒤 검사하는 @Size와 달리 읽는 도중에 멈춘다 → 413 COMMON_413.
+          # Spring 매퍼를 쓰는 곳(요청 본문, LLM RestClient 응답)에만 적용되고 multipart 업로드는 위 multipart 한도를 따른다.
+          # 이 값은 입력 단위(UTF-16 본문은 문자)를 세므로 JSON 요청은 common.web.JsonBodyLimitFilter가 같은 값을 바이트로 다시 센다 (#73).
+          max-document-length: 1048576
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 12MB
+      # FR-1e AC59: 업로드 파트를 이 크기까지 메모리에 둔다(기본 0B면 임시 파일로 쓴다). 면접 음성은 디스크에 쓰지 않고
+      # 받아쓴 뒤 버리므로 파일 상한과 같게 둔다. 분석 ZIP 업로드도 메모리에 받은 뒤 앱이 임시 파일로 옮긴다.
+      # 서블릿 전체에 걸리는 값이라 업로드마다 최대 max-request-size만큼 힙에 오른다 → 동시 업로드 수는 app.multipart.max-concurrent가 묶는다
+      file-size-threshold: 10MB
+  # FR-1f 리뷰: 뉴스 수집(외부 요청·태그 LLM)이 오래 걸려도 멈춘 작업 감시 등 다른 @Scheduled 작업이 밀리지 않게 2개로 둔다 (기본 1)
+  task:
+    scheduling:
+      pool:
+        size: 2
+
+# compose healthcheck (WP-2 AC11). health만 노출하고 상세(DB 상태 등)는 보이지 않는다
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+mybatis:
+  mapper-locations: classpath:mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+    default-enum-type-handler: org.apache.ibatis.type.EnumTypeHandler
+
+# UX-7 AC92: 채용 공고 본문이 로그에 나가지 않게 취업 목표 매퍼는 local의 com.vibenote: debug에서도 SQL 인자를 찍지 않는다
+logging:
+  level:
+    com.vibenote.job.career.CareerGoalMapper: info
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+  default-produces-media-type: application/json
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:}
+    access-token-validity: 30m
+    # Refresh 토큰: HttpOnly 쿠키 refresh_token, 재발급마다 회전 (docs/specs/F-02-login-jwt.md)
+    refresh-token-validity: 14d
+    refresh-cookie-secure: true
+  upload-dir: ./uploads
+  # 한꺼번에 받는 multipart 업로드 수 (FR-1e, #594, common.web.MultipartConcurrencyFilter). 업로드를 메모리에 올리므로(위 file-size-threshold)
+  # 요청당 최대 12MB + 처리 중 사본을 잡는다: 8개면 넉넉히 잡아 300MB 안쪽으로, 배포 힙(deploy/compose.yml mem_limit 2g의 70%)에 여유가 남는다.
+  # 넘치면 본문을 읽기 전에 429 COMMON_429 + Retry-After: 1
+  multipart:
+    max-concurrent: 8
+  # 비회원 샘플 체험 분석 ID (WP-4 AC14, 쉼표 구분, 보여 줄 순서). 배포 때 사전 분석 뒤 넣고 재기동
+  samples:
+    analysis-ids: ${SAMPLE_ANALYSIS_IDS:}
+  # 공유 미리보기 OG의 og:url·og:image 앞부분 (docs/specs/WP-12b-shell.md 3절). 끝 /는 떼어 쓴다
+  public-base-url: ${PUBLIC_BASE_URL:http://localhost:5173}
+  # 가입 초대 코드 (docs/specs/WP-3-account-notice.md AC5). 12-23부터 누구나 가입한다. true로 켜면 코드가 있어야 가입한다
+  signup:
+    invite-required: ${SIGNUP_INVITE_REQUIRED:false}
+  # 고지(/terms) 버전. FE src/content/terms.js 본문을 바꾸면 같이 올린다 (AC4)
+  terms:
+    version: "2026-12-18"
+  # 고용24 공채속보 (docs/specs/WP-8-job.md H5, DS-11). 키가 비면 부르지 않고 검색 링크만 준다. 공고는 저장하지 않고
+  # 직무별로 메모리에만 캐시한다 (성공 1시간·실패 5분)
+  work24:
+    recruit-auth-key: ${WORK24_RECRUIT_AUTH_KEY:}
+    timeout: 3s
+    success-ttl: 1h
+    failure-ttl: 5m
+  # 개발 뉴스 수집 (docs/specs/FR-1-flow-redesign.md AC73·AC74, news.NewsCollector). Asia/Seoul 기준 3시간마다, "-"면 끈다.
+  # 출처는 data/datasets.json DS-12(Hacker News)·DS-13(기업 기술블로그)에 등록한 것만 쓴다 (NewsPropertiesTest가 목록이 같은지 본다).
+  # 제목·원문 링크·발췌 200자만 쌓고, 외부 AI(NEWS_TAG)에는 제목만 보낸다. 언론사 피드는 넣지 않는다
+  news:
+    collect-cron: "0 0 */3 * * *"
+    hacker-news-url: https://hacker-news.firebaseio.com
+    hacker-news-top: 30
+    per-feed: 10
+    timeout: 5s
+    tag-batch: 20
+    tag-rounds: 3
+    feeds:
+      - { name: "우아한형제들 기술블로그", url: "https://techblog.woowahan.com/feed/" }
+      - { name: "토스 기술블로그", url: "https://toss.tech/rss.xml" }
+      - { name: "네이버 D2", url: "https://d2.naver.com/d2.atom" }
+      - { name: "카카오 기술블로그", url: "https://tech.kakao.com/feed" }
+      - { name: "당근 테크 블로그", url: "https://medium.com/feed/daangn" }
+
+# /api/auth/* 같은 IP 요청 한도 (docs/specs/WP-2-deploy-base.md AC17·AC18, A4, common.web.AuthRateLimitFilter).
+# 메모리 고정 창이다. 그 밖의 경로는 제한하지 않는다. 통합 테스트는 끈다 (IntegrationTestBase)
+rate-limit:
+  auth:
+    enabled: true
+    max-keys: 10000
+    rules:
+      # 발표장처럼 여러 사람이 공인 IP 하나를 같이 쓰는 곳에서는 AUTH_LOGIN_LIMIT·AUTH_SIGNUP_LIMIT로 올린다 (deploy/README.md)
+      login: { requests: "${AUTH_LOGIN_LIMIT:10}", window: 1m }
+      signup: { requests: "${AUTH_SIGNUP_LIMIT:5}", window: 10m }
+      refresh: { requests: "${AUTH_REFRESH_LIMIT:60}", window: 1m }
+      logout: { requests: 60, window: 1m }
+      # 비밀번호 변경 (WP-3 AC19)
+      password: { requests: "${AUTH_PASSWORD_LIMIT:5}", window: 10m }
+
+# 분석 요청·파이프라인 (docs/specs/F-05a-analysis-request-zip.md 5절). 업로드 ZIP은 {app.upload-dir}/analysis-tmp/에 잠시 둔다.
+# F-28a AI 기능별 하루 한도 (docs/specs/F-28a-ai-usage-progress.md 3.1절). 분석 한도는 analysis.daily-limit
+ai-limits:
+  interview-feedback: 10
+  # 요청 시 파일 설명 (F-28b, FAILED 제외)
+  file-explanation: 20
+  # 추천 이유 LLM 호출 (WP-4 AC3, 성공·형식 오류·실패 모두 센다. 넘으면 규칙 이유)
+  recommendation: 20
+  # 자소서 검증·쓸 거리 찾기 (WP-9 AC8, 합해서 센다, FAILED 제외)
+  cover-letter: 5
+  # 내 말로 설명하기 피드백 (WP-7 AC33, FAILED 제외·지운 것 포함)
+  self-explanation: 20
+  # 코드 질문 (WP-11 AC25, LLM 실패 제외·지운 질문 포함)
+  qa: 20
+  # 실행 흐름 생성·다시 시도 (#458, 지금 FAILED인 흐름 제외·지운 흐름 포함)
+  flow: 20
+  # 면접 음성 답 받아쓰기 (FR-1e AC62, 성공만 센다. 공급자 실패는 차감 없음)
+  speech: 20
+  # 시연 계정 회원 ID(쉼표 구분). 이 계정은 종류별 한도가 exempt-limit이다 (기획서 7.6절, WP-2 AC16).
+  # 이메일 문자열은 가입만으로 같은 값을 만들 수 있어 쓰지 않는다 (R17). 옛 키 AI_LIMITS_EXEMPT_EMAILS는 prod 가드가 거부한다
+  exempt-user-ids: ${AI_LIMITS_EXEMPT_USER_IDS:}
+  exempt-limit: 100
+
+# 추천 이유 LLM 호출 방식 (WP-4 AC1·AC4)
+recommendation:
+  # 요청이 LLM을 기다리는 최대 시간. 넘으면 규칙 이유 + aiPending으로 먼저 답하고 결과는 늦게라도 저장한다
+  reason-deadline: 25s
+  # 실패·형식 오류 뒤 그 회원의 다음 호출까지
+  failure-backoff: 10m
+
+analysis:
+  daily-limit: 5
+  # AX-1 전체 파일 해설 (docs/specs/AX-1-ai-full-file-analysis.md 6절). 단계 스위치를 끄면 그 단계는 SKIPPED
+  full:
+    enabled: ${ANALYSIS_FULL_ENABLED:true}
+    digest: true
+    module: true
+    route: true
+    expand: true
+    embed: true
+    batch-size: 10
+    max-file-chars: 6000
+    modules-per-call: 20
+    routes-per-call: 5
+    max-concepts: 8
+    concurrency: ${ANALYSIS_FULL_CONCURRENCY:4}
+    tokens-per-minute: ${ANALYSIS_FULL_TPM:200000}
+    max-retries: 5
+    # UX-8a: 흐름 단원(ROUTE 바로 뒤)과 선별 밖 파일 자세한 해설(맨 끝, 상한 둘 중 먼저 닿는 쪽에서 멈춤. 결정로그 12-20 Q2)
+    flows: ${ANALYSIS_FULL_FLOWS:true}
+    explain:
+      enabled: ${ANALYSIS_FULL_EXPLAIN:true}
+      max-files: 150
+      max-tokens: 600000
+  # UX-8 흐름 단원 (docs/specs/UX-8-interview-flow-units.md). ui=false(FLOW_UNITS_UI)면 목록이 CLASSIC을 줘 지금 화면으로 돌아간다 (AC21, Q1)
+  flow-units:
+    ui: ${FLOW_UNITS_UI:true}
+    max: 5
+    min: 3
+  # 인덱스 상한 (docs/specs/F-26a-index-selection.md 5.1절). 넘으면 실패시키지 않고 뒤의 파일을 버린다
+  max-index-files: 2000
+  max-index-bytes: 30MB
+  max-file-bytes: 1MB
+  max-selected-files: 30
+  # 중요도 선별 (docs/specs/F-26a-index-selection.md 5.4절). 그래프 예산은 구조 탭 요청(analysis.structure)과 따로 둔다
+  selection:
+    max-config: 3
+    max-work-steps: 50000000
+    max-work-time: 10s
+  # 공개 저장소 URL 수집 (docs/specs/F-05b-analysis-request-url.md 5.1절). 첫 요청은 아래 API 주소로만 하고,
+  # 리다이렉트는 같은 스킴·포트의 allowed-hosts만 따라간다 (SSRF 방어)
+  fetch:
+    github-api-base: https://api.github.com
+    gitlab-api-base: https://gitlab.com/api/v4
+    allowed-hosts: [api.github.com, codeload.github.com, gitlab.com]
+    github-token: ${GITHUB_TOKEN:}
+    # AU-1 AC15: 아카이브는 디스크에 받고 코드 확장자만 인덱스(max-index-bytes)에 넣으므로 이미지가 큰 저장소도 받게 200MB
+    max-archive-bytes: 200MB
+    connect-timeout: 5s
+    timeout: 60s
+    max-redirects: 3
+    # 최신 커밋 조회(P-1a): 실패·시간 초과면 분석은 기본 브랜치 아카이브로 계속하고, 배지는 UNKNOWN이다
+    commit-timeout: 5s
+  # 프로젝트·버전 (docs/specs/P-1a-project-versions.md AC10): 새 커밋 배지 조회 결과(실패 포함)를 다시 쓰는 시간
+  project:
+    latest-commit-ttl: 5m
+  # EXPLAINING 단계 (docs/specs/F-06-overview-explanation.md 5절): 파일 5개씩 묶어 설명 (F-27b에서 6 → 5), 프롬프트 입력 길이 상한
+  explain:
+    batch-size: 5 # F-27b: 파일 학습 필드 2개로 묶음 출력이 v1보다 30% 넘게 늘어 6 → 5 (spec 6.2절)
+    max-file-chars: 6000
+    overview-max-chars: 24000
+    readme-max-chars: 4000
+  # 실행 흐름 (docs/specs/F-07-execution-flow.md 5절): 입력 코드 합계·파일 수, 분석당 흐름 수, 저장 단계 수 상한
+  flow:
+    max-chars: 27000
+    max-files: 8
+    max-per-analysis: 6 # WP-5 AC24: 정상·실패 경로 시나리오가 따로 세져 3 → 6
+    max-steps: 12
+    # 흐름 하나의 FAILED 다시 시도 상한 (WP-2 AC23, R24). 넘으면 429 ANALYSIS_019
+    max-retries: 3
+    # 웹 바깥 층 근거(파일 스캔·FE 호출)를 메모리에 두는 분석 수 (W-1 AC10, LRU)
+    web-cache-size: 50
+  # EXTRACTING 단계 (docs/specs/F-08-concept-extraction.md 5절): 프롬프트 입력 상한, 분석당 연결·새 초안 수 상한
+  concept:
+    # UC-7(12-13): 시드 240장에서 java 스택 + 공통 카테고리 카드 목록이 6,000자를 넘어 9,000자로 올리고, 파일 본문 예산이 줄지 않게 합계도 3,000자 올림
+    # K-4 AC5(12-22): 카드 350장에서 모든 스택을 쓰는 프로젝트의 목록이 약 13,300자라 15,000자로 올리고, 파일 본문 예산이 줄지 않게 합계도 6,000자 올림.
+    # 목록은 탐지한 스택 분류를 먼저, 공통 분류(web·security·tooling·cs·database)를 뒤에 넣어 넘쳐도 스택 카드가 먼저 빠지지 않는다
+    catalog-max-chars: 15000
+    file-list-max-chars: 6000
+    max-file-chars: 3000
+    max-chars: 33000
+    max-links: 15
+    max-drafts: 5
+    # 개념 추출이 실패·연결 0개일 때 분석당 다시 뽑기 횟수 (WP-5 AC35). 넘으면 429 ANALYSIS_029
+    max-reruns: 2
+  # 구조 그래프 (docs/specs/F-21a-structure-graph.md 5.1·5.3절): 응답 간선·확인하지 못한 연결 상한, 요청 하나의 작업 예산, DONE 결과 캐시 수·동시 계산 수·자리 대기 시간
+  structure:
+    max-edges: 150
+    max-unresolved: 100
+    max-work-steps: 20000000
+    max-work-time: 3s
+    cache-size: 64
+    max-concurrent: 2
+    queue-timeout: 10s
+    # WP-5 AC15 scope=all (인덱스 전체) 노드·간선 상한
+    all-max-nodes: 400
+    all-max-edges: 600
+    # AU-1 AC7 scope=all 계산 시간 상한 (인덱스 전체는 선별 파일보다 오래 걸린다. FE 타임아웃 15초 안)
+    all-max-work-time: 8s
+
+# NCS 능력단위 관리자 동기화 (docs/specs/K-2a-ncs-catalog.md AC10·AC11, concept.ncs.sync.NcsProperties).
+# 공공데이터포털 15150267 상세 API. 호스트는 여기서만 정한다(사용자 입력 주소 없음). 키가 없으면 동기화는 503 NCS_001
+ncs:
+  api-base: https://c.q-net.or.kr/openapi/NcsInfo
+  service-key: ${DATA_GO_KR_SERVICE_KEY:}
+  page-size: 1000
+  connect-timeout: 5s
+  read-timeout: 30s
+
+# 끝난 챌린지의 미달성 참여 다시 세기 (#146, challenge.ChallengeRecountJob). Asia/Seoul 기준, "-"면 끈다
+challenge:
+  recount-cron: "0 10 0 * * *"
+
+# 90일 지난 알림 정리 (NT-1 AC8, notification.NotificationPurgeJob). Asia/Seoul 기준, "-"면 끈다
+notification:
+  purge-cron: "0 30 3 * * *"
+  # NT-2 AC5 오늘 복습할 카드 (매일 08:00), AC9 개인 주간 요약 (월요일 08:00). "-"이면 끈다
+  review-due-cron: "0 0 8 * * *"
+  weekly-summary-cron: "0 0 8 * * MON"
+
+# 멈춘 작업 감시 (WP-2 AC25, analysis.StuckJobWatchdog). Asia/Seoul 기준 5분마다, "-"면 끈다.
+# 분석·수준 전환은 analysis, 실행 흐름·면접 질문·소개 자료·면접 답 피드백·파일 설명은 task보다 오래 진행 중이면 FAILED
+jobs:
+  stuck:
+    cron: "0 */5 * * * *"
+    analysis: 30m
+    task: 15m
+    question: 10m
+    # AX-1 AC6: 전체 파일 해설은 마지막 진행(updated_at)이 이보다 오래면 FAILED·STUCK
+    full-run: 60m
+  # 실행기 스레드·대기열 크기 (UC-1 S6). 시연 동시 사용 기준 기본값, 배포 VM에서 ST-1이 실측해 deploy/.env의 JOBS_EXECUTORS_<이름>_THREADS로 바꾼다
+  # (deploy/compose.yml backend environment에도 있어야 컨테이너가 받는다. 실행기를 더하면 compose·.env.example에도 넣는다, deploy.test.mjs)
+  executors:
+    analysis: { threads: "${JOBS_EXECUTORS_ANALYSIS_THREADS:3}", queue: 100 }
+    flow: { threads: "${JOBS_EXECUTORS_FLOW_THREADS:4}", queue: 100 }
+    level: { threads: "${JOBS_EXECUTORS_LEVEL_THREADS:2}", queue: 10 }
+    file-explain: { threads: "${JOBS_EXECUTORS_FILE_EXPLAIN_THREADS:2}", queue: 20 }
+    quick: { threads: "${JOBS_EXECUTORS_QUICK_THREADS:2}", queue: 20 }
+    # AX-1 전체 파일 해설. 한 실행 안의 LLM 동시 호출은 analysis.full.concurrency가 따로 막는다
+    full-run: { threads: "${JOBS_EXECUTORS_FULL_RUN_THREADS:2}", queue: 50 }
+
+# 코드 질문 후보 파일 상한 (O-1a AC9, #443, analysis.qa.CodeQuestionService). 원문을 읽는 파일 수. 경로 일치 → 선정 파일 → 일치 낱말 수 순
+qa:
+  candidate-files: 200
+  # FR-1c AC40 (이슈 586): 질문과 카드 글의 임베딩 유사도가 이 값 이상이면 낱말이 안 겹쳐도 카드를 고른다 (임베딩을 쓸 수 있을 때만)
+  card-min-similarity: 0.65
+
+# QUIZ 단계 (docs/specs/F-14-code-quiz.md 5절): 저장할 문항 수 범위, 프롬프트 입력 상한
+quiz:
+  min-questions: 5
+  max-questions: 10
+  concept-list-max-chars: 3000
+  max-file-chars: 3000
+  max-chars: 24000
+  # 분석 하나의 퀴즈 재생성 요청 상한 (docs/specs/L-1a-rerun-quiz-regenerate.md AC7)
+  max-regenerations: 3
+
+# 면접 예상 질문 (docs/specs/I-1a-interview-prep.md 5절): 프롬프트 입력 상한, 저장할 질문 수 범위, DONE 다시 만들기 횟수
+interview:
+  max-chars: 24000
+  max-file-chars: 4000
+  file-list-max-chars: 6000
+  concept-list-max-chars: 3000
+  max-apis: 20
+  min-questions: 5
+  max-questions: 12
+  max-regenerations: 2
+  max-not-mine: 3
+  # FAILED 다시 시도 상한 (WP-2 AC23, R24). DONE 다시 만들기와 따로 센다. 넘으면 429 INTERVIEW_003
+  max-retries: 3
+  # I-1b 면접 답변 피드백 (docs/specs/I-1b-interview-feedback.md 5절)
+  feedback:
+    answer-min-chars: 10
+    answer-max-chars: 2000
+    evidence-context-lines: 2
+    evidence-max-lines: 60
+    evidence-max-chars: 6000
+
+# 프로젝트 소개 자료 (docs/specs/I-2-project-pitch.md 5절): DONE 다시 만들기 횟수, 저장할 기술 선택 항목 수 범위.
+# 코드 예산은 interview.* 값을 그대로 쓴다
+pitch:
+  max-regenerations: 2
+  # FAILED 다시 시도 상한 (WP-2 AC23, R24). 넘으면 429 PITCH_002
+  max-retries: 3
+  min-tech-choices: 2
+  max-tech-choices: 6
+
+# LlmConfig가 provider별로 LlmClient 하나를 조립한다 (docs/specs/F-00-llm-client.md, F-27-gms-provider.md).
+# mock | gms | ollama | gemini | openai(O-1c, 실패하면 GMS(키 있을 때) → ollama). gms는 실패(4xx·5xx·타임아웃·거부·잘림·형식 오류)하면 재시도 없이 ollama(간이 모드)로 폴백한다.
+# gemini는 평가 비교용으로 폴백하지 않는다. GMS·Ollama에는 llm-schemas/<stage>.json으로 출력 형식을 강제한다.
+# 면접 음성 답 받아쓰기 (FR-1e AC59·AC62·AC63, SpeechProperties). llm.provider=mock이면 mock, 아니면 llm.openai 키로 OpenAI를 부른다
+speech:
+  model: ${SPEECH_MODEL:gpt-4o-mini-transcribe}
+  language: ko
+  timeout: 60s
+  max-seconds: 180
+  max-size: 10MB
+
+llm:
+  provider: ${LLM_PROVIDER:mock}
+  # 비상 스위치 (WP-2 AC19, A7): true면 공급자를 부르지 않고 AI 요청 접수는 503 LLM_001이다. 바꾸면 재시작(docker compose up -d)
+  disabled: ${LLM_DISABLED:false}
+  budget:
+    # 서비스 전체 하루(Asia/Seoul) 유료 공급자(gms·gemini·openai) 토큰 합(입력 + 출력) 예산 (AX-1 AC17, 결정로그 12-16).
+    # 예전 호출 수 상한 daily-calls(LLM_DAILY_CALL_LIMIT)를 대신한다. O-1b 사전 분석 실측 뒤 조정
+    daily-tokens: ${LLM_DAILY_TOKEN_LIMIT:20000000}
+  gms:
+    api-key: ${GMS_API_KEY:}
+    base-url: ${GMS_BASE_URL:https://gms.ssafy.io/gmsapi/api.openai.com/v1}
+    model: ${GMS_MODEL:gpt-4.1-mini}
+    # 단계별 모델 (키는 LlmStage.key(): overview|file|flow|concept|quiz|recommend|interview|seed_source|qa 등, 없는 키는 기동 실패). 예: quiz: gpt-4.1 (값은 F-27b)
+    stage-models: {}
+    timeout: 60s
+    # GMS를 부르는 방식 (WP-15): spring-ai(기본, Spring AI OpenAiChatModel) | rest(되돌리기, RestClient 직접 호출). 다른 값이면 기동 실패
+    client: ${GMS_CLIENT:spring-ai}
+  # O-1c (결정로그 12-14): GMS 추가 발급 불가 → 같은 모델을 OpenAI API로 직접. provider=openai면 사슬은 OpenAI → GMS(키 있을 때) → Ollama
+  openai:
+    api-key: ${OPENAI_API_KEY:}
+    base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1}
+    model: ${OPENAI_MODEL:gpt-4.1-mini}
+    # 단계별 모델 (키는 gms와 같다). UC-2 Q15: 퀴즈 검수만 더 강한 모델로 보내려면 quiz_check: gpt-4.1 (기본은 같은 모델, 결정로그 12-14)
+    # AX-1 (결정로그 12-16): 파일 요약(digest)은 기본 모델, 모듈·층 요약(module)·요청 경로 문장(route)·개념 보강(concept_expand)은 상위 모델
+    stage-models:
+      module: ${OPENAI_MODULE_MODEL:gpt-4.1}
+      route: ${OPENAI_ROUTE_MODEL:gpt-4.1}
+      "[concept_expand]": ${OPENAI_CONCEPT_EXPAND_MODEL:gpt-4.1}
+      # UX-8a 6절: 흐름 단원(분석당 1회, 학습 첫인상)은 상위 모델, 흐름 내 말로 설명(flow_self_explain)은 기본 모델
+      "[flow_unit]": ${OPENAI_FLOW_UNIT_MODEL:gpt-4.1}
+      # UX-17 (결정로그 12-23): 면접 답 채점 두 단계. 개발용 답안에서 3요소 90.4→96.9%, 까닭 있는 조언 80→96.7%, 지어낸 포인트 6→0
+      "[interview_feedback]": ${OPENAI_INTERVIEW_FEEDBACK_MODEL:gpt-4.1}
+      "[interview_match]": ${OPENAI_INTERVIEW_MATCH_MODEL:gpt-4.1}
+    timeout: 60s
+    client: ${OPENAI_CLIENT:spring-ai}
+  gemini:
+    api-key: ${GEMINI_API_KEY:}
+    # 평가 비교·판정 전용 (김동환 결제 Tier 1, 12-01). 11월 무료 등급 때 고른 안정 모델 (gemini-2.5-flash는 deprecated)
+    model: ${GEMINI_MODEL:gemini-3.5-flash-lite}
+    # WP-11 K2 코드 Q&A 지연 임베딩 (서비스에서도 쓴다). 키가 없거나 provider=mock이면 임베딩 없이 키워드 순서로 답한다
+    embedding-model: ${GEMINI_EMBEDDING_MODEL:gemini-embedding-001}
+    base-url: https://generativelanguage.googleapis.com
+    timeout: 60s
+  ollama:
+    base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+    model: ${OLLAMA_MODEL:qwen2.5-coder:7b}
+    timeout: 120s
+    # Ollama 기본 컨텍스트(약 4K 토큰)로는 개요·묶음 프롬프트가 잘린다 (F-06 AC12)
+    num-ctx: 16384

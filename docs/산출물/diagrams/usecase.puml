@@ -1,5 +1,7 @@
 @startuml usecase
-' 바이브노트 Use-Case Diagram (소스). 이미지는 제출 단계에서 렌더링한다: docs/산출물/diagrams/usecase.png
+' 왜이코드 Use-Case Diagram (소스). 렌더링 명령은 02-유스케이스.md 머리에 있다 → docs/산출물/diagrams/usecase.png
+' smetana 배치 엔진이라 Graphviz 없이 JDK만으로 렌더링된다
+!pragma layout smetana
 left to right direction
 skinparam packageStyle rectangle
 skinparam actorStyle awesome
@@ -7,15 +9,15 @@ skinparam actorStyle awesome
 actor "비회원" as Guest
 actor "회원" as Member
 actor "관리자" as Admin
-actor "LLM\n(Gemini / Ollama)" as LLM <<system>>
+actor "LLM\n(OpenAI / GMS / Ollama)" as LLM <<system>>
 actor "GitHub·GitLab\n(공개 저장소)" as Repo <<system>>
 
 Member -|> Guest
 Admin -|> Member
 
-rectangle "바이브노트" {
+rectangle "왜이코드" {
   package "회원" {
-    usecase "회원가입\n(학습 수준 선택)" as UC01
+    usecase "회원가입\n(3질문으로 수준 결정)" as UC01
     usecase "로그인·로그아웃" as UC02
     usecase "프로필 조회·수정" as UC03
     usecase "회원 탈퇴" as UC04
@@ -24,12 +26,13 @@ rectangle "바이브노트" {
   }
 
   package "코드 분석" {
-    usecase "분석 요청\n(URL / ZIP)" as UC10
+    usecase "분석 요청\n(ZIP 업로드 / 공개 저장소 URL)" as UC10
     usecase "개요·파일 설명 보기" as UC11
     usecase "실행 흐름 설명 요청" as UC12
     usecase "분석 수정·삭제·공개 설정" as UC13
     usecase "코드 수집" as UC14
     usecase "AI 설명 생성" as UC15
+    usecase "내 분석 목록 보기" as UC16
   }
 
   package "개념 카드" {
@@ -45,6 +48,22 @@ rectangle "바이브노트" {
     usecase "복습 계획 관리" as UC31
     usecase "맞춤 카드 추천 보기" as UC32
     usecase "챌린지 참여·달성도 확인" as UC33
+    usecase "오답 노트 보기" as UC34
+    usecase "샘플 흐름 체험" as UC60
+    usecase "흐름 따라 배우기" as UC61
+    usecase "코드에 묻기" as UC62
+    usecase "내 말로 설명하기" as UC63
+  }
+
+  package "면접 준비" {
+    usecase "면접 질문 연습\n(글·음성)" as UC70
+    usecase "자소서 근거 확인" as UC71
+    usecase "공고와 내 코드 맞춰 보기" as UC72
+  }
+
+  package "팀" {
+    usecase "팀 만들기·참여" as UC80
+    usecase "팀 이해도 보기" as UC81
   }
 
   package "커뮤니티" {
@@ -62,10 +81,13 @@ rectangle "바이브노트" {
 Guest --> UC01
 Guest --> UC02
 Guest --> UC20
+Guest --> UC03
 Guest --> UC21
+Guest --> UC22
+Guest --> UC41
 Guest --> UC40
+Guest --> UC60
 
-Member --> UC03
 Member --> UC04
 Member --> UC05
 Member --> UC06
@@ -73,12 +95,22 @@ Member --> UC10
 Member --> UC11
 Member --> UC12
 Member --> UC13
+Member --> UC16
 Member --> UC22
 Member --> UC23
 Member --> UC30
 Member --> UC31
 Member --> UC32
 Member --> UC33
+Member --> UC34
+Member --> UC61
+Member --> UC62
+Member --> UC63
+Member --> UC70
+Member --> UC71
+Member --> UC72
+Member --> UC80
+Member --> UC81
 Member --> UC41
 
 Admin --> UC50
@@ -89,11 +121,18 @@ UC10 ..> UC15 : <<include>>
 UC10 ..> UC24 : <<include>>
 UC12 ..> UC15 : <<include>>
 UC40 <.. UC42 : <<extend>>
-UC30 ..> UC31 : <<extend>>\n오답 → 복습
+UC30 <.. UC31 : <<extend>>\n오답 → 복습
+
+UC61 <.. UC63 : <<extend>>
+UC61 <.. UC31 : <<extend>>\n틀린 문제 → 복습
 
 UC14 --> Repo
 UC15 --> LLM
 UC24 --> LLM
 UC30 --> LLM
 UC32 --> LLM
+UC62 --> LLM
+UC63 --> LLM
+UC70 --> LLM
+UC71 --> LLM
 @enduml

@@ -1,0 +1,16 @@
+{
+  "files": [
+    {
+      "no": 1,
+      "role": "(mock) 이 파일이 맡은 일을 한 줄로 적습니다",
+      "summary": "(mock) 파일을 읽고 무엇을 받아 누구에게 넘기는지 적은 고정 요약입니다. Mock은 프롬프트의 파일 번호마다 이 항목을 복사해 채웁니다.",
+      "tags": ["유틸"],
+      "symbols": [],
+      "evidence": [],
+      "layerGuess": "other",
+      "verifies": null,
+      "targets": [],
+      "schemaChange": null
+    }
+  ]
+}

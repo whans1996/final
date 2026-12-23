@@ -1,0 +1,7 @@
+{
+  "tags": [
+    { "index": 1, "conceptKeys": ["RestClient (외부 API 호출)"] },
+    { "index": 2, "conceptKeys": ["@Scheduled 스케줄링", "스프링 부트 자동 구성"] },
+    { "index": 3, "conceptKeys": [] }
+  ]
+}

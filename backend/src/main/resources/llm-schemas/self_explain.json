@@ -1,0 +1,12 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["covered", "missing", "incorrect", "suggestedGrade", "feedback"],
+  "properties": {
+    "covered": { "type": "array", "items": { "type": "string" } },
+    "missing": { "type": "array", "items": { "type": "string" } },
+    "incorrect": { "type": "array", "items": { "type": "string" } },
+    "suggestedGrade": { "type": "string", "enum": ["AGAIN", "HARD", "GOOD", "EASY"] },
+    "feedback": { "type": "string" }
+  }
+}

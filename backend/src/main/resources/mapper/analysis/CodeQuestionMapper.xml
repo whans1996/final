@@ -1,0 +1,295 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- WP-11 K2 코드 Q&A (docs/specs/WP-11-qa-search.md AC18~AC29), WP-15 대화(thread_id = 대화 첫 질문 id, AC8~AC14) -->
+<mapper namespace="com.vibenote.analysis.qa.CodeQuestionMapper">
+
+    <resultMap id="qaFile" type="com.vibenote.analysis.qa.QaFile">
+        <constructor>
+            <arg column="id" javaType="_long"/>
+            <arg column="path" javaType="java.lang.String"/>
+            <arg column="selected" javaType="_boolean"/>
+            <arg column="content" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="threadState" type="com.vibenote.analysis.qa.ThreadState">
+        <constructor>
+            <arg column="done_turns" javaType="_long"/>
+            <arg column="pending_turns" javaType="_long"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="conversation" type="com.vibenote.analysis.qa.CodeConversationSummary">
+        <constructor>
+            <arg column="conversation_id" javaType="_long"/>
+            <arg column="title" javaType="java.lang.String"/>
+            <arg column="turns" javaType="_int"/>
+            <arg column="last_asked_at" javaType="java.time.LocalDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="question" type="com.vibenote.analysis.qa.CodeQuestion">
+        <id column="id" property="id"/>
+        <result column="citations" property="citations"
+                javaType="[Lcom.vibenote.analysis.qa.Citation;"
+                typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+        <result column="context" property="context"
+                javaType="com.vibenote.analysis.qa.QaContext"
+                typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+    </resultMap>
+
+    <!-- O-1a AC9 (#443): 원문을 읽는 파일은 #{limit}개까지. 고르는 순서는 경로 일치 → 선정 파일 → 일치 낱말 수 많은 순 → 경로순이고,
+         안쪽 쿼리는 id만 내므로 원문은 고른 파일만 메모리로 읽는다. 돌려주는 순서는 WP-11 그대로(선정 파일 → 경로순) -->
+    <!-- AX-1 AC30·AC31 -->
+    <select id="findAllFiles" resultMap="qaFile">
+        SELECT f.id, f.path, f.selected, b.content
+        FROM analysis_files f
+        JOIN file_blobs b ON b.hash = f.content_hash
+        WHERE f.analysis_id = #{analysisId}
+        <if test="selectedOnly">AND f.selected = TRUE</if>
+        ORDER BY f.id
+    </select>
+
+    <select id="findFiles" resultMap="qaFile">
+        SELECT f.id, f.path, f.selected, b.content
+        FROM analysis_files f
+        JOIN file_blobs b ON b.hash = f.content_hash
+        JOIN (
+            SELECT c.id
+            FROM (
+                SELECT cf.id, cf.path, cf.selected,
+                       (<foreach collection="terms" item="term" separator=" OR ">cf.path LIKE CONCAT('%', #{term}, '%') ESCAPE '!'</foreach>) AS path_hit,
+                       (<foreach collection="terms" item="term" separator=" + ">(cf.path LIKE CONCAT('%', #{term}, '%') ESCAPE '!'
+                            OR cb.content LIKE CONCAT('%', #{term}, '%') ESCAPE '!')</foreach>) AS hits
+                FROM analysis_files cf
+                JOIN file_blobs cb ON cb.hash = cf.content_hash
+                WHERE cf.analysis_id = #{analysisId}
+                <if test="selectedOnly">AND cf.selected = TRUE</if>
+            ) c
+            <!-- 낱말이 하나라도 든 파일만. 콜레이션(ci)으로 대소문자 무시 -->
+            WHERE c.hits &gt; 0
+            ORDER BY c.path_hit DESC, c.selected DESC, c.hits DESC, c.path, c.id
+            LIMIT #{limit}
+        ) top ON top.id = f.id
+        ORDER BY f.selected DESC, f.path, f.id
+    </select>
+
+    <!-- FR-1c AC33: 문항 근거 인용의 파일 (경로로, Codex 리뷰) -->
+    <select id="findFileByPath" resultMap="qaFile">
+        SELECT f.id, f.path, f.selected, b.content
+        FROM analysis_files f
+        JOIN file_blobs b ON b.hash = f.content_hash
+        WHERE f.analysis_id = #{analysisId} AND f.path = #{path} COLLATE utf8mb4_bin
+        <if test="selectedOnly">AND f.selected = TRUE</if>
+        ORDER BY f.id
+        LIMIT 1
+    </select>
+
+    <select id="findFile" resultMap="qaFile">
+        SELECT f.id, f.path, f.selected, b.content
+        FROM analysis_files f
+        JOIN file_blobs b ON b.hash = f.content_hash
+        WHERE f.analysis_id = #{analysisId} AND f.id = #{fileId}
+        <if test="selectedOnly">AND f.selected = TRUE</if>
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO code_questions
+            (analysis_id, user_id, thread_id, question, preset_key, file_id, start_line, end_line, room, context,
+             status, created_at)
+        VALUES
+            (#{analysisId}, #{userId}, #{threadId}, #{question}, #{presetKey}, #{fileId}, #{startLine}, #{endLine},
+             #{room},
+             #{context, javaType=com.vibenote.analysis.qa.QaContext, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler},
+             #{status}, #{createdAt})
+    </insert>
+
+    <!-- FR-1c AC29: 분석에 연결된 공개 카드(주인이 숨긴 연결 제외, 개념 탭과 같은 규칙) + 서랍에 연 공개 카드. 공개 전(DRAFT) 카드는 링크·메모·복습이
+         404라 출처로 내지 않는다 (Codex 리뷰). NCS 이름은 줄바꿈으로 잇는다 -->
+    <select id="findCards" resultType="com.vibenote.analysis.qa.QaCard">
+        SELECT c.id, c.name, c.summary,
+               (SELECT GROUP_CONCAT(n.name ORDER BY n.code SEPARATOR '\n')
+                FROM concept_ncs_units cn
+                JOIN ncs_units n ON n.code = cn.ncs_code
+                WHERE cn.concept_id = c.id) AS ncs_names
+        FROM concepts c
+        WHERE c.status = 'PUBLISHED'
+          AND (c.id IN (SELECT ac.concept_id FROM analysis_concepts ac
+                        WHERE ac.analysis_id = #{analysisId} AND ac.hidden_at IS NULL)
+               <if test="conceptId != null">OR c.id = #{conceptId}</if>)
+        ORDER BY c.id
+    </select>
+
+    <!-- FR-1c AC30: 질문한 회원 본인의 기록만 (user_id 조건). 틀린 문항은 최근 3개, 설명 통과 흐름은 흐름 순서 5개 -->
+    <select id="findRecord" resultType="com.vibenote.analysis.qa.QaRecordRow">
+        (SELECT 'WRONG' AS kind, qq.question AS text
+         FROM quiz_answers qa
+         JOIN quiz_attempts at ON at.id = qa.attempt_id
+         JOIN quizzes q ON q.id = at.quiz_id
+         JOIN quiz_questions qq ON qq.id = qa.question_id
+         WHERE at.user_id = #{userId} AND q.analysis_id = #{analysisId} AND qa.is_correct = FALSE
+           AND qq.hidden_at IS NULL
+         GROUP BY qq.id, qq.question
+         ORDER BY MAX(qa.id) DESC
+         LIMIT 3)
+        UNION ALL
+        (SELECT 'PASSED' AS kind, u.title AS text
+         FROM self_explanations s
+         JOIN analysis_flow_units u ON u.id = s.flow_unit_id
+         WHERE s.user_id = #{userId} AND u.analysis_id = #{analysisId} AND s.passed = 1 AND s.deleted_at IS NULL
+         GROUP BY u.id, u.no, u.title
+         ORDER BY u.no
+         LIMIT 5)
+    </select>
+
+    <!-- FR-1c AC33: 배우기 방에서 풀고 있는 문항. 같은 분석 퀴즈의 숨기지 않은 것만. 문제 코드와 근거(흐름 단계·근거 인용)는 코치 프롬프트·고정 후보에 쓴다
+         (Codex 리뷰). 열 순서가 QaQuiz 생성자 순서다 -->
+    <select id="findQuiz" resultType="com.vibenote.analysis.qa.QaQuiz">
+        SELECT qq.id, qq.question, CAST(qq.choices AS CHAR) AS choices, qq.answer_index, qq.explanation,
+               qq.code, qq.flow_unit_id, qq.step_order,
+               JSON_UNQUOTE(JSON_EXTRACT(qq.evidence, '$.path')) AS evidence_path,
+               JSON_UNQUOTE(JSON_EXTRACT(qq.evidence, '$.quote')) AS evidence_quote
+        FROM quiz_questions qq
+        JOIN quizzes q ON q.id = qq.quiz_id
+        WHERE qq.id = #{questionId} AND q.analysis_id = #{analysisId} AND qq.hidden_at IS NULL
+    </select>
+
+    <!-- FR-1c AC28: 서랍 맥락의 흐름 단계 근거 (UX-8a analysis_flow_units.steps). 같은 분석의 단원만, 단계가 없으면 행이 없다 -->
+    <select id="findStepRange" resultType="com.vibenote.analysis.qa.StepRange">
+        SELECT s.file_id, s.start_line, s.end_line
+        FROM analysis_flow_units u,
+             JSON_TABLE(u.steps, '$[*]' COLUMNS (
+                 step_order INT    PATH '$.order',
+                 file_id    BIGINT PATH '$.fileId',
+                 start_line INT    PATH '$.startLine',
+                 end_line   INT    PATH '$.endLine')) s
+        WHERE u.id = #{flowUnitId} AND u.analysis_id = #{analysisId}
+          AND s.step_order = #{stepOrder} AND s.file_id IS NOT NULL
+        LIMIT 1
+    </select>
+
+    <!-- WP-15: 첫 질문은 자기 id가 대화 id다 (begin과 같은 트랜잭션) -->
+    <update id="startThread">
+        UPDATE code_questions SET thread_id = id WHERE id = #{id}
+    </update>
+
+    <!-- WP-15 AC11·AC12: 그 회원·그 분석의 대화 상태. 행이 없으면 둘 다 0 -->
+    <select id="threadState" resultMap="threadState">
+        SELECT COALESCE(SUM(status = 'DONE'), 0) AS done_turns,
+               COALESCE(SUM(status = 'PENDING'), 0) AS pending_turns
+        FROM code_questions
+        WHERE thread_id = #{threadId} AND analysis_id = #{analysisId} AND user_id = #{userId}
+    </select>
+
+    <!-- WP-15 AC9: ChatMemory가 읽는 직전 DONE 턴 (최신순으로 limit개, 호출부가 오래된 순으로 뒤집는다) -->
+    <select id="findRecentTurns" resultMap="question">
+        SELECT id, analysis_id, user_id, thread_id, question, preset_key, file_id, start_line, end_line, room, context, status, found,
+               answer, citations, created_at
+        FROM code_questions
+        WHERE thread_id = #{threadId} AND status = 'DONE'
+        ORDER BY created_at DESC, id DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- WP-15 AC14: 대화의 DONE 턴 전부 (오래된 순) -->
+    <select id="findTurns" resultMap="question">
+        SELECT id, analysis_id, user_id, thread_id, question, preset_key, file_id, start_line, end_line, room, context, status, found,
+               answer, citations, created_at
+        FROM code_questions
+        WHERE thread_id = #{threadId} AND analysis_id = #{analysisId} AND user_id = #{userId} AND status = 'DONE'
+        ORDER BY created_at, id
+    </select>
+
+    <!-- WP-15 AC13: DONE 턴이 있는 대화만. 제목 = 가장 이른 DONE 질문, 마지막 질문 시각 최신순 -->
+    <select id="findConversations" resultMap="conversation">
+        SELECT t.thread_id AS conversation_id, q.question AS title, t.turns, t.last_asked_at
+        FROM (
+            SELECT thread_id, COUNT(*) AS turns, MIN(id) AS first_id, MAX(created_at) AS last_asked_at
+            FROM code_questions
+            WHERE analysis_id = #{analysisId} AND user_id = #{userId} AND status = 'DONE'
+            GROUP BY thread_id
+        ) t
+        JOIN code_questions q ON q.id = t.first_id
+        ORDER BY t.last_asked_at DESC, t.thread_id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countConversations" resultType="long">
+        SELECT COUNT(DISTINCT thread_id) FROM code_questions
+        WHERE analysis_id = #{analysisId} AND user_id = #{userId} AND status = 'DONE'
+    </select>
+
+    <!-- WP-15 AC14: 대화의 질문 전부(FAILED·PENDING 포함). 사용 기록은 question_id가 NULL이 되어 남는다 -->
+    <delete id="deleteThread">
+        DELETE FROM code_questions
+        WHERE thread_id = #{threadId} AND analysis_id = #{analysisId} AND user_id = #{userId}
+    </delete>
+
+    <insert id="insertUsage">
+        INSERT INTO code_question_usages (user_id, question_id, requested_at)
+        VALUES (#{userId}, #{questionId}, #{requestedAt})
+    </insert>
+
+    <update id="complete">
+        UPDATE code_questions
+        SET status = 'DONE', found = #{found}, answer = #{answer},
+            citations = #{citations, javaType=[Lcom.vibenote.analysis.qa.Citation;,
+                          typeHandler=com.vibenote.common.mybatis.JsonTypeHandler}
+        WHERE id = #{id} AND status = 'PENDING'
+    </update>
+
+    <update id="markFailed">
+        UPDATE code_questions SET status = 'FAILED' WHERE id = #{id} AND status = 'PENDING'
+    </update>
+
+    <!-- O-1a AC7 (#446): 재시작·멈춤으로 남은 PENDING. before가 없으면(기동 복구) 모두. 늦은 complete와는 PENDING 조건으로 한쪽만 이긴다 -->
+    <update id="failPending">
+        UPDATE code_questions SET status = 'FAILED'
+        WHERE status = 'PENDING'
+        <if test="before != null">AND created_at &lt; #{before}</if>
+    </update>
+
+    <!-- FAILED 질문은 하루 한도에 세지 않는다. FAILED에는 사용 기록이 없어야 하므로 여러 번 돌아도 같다 -->
+    <delete id="deleteFailedUsages">
+        DELETE u FROM code_question_usages u
+        JOIN code_questions q ON q.id = u.question_id
+        WHERE q.status = 'FAILED'
+        <if test="before != null">AND q.created_at &lt; #{before}</if>
+    </delete>
+
+    <delete id="deleteUsage">
+        DELETE FROM code_question_usages WHERE question_id = #{questionId}
+    </delete>
+
+    <!-- 지운 질문(question_id NULL)도 센다. FAILED는 사용 기록을 지웠다 -->
+    <select id="countUsageSince" resultType="long">
+        SELECT COUNT(*) FROM code_question_usages
+        WHERE user_id = #{userId} AND requested_at &gt;= #{since}
+    </select>
+
+    <select id="findDone" resultMap="question">
+        SELECT id, analysis_id, user_id, thread_id, question, preset_key, file_id, start_line, end_line, room, context, status, found,
+               answer, citations, created_at
+        FROM code_questions
+        WHERE analysis_id = #{analysisId} AND user_id = #{userId} AND status = 'DONE'
+        ORDER BY created_at DESC, id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countDone" resultType="long">
+        SELECT COUNT(*) FROM code_questions
+        WHERE analysis_id = #{analysisId} AND user_id = #{userId} AND status = 'DONE'
+    </select>
+
+    <delete id="deleteByAnalysis">
+        DELETE FROM code_questions WHERE analysis_id = #{analysisId}
+    </delete>
+
+    <delete id="deleteQuestionsOf">
+        DELETE FROM code_questions WHERE user_id = #{userId}
+    </delete>
+
+    <delete id="deleteUsagesOf">
+        DELETE FROM code_question_usages WHERE user_id = #{userId}
+    </delete>
+</mapper>

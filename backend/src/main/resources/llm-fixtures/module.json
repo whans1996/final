@@ -1,0 +1,6 @@
+{
+  "modules": [
+    { "no": 1, "name": "(mock) 모듈", "summary": "(mock) 폴더 안 파일들을 묶은 모듈의 고정 요약입니다.", "symbols": [] }
+  ],
+  "layer": { "summary": "(mock) 이 층에 속한 모듈을 묶은 고정 요약입니다. Mock은 모듈 번호마다 항목을 채웁니다.", "symbols": [] }
+}

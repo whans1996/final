@@ -1,0 +1,5 @@
+{
+  "message": "feat: 회원 가입 API\n\n- POST /api/auth/signup (이메일 중복이면 409)\n- 비밀번호는 BCrypt로 저장",
+  "author": { "name": "민준_백엔드", "email": "minjun@example.com" },
+  "date": "2026-11-04T14:20:00+09:00"
+}

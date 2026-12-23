@@ -1,0 +1,352 @@
+# 영역 경계의 정본 (11-19 결정, 11-26 팀·시드 B→A). A 김동환 @whans1996 = AI·분석·학습 루프·팀·시드 카드 원본·공통 기반·하네스, B 김준섭 @JoonseobKim = 카드·소셜·랜딩.
+# 뒤에 나온 규칙이 이긴다. 두 사람이 모두 적힌 파일은 공통이다.
+# - GitHub: 이 파일에 걸린 PR은 소유자에게 리뷰가 자동 요청된다 (승인은 필수가 아님, conventions 7절).
+# - 하네스: scripts/lib/owners.mjs가 읽어 상대 영역·공통 파일을 수정하면 Claude에게 알리고(area-notice hook),
+#   `node scripts/owners.mjs --diff origin/develop`이 PR 설명에 @멘션할 대상을 뽑는다.
+# - 새 도메인 패키지·FE 폴더를 만들면 같은 PR에서 이 파일에 한 줄 추가한다. FE views·components는 도메인 폴더(views/quiz/ 등)에 둔다.
+#   backend/src·frontend/src·하네스 경로에 주인 없는 파일이 생기면 하네스 테스트(scripts/test/codeowners.test.mjs)가 CI에서 실패한다.
+# - FE 파일 규칙은 `**/`로 같은 이름의 __tests__ 파일까지 맞춘다 (api/**/auth.* = api/auth.js와 api/__tests__/auth.spec.js).
+
+# ── 공통 (둘 다) ─────────────────────────────────────────
+/backend/build.gradle*                       @whans1996 @JoonseobKim
+/backend/settings.gradle*                    @whans1996 @JoonseobKim
+# 배포 구성 (WP-2, A가 만들고 B도 배포 프로필·compose를 쓴다)
+/deploy/                                     @whans1996 @JoonseobKim
+/backend/Dockerfile                          @whans1996 @JoonseobKim
+/backend/.dockerignore                       @whans1996 @JoonseobKim
+/frontend/Dockerfile                         @whans1996 @JoonseobKim
+/frontend/.dockerignore                      @whans1996 @JoonseobKim
+/backend/src/main/resources/application*.yml @whans1996 @JoonseobKim
+/backend/src/main/resources/db/              @whans1996 @JoonseobKim
+/backend/src/main/resources/demo/            @whans1996 @JoonseobKim
+/backend/src/main/java/com/vibenote/VibeNoteApplication.java @whans1996 @JoonseobKim
+**/vibenote/common/                          @whans1996 @JoonseobKim
+**/vibenote/auth/                            @whans1996 @JoonseobKim
+**/vibenote/user/                            @whans1996 @JoonseobKim
+**/vibenote/feed/                            @whans1996 @JoonseobKim
+**/vibenote/concept/                         @whans1996 @JoonseobKim
+/backend/src/main/resources/mapper/auth/     @whans1996 @JoonseobKim
+/backend/src/main/resources/mapper/user/     @whans1996 @JoonseobKim
+/backend/src/main/resources/mapper/feed/     @whans1996 @JoonseobKim
+/backend/src/main/resources/mapper/concept/  @whans1996 @JoonseobKim
+/docs/api/openapi.json                       @whans1996 @JoonseobKim
+/frontend/package*.json                      @whans1996 @JoonseobKim
+/frontend/vite.config.*                      @whans1996 @JoonseobKim
+/frontend/src/App.vue                        @whans1996 @JoonseobKim
+/frontend/src/main.js                        @whans1996 @JoonseobKim
+/frontend/src/__tests__/                     @whans1996 @JoonseobKim
+/frontend/src/assets/                        @whans1996 @JoonseobKim
+/frontend/src/router/                        @whans1996 @JoonseobKim
+/frontend/src/stores/                        @whans1996 @JoonseobKim
+/frontend/src/api/**/http.*                  @whans1996 @JoonseobKim
+/frontend/src/api/**/auth.*                  @whans1996 @JoonseobKim
+/frontend/src/api/**/users.*                 @whans1996 @JoonseobKim
+/frontend/src/api/**/concepts.*              @whans1996 @JoonseobKim
+/frontend/src/api/**/adminConcepts.*         @whans1996 @JoonseobKim
+/frontend/src/api/**/ncsUnits.*              @whans1996 @JoonseobKim
+/frontend/src/api/**/feed.*                  @whans1996 @JoonseobKim
+/frontend/src/api/**/adminSignupInvites.*     @whans1996 @JoonseobKim
+/frontend/src/utils/**/conceptCategories.*   @whans1996 @JoonseobKim
+/frontend/src/utils/**/conceptLevels.*       @whans1996 @JoonseobKim
+/frontend/src/utils/**/ncsUnitLabel.*        @whans1996 @JoonseobKim
+/frontend/src/utils/**/authValidation.*      @whans1996 @JoonseobKim
+/frontend/src/utils/**/navItems.*            @whans1996 @JoonseobKim
+/frontend/src/utils/**/navIcons.*            @whans1996 @JoonseobKim
+/frontend/src/utils/**/searchTargets.*       @whans1996 @JoonseobKim
+/frontend/src/utils/**/pagination.*          @whans1996 @JoonseobKim
+/frontend/src/utils/**/relativeTime.*        @whans1996 @JoonseobKim
+/frontend/src/utils/**/seoulDate.*           @whans1996 @JoonseobKim
+/frontend/src/utils/**/supportedStacks.*     @whans1996 @JoonseobKim
+/frontend/src/utils/**/commandItems.*        @whans1996 @JoonseobKim
+/frontend/src/utils/**/dateFormat.*          @whans1996 @JoonseobKim
+# UX-8 AC46 서비스 한 줄 문구 (랜딩·도움말·탭 제목이 함께 읽는다)
+/frontend/src/utils/**/tagline.*             @whans1996 @JoonseobKim
+# NU-3: 근거 링크·Markdown 복사·설명 차이 (공통 컴포넌트 CopyMarkdownButton·ConceptAppearances·ExplanationDiff가 쓴다)
+/frontend/src/utils/**/clipboard.*           @whans1996 @JoonseobKim
+/frontend/src/utils/**/codeLink.*            @whans1996 @JoonseobKim
+/frontend/src/utils/**/markdownCopy.*        @whans1996 @JoonseobKim
+/frontend/src/utils/**/wordDiff.*            @whans1996 @JoonseobKim
+/frontend/src/utils/**/glossary.*            @whans1996 @JoonseobKim
+/frontend/src/utils/**/conceptSummary.*      @whans1996 @JoonseobKim
+/frontend/src/utils/**/miniDiagram.*         @whans1996 @JoonseobKim
+/frontend/src/components/common/             @whans1996 @JoonseobKim
+/frontend/src/components/shell/              @whans1996 @JoonseobKim
+/frontend/src/components/explore/            @whans1996 @JoonseobKim
+/frontend/src/utils/**/switchClass.*         @whans1996 @JoonseobKim
+/frontend/src/views/__tests__/searchFlow.spec.js @whans1996 @JoonseobKim
+/frontend/src/components/brand/              @whans1996 @JoonseobKim
+/frontend/src/components/motion/             @whans1996 @JoonseobKim
+/frontend/src/components/way/                @whans1996 @JoonseobKim
+/frontend/src/components/feed/               @whans1996 @JoonseobKim
+/frontend/src/composables/                   @whans1996 @JoonseobKim
+/frontend/src/views/concept/                 @whans1996 @JoonseobKim
+/frontend/src/components/concept/            @whans1996 @JoonseobKim
+/frontend/src/layouts/                       @whans1996 @JoonseobKim
+/frontend/src/views/admin/                   @whans1996 @JoonseobKim
+/frontend/src/components/admin/              @whans1996 @JoonseobKim
+/frontend/src/views/dev/                     @whans1996 @JoonseobKim
+/frontend/src/views/**/Admin*                @whans1996 @JoonseobKim
+/frontend/src/views/**/Concept*              @whans1996 @JoonseobKim
+/frontend/src/views/**/LicensesView.*        @whans1996 @JoonseobKim
+/frontend/src/views/**/HomeView.*            @whans1996 @JoonseobKim
+/frontend/src/views/**/LoginView.*           @whans1996 @JoonseobKim
+/frontend/src/views/**/SignupView.*          @whans1996 @JoonseobKim
+/frontend/src/views/**/TermsView.*           @whans1996 @JoonseobKim
+/frontend/src/content/                       @whans1996 @JoonseobKim
+/frontend/src/views/**/MySettingsView.*      @whans1996 @JoonseobKim
+/frontend/src/views/**/NotFoundView.*        @whans1996 @JoonseobKim
+/frontend/src/views/**/UserProfileView.*     @whans1996 @JoonseobKim
+/frontend/src/views/__tests__/viewTestUtils.js @whans1996 @JoonseobKim
+/frontend/src/views/__tests__/levelCards.spec.js @whans1996 @JoonseobKim
+# UX-8 AC45 MoreText 적용 (A·B 화면을 함께 본다)
+/frontend/src/views/__tests__/moreTextAdoption.spec.js @whans1996 @JoonseobKim
+
+# ── A 김동환: 분석·LLM·퀴즈·복습·추천·챌린지·팀 ───────────────
+**/vibenote/analysis/                        @whans1996
+**/vibenote/llm/                             @whans1996
+**/vibenote/quiz/                            @whans1996
+**/vibenote/reviewplan/                      @whans1996
+**/vibenote/recommendation/                  @whans1996
+**/vibenote/learning/                         @whans1996
+**/vibenote/challenge/                       @whans1996
+**/vibenote/prompteval/                      @whans1996
+**/vibenote/seedsource/                      @whans1996
+**/vibenote/interview/                       @whans1996
+**/vibenote/coverletter/                     @whans1996
+/backend/src/main/resources/mapper/analysis/ @whans1996
+/backend/src/main/resources/analysis/        @whans1996
+/backend/src/main/resources/mapper/llm/      @whans1996
+/backend/src/main/resources/mapper/quiz/     @whans1996
+/backend/src/main/resources/mapper/reviewplan/ @whans1996
+/backend/src/main/resources/mapper/recommendation/ @whans1996
+/backend/src/main/resources/mapper/learning/ @whans1996
+/backend/src/main/resources/mapper/challenge/ @whans1996
+/backend/src/main/resources/mapper/interview/ @whans1996
+/backend/src/main/resources/mapper/coverletter/ @whans1996
+/backend/src/main/resources/prompts/         @whans1996
+/backend/src/main/resources/llm-fixtures/    @whans1996
+/backend/src/test/resources/llm-fixtures/    @whans1996
+# V-3 프롬프트 인젝션 회귀 fixture (PromptInjectionRegressionTest, DS-06)
+/backend/src/test/resources/fixtures/injection/ @whans1996
+# WP-5 AC33 중점 인젝션 fixture (injection/ 아래는 통째로 분석 ZIP이 되므로 옆에 둔다)
+/backend/src/test/resources/fixtures/injection-focus.txt @whans1996
+/backend/src/test/resources/fixtures/injection-custom-unit.txt @whans1996
+# FR-1e AC59 실제 브라우저 녹음 fixture (AudioDurationTest)
+/backend/src/test/resources/fixtures/audio/ @whans1996
+/backend/src/test/resources/prompt-eval/     @whans1996
+# WP-5 AC1 symbol 줄 범위 공용 fixture (BE SymbolLocatorTest·FE symbolRange.spec.js가 함께 읽는다)
+/backend/src/test/resources/symbols/         @whans1996
+# WP-4 AC22 분석 범위(브랜치·폴더) 형식 공용 예시 (BE CreateAnalysisRequestTest·FE sourceScope.spec.js가 함께 읽는다, #420)
+/backend/src/test/resources/scope/           @whans1996
+# 시드 카드 원본·검수 (K-3 기간 A, 11-26 합의. 생성본 R__seed_concepts.sql은 db/ 공통 규칙 그대로)
+/data/seed/                                  @whans1996
+/backend/src/test/resources/seed/            @whans1996
+/backend/src/test/resources/seedsource/      @whans1996
+# NCS 능력단위 바탕 데이터 (K-2a, A). 스냅샷·카테고리 기본 연결. 생성본 R__seed_ncs_units.sql은 db/ 공통 규칙 그대로
+/data/ncs/                                   @whans1996
+/backend/src/main/resources/ncs/             @whans1996
+/backend/src/main/resources/llm-schemas/     @whans1996
+/frontend/src/api/**/analyses.*              @whans1996
+/frontend/src/api/**/shareToken.*            @whans1996
+/frontend/src/api/**/analysisExplanations.*  @whans1996
+/frontend/src/api/**/adminExplanationReports.* @whans1996
+/frontend/src/api/**/adminQuizReports.*       @whans1996
+/frontend/src/utils/**/explanationParagraphs.* @whans1996
+# 분석 요청 주소 검사·비회원 샘플 체험 (WP-4, A)
+/frontend/src/utils/**/repositoryUrl.*       @whans1996
+/frontend/src/utils/**/sourceScope.*         @whans1996
+/frontend/src/api/**/samples.*               @whans1996
+/frontend/src/views/**/SampleListView.*      @whans1996
+# 수준 전환 store (WP-6). stores/는 공통이지만 이 파일은 분석 상세 전용
+/frontend/src/stores/**/analysisExplanations.* @whans1996
+/frontend/src/api/**/quizzes.*               @whans1996
+/frontend/src/api/**/reviewPlans.*           @whans1996
+/frontend/src/api/**/recommendations.*       @whans1996
+/frontend/src/api/**/learning.*              @whans1996
+/frontend/src/api/**/challenges.*            @whans1996
+/frontend/src/api/**/adminChallenges.*       @whans1996
+/frontend/src/utils/**/analysisStatus.*      @whans1996
+/frontend/src/utils/**/layers.*              @whans1996
+/frontend/src/utils/**/structure.*           @whans1996
+/frontend/src/utils/**/features.*            @whans1996
+/frontend/src/utils/**/whyOpened.*           @whans1996
+/frontend/src/utils/**/unresolvedGroups.*    @whans1996
+/frontend/src/utils/**/mermaid.*             @whans1996
+/frontend/src/utils/**/webLayerTemplates.*     @whans1996
+/frontend/src/utils/**/flowEvidence.*        @whans1996
+/frontend/src/utils/**/structureZoom.*        @whans1996
+/frontend/src/utils/**/codeWindow.*          @whans1996
+/frontend/src/utils/**/flowOverlay.*         @whans1996
+/frontend/src/utils/**/mapEdges.*            @whans1996
+/frontend/src/utils/**/mapTour.*             @whans1996
+/frontend/src/utils/**/apiPicker.*           @whans1996
+/frontend/src/utils/**/journeyNext.*         @whans1996
+/frontend/src/utils/**/symbolLines.*         @whans1996
+/frontend/src/utils/**/fileReading.*         @whans1996
+/frontend/src/utils/**/flowScenario.*        @whans1996
+/frontend/src/utils/**/flowMarkdown.*        @whans1996
+/frontend/src/utils/**/flowStart.*           @whans1996
+/frontend/src/utils/**/studyMap.*            @whans1996
+/frontend/src/utils/**/apiPath.*             @whans1996
+/frontend/src/utils/**/codeHeader.*          @whans1996
+/frontend/src/utils/**/codeNames.*           @whans1996
+/frontend/src/utils/**/chosenProject.*       @whans1996
+/frontend/src/utils/**/analysisEstimate.*    @whans1996
+/frontend/src/utils/**/analysisPrediction.*  @whans1996
+/frontend/src/utils/**/quizGrounding.*  @whans1996
+/frontend/src/utils/**/progressLayers.*     @whans1996
+/frontend/src/utils/**/quizFormat.*          @whans1996
+/frontend/src/utils/**/quizShuffle.*         @whans1996
+/frontend/src/views/**/Analysis*             @whans1996
+/frontend/src/views/**/SharedLinkView.*      @whans1996
+/frontend/src/components/analysis/           @whans1996
+/frontend/src/views/analysis/                @whans1996
+/frontend/src/views/**/QuizView.*            @whans1996
+/frontend/src/views/**/WrongNoteView.*       @whans1996
+/frontend/src/views/quiz/                    @whans1996
+/frontend/src/components/quiz/               @whans1996
+/frontend/src/views/reviewplan/              @whans1996
+/frontend/src/views/**/ReviewPlan*           @whans1996
+/frontend/src/views/**/TodayReviewView.*     @whans1996
+/frontend/src/utils/**/reviewGrade.*         @whans1996
+/frontend/src/utils/**/firstJourney.*        @whans1996
+/frontend/src/components/reviewplan/         @whans1996
+/frontend/src/views/dashboard/               @whans1996
+/frontend/src/components/dashboard/          @whans1996
+/frontend/src/views/onboarding/               @whans1996
+/frontend/src/components/onboarding/          @whans1996
+/frontend/src/api/**/onboarding.*            @whans1996
+/frontend/src/views/**/Dashboard*            @whans1996
+/frontend/src/components/recommendation/     @whans1996
+/frontend/src/views/challenge/               @whans1996
+/frontend/src/components/challenge/          @whans1996
+/frontend/src/router/routes/dashboard.js     @whans1996
+/frontend/src/router/routes/analysis.js      @whans1996
+/frontend/src/router/routes/challenge.js     @whans1996
+/frontend/src/router/routes/reviewplan.js    @whans1996
+# 프로젝트·버전 (P-1a, BE는 analysis/project 하위라 위 analysis 규칙)
+/frontend/src/api/**/projects.*              @whans1996
+/frontend/src/views/project/                 @whans1996
+/frontend/src/components/project/            @whans1996
+# 면접 준비 (I-1a, BE는 interview 패키지)
+/frontend/src/api/**/interviews.*            @whans1996
+/frontend/src/utils/**/interviewFormat.*     @whans1996
+# 퀴즈 풀던 답 보존 (강사 리뷰 16)
+/frontend/src/utils/**/quizDraft.*           @whans1996
+/frontend/src/utils/**/techStack.*           @whans1996
+# 프로젝트 소개 자료 (I-2, BE는 interview 패키지)
+/frontend/src/api/**/pitches.*               @whans1996
+/frontend/src/utils/**/pitchFormat.*         @whans1996
+/frontend/src/components/interview/          @whans1996
+# 자소서 검증 (WP-9, BE는 coverletter 패키지)
+/frontend/src/api/**/coverLetters.*          @whans1996
+/frontend/src/utils/**/coverLetterLabels.*    @whans1996
+/frontend/src/components/coverletter/        @whans1996
+# 면접 준비 메뉴·프로젝트별 면접 화면 (I-1b)
+/frontend/src/views/interview/               @whans1996
+/frontend/src/router/routes/interview.js     @whans1996
+# AI 하루 사용량·분석 진행 단계 (F-28a, BE는 analysis/usage 하위라 analysis 규칙). stores/는 공통이지만 이 store만 A
+/frontend/src/api/**/aiUsage.*               @whans1996
+/frontend/src/stores/aiUsage.*                @whans1996
+/frontend/src/stores/__tests__/aiUsage.*      @whans1996
+/frontend/src/components/usage/              @whans1996
+/frontend/src/utils/**/aiUsageText.*         @whans1996
+/frontend/src/utils/**/analysisSteps.*        @whans1996
+/frontend/src/router/routes/project.js       @whans1996
+# 팀(F-20a~c, T-1a 팀 프로젝트·담당 폴더 트리 folderTree): 11-26 합의로 B → A (기획서 7.5절)
+**/vibenote/team/                            @whans1996
+/backend/src/main/resources/mapper/team/     @whans1996
+/frontend/src/views/team/                    @whans1996
+/frontend/src/components/team/               @whans1996
+/frontend/src/api/**/teams.*                 @whans1996
+# 직무(WP-8 희망 직무·역량 지도·직무별 강조·공채속보). 직무 정의는 위 resources/ncs/job-roles.json
+**/vibenote/job/                             @whans1996
+/backend/src/main/resources/mapper/job/      @whans1996
+/backend/src/test/resources/ncs/             @whans1996
+/frontend/src/api/**/jobs.*                  @whans1996
+/frontend/src/api/**/career.*                @whans1996
+/frontend/src/components/job/                @whans1996
+/frontend/src/utils/**/ncsPlanResult.*       @whans1996
+/frontend/src/router/routes/team.js          @whans1996
+/frontend/src/utils/**/folderTree.*          @whans1996
+# 개발 뉴스 (FR-1f AC73~AC76, Hacker News·기업 기술블로그 RSS 제목·링크만) · 자소서 면접 일치 표시
+**/vibenote/news/                            @whans1996
+/backend/src/main/resources/mapper/news/     @whans1996
+/frontend/src/api/**/news.*                  @whans1996
+/frontend/src/views/news/                    @whans1996
+/frontend/src/components/news/               @whans1996
+/frontend/src/router/routes/news.js          @whans1996
+/frontend/src/utils/**/coverLetterConsistency.* @whans1996
+
+# ── B 김준섭: 팔로우·커뮤니티(BE 패키지 post) (카드 F-09~13은 공통 기반 위 concept 하위 폴더) ──
+**/vibenote/follow/                          @JoonseobKim
+**/vibenote/post/                            @JoonseobKim
+/backend/src/main/resources/mapper/follow/   @JoonseobKim
+/backend/src/main/resources/mapper/post/     @JoonseobKim
+/frontend/src/api/**/follows.*               @JoonseobKim
+/frontend/src/api/**/posts.*                 @JoonseobKim
+/frontend/src/api/**/adminCommunityReports.* @JoonseobKim
+/frontend/src/views/**/AdminCommunityReportsView.* @JoonseobKim
+/frontend/src/components/follow/             @JoonseobKim
+/frontend/src/views/**/UserFollowsView.*     @JoonseobKim
+/frontend/src/views/community/               @JoonseobKim
+/frontend/src/views/**/Post*                 @JoonseobKim
+/frontend/src/components/community/          @JoonseobKim
+/frontend/src/components/people/             @JoonseobKim
+/frontend/src/router/routes/community.js     @JoonseobKim
+# 헤더 알림 기반 (NT-1, B). A는 NT-2에서 NotificationType 상수와 notify 호출, 일괄 작업용 notifyOnceSince·Mapper 2개(existsSince·markReadBefore)를 더한다 (NT-1 spec 3절, NT-2 spec 4절)
+**/vibenote/notification/                    @JoonseobKim
+/backend/src/main/resources/mapper/notification/ @JoonseobKim
+/frontend/src/api/**/notifications.*         @JoonseobKim
+/frontend/src/components/notification/       @JoonseobKim
+/frontend/src/views/**/NotificationsView.*     @JoonseobKim
+**/vibenote/notification/NotificationType.java @whans1996 @JoonseobKim
+# 랜딩 SC-01 (LP-1, B). 샘플 분석 데이터 sample.json만 A가 만든다 (SD-1, 결정로그 11-27)
+/frontend/src/views/landing/                 @JoonseobKim
+/frontend/src/views/landing/sample.json      @whans1996
+# 도움말 SC-35 (WP-12b U7, B). FAQ 문구는 supportedStacks·content/terms(공통)를 가져다 쓴다
+/frontend/src/views/help/                    @JoonseobKim
+# 설정 화면 절 (WP-13b AC2~AC5, B: 비밀번호 변경·로그인 기기·알림 설정). 화면 MySettingsView는 공통
+/frontend/src/components/settings/           @JoonseobKim
+# 카드 메모·확인 문항·공개 분석 쇼케이스 (WP-13a, B). 학습 상태 SQL은 공통 ConceptMapper.xml 안에 있다
+**/vibenote/concept/note/                    @JoonseobKim
+**/vibenote/concept/check/                   @JoonseobKim
+**/vibenote/showcase/                        @JoonseobKim
+/backend/src/main/resources/mapper/concept/ConceptNoteMapper.xml @JoonseobKim
+/backend/src/main/resources/mapper/showcase/ @JoonseobKim
+/frontend/src/api/**/showcase.*              @JoonseobKim
+/frontend/src/views/showcase/                @JoonseobKim
+/frontend/src/components/showcase/           @JoonseobKim
+/frontend/src/components/user/**/UserPublicAnalyses.* @JoonseobKim
+/frontend/src/utils/**/learningStatus.*       @JoonseobKim
+# 실행 흐름 재생 (U-1a, B). 진입 버튼이 있는 AnalysisFlowCard는 A 파일 그대로
+/frontend/src/components/replay/             @JoonseobKim
+/frontend/src/utils/**/symbolRange.*         @JoonseobKim
+/frontend/src/utils/**/shikiLang.*           @JoonseobKim
+# 인터랙티브 구조 그래프 (U-1b, B). 진입점 AnalysisStructureTab은 A 파일 그대로
+/frontend/src/components/graph/              @JoonseobKim
+/frontend/src/utils/**/structureGraph.*      @JoonseobKim
+# 퀴즈·복습 마이크로 보상 (U-1c, B). 진입점 QuizView·ReviewPlanView 등은 A 파일 그대로
+/frontend/src/components/reward/             @JoonseobKim
+/frontend/src/utils/**/reward.*              @JoonseobKim
+# 데모 데이터 (DS-09, B). 시드 SQL·application-demo.yml은 위 공통 db/·application*.yml 규칙 그대로
+/data/demo/                                  @JoonseobKim
+**/vibenote/demo/                            @JoonseobKim
+
+# ── 하네스 (A가 유지보수) ─────────────────────────────────
+/.claude/                                    @whans1996
+/.githooks/                                  @whans1996
+/.github/                                    @whans1996
+/scripts/                                    @whans1996
+# 두 사람이 모두 고치는 하네스 파일: PC 등록부(자기 PC 함정 추가), 이 파일(새 도메인 폴더 추가)
+/scripts/lib/pcs.json                        @whans1996 @JoonseobKim
+/.github/CODEOWNERS                          @whans1996 @JoonseobKim
+# 일정 정본: 일정·하네스 관리는 김동환이 주도한다 (11-26). B는 바꿀 일정을 A에게 요청하거나 PR로 올리고 A가 확인한다
+/docs/로드맵.md                              @whans1996
+
+# ── 사람별 NOW (상대 것은 수정 금지, guard-files가 막는다) ──
+/docs/handoff/NOW-dh.md                      @whans1996
+/docs/handoff/NOW-js.md                      @JoonseobKim
+# 동시 세션 레인 NOW (#372, NOW-<key>.<레인>.md)
+/docs/handoff/NOW-dh.*.md                    @whans1996
+/docs/handoff/NOW-js.*.md                    @JoonseobKim

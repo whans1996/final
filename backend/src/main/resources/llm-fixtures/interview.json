@@ -1,0 +1,349 @@
+{
+  "questions": [
+    {
+      "category": "STRUCTURE",
+      "question": "글 작성 기능을 api·application·core·infrastructure 패키지로 나눈 이유는 무엇이고, 각 패키지는 어떤 책임을 맡나요?",
+      "keyPoints": [
+        "api 패키지의 ArticlesApi는 HTTP 요청을 받아 검증하고 응답으로 바꾸는 일만 한다",
+        "application 패키지의 ArticleCommandService가 글 생성 규칙을 맡고 컨트롤러는 이를 부르기만 한다",
+        "core 패키지는 Article 같은 도메인 객체와 저장소 인터페이스를 두고, infrastructure가 MyBatis로 그 인터페이스를 구현한다"
+      ],
+      "evidence": [
+        {
+          "fileNo": 1,
+          "lines": "L1-L3"
+        },
+        {
+          "fileNo": 2,
+          "lines": "L1-L2"
+        }
+      ],
+      "conceptIds": [],
+      "type": "DESIGN",
+      "followUps": [
+        {
+          "question": "그렇게 나누지 않고 한 클래스에서 처리했다면 어떤 문제가 생기나요?",
+          "intent": "ALTERNATIVE",
+          "keyPoints": [
+            "책임이 섞여 바꿀 때 영향 범위가 커진다"
+          ]
+        },
+        {
+          "question": "이 구조가 잘 동작하는지 테스트로 어떻게 확인했나요?",
+          "intent": "VERIFY",
+          "keyPoints": [
+            "계층별로 나눠 단위 테스트를 쓴다"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "STRUCTURE",
+      "question": "글을 쓰는 쪽(Command)과 읽는 쪽(Query) 서비스를 따로 둔 이유는 무엇인가요? 하나로 합치면 어떤 점이 불편해지나요?",
+      "keyPoints": [
+        "ArticleCommandService는 저장, ArticleQueryService는 화면용 조회 결과(ArticleData)를 만든다",
+        "조회는 여러 테이블을 묶은 읽기 전용 모델을 쓰므로 쓰기용 도메인 객체와 모양이 다르다",
+        "합치면 조회용 필드가 도메인 객체에 섞여 책임이 흐려진다"
+      ],
+      "evidence": [
+        {
+          "fileNo": 2,
+          "lines": "L1-L3"
+        }
+      ],
+      "conceptIds": [],
+      "type": "DESIGN",
+      "followUps": [
+        {
+          "question": "그렇게 나누지 않고 한 클래스에서 처리했다면 어떤 문제가 생기나요?",
+          "intent": "ALTERNATIVE",
+          "keyPoints": [
+            "책임이 섞여 바꿀 때 영향 범위가 커진다"
+          ]
+        },
+        {
+          "question": "이 구조가 잘 동작하는지 테스트로 어떻게 확인했나요?",
+          "intent": "VERIFY",
+          "keyPoints": [
+            "계층별로 나눠 단위 테스트를 쓴다"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "TECH_CHOICE",
+      "question": "인증에 세션 대신 JWT를 쓴 이유와, 그 선택 때문에 생기는 단점은 무엇인가요?",
+      "keyPoints": [
+        "JwtTokenFilter가 요청마다 Authorization 헤더의 토큰을 검증해 서버에 로그인 상태를 저장하지 않는다",
+        "서버가 여러 대여도 세션을 공유할 필요가 없다",
+        "발급한 토큰을 서버에서 바로 무효화하기 어렵다는 단점이 있다"
+      ],
+      "evidence": [
+        {
+          "fileNo": 1,
+          "lines": "L2-L3"
+        }
+      ],
+      "conceptIds": [],
+      "type": "DESIGN",
+      "followUps": [
+        {
+          "question": "그렇게 나누지 않고 한 클래스에서 처리했다면 어떤 문제가 생기나요?",
+          "intent": "ALTERNATIVE",
+          "keyPoints": [
+            "책임이 섞여 바꿀 때 영향 범위가 커진다"
+          ]
+        },
+        {
+          "question": "이 구조가 잘 동작하는지 테스트로 어떻게 확인했나요?",
+          "intent": "VERIFY",
+          "keyPoints": [
+            "계층별로 나눠 단위 테스트를 쓴다"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "TECH_CHOICE",
+      "question": "DB 접근에 JPA 대신 MyBatis를 쓴 이유는 무엇이고, MyBatis를 써서 생기는 부담은 무엇인가요?",
+      "keyPoints": [
+        "매퍼 인터페이스와 XML의 SQL이 1:1로 연결되어 실행되는 SQL을 직접 보고 고칠 수 있다",
+        "목록 조회처럼 여러 테이블을 묶는 쿼리를 손으로 최적화하기 쉽다",
+        "테이블이 바뀌면 SQL과 결과 매핑을 직접 고쳐야 한다"
+      ],
+      "evidence": [
+        {
+          "fileNo": 2,
+          "lines": "L1-L3"
+        }
+      ],
+      "conceptIds": [],
+      "type": "DESIGN",
+      "followUps": [
+        {
+          "question": "그렇게 나누지 않고 한 클래스에서 처리했다면 어떤 문제가 생기나요?",
+          "intent": "ALTERNATIVE",
+          "keyPoints": [
+            "책임이 섞여 바꿀 때 영향 범위가 커진다"
+          ]
+        },
+        {
+          "question": "이 구조가 잘 동작하는지 테스트로 어떻게 확인했나요?",
+          "intent": "VERIFY",
+          "keyPoints": [
+            "계층별로 나눠 단위 테스트를 쓴다"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "FLOW",
+      "question": "새 글 작성 요청이 들어와서 응답이 나갈 때까지 어떤 클래스와 메서드를 거치는지 순서대로 설명해 주세요.",
+      "keyPoints": [
+        "ArticlesApi.createArticle이 @Valid @RequestBody로 NewArticleParam을 받아 검증한다",
+        "ArticleCommandService.createArticle이 Article을 만들어 ArticleRepository.save로 저장한다",
+        "MyBatis 매퍼가 articles 테이블에 INSERT 하고, 저장한 글을 ArticleQueryService로 다시 읽어 응답한다"
+      ],
+      "evidence": [
+        {
+          "fileNo": 1,
+          "lines": "L1-L3"
+        },
+        {
+          "fileNo": 2,
+          "lines": "L1-L3"
+        }
+      ],
+      "conceptIds": [],
+      "type": "FUNDAMENTAL",
+      "followUps": [
+        {
+          "question": "이 흐름에서 그 단계가 꼭 필요한 이유는 무엇인가요?",
+          "intent": "WHY",
+          "keyPoints": [
+            "그 단계가 맡는 책임을 말한다"
+          ]
+        },
+        {
+          "question": "이 동작을 만드는 프레임워크 원리를 설명해 주세요.",
+          "intent": "PRINCIPLE",
+          "keyPoints": [
+            "프록시·빈 주입처럼 쓰인 원리를 말한다"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "FLOW",
+      "question": "로그인한 사용자 정보가 컨트롤러 메서드의 파라미터로 들어오기까지 어떤 일이 일어나나요?",
+      "keyPoints": [
+        "JwtTokenFilter가 토큰에서 사용자 id를 꺼내 SecurityContext에 인증 정보를 넣는다",
+        "컨트롤러는 @AuthenticationPrincipal로 그 사용자를 바로 받는다",
+        "토큰이 없거나 틀리면 인증 정보가 없어 보호된 API는 401로 거절된다"
+      ],
+      "evidence": [
+        {
+          "fileNo": 1,
+          "lines": "L1-L2"
+        }
+      ],
+      "conceptIds": [],
+      "type": "FUNDAMENTAL",
+      "followUps": [
+        {
+          "question": "이 흐름에서 그 단계가 꼭 필요한 이유는 무엇인가요?",
+          "intent": "WHY",
+          "keyPoints": [
+            "그 단계가 맡는 책임을 말한다"
+          ]
+        },
+        {
+          "question": "이 동작을 만드는 프레임워크 원리를 설명해 주세요.",
+          "intent": "PRINCIPLE",
+          "keyPoints": [
+            "프록시·빈 주입처럼 쓰인 원리를 말한다"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "NOT_MINE",
+      "question": "팀원이 만든 글 작성 API는 요청을 받아 어떤 순서로 처리하나요? 당신이 만든 코드와는 어디서 연결되나요?",
+      "keyPoints": [
+        "컨트롤러가 요청 본문을 받아 검증한 뒤 서비스에 글 저장을 맡긴다",
+        "서비스가 저장 결과를 응답 형태로 바꿔 돌려준다",
+        "내 코드와는 API 주소와 요청·응답 JSON 형태로만 연결된다"
+      ],
+      "evidence": [
+        {
+          "fileNo": 1,
+          "lines": "L1-L3"
+        }
+      ],
+      "conceptIds": [],
+      "type": "FUNDAMENTAL",
+      "followUps": [
+        {
+          "question": "이 흐름에서 그 단계가 꼭 필요한 이유는 무엇인가요?",
+          "intent": "WHY",
+          "keyPoints": [
+            "그 단계가 맡는 책임을 말한다"
+          ]
+        },
+        {
+          "question": "이 동작을 만드는 프레임워크 원리를 설명해 주세요.",
+          "intent": "PRINCIPLE",
+          "keyPoints": [
+            "프록시·빈 주입처럼 쓰인 원리를 말한다"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "NOT_MINE",
+      "question": "팀원이 만든 인증 처리 부분이 바뀌면 당신이 만든 기능 중 어디가 영향을 받나요?",
+      "keyPoints": [
+        "로그인한 사용자 정보를 받는 방식이 바뀌면 그 정보를 쓰는 내 API가 함께 바뀌어야 한다",
+        "토큰 검증 실패 시 응답(401) 형태가 바뀌면 화면의 에러 처리도 바뀐다",
+        "경계의 약속(요청·응답 형태)을 문서나 테스트로 고정해 두면 영향을 빨리 알 수 있다"
+      ],
+      "evidence": [
+        {
+          "fileNo": 2,
+          "lines": "L1-L3"
+        }
+      ],
+      "conceptIds": [],
+      "type": "FUNDAMENTAL",
+      "followUps": [
+        {
+          "question": "이 흐름에서 그 단계가 꼭 필요한 이유는 무엇인가요?",
+          "intent": "WHY",
+          "keyPoints": [
+            "그 단계가 맡는 책임을 말한다"
+          ]
+        },
+        {
+          "question": "이 동작을 만드는 프레임워크 원리를 설명해 주세요.",
+          "intent": "PRINCIPLE",
+          "keyPoints": [
+            "프록시·빈 주입처럼 쓰인 원리를 말한다"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "LIMITATION",
+      "question": "같은 제목의 글이 동시에 두 번 작성되면 slug가 겹칠 수 있나요? 겹친다면 어떻게 막겠습니까?",
+      "keyPoints": [
+        "slug를 제목으로 만들고 저장 전에 중복을 확인하는 방식은 동시 요청 사이에서 둘 다 통과할 수 있다",
+        "DB에 UNIQUE 제약을 두고 중복 예외를 받아 다른 slug로 다시 시도하는 방법이 있다",
+        "확인과 저장을 한 트랜잭션에 넣는 것만으로는 동시 INSERT를 막지 못한다"
+      ],
+      "evidence": [
+        {
+          "fileNo": 2,
+          "lines": "L2-L3"
+        }
+      ],
+      "conceptIds": [],
+      "type": "IMPROVEMENT",
+      "followUps": [
+        {
+          "question": "이 약점 때문에 실제로 어떤 장애가 날 수 있나요?",
+          "intent": "LIMIT",
+          "keyPoints": [
+            "실패 상황과 그 영향을 구체적으로 말한다"
+          ]
+        },
+        {
+          "question": "고친 뒤 나아졌는지 어떻게 확인하겠어요?",
+          "intent": "VERIFY",
+          "keyPoints": [
+            "테스트나 측정 지표로 확인한다"
+          ]
+        }
+      ]
+    },
+    {
+      "category": "LIMITATION",
+      "question": "글 목록 조회가 글마다 작성자·태그·좋아요 수를 따로 읽는다면 어떤 문제가 생기고, 어떻게 개선하겠습니까?",
+      "keyPoints": [
+        "글 수만큼 추가 쿼리가 나가는 N+1 문제로 목록이 커질수록 느려진다",
+        "목록의 글 id를 모아 IN 조건 한 번으로 작성자·태그를 읽어 붙인다",
+        "페이지 크기 상한을 두어 한 번에 읽는 양을 제한한다"
+      ],
+      "evidence": [
+        {
+          "fileNo": 1,
+          "lines": "L1-L3"
+        }
+      ],
+      "conceptIds": [],
+      "type": "TROUBLESHOOT",
+      "followUps": [
+        {
+          "question": "그 문제의 원인을 어떻게 찾았나요?",
+          "intent": "WHY",
+          "keyPoints": [
+            "로그·재현으로 원인을 좁혔다"
+          ]
+        },
+        {
+          "question": "다른 해결 방법도 검토했나요?",
+          "intent": "ALTERNATIVE",
+          "keyPoints": [
+            "검토한 대안과 고르지 않은 이유"
+          ]
+        },
+        {
+          "question": "해결한 뒤 다시 생기지 않는지 어떻게 확인했나요?",
+          "intent": "VERIFY",
+          "keyPoints": [
+            "회귀 테스트를 더했다"
+          ]
+        }
+      ]
+    }
+  ]
+}

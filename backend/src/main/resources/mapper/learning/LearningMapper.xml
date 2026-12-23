@@ -1,0 +1,342 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--
+  L-1c "학습함" 정의 (docs/specs/L-1c-loop-close.md 2절). 통계(UserStatsMapper)·추천(RecommendationMapper)·
+  챌린지(ChallengeParticipantMapper)·퀴즈 제출이 아래 조각을 함께 쓴다. 모든 조각은 #{userId}를 쓴다.
+-->
+<mapper namespace="com.vibenote.learning.LearningMapper">
+
+    <!--
+      열 수 있는 문항: 삭제하지 않은 내 분석, 지금 내가 속한 팀에 공유된 삭제하지 않은 분석의 개념 있는 문항 (L-1b와 같은 규칙).
+      분석 조건을 바꾸면 QuizMapper.xml wrongNotes도 같이 바꾼다 ("학습함 = 오답 노트에 없음"이 이 둘의 일치에 기댄다).
+      wrongNotes는 개념 없는 문항도 다뤄 이 조각을 include하지 않는다.
+    -->
+    <!-- UC-1 B4: "내 분석 OR 팀 분석"을 UNION 두 갈래로 나눠 각 갈래가 analyses.user_id·team_members 인덱스로 시작한다 (결과는 같다) -->
+    <sql id="openableQuestions">
+        SELECT oq_q.id AS question_id, oq_q.concept_id
+        FROM analyses oq_a
+        JOIN quizzes oq_z ON oq_z.analysis_id = oq_a.id
+        JOIN quiz_questions oq_q ON oq_q.quiz_id = oq_z.id
+        WHERE oq_a.user_id = #{userId} AND oq_a.deleted_at IS NULL
+          AND oq_q.concept_id IS NOT NULL AND oq_q.hidden_at IS NULL
+        UNION
+        SELECT oq_q.id AS question_id, oq_q.concept_id
+        FROM team_members oq_tm
+        JOIN team_analyses oq_ta ON oq_ta.team_id = oq_tm.team_id
+        JOIN analyses oq_a ON oq_a.id = oq_ta.analysis_id AND oq_a.deleted_at IS NULL
+        JOIN quizzes oq_z ON oq_z.analysis_id = oq_a.id
+        JOIN quiz_questions oq_q ON oq_q.quiz_id = oq_z.id
+        WHERE oq_tm.user_id = #{userId}
+          AND oq_q.concept_id IS NOT NULL AND oq_q.hidden_at IS NULL
+    </sql>
+
+    <!-- 문항마다 내 마지막 답 (풀이 시각 → 풀이 id 내림차순 첫 행, L-1b 오답 노트와 같은 순서). answered_at = 그 풀이 시각 (WP-7 AC8) -->
+    <sql id="lastAnswers">
+        SELECT la_r.question_id, la_r.is_correct, la_r.answered_at
+        FROM (SELECT la_ans.question_id, la_ans.is_correct, la_t.created_at AS answered_at,
+                     ROW_NUMBER() OVER (PARTITION BY la_ans.question_id
+                                        ORDER BY la_t.created_at DESC, la_t.id DESC) AS rn
+              FROM quiz_attempts la_t
+              JOIN quiz_answers la_ans ON la_ans.attempt_id = la_t.id
+              WHERE la_t.user_id = #{userId}) la_r
+        WHERE la_r.rn = 1
+    </sql>
+
+    <!--
+      내가 손댄(열 수 있는 문항이 있거나, 복습을 완료했거나, 맞힌 적이 있는) 개념마다
+      concept_id, quiz_required(열 수 있는 문항 있음), learned(학습함), read_only(읽음).
+      - 퀴즈 필요: 푼 문항이 있고 푼 문항의 마지막 답이 모두 정답이면 학습함
+      - (#464 AC5) 숨긴 문항의 마지막 답이 오답이면, 그보다 늦은 확인(퀴즈 필요면 보이는 문항의 마지막 답, 아니면 복습 완료·정답)이 있어야 학습함.
+        틀린 문항을 숨겨 학습함을 만들 수 없게 한다
+      - 퀴즈 필요 아님: 복습 완료나 맞힌 기록(삭제한 분석 포함)이 있으면 학습함
+      - 읽음: 퀴즈 필요이고 복습을 완료했지만 학습함이 아님
+      wrong_count는 열 수 있는 문항 중 마지막 답이 오답인 수 (= 오답 노트에 있는 그 개념의 문항 수, K-2b).
+      learned_at은 학습함이 된 마지막 확인 시각 (WP-7 AC8): 퀴즈 필요면 열 수 있는 문항의 마지막 답들 중 가장 늦은 풀이 시각,
+      아니면 가장 늦은 복습 완료·정답 시각. 학습함이 아니면 NULL.
+    -->
+    <sql id="conceptStates">
+        WITH ls_last AS (
+            <include refid="com.vibenote.learning.LearningMapper.lastAnswers"/>
+        ),
+        ls_quiz AS (
+            SELECT oq.concept_id,
+                   SUM(la.question_id IS NOT NULL) AS answered,
+                   SUM(la.question_id IS NOT NULL AND NOT la.is_correct) AS wrong,
+                   MAX(la.answered_at) AS last_answered_at
+            FROM (<include refid="com.vibenote.learning.LearningMapper.openableQuestions"/>) oq
+            LEFT JOIN ls_last la ON la.question_id = oq.question_id
+            GROUP BY oq.concept_id
+        ),
+        <!-- TR-1 AC3: 마지막으로 마친 복습의 평가도 본다. 마지막 평가가 "다시"(AGAIN)면 확인했어도 학습함이 아니다 -->
+        ls_checked AS (
+            SELECT concept_id, last_done_at, last_grade
+            FROM (SELECT concept_id, done_at AS last_done_at, grade AS last_grade,
+                         ROW_NUMBER() OVER (PARTITION BY concept_id ORDER BY done_at DESC, id DESC) AS ck_rn
+                  FROM review_plans
+                  WHERE user_id = #{userId} AND status = 'DONE') ck
+            WHERE ck_rn = 1
+        ),
+        ls_correct AS (
+            SELECT ec_q.concept_id, MAX(ec_t.created_at) AS last_correct_at
+            FROM quiz_attempts ec_t
+            JOIN quiz_answers ec_ans ON ec_ans.attempt_id = ec_t.id AND ec_ans.is_correct
+            JOIN quiz_questions ec_q ON ec_q.id = ec_ans.question_id AND ec_q.concept_id IS NOT NULL
+            WHERE ec_t.user_id = #{userId}
+            GROUP BY ec_q.concept_id
+        ),
+        ls_hidden_wrong AS (
+            SELECT hw_q.concept_id, MAX(hw_la.answered_at) AS hidden_wrong_at
+            FROM quiz_questions hw_q
+            JOIN quizzes hw_z ON hw_z.id = hw_q.quiz_id
+            JOIN analyses hw_a ON hw_a.id = hw_z.analysis_id AND hw_a.deleted_at IS NULL
+            JOIN ls_last hw_la ON hw_la.question_id = hw_q.id AND NOT hw_la.is_correct
+            <!-- UC-2 R2 (PR #511 Codex 리뷰): 관리자가 무효로 인정한 문항의 오답은 막지 않는다. 주인이 숨긴 오답만 남긴다 -->
+            WHERE hw_q.concept_id IS NOT NULL AND hw_q.hidden_at IS NOT NULL AND hw_q.invalidated_at IS NULL
+              AND (hw_a.user_id = #{userId}
+                   OR EXISTS (SELECT 1
+                              FROM team_analyses hw_ta
+                              JOIN team_members hw_tm ON hw_tm.team_id = hw_ta.team_id AND hw_tm.user_id = #{userId}
+                              WHERE hw_ta.analysis_id = hw_a.id))
+            GROUP BY hw_q.concept_id
+        ),
+        ls_touched AS (
+            SELECT concept_id FROM ls_quiz
+            UNION SELECT concept_id FROM ls_checked
+            UNION SELECT concept_id FROM ls_correct
+        )
+        SELECT s.concept_id, s.quiz_required,
+               CASE WHEN s.quiz_required THEN s.quiz_ok ELSE s.free_ok END AS learned,
+               s.quiz_required AND s.checked AND NOT s.quiz_ok AS read_only,
+               s.wrong_count,
+               CASE WHEN s.quiz_required THEN CASE WHEN s.quiz_ok THEN s.last_answered_at END
+                    WHEN s.free_ok THEN s.free_at END AS learned_at
+        FROM (
+            SELECT tc.concept_id,
+                   qc.concept_id IS NOT NULL AS quiz_required,
+                   ch.concept_id IS NOT NULL AS checked,
+                   COALESCE(qc.wrong, 0) AS wrong_count,
+                   qc.last_answered_at,
+                   GREATEST(COALESCE(ch.last_done_at, ec.last_correct_at),
+                            COALESCE(ec.last_correct_at, ch.last_done_at)) AS free_at,
+                   COALESCE(qc.answered &gt; 0 AND qc.wrong = 0
+                            AND (hw.hidden_wrong_at IS NULL OR qc.last_answered_at &gt; hw.hidden_wrong_at), FALSE) AS quiz_ok,
+                   (ch.concept_id IS NOT NULL OR ec.concept_id IS NOT NULL)
+                       AND NOT (ch.last_grade &lt;=&gt; 'AGAIN'
+                                AND (ec.last_correct_at IS NULL OR ec.last_correct_at &lt;= ch.last_done_at))
+                       AND (hw.hidden_wrong_at IS NULL
+                            OR GREATEST(COALESCE(ch.last_done_at, ec.last_correct_at),
+                                        COALESCE(ec.last_correct_at, ch.last_done_at)) &gt; hw.hidden_wrong_at) AS free_ok
+            FROM ls_touched tc
+            LEFT JOIN ls_quiz qc ON qc.concept_id = tc.concept_id
+            LEFT JOIN ls_checked ch ON ch.concept_id = tc.concept_id
+            LEFT JOIN ls_correct ec ON ec.concept_id = tc.concept_id
+            LEFT JOIN ls_hidden_wrong hw ON hw.concept_id = tc.concept_id
+        ) s
+    </sql>
+
+    <resultMap id="state" type="com.vibenote.learning.domain.ConceptLearningState">
+        <constructor>
+            <arg column="concept_id" javaType="_long"/>
+            <arg column="quiz_required" javaType="_boolean"/>
+            <arg column="learned" javaType="_boolean"/>
+            <arg column="read_only" javaType="_boolean"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findStates" resultMap="state">
+        SELECT s.concept_id, s.quiz_required, s.learned, s.read_only
+        FROM (<include refid="conceptStates"/>) s
+        WHERE s.concept_id IN
+        <foreach collection="conceptIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <resultMap id="learningTime" type="com.vibenote.learning.domain.ConceptLearningTime">
+        <constructor>
+            <arg column="concept_id" javaType="_long"/>
+            <arg column="learned_at" javaType="java.time.LocalDateTime"/>
+            <arg column="next_plan_id" javaType="java.lang.Long"/>
+            <arg column="next_plan_date" javaType="java.time.LocalDate"/>
+        </constructor>
+    </resultMap>
+
+    <!-- WP-7 AC8: 개념마다 학습함이 된 마지막 확인 시각과 TODO 복습 날짜 (TODO는 회원·카드에 하나, V27) -->
+    <select id="findLearningTimes" resultMap="learningTime">
+        SELECT c.id AS concept_id, s.learned_at, p.id AS next_plan_id, p.plan_date AS next_plan_date
+        FROM concepts c
+        LEFT JOIN (<include refid="conceptStates"/>) s ON s.concept_id = c.id
+        LEFT JOIN review_plans p ON p.user_id = #{userId} AND p.concept_id = c.id AND p.status = 'TODO'
+        WHERE c.id IN
+        <foreach collection="conceptIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <select id="findLearnedConceptIds" resultType="long">
+        SELECT s.concept_id FROM (<include refid="conceptStates"/>) s WHERE s.learned
+    </select>
+
+    <resultMap id="counts" type="com.vibenote.learning.domain.LearningCounts">
+        <constructor>
+            <arg column="learned_count" javaType="_long"/>
+            <arg column="read_count" javaType="_long"/>
+        </constructor>
+    </resultMap>
+
+    <!-- 공개(PUBLISHED) 카드만 센다 (AC2·AC11) -->
+    <select id="countPublished" resultMap="counts">
+        SELECT COALESCE(SUM(s.learned), 0) AS learned_count, COALESCE(SUM(s.read_only), 0) AS read_count
+        FROM (<include refid="conceptStates"/>) s
+        JOIN concepts c ON c.id = s.concept_id AND c.status = 'PUBLISHED'
+    </select>
+
+    <resultMap id="ncsProgress" type="com.vibenote.learning.domain.NcsProgressRow">
+        <constructor>
+            <arg column="code" javaType="java.lang.String"/>
+            <arg column="name" javaType="java.lang.String"/>
+            <arg column="level" javaType="_int"/>
+            <arg column="sub_class" javaType="java.lang.String"/>
+            <arg column="concept_count" javaType="_long"/>
+            <arg column="learned_count" javaType="_long"/>
+            <arg column="read_count" javaType="_long"/>
+            <arg column="wrong_count" javaType="_long"/>
+        </constructor>
+    </resultMap>
+
+    <!--
+      K-2b AC1 내가 만난(학습함·읽음·퀴즈 필요인 공개 카드가 있는) 능력단위마다 학습 집계. 정렬은 서비스가 한다.
+      concept_count는 그 능력단위에 연결된 공개 카드 전체 수다.
+    -->
+    <select id="findNcsProgress" resultMap="ncsProgress">
+        SELECT u.code, u.name, u.level, u.sub_class,
+               (SELECT COUNT(*)
+                FROM concept_ncs_units cl
+                JOIN concepts cc ON cc.id = cl.concept_id AND cc.status = 'PUBLISHED'
+                WHERE cl.ncs_code = u.code) AS concept_count,
+               SUM(s.learned) AS learned_count,
+               SUM(s.read_only) AS read_count,
+               SUM(s.wrong_count) AS wrong_count
+        FROM (<include refid="conceptStates"/>) s
+        JOIN concepts c ON c.id = s.concept_id AND c.status = 'PUBLISHED'
+        JOIN concept_ncs_units l ON l.concept_id = s.concept_id
+        JOIN ncs_units u ON u.code = l.ncs_code
+        GROUP BY u.code, u.name, u.level, u.sub_class
+    </select>
+
+    <select id="findQuizRequiredConceptIds" resultType="long">
+        SELECT DISTINCT oq.concept_id
+        FROM (<include refid="openableQuestions"/>) oq
+        WHERE oq.concept_id IN
+        <foreach collection="conceptIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <!-- L-1c AC11 이어서 학습: 삭제하지 않은 내 완료 분석 중 문항이 있는 퀴즈를 내가 한 번도 풀지 않은 것 -->
+    <sql id="unsolvedQuizzes">
+        FROM analyses a
+        JOIN quizzes z ON z.analysis_id = a.id
+        LEFT JOIN projects p ON p.id = a.project_id
+        WHERE a.user_id = #{userId} AND a.status = 'DONE' AND a.deleted_at IS NULL
+          AND EXISTS (SELECT 1 FROM quiz_questions q WHERE q.quiz_id = z.id AND q.hidden_at IS NULL)
+          AND NOT EXISTS (SELECT 1 FROM quiz_attempts t WHERE t.quiz_id = z.id AND t.user_id = #{userId})
+    </sql>
+
+    <resultMap id="unsolved" type="com.vibenote.learning.domain.UnsolvedQuizRow">
+        <constructor>
+            <arg column="analysis_id" javaType="_long"/>
+            <arg column="analysis_title" javaType="java.lang.String"/>
+            <arg column="quiz_id" javaType="_long"/>
+            <arg column="question_count" javaType="_int"/>
+            <arg column="analysis_created_at" javaType="java.time.LocalDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findUnsolvedQuizzes" resultMap="unsolved">
+        SELECT a.id AS analysis_id,
+               COALESCE(NULLIF(TRIM(a.title), ''), NULLIF(TRIM(p.name), '')) AS analysis_title,
+               z.id AS quiz_id,
+               (SELECT COUNT(*) FROM quiz_questions q WHERE q.quiz_id = z.id AND q.hidden_at IS NULL) AS question_count,
+               a.created_at AS analysis_created_at
+        <include refid="unsolvedQuizzes"/>
+        ORDER BY a.created_at DESC, a.id DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="countUnsolvedQuizzes" resultType="int">
+        SELECT COUNT(*) <include refid="unsolvedQuizzes"/>
+    </select>
+
+    <!--
+      내 정답률 (F-03 식: 전체 풀이의 맞힌 문항 / 전체 문항). 풀이가 없으면 NULL.
+      UC-2 R2: 숨김·신고 인정(무효) 문항의 답은 맞힌 수·문항 수에서 뺀다. 통계(UserStatsMapper)도 이 조각을 쓴다. #{userId}를 쓴다.
+    -->
+    <sql id="quizAccuracy">
+        SELECT ROUND(100 * (qa_s.score - qa_h.correct) / NULLIF(qa_s.total - qa_h.answered, 0))
+        FROM (SELECT COALESCE(SUM(score), 0) AS score, COALESCE(SUM(total), 0) AS total
+              FROM quiz_attempts WHERE user_id = #{userId}) qa_s
+        CROSS JOIN (SELECT COUNT(*) AS answered,
+                           COALESCE(SUM(CASE WHEN qa_ans.is_correct THEN 1 ELSE 0 END), 0) AS correct
+                    FROM quiz_attempts qa_t
+                    JOIN quiz_answers qa_ans ON qa_ans.attempt_id = qa_t.id
+                    JOIN quiz_questions qa_q ON qa_q.id = qa_ans.question_id AND qa_q.hidden_at IS NOT NULL
+                    WHERE qa_t.user_id = #{userId}) qa_h
+    </sql>
+
+    <select id="findQuizAccuracy" resultType="java.lang.Integer">
+        <include refid="quizAccuracy"/>
+    </select>
+
+    <!-- FR-1g AC80: 최근 14일 보조 지표. 정답률 식은 quizAccuracy와 같고 풀이 시각으로만 거른다 -->
+    <select id="findQuizAccuracySince" resultType="java.lang.Integer">
+        SELECT ROUND(100 * (qa_s.score - qa_h.correct) / NULLIF(qa_s.total - qa_h.answered, 0))
+        FROM (SELECT COALESCE(SUM(score), 0) AS score, COALESCE(SUM(total), 0) AS total
+              FROM quiz_attempts WHERE user_id = #{userId} AND created_at &gt;= #{since}) qa_s
+        CROSS JOIN (SELECT COUNT(*) AS answered,
+                           COALESCE(SUM(CASE WHEN qa_ans.is_correct THEN 1 ELSE 0 END), 0) AS correct
+                    FROM quiz_attempts qa_t
+                    JOIN quiz_answers qa_ans ON qa_ans.attempt_id = qa_t.id
+                    JOIN quiz_questions qa_q ON qa_q.id = qa_ans.question_id AND qa_q.hidden_at IS NOT NULL
+                    WHERE qa_t.user_id = #{userId} AND qa_t.created_at &gt;= #{since}) qa_h
+    </select>
+
+    <!-- 복습 유지율: 복습 화면에서 4버튼으로 평가한 완료만 센다. 체크로만 끝낸 것은 기억 여부를 모르고,
+         퀴즈 정답으로 자동 완료된 것(completeByQuiz)도 grade가 남지만 review_counted = FALSE라 뺀다 (V64, PR #588 Codex) -->
+    <select id="findReviewRetentionSince" resultType="java.lang.Integer">
+        SELECT ROUND(100 * SUM(CASE WHEN grade &lt;&gt; 'AGAIN' THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0))
+        FROM review_plans
+        WHERE user_id = #{userId} AND status = 'DONE' AND grade IS NOT NULL AND review_counted = TRUE
+          AND done_at &gt;= #{since}
+    </select>
+
+    <!-- FR-1g AC78 설명할 수 있는 흐름: 통과(passed=1)한 흐름 단원을 한 번씩. 지운 설명도 통과한 사실은 남는다 -->
+    <select id="countExplainedFlowUnits" resultType="int">
+        SELECT COUNT(DISTINCT se.flow_unit_id)
+        FROM self_explanations se
+        JOIN analysis_flow_units fu ON fu.id = se.flow_unit_id
+        JOIN analyses a ON a.id = fu.analysis_id AND a.deleted_at IS NULL
+        WHERE se.user_id = #{userId} AND se.passed = 1
+    </select>
+
+    <!-- FR-1g AC84 첫 여정 5칸 -->
+    <select id="hasFlowRead" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM flow_unit_reads WHERE user_id = #{userId})
+    </select>
+
+    <select id="hasFlowExplained" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM self_explanations WHERE user_id = #{userId} AND passed = 1)
+    </select>
+
+    <select id="hasReviewDone" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM review_plans WHERE user_id = #{userId} AND status = 'DONE')
+    </select>
+
+    <!-- WP-7 AC26 처음 시작 단계 -->
+    <select id="hasAnalysis" resultType="boolean">
+        <!-- 이슈 466: 끝난(DONE) 분석만 센다. 실패·진행 중은 아직 안 한 것. 지운 DONE 분석은 센다 (한 번 끝낸 처음 시작 절이 다시 뜨지 않게, WP-7 AC26) -->
+        SELECT EXISTS (SELECT 1 FROM analyses WHERE user_id = #{userId} AND status = 'DONE')
+    </select>
+
+    <select id="hasQuizAttempt" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM quiz_attempts WHERE user_id = #{userId})
+    </select>
+
+    <select id="hasReviewPlan" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM review_plans WHERE user_id = #{userId})
+    </select>
+</mapper>

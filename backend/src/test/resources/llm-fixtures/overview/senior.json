@@ -1,0 +1,11 @@
+{
+  "summary": "테스트 전용 fixture: 회원 가입 요청을 받아 저장하는 작은 Spring Boot 예제예요.\n- MemberController가 가입 요청을 받아요.\n- MemberService가 가입 규칙을 확인해요.\n- 처음 읽을 곳은 요청이 들어오는 컨트롤러예요.",
+  "techStack": ["Spring Boot", "MyBatis"],
+  "layers": [
+    { "layer": "controller", "role": "MemberController가 가입 요청을 받아요." },
+    { "layer": "service", "role": "MemberService가 가입 규칙을 처리해요." }
+  ],
+  "readingOrder": [
+    { "path": "src/main/java/com/example/todo/controller/UserController.java", "reason": "요청이 들어오는 곳을 먼저 봐요." }
+  ]
+}

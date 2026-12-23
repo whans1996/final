@@ -1,0 +1,5 @@
+{
+  "found": true,
+  "answer": "질문과 관련된 처리는 [1] 조각에 있습니다. 이 부분이 요청을 받아 필요한 값을 꺼내고 다음 단계로 넘깁니다. (Mock 응답: 실제 LLM이 조각 내용을 읽고 답을 씁니다)",
+  "citations": [{ "chunk": 1, "startLine": 1, "endLine": 5 }]
+}

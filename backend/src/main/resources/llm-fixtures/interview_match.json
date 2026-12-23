@@ -1,0 +1,10 @@
+{
+  "verdicts": [
+    { "claim": 1, "verdict": "SUPPORTED", "fileId": 1, "startLine": 1, "endLine": 1, "reason": "(mock) 코드에서 같은 동작을 찾았어요." },
+    { "claim": 2, "verdict": "NOT_FOUND", "fileId": null, "startLine": null, "endLine": null, "reason": "(mock) 코드에서 근거를 찾지 못했어요." }
+  ],
+  "why": { "reasonQuote": "(mock) 답에서 이유를 말한 부분", "score": 3, "tip": "(mock) 왜 그렇게 만들었는지 한 문장 더 보태 보세요." },
+  "tradeoff": { "otherWay": "(mock) 답에서 말한 다른 방법", "whyNot": null, "score": 2, "tip": "(mock) 다른 방법과 비교한 장단점을 말해 보세요." },
+  "followUp": { "question": "(mock) 이 부분에서 예외가 나면 어떻게 되나요?", "fileId": 1, "startLine": 1, "endLine": 1 },
+  "consistency": "NONE"
+}

@@ -1,0 +1,7 @@
+{
+  "questions": [
+    { "question": "(mock) 이 문장에서 말한 기능을 직접 만든 과정을 설명해 주세요.", "sentenceIndex": 1, "keyPoints": ["(mock) 맡은 부분", "(mock) 코드 근거"] },
+    { "question": "(mock) 그 방법을 고른 이유는 무엇인가요?", "sentenceIndex": 1, "keyPoints": ["(mock) 다른 선택지", "(mock) 고른 이유"] },
+    { "question": "(mock) 다시 만든다면 무엇을 바꾸겠어요?", "sentenceIndex": 2, "keyPoints": ["(mock) 아쉬운 점", "(mock) 개선 방향"] }
+  ]
+}

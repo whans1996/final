@@ -1,0 +1,41 @@
+package com.vibenote.coverletter;
+
+import com.vibenote.analysis.flow.FlowExecutorConfig;
+import com.vibenote.common.async.JobSubmitter;
+import com.vibenote.common.exception.ErrorCode;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.core.task.TaskExecutor;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
+
+/**
+ * 요청이 커밋된 뒤 검증을 요청 시 생성 실행기({@code flowExecutor}, 면접 질문과 같음)에 넘긴다. 큐가 차면 그 검증만 FAILED·ANALYSIS_500.
+ */
+@Component
+class CoverLetterLauncher {
+
+    private final CoverLetterGenerator generator;
+    private final CoverLetterSaveService saveService;
+    private final TaskExecutor executor;
+
+    CoverLetterLauncher(
+            CoverLetterGenerator generator,
+            CoverLetterSaveService saveService,
+            @Qualifier(FlowExecutorConfig.EXECUTOR) TaskExecutor executor) {
+        this.generator = generator;
+        this.saveService = saveService;
+        this.executor = executor;
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    void launch(CoverLetterRequestedEvent event) {
+        JobSubmitter.submit(
+                executor,
+                "자소서 검증",
+                event.checkId(),
+                saveService::markStarted,
+                generator::generate,
+                id -> saveService.markFailed(id, ErrorCode.ANALYSIS_500));
+    }
+}

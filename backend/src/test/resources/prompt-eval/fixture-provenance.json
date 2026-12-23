@@ -1,0 +1,18 @@
+{
+  "$comment": "AX-1 AC46: AX-1에서 새로 만든 단계의 프롬프트·mock fixture·태그 목록이 어디서 왔는지. source는 self(저장소 자신·손으로 쓴 일반 문장) 또는 data/datasets.json의 dev 저장소 id. eval(DS-02-05~10·DS-03·DS-04)은 쓰지 않는다 (CLAUDE.md 11번). FixtureProvenanceTest가 검사한다",
+  "stages": {
+    "digest": { "source": "self", "note": "태그 목록·층 이름은 앱 코드(FileSelector 층)에서, fixture는 (mock) 일반 문장" },
+    "module": { "source": "self", "note": "fixture는 (mock) 일반 문장, Mock이 프롬프트의 모듈 번호로 채운다" },
+    "route": { "source": "self", "note": "fixture는 (mock) 일반 문장, Mock이 프롬프트의 경로 번호·단계 번호로 채운다" },
+    "concept_expand": { "source": "self", "note": "fixture는 (mock) 일반 문장, Mock이 프롬프트의 카드 목록 첫 이름과 근거 파일 첫 줄로 채운다" },
+    "file_self_explain": { "source": "self", "note": "fixture는 (mock) 판정 두 개, Mock이 학습자 글 앞부분을 인용으로 채운다" },
+    "flow_unit": { "source": "self", "note": "UX-8a. 프롬프트 예시는 저장소 자신의 할 일 구조를 본뜬 일반 문장, fixture는 (mock) 일반 문장이고 Mock이 프롬프트의 흐름 번호·단계 메서드 이름으로 채운다" },
+    "flow_self_explain": { "source": "self", "note": "UX-8a. fixture는 (mock) 판정 세 개(CORRECT 2·MISSING 1), Mock이 학습자 글 앞부분을 인용으로 채운다" },
+    "qa_coach": { "source": "self", "note": "FR-1c(FR-1 0.3절 예약). 프롬프트는 자리 표시, fixture는 (mock) 일반 문장과 kind별 출처 하나씩(CODE·CARD·NCS·RECORD)" },
+    "interview_claims": { "source": "self", "note": "FR-1c가 예약, FR-1e가 본문을 쓴다. fixture는 (mock) 주장 두 개" },
+    "interview_match": { "source": "self", "note": "FR-1c가 예약, FR-1e·FR-1f가 본문을 쓴다. fixture는 (mock) 판정 두 개(SUPPORTED·NOT_FOUND)와 루브릭·꼬리 질문" },
+    "custom_unit": { "source": "self", "note": "FR-1c가 예약, FR-1d가 본문을 쓴다. fixture는 (mock) 일반 문장 두 단계" },
+    "cover_letter_question": { "source": "self", "note": "FR-1c가 예약, FR-1f가 본문을 쓴다. fixture는 (mock) 질문 세 개" },
+    "news_tag": { "source": "self", "note": "FR-1c가 예약, FR-1f가 본문을 쓴다. fixture는 (mock) 빈 태그 하나" }
+  }
+}

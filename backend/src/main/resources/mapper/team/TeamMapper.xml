@@ -1,0 +1,289 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.vibenote.team.TeamMapper">
+
+    <insert id="insertTeam" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO teams (name, description, owner_id, invite_code, invite_code_expires_at, created_at, updated_at)
+        VALUES (#{name}, #{description}, #{ownerId}, #{inviteCode}, #{inviteCodeExpiresAt}, #{createdAt}, #{createdAt})
+    </insert>
+
+    <insert id="insertMember">
+        INSERT INTO team_members (team_id, user_id, role, joined_at)
+        VALUES (#{teamId}, #{userId}, #{role}, #{joinedAt})
+    </insert>
+
+    <sql id="teamColumns">
+        id, name, description, owner_id, invite_code, invite_code_expires_at, created_at
+    </sql>
+
+    <select id="findById" resultType="com.vibenote.team.domain.Team">
+        SELECT <include refid="teamColumns"/> FROM teams WHERE id = #{teamId}
+    </select>
+
+    <select id="findByIdForUpdate" resultType="com.vibenote.team.domain.Team">
+        SELECT <include refid="teamColumns"/> FROM teams WHERE id = #{teamId} FOR UPDATE
+    </select>
+
+    <select id="findByInviteCodeForUpdate" resultType="com.vibenote.team.domain.Team">
+        SELECT <include refid="teamColumns"/> FROM teams WHERE invite_code = #{inviteCode} FOR UPDATE
+    </select>
+
+    <select id="findRole" resultType="com.vibenote.team.TeamRole">
+        SELECT role FROM team_members WHERE team_id = #{teamId} AND user_id = #{userId}
+    </select>
+
+    <!-- 떠나기·팀장 넘기기(WP-3): teams FOR UPDATE를 기다린 뒤에도 최신 역할을 보려고 잠금 읽기로 읽는다 (일반 SELECT는 잠금 전 스냅샷) -->
+    <select id="lockRole" resultType="com.vibenote.team.TeamRole">
+        SELECT role FROM team_members WHERE team_id = #{teamId} AND user_id = #{userId} FOR UPDATE
+    </select>
+
+    <!-- 가입(TeamService.join)은 teams FOR UPDATE 뒤에 부르고, 일반 SELECT라 읽기 시점 규칙은 join Javadoc을 따른다 -->
+    <select id="countMembers" resultType="int">
+        SELECT COUNT(*) FROM team_members WHERE team_id = #{teamId}
+    </select>
+
+    <select id="countTeamsOf" resultType="int">
+        SELECT COUNT(*) FROM team_members WHERE user_id = #{userId}
+    </select>
+
+    <select id="findMembers" resultType="com.vibenote.team.domain.TeamMember">
+        SELECT m.user_id, u.nickname, u.level, m.role, m.joined_at, m.share_level, u.desired_job
+        FROM team_members m JOIN users u ON u.id = m.user_id
+        WHERE m.team_id = #{teamId}
+        ORDER BY (m.role = 'OWNER') DESC, m.joined_at ASC, m.user_id ASC
+    </select>
+
+    <select id="findMyTeams" resultType="com.vibenote.team.domain.MyTeam">
+        SELECT t.id, t.name, t.description, m.role AS my_role,
+               (SELECT COUNT(*) FROM team_members c WHERE c.team_id = t.id) AS member_count,
+               o.nickname AS owner_nickname, m.joined_at
+        FROM team_members m
+        JOIN teams t ON t.id = m.team_id
+        JOIN users o ON o.id = t.owner_id
+        WHERE m.user_id = #{userId}
+        ORDER BY m.joined_at DESC, t.id DESC
+    </select>
+
+    <update id="updateInfo">
+        UPDATE teams SET name = #{name}, description = #{description} WHERE id = #{teamId}
+    </update>
+
+    <update id="updateInviteCode">
+        UPDATE teams SET invite_code = #{inviteCode}, invite_code_expires_at = #{expiresAt} WHERE id = #{teamId}
+    </update>
+
+    <!-- 팀장이 떠날 때 넘겨받을 회원: 가장 먼저 가입한 팀원, 같으면 회원 ID 작은 쪽 (WP-3 AC13).
+         findNextOwnerId는 팀 상세 표시용(읽기 전용 트랜잭션이라 잠금 읽기를 MySQL이 거부한다, Codex 리뷰),
+         lockNextOwnerId는 실제 위임용 잠금 읽기 -->
+    <sql id="nextOwner">
+        SELECT user_id FROM team_members
+        WHERE team_id = #{teamId} AND user_id &lt;&gt; #{ownerId}
+        ORDER BY joined_at ASC, user_id ASC
+        LIMIT 1
+    </sql>
+
+    <select id="findNextOwnerId" resultType="java.lang.Long">
+        <include refid="nextOwner"/>
+    </select>
+
+    <select id="lockNextOwnerId" resultType="java.lang.Long">
+        <include refid="nextOwner"/>
+        FOR UPDATE
+    </select>
+
+    <update id="updateRole">
+        UPDATE team_members SET role = #{role} WHERE team_id = #{teamId} AND user_id = #{userId}
+    </update>
+
+    <update id="updateOwner">
+        UPDATE teams SET owner_id = #{ownerId} WHERE id = #{teamId}
+    </update>
+
+    <!-- 탈퇴(WP-3 AC14): 내가 멤버인 팀 id. 잠그지 않는다 (서비스가 teams 행을 id 순서로 하나씩 잠근다.
+         조인 FOR UPDATE는 멤버 행을 팀 행보다 먼저 잠가 위임 중인 팀장과 교착한다) -->
+    <select id="findTeamIdsOf" resultType="long">
+        SELECT team_id FROM team_members WHERE user_id = #{userId} ORDER BY team_id
+    </select>
+
+    <delete id="deleteMember">
+        DELETE FROM team_members WHERE team_id = #{teamId} AND user_id = #{userId}
+    </delete>
+
+    <delete id="deleteTeam">
+        DELETE FROM teams WHERE id = #{teamId}
+    </delete>
+
+    <delete id="deleteMembershipsOf">
+        DELETE FROM team_members WHERE user_id = #{userId}
+    </delete>
+    <!-- ── 공유 분석 (F-20b). analyses·analysis_*·quiz_* 는 읽기만 한다 ── -->
+
+    <resultMap id="shareTarget" type="com.vibenote.team.domain.ShareTarget">
+        <constructor>
+            <arg column="user_id" javaType="_long"/>
+            <arg column="status" javaType="com.vibenote.analysis.AnalysisStatus"/>
+            <arg column="has_quiz" javaType="_boolean"/>
+        </constructor>
+    </resultMap>
+
+    <!-- NT-2 AC11·AC12 알림 문장 -->
+    <select id="findAnalysisTitle" resultType="java.lang.String">
+        SELECT title FROM analyses WHERE id = #{analysisId}
+    </select>
+
+    <select id="findShareTarget" resultMap="shareTarget">
+        SELECT a.user_id, a.status,
+               EXISTS (SELECT 1 FROM quizzes z WHERE z.analysis_id = a.id) AS has_quiz
+        FROM analyses a
+        WHERE a.id = #{analysisId} AND a.deleted_at IS NULL
+    </select>
+
+    <select id="existsTeamAnalysis" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM team_analyses WHERE team_id = #{teamId} AND analysis_id = #{analysisId})
+    </select>
+
+    <!-- TeamAnalysisService.share는 teams FOR UPDATE 뒤에 부른다 -->
+    <select id="countTeamAnalyses" resultType="int">
+        SELECT COUNT(*)
+        FROM team_analyses ta JOIN analyses a ON a.id = ta.analysis_id AND a.deleted_at IS NULL
+        WHERE ta.team_id = #{teamId}
+    </select>
+
+    <insert id="insertTeamAnalysis">
+        INSERT INTO team_analyses (team_id, analysis_id, shared_at, content_open)
+        VALUES (#{teamId}, #{analysisId}, #{sharedAt}, #{contentOpen})
+    </insert>
+
+    <update id="updateContentOpen">
+        UPDATE team_analyses SET content_open = #{contentOpen}
+        WHERE team_id = #{teamId} AND analysis_id = #{analysisId}
+    </update>
+
+    <!-- solved_member_count는 지금 멤버만, 공개 수준 HIDDEN은 빼고 센다 (WP-1 AC13, 이해도 화면 합계와 같은 규칙). my_*는 요청자의 최근 전체 풀이(일부 문항 풀이 제외, WP-7 AC16) -->
+    <sql id="teamAnalysisSelect">
+        SELECT a.id AS analysis_id, a.title, a.project_name, a.level,
+               a.user_id AS shared_by_user_id, u.nickname AS shared_by_nickname, ta.shared_at, ta.content_open,
+               z.id AS quiz_id,
+               (SELECT COUNT(*) FROM quiz_questions q WHERE q.quiz_id = z.id AND q.hidden_at IS NULL
+                  AND q.origin NOT IN ('FLOW', 'EXPANDED')) AS question_count,
+               (SELECT COUNT(DISTINCT qa.user_id)
+                FROM quiz_attempts qa
+                JOIN team_members tm ON tm.user_id = qa.user_id AND tm.team_id = ta.team_id
+                                    AND tm.share_level &lt;&gt; 'HIDDEN'
+                WHERE qa.quiz_id = z.id) AS solved_member_count,
+               my.id AS my_attempt_id, my.score AS my_score, my.total AS my_total, my.created_at AS my_created_at
+        FROM team_analyses ta
+        JOIN analyses a ON a.id = ta.analysis_id AND a.deleted_at IS NULL
+        JOIN users u ON u.id = a.user_id
+        LEFT JOIN quizzes z ON z.analysis_id = a.id
+        LEFT JOIN (
+            SELECT id, quiz_id, score, total, created_at,
+                   ROW_NUMBER() OVER (PARTITION BY quiz_id ORDER BY created_at DESC, id DESC) AS rn
+            FROM quiz_attempts
+            WHERE user_id = #{userId} AND NOT partial
+        ) my ON my.quiz_id = z.id AND my.rn = 1
+    </sql>
+
+    <select id="findTeamAnalyses" resultType="com.vibenote.team.domain.TeamAnalysis">
+        <include refid="teamAnalysisSelect"/>
+        WHERE ta.team_id = #{teamId}
+        ORDER BY ta.shared_at DESC, a.id DESC
+    </select>
+
+    <select id="findTeamAnalysis" resultType="com.vibenote.team.domain.TeamAnalysis">
+        <include refid="teamAnalysisSelect"/>
+        WHERE ta.team_id = #{teamId} AND ta.analysis_id = #{analysisId}
+    </select>
+
+    <delete id="deleteTeamAnalysis">
+        DELETE FROM team_analyses WHERE team_id = #{teamId} AND analysis_id = #{analysisId}
+    </delete>
+
+    <!-- WP-10 AC25. idx_tpq_team_from·idx_tpq_team_to -->
+    <delete id="deletePeerQuestionsOf">
+        DELETE FROM team_peer_questions
+        WHERE team_id = #{teamId} AND (from_user_id = #{userId} OR to_user_id = #{userId})
+    </delete>
+
+    <delete id="deleteAllPeerQuestionsOf">
+        DELETE FROM team_peer_questions WHERE from_user_id = #{userId} OR to_user_id = #{userId}
+    </delete>
+
+    <delete id="deleteTeamAnalysesSharedBy">
+        DELETE ta FROM team_analyses ta
+        JOIN analyses a ON a.id = ta.analysis_id
+        WHERE ta.team_id = #{teamId} AND a.user_id = #{userId}
+    </delete>
+
+    <delete id="deleteAllTeamAnalysesSharedBy">
+        DELETE ta FROM team_analyses ta
+        JOIN analyses a ON a.id = ta.analysis_id
+        WHERE a.user_id = #{userId}
+    </delete>
+
+    <select id="isSharedWith" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1
+            FROM team_analyses ta
+            JOIN team_members tm ON tm.team_id = ta.team_id AND tm.user_id = #{userId}
+            JOIN analyses a ON a.id = ta.analysis_id AND a.deleted_at IS NULL
+            WHERE ta.analysis_id = #{analysisId}
+        )
+    </select>
+
+    <resultMap id="questionLayer" type="com.vibenote.team.domain.QuestionLayer">
+        <constructor>
+            <arg column="question_id" javaType="_long"/>
+            <arg column="layer" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <!-- 모듈 = 문항 개념 → 그 분석의 analysis_concepts.file_id → analysis_files.layer (PK가 (analysis_id, concept_id)라 많아야 1행).
+         숨긴 문항은 뺀다: 아무도 답할 수 없어 100%에 닿지 못하고, 숨기기 전 답도 이 목록에 없으면 계산기가 거른다 (#417).
+         흐름·보강 문항도 같은 이유로 뺀다: 팀원에게는 주지 않는다 (QuizService.visibleTo) -->
+    <select id="findQuestionLayers" resultMap="questionLayer">
+        SELECT q.id AS question_id, f.layer
+        FROM quiz_questions q
+        JOIN quizzes z ON z.id = q.quiz_id
+        LEFT JOIN analysis_concepts ac ON ac.analysis_id = z.analysis_id AND ac.concept_id = q.concept_id
+        LEFT JOIN analysis_files f ON f.id = ac.file_id
+        WHERE q.quiz_id = #{quizId} AND q.hidden_at IS NULL AND q.origin NOT IN ('FLOW', 'EXPANDED')
+        ORDER BY q.id
+    </select>
+
+    <resultMap id="memberAnswer" type="com.vibenote.team.domain.MemberAnswer">
+        <constructor>
+            <arg column="user_id" javaType="_long"/>
+            <arg column="attempt_id" javaType="_long"/>
+            <arg column="score" javaType="_int"/>
+            <arg column="total" javaType="_int"/>
+            <arg column="created_at" javaType="java.time.LocalDateTime"/>
+            <arg column="question_id" javaType="java.lang.Long"/>
+            <arg column="correct" javaType="java.lang.Boolean"/>
+        </constructor>
+    </resultMap>
+
+    <select id="findLatestAnswers" resultMap="memberAnswer">
+        SELECT la.user_id, la.id AS attempt_id, la.score, la.total, la.created_at,
+               ans.question_id, ans.is_correct AS correct
+        FROM (
+            SELECT qa.id, qa.user_id, qa.score, qa.total, qa.created_at,
+                   ROW_NUMBER() OVER (PARTITION BY qa.user_id ORDER BY qa.created_at DESC, qa.id DESC) AS rn
+            FROM quiz_attempts qa
+            JOIN team_members tm ON tm.user_id = qa.user_id AND tm.team_id = #{teamId}
+            WHERE qa.quiz_id = #{quizId} AND NOT qa.partial
+        ) la
+        LEFT JOIN quiz_answers ans ON ans.attempt_id = la.id
+        WHERE la.rn = 1
+        ORDER BY la.user_id, ans.question_id
+    </select>
+
+    <!-- WP-1 T1 내 팀 공개 수준 (AC12) -->
+    <select id="findShareLevel" resultType="com.vibenote.team.ShareLevel">
+        SELECT share_level FROM team_members WHERE team_id = #{teamId} AND user_id = #{userId}
+    </select>
+
+    <update id="updateShareLevel">
+        UPDATE team_members SET share_level = #{shareLevel} WHERE team_id = #{teamId} AND user_id = #{userId}
+    </update>
+</mapper>

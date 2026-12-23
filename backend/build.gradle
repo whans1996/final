@@ -1,0 +1,318 @@
+// Spring Boot 4.1 + Java 21 (11-18 환경 최신화 결정, docs/기획서.md 결정 로그).
+plugins {
+    id 'java'
+    id 'org.springframework.boot' version '4.1.2'
+    id 'io.spring.dependency-management' version '1.1.7'
+    id 'com.diffplug.spotless' version '8.11.0'
+    id 'jacoco'
+}
+
+group = 'com.vibenote'
+version = '0.0.1-SNAPSHOT'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+configurations {
+    compileOnly {
+        extendsFrom annotationProcessor
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+ext {
+    mybatisVersion = '4.1.0'
+    springdocVersion = '3.2.0'
+    jjwtVersion = '0.13.0'
+    springAiVersion = '2.0.3'
+}
+
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'org.springframework.boot:spring-boot-starter-restclient'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    // compose healthcheck용 /actuator/health만 연다 (WP-2 AC11)
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation "org.mybatis.spring.boot:mybatis-spring-boot-starter:${mybatisVersion}"
+    implementation 'org.springframework.boot:spring-boot-starter-flyway'
+    implementation 'org.flywaydb:flyway-mysql'
+    implementation "org.springdoc:springdoc-openapi-starter-webmvc-ui:${springdocVersion}"
+    implementation "io.jsonwebtoken:jjwt-api:${jjwtVersion}"
+    // 구조 시각화(F-21a): Java 소스 AST. Apache 2.0·LGPL 이중 라이선스 중 Apache 2.0으로 사용
+    implementation 'com.github.javaparser:javaparser-core:3.28.2'
+    // 버전 비교 줄 차이(WP-11 AC17). Apache 2.0
+    implementation 'io.github.java-diff-utils:java-diff-utils:4.15'
+    // Spring AI (WP-15, 강사 필수 12-10): GMS ChatModel·ChatClient·RAG advisor. starter·autoconfigure는 넣지 않는다
+    // (mock 기동에 자동 구성이 끼지 않게, 빈은 LlmConfig가 직접 만든다. docs/specs/WP-15-spring-ai-chat.md AC4)
+    implementation platform("org.springframework.ai:spring-ai-bom:${springAiVersion}")
+    implementation 'org.springframework.ai:spring-ai-openai'
+    implementation 'org.springframework.ai:spring-ai-client-chat'
+    implementation 'org.springframework.ai:spring-ai-rag'
+    runtimeOnly "io.jsonwebtoken:jjwt-impl:${jjwtVersion}"
+    runtimeOnly "io.jsonwebtoken:jjwt-jackson:${jjwtVersion}"
+    runtimeOnly 'com.mysql:mysql-connector-j'
+
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
+    testImplementation "org.mybatis.spring.boot:mybatis-spring-boot-starter-test:${mybatisVersion}"
+    testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+    testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
+    testImplementation 'org.testcontainers:testcontainers-mysql'
+    // 시드 검수 ③출처 대조(K-3b): 공식 문서 HTML 본문 추출. MIT
+    testImplementation 'org.jsoup:jsoup:1.21.1'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// @Tag("live")·@Tag("prompt-eval")·@Tag("seed-source")는 실제 LLM·외부 문서를 부르므로 test(CI·git hook·verify)에서 뺀다 (F-00 AC9)
+// @Tag("seed-example")(시드 예제 컴파일·MySQL 실행, 약 2분 30초)은 seedExampleTest로 따로 돈다: 카드·검사기가 바뀐 push와 CI에서만 (F-26b, 12-01)
+tasks.named('test') {
+    // 기본 512MB면 Spring 테스트 컨텍스트 캐시가 쌓여 전체 실행 끝 무렵 아무 테스트나 'Java heap space'로 컨텍스트를 못 띄웠다 (12-07 WP-7b push)
+    maxHeapSize = '1536m'
+    useJUnitPlatform {
+        excludeTags 'live', 'prompt-eval', 'seed-source', 'seed-example'
+    }
+    testLogging {
+        events 'failed'
+        exceptionFormat 'full'
+    }
+    // SeedConceptsTest가 읽는 시드 카드. 카드만 바뀌어도 UP-TO-DATE로 건너뛰지 않게 입력으로 둔다
+    inputs.dir(rootProject.file('../data/seed')).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('seedCards')
+}
+
+// BE 커버리지 (V-3 AC1~AC3, docs/specs/V-3-e2e-coverage-injection.md). test가 끝나면 보고서를 만들고, verify be(전체)·CI가
+// jacocoTestCoverageVerification으로 줄 커버리지 하한을 본다. 요약은 node scripts/coverage-summary.mjs
+jacoco {
+    toolVersion = '0.8.13'
+}
+
+// 집계에서 뺀다: 기동 클래스, 설정(config 패키지·*Config), DTO record(dto 패키지)
+def coverageExcludes = [
+    'com/vibenote/VibeNoteApplication*',
+    // config 패키지 전체가 아니라 Spring 설정 클래스(*Config)만 뺀다: ProdProfileGuard(운영 기동 보안 검사)는 셈에 넣는다
+    'com/vibenote/**/*Config.class',
+    'com/vibenote/**/*Config$*.class',
+    'com/vibenote/**/dto/**',
+]
+def coverageClasses = files(sourceSets.main.output.classesDirs.files.collect { dir ->
+    fileTree(dir: dir, excludes: coverageExcludes)
+})
+
+// 줄 커버리지 하한 (AC2): 12-07 실측 96.3%(분기 84.8%)에서 2%p 내려 정수로 내림. 올리거나 내리면 spec 9절에 실측과 함께 적는다
+ext.minLineCoverage = 0.94
+
+tasks.named('test') {
+    finalizedBy 'jacocoTestReport'
+}
+
+// 일부만 도는 실행(--tests: verify.mjs be --tests, 커밋 hook의 관련 테스트)은 보고서를 만들지 않는다.
+// 부분 결과가 전체 보고서를 덮어써 coverage-summary가 부분 숫자를 전체처럼 보이지 않게 한다 (V-3 리뷰)
+def partialTestRun = gradle.startParameter.taskRequests.any { req ->
+    req.args.any { it == '--tests' || it.startsWith('--tests=') }
+}
+
+tasks.named('jacocoTestReport') {
+    dependsOn 'test'
+    onlyIf { !partialTestRun }
+    classDirectories.setFrom(coverageClasses)
+    reports {
+        xml.required = true
+        html.required = true
+        csv.required = false
+    }
+}
+
+tasks.named('jacocoTestCoverageVerification') {
+    dependsOn 'test'
+    classDirectories.setFrom(coverageClasses)
+    violationRules {
+        rule {
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = minLineCoverage
+            }
+        }
+    }
+}
+
+// 시드 카드 예제 검사 (K-3a AC7·AC8: SeedExampleTest·SeedExampleCheckerTest). node scripts/verify.mjs seed, seed-check.mjs --be, CI가 부른다
+tasks.register('seedExampleTest', Test) {
+    description = '시드 카드 java·sql·xml·yaml 예제 검사 (@Tag("seed-example")).'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'seed-example'
+    }
+    testLogging {
+        events 'failed'
+        exceptionFormat 'full'
+    }
+    // 읽는 시드 카드와 범위 환경변수. 카드만 바뀌어도 UP-TO-DATE로 건너뛰지 않게 입력으로 둔다
+    inputs.dir(rootProject.file('../data/seed')).withPathSensitivity(PathSensitivity.RELATIVE).withPropertyName('seedCards')
+    inputs.property('seedSrc', providers.environmentVariable('SEED_SRC').orElse(''))
+    inputs.property('seedCard', providers.environmentVariable('SEED_CARD').orElse(''))
+}
+
+// 사람이 키를 넣고 수동으로만 실행한다: ./gradlew liveTest (OpenAI 사용량 결제·GMS 크레딧·Gemini 결제 키를 쓴다)
+tasks.register('liveTest', Test) {
+    description = '실제 LLM 연결 확인 (@Tag("live")). 키·서버가 없으면 건너뛴다.'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'live'
+    }
+    outputs.upToDateWhen { false }
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        showStandardStreams = true
+        exceptionFormat 'full'
+    }
+}
+
+// 프롬프트 평가 하네스 (prompt-evaluator 에이전트가 사용). 사람이 요청할 때만 실행한다 (OpenAI 사용량 결제·GMS 크레딧·Gemini 결제 키를 쓴다).
+// 공급자는 LLM_PROVIDER=openai|gms|gemini|ollama 하나만 폴백 없이 부른다 (F-27 AC13). 예: LLM_PROVIDER=openai ./gradlew promptEval ...
+// ./gradlew promptEval -Pstage=overview|file|flow|concept|quiz|all -Plevel=beginner|junior|senior|all -Pfixture=DS-02-01 [-Pbatches=N] [-Pflows=3] [-PpauseMs=4000]
+// 개념 카탈로그(시드 카드)를 Testcontainers DB에서 읽으므로 Docker가 필요하다 (E-1 AC2)
+// 결과: ../.harness/prompt-eval/<시각>-<fixture>-<stage>.json
+tasks.register('promptEval', Test) {
+    description = '프롬프트를 실제 LLM(LLM_PROVIDER)으로 실행해 결과를 .harness/prompt-eval/에 저장한다 (@Tag("prompt-eval")).'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'prompt-eval'
+    }
+    filter { includeTestsMatching '*.PromptEvalRunner' }
+    ['stage', 'level', 'fixture', 'batches', 'flows', 'pauseMs'].each { name ->
+        if (project.hasProperty(name)) {
+            systemProperty "promptEval.${name}", project.property(name)
+        }
+    }
+    outputs.upToDateWhen { false }
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        showStandardStreams = true
+        exceptionFormat 'full'
+    }
+}
+
+// 면접 채점 평가 (UX-17). 답과 정답을 정해 둔 묶음으로 피드백·점수를 재고 .harness/prompt-eval/interview-<이름>.json에 남긴다. 사람이 요청할 때만 (실제 LLM 요금)
+// LLM_PROVIDER=openai ./gradlew interviewEval -Pname=before [-Psplit=tune|holdout|all] [-Prepeat=2] [-Pjudge=gemini|none]
+tasks.register('interviewEval', Test) {
+    description = '면접 답변 피드백·점수를 정답이 있는 답안 묶음으로 잰다 (@Tag("prompt-eval")).'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'prompt-eval'
+    }
+    // -Pkind=speech: 합성 음성 답안을 받아쓰기에 넣어 본다 (SpeechEvalRunner)
+    filter { includeTestsMatching gradle.startParameter.projectProperties['kind'] == 'speech' ? '*.SpeechEvalRunner' : '*.InterviewEvalRunner' }
+    ['name', 'split', 'repeat', 'judge'].each { name ->
+        if (gradle.startParameter.projectProperties.containsKey(name)) {
+            systemProperty "interviewEval.${name}", gradle.startParameter.projectProperties[name]
+        }
+    }
+    outputs.upToDateWhen { false }
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        showStandardStreams = true
+        exceptionFormat 'full'
+    }
+}
+
+// 평가 보고서 채점 (E-1·E-2). 판정(D 수준 구분·기준표, E 정답 유일·기준표, B 금지 사실, v1/v2 쌍 비교)만 Gemini를 부르고 나머지는 기계 지표다. 사람이 요청할 때만 실행한다.
+// ./gradlew promptGrade -Preport=../.harness/prompt-eval/<파일|폴더> [-Plabels=<폴더>] [-Pjudge=gemini|none] [-Pseed=42] [-PpauseMs=4000] [-Pbaseline=<v1 파일|폴더>]
+// 결과: 보고서 옆 <보고서>-grade.json, 폴더면 summary.md (점수·개수만)
+tasks.register('promptGrade', Test) {
+    description = '러너 보고서를 DS-04 라벨과 대조해 지표 A~E·커버리지·근거 유효율을 계산한다 (@Tag("prompt-eval")).'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'prompt-eval'
+    }
+    filter { includeTestsMatching '*.PromptGradeRunner' }
+    ['report', 'labels', 'judge', 'seed', 'pauseMs', 'baseline'].each { name ->
+        if (project.hasProperty(name)) {
+            systemProperty "promptEval.${name}", project.property(name)
+        }
+    }
+    outputs.upToDateWhen { false }
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        showStandardStreams = true
+        exceptionFormat 'full'
+    }
+}
+
+spotless {
+    java {
+        target 'src/**/*.java'
+        // WP-5 AC1 공용 fixture는 FE와 같은 줄 번호를 봐야 하므로 손으로 쓴 그대로 둔다
+        targetExclude 'src/test/resources/symbols/**'
+        // 버전을 고정한다. 기본 버전은 Gradle을 실행하는 JVM(로컬 JAVA_HOME 17, CI 21)에 따라 달라져 CI에서만 포맷 위반이 난다.
+        // 1.29+는 실행 JVM 21이 필요하므로 JAVA_HOME 17인 PC에서도 도는 1.28.0을 쓴다.
+        googleJavaFormat('1.28.0').aosp().reflowLongStrings()
+        removeUnusedImports()
+        trimTrailingWhitespace()
+        endWithNewline()
+    }
+}
+
+// 시드 카드 검수 ③출처 대조 (K-3b). 카드 reference 공식 문서를 받고 문장별 근거를 GMS가 판정한다. 사람이 요청할 때만 실행한다 (GMS 크레딧).
+// LLM_PROVIDER=gms ./gradlew seedSource [-Pcard=<slug|category/slug>] [-Pcategory=<c>] [-Pcards=a/b,c/d] [-Plimit=N] [-Pforce] [-Pjudge=gms|gemini|none] [-PpauseMs=1000]
+// -Pjudge=none은 LLM 없이 페이지 열림만 확인한다. 결과: ../data/seed/source-check.json (커밋), 판정 단락 ../.harness/seed-source/pages/
+tasks.register('seedSource', Test) {
+    description = '시드 카드 문장을 reference 공식 문서로 대조해 data/seed/source-check.json에 남긴다 (@Tag("seed-source")).'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'seed-source'
+    }
+    filter { includeTestsMatching '*.SeedSourceRunner' }
+    ['card', 'category', 'cards', 'limit', 'force', 'judge', 'pauseMs'].each { name ->
+        if (project.hasProperty(name)) {
+            // -Pforce처럼 값 없이 주면 빈 문자열 → true로 본다
+            systemProperty "seedSource.${name}", project.property(name)
+        }
+    }
+    outputs.upToDateWhen { false }
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        showStandardStreams = true
+        exceptionFormat 'full'
+    }
+}
+
+// 동시 세션 레인(worktree, #372)이면 그 레인의 BE 포트·로컬 DB로 띄운다 (../.harness/lane.json, scripts/lane.mjs). 메인 작업 트리는 기본 8080·vibenote.
+// 레인 DB(vibenote_<레인>)는 두 레인이 서로 모르는 V 파일을 같은 flyway_schema_history에 올리지 않게 나눈다. 처음 띄울 때 만든다
+// (PC마다 한 번 MySQL root로 GRANT ALL PRIVILEGES ON `vibenote\_%`.* TO 'vibenote'@'localhost', docs/환경설정.md 0절).
+// --args='--server.port=… --spring.datasource.url=…'가 시스템 속성보다 우선한다
+tasks.named('bootRun') {
+    def laneFile = file('../.harness/lane.json')
+    if (laneFile.exists()) {
+        def lane = new groovy.json.JsonSlurper().parse(laneFile)
+        def be = lane?.ports?.be
+        if (be instanceof Integer) systemProperty 'server.port', be.toString()
+        // scripts/lib/lanes.mjs laneDbName과 같은 규칙
+        def db = lane?.db instanceof String ? lane.db : (lane?.name instanceof String ? 'vibenote_' + lane.name.replaceAll('[^A-Za-z0-9]', '_') : null)
+        if (db instanceof String && db ==~ /[A-Za-z0-9_]{1,64}/) {
+            systemProperty 'spring.datasource.url', "jdbc:mysql://localhost:3306/${db}?serverTimezone=Asia/Seoul&characterEncoding=UTF-8&createDatabaseIfNotExist=true"
+        }
+    }
+}

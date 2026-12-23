@@ -1,0 +1,347 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- A(F-08)와 B(F-09~13)가 함께 쓴다. 자기 블록 안에만 추가한다 (ConceptMapper.java와 같은 블록) -->
+<mapper namespace="com.vibenote.concept.ConceptMapper">
+
+    <!-- ── 공통 조회 ── -->
+
+    <sql id="columns">
+        id, name, category, difficulty, summary, summary_beginner, summary_junior, summary_senior,
+        body, body_beginner, body_junior, body_senior, example_code, diagram, practice_note, interview_note,
+        status, source, reference_url, wish_count, avg_rating, created_at, updated_at
+    </sql>
+
+    <!-- UX-7 AC16: 입문 요약도 함께 읽는다 (입문 회원 카드 요약) -->
+    <sql id="summaryColumns">id, name, category, difficulty, summary, summary_beginner, wish_count, avg_rating</sql>
+
+    <select id="findById" resultType="com.vibenote.concept.domain.Concept">
+        SELECT <include refid="columns"/> FROM concepts WHERE id = #{id}
+    </select>
+
+    <select id="findPublishedByIds" resultType="com.vibenote.concept.domain.Concept">
+        SELECT <include refid="summaryColumns"/>
+        FROM concepts
+        WHERE status = 'PUBLISHED'
+          AND id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <!-- ── F-08 개념 추출 (A) ── -->
+
+    <select id="findAllForMatching" resultType="com.vibenote.concept.domain.Concept">
+        SELECT id, name, category, status FROM concepts ORDER BY id
+    </select>
+
+    <!-- 이름이 겹치면 행을 바꾸지 않고 LAST_INSERT_ID를 기존 id로 맞춘다 -->
+    <insert id="insertDraft">
+        INSERT INTO concepts (name, category, difficulty, summary, summary_beginner, summary_junior,
+                              summary_senior, body, status, source)
+        VALUES (#{name}, #{category}, #{difficulty}, #{summary}, #{summaryBeginner}, #{summaryJunior},
+                #{summarySenior}, #{body}, 'DRAFT', 'AI')
+        ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)
+        <selectKey keyProperty="id" resultType="long" order="AFTER">SELECT LAST_INSERT_ID()</selectKey>
+    </insert>
+
+    <select id="findHiddenIds" resultType="long">
+        SELECT id FROM concepts
+        WHERE status = 'HIDDEN'
+          AND id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <!-- ── F-16 추천 (A) ── -->
+
+    <select id="findAllPublishedSummaries" resultType="com.vibenote.concept.domain.Concept">
+        SELECT <include refid="summaryColumns"/> FROM concepts WHERE status = 'PUBLISHED' ORDER BY id
+    </select>
+
+    <select id="findWishedByUser" resultType="com.vibenote.concept.domain.Concept">
+        SELECT c.id, c.category
+        FROM concept_wishes w
+        JOIN concepts c ON c.id = w.concept_id AND c.status = 'PUBLISHED'
+        WHERE w.user_id = #{userId}
+        ORDER BY c.id
+    </select>
+
+    <!-- ── WP-7 오늘 복습 (A) ── -->
+
+    <select id="findPublishedFullByIds" resultType="com.vibenote.concept.domain.Concept">
+        SELECT <include refid="columns"/>
+        FROM concepts
+        WHERE status = 'PUBLISHED'
+          AND id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <!-- ── F-09~13 카드 (B) ── -->
+
+    <!-- F-09 목록 조건. keyword는 Service가 ! 로 이스케이프한 값. 대소문자 무시는 collation(utf8mb4_0900_ai_ci)에 맡긴다 -->
+    <!-- WP-13a: 회원 기준 조인이 붙으므로 concepts 컬럼은 c.로 쓴다 -->
+    <sql id="publishedSearchWhere">
+        WHERE c.status = 'PUBLISHED'
+        <if test="category != null">AND c.category = #{category}</if>
+        <if test="difficulty != null">AND c.difficulty = #{difficulty}</if>
+        <!-- K-2a AC7 능력단위로 거르기 (A) -->
+        <if test="ncsUnit != null">
+            AND c.id IN (SELECT concept_id FROM concept_ncs_units WHERE ncs_code = #{ncsUnit})
+        </if>
+        <if test="keyword != null">
+            AND (c.name LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!'
+                 OR c.summary LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!')
+        </if>
+        <if test="userId != null">
+            <choose>
+                <when test="status == 'NONE'">AND <include refid="learningStatusExpr"/> IS NULL</when>
+                <when test="status != null">AND <include refid="learningStatusExpr"/> = #{status}</when>
+            </choose>
+            <if test="mine">
+                AND (mw.concept_id IS NOT NULL OR mn.concept_id IS NOT NULL
+                     OR <include refid="learningStatusExpr"/> IS NOT NULL)
+            </if>
+        </if>
+    </sql>
+
+    <!--
+      WP-13a G4 학습 상태. L-1c 학습함 정의(LearningMapper.conceptStates)를 고치지 않고 include로 읽고 복습 계획 TODO를 더한다.
+      우선순위: 오답 있음 → 복습 예정 → 학습함 → 읽음 (spec 2절 표). userId가 있을 때만 붙인다.
+    -->
+    <sql id="learningJoins">
+        LEFT JOIN (<include refid="com.vibenote.learning.LearningMapper.conceptStates"/>) ls
+               ON ls.concept_id = c.id
+        LEFT JOIN (SELECT DISTINCT concept_id FROM review_plans
+                   WHERE user_id = #{userId} AND status = 'TODO') lp
+               ON lp.concept_id = c.id
+    </sql>
+
+    <sql id="learningStatusExpr">
+        (CASE WHEN ls.wrong_count &gt; 0 THEN 'WRONG'
+              WHEN lp.concept_id IS NOT NULL THEN 'PLANNED'
+              WHEN ls.learned THEN 'LEARNED'
+              WHEN ls.read_only THEN 'READ' END)
+    </sql>
+
+    <!-- WP-13a I8 내 찜·내 메모 -->
+    <sql id="mineJoins">
+        LEFT JOIN concept_wishes mw ON mw.concept_id = c.id AND mw.user_id = #{userId}
+        LEFT JOIN concept_notes mn ON mn.concept_id = c.id AND mn.user_id = #{userId}
+    </sql>
+
+    <select id="findPublished" resultType="com.vibenote.concept.domain.ConceptListRow">
+        SELECT c.id, c.name, c.category, c.difficulty, c.summary, c.summary_beginner, c.wish_count, c.avg_rating
+        <if test="userId != null">
+            , <include refid="learningStatusExpr"/> AS learning_status,
+            mw.concept_id IS NOT NULL AS wished, mn.concept_id IS NOT NULL AS has_note
+        </if>
+        FROM concepts c
+        <if test="userId != null">
+            <include refid="learningJoins"/>
+            <include refid="mineJoins"/>
+        </if>
+        <include refid="publishedSearchWhere"/>
+        <choose>
+            <when test="sort.name() == 'LATEST'">ORDER BY c.created_at DESC, c.id DESC</when>
+            <!-- K-2a AC8 내 수준 먼저 (A): 그 안은 POPULAR와 같은 순서 -->
+            <when test="sort.name() == 'LEVEL_FIRST'">
+                ORDER BY (c.difficulty = #{viewerLevel}) DESC, c.wish_count DESC, c.avg_rating DESC, c.id ASC
+            </when>
+            <otherwise>ORDER BY c.wish_count DESC, c.avg_rating DESC, c.id ASC</otherwise>
+        </choose>
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countPublished" resultType="long">
+        SELECT COUNT(*) FROM concepts c
+        <!-- 개수는 학습 상태를 SELECT하지 않으므로 status·scope로 거를 때만 조인한다 (PR 리뷰: conceptStates CTE를 쓸데없이 돌리지 않게) -->
+        <if test="userId != null and (status != null or mine)">
+            <include refid="learningJoins"/>
+            <include refid="mineJoins"/>
+        </if>
+        <include refid="publishedSearchWhere"/>
+    </select>
+
+    <!-- WP-13a AC3 상세의 학습 상태 (목록과 같은 규칙). 카드가 없으면 행이 없다 -->
+    <select id="findLearningStatus" resultType="com.vibenote.concept.LearningStatus">
+        SELECT <include refid="learningStatusExpr"/>
+        FROM concepts c
+        <include refid="learningJoins"/>
+        WHERE c.id = #{conceptId}
+    </select>
+
+    <!-- F-10 상세: 내 코드 등장 위치 -->
+    <select id="findAppearances" resultType="com.vibenote.concept.domain.ConceptAppearance">
+        SELECT a.id AS analysis_id, COALESCE(NULLIF(TRIM(a.title), ''), a.project_name) AS analysis_title,
+               f.id AS file_id, f.path AS file_path, ac.line_hint, ac.context_note,
+               <!-- WP-5 AC3: 파일 줄 수 (줄 판정용, 빈 원문은 0줄). 파일이 없으면 NULL (#433: 저장 때 계산한 file_blobs.line_count) -->
+               b.line_count
+        FROM analysis_concepts ac
+        JOIN analyses a ON a.id = ac.analysis_id
+        LEFT JOIN analysis_files f ON f.id = ac.file_id
+        LEFT JOIN file_blobs b ON b.hash = f.content_hash
+        WHERE ac.concept_id = #{conceptId}
+          AND ac.hidden_at IS NULL
+          AND a.user_id = #{userId}
+          AND a.status = 'DONE'
+          AND a.deleted_at IS NULL
+        ORDER BY a.created_at DESC, a.id DESC
+        LIMIT 10
+    </select>
+
+    <!-- NU-3 AC3: 카드마다 findAppearances와 같은 조건·순서의 첫 위치 하나 (오늘 복습 "내 코드", 카드 수만큼 조회하지 않게 한 번에) -->
+    <select id="findLatestAppearances" resultType="com.vibenote.concept.domain.ConceptAppearance">
+        SELECT concept_id, analysis_id, analysis_title, file_id, file_path, line_hint, context_note, line_count
+        FROM (
+            SELECT ac.concept_id, a.id AS analysis_id,
+                   COALESCE(NULLIF(TRIM(a.title), ''), a.project_name) AS analysis_title,
+                   f.id AS file_id, f.path AS file_path, ac.line_hint, ac.context_note, b.line_count,
+                   ROW_NUMBER() OVER (PARTITION BY ac.concept_id ORDER BY a.created_at DESC, a.id DESC) AS rn
+            FROM analysis_concepts ac
+            JOIN analyses a ON a.id = ac.analysis_id
+            LEFT JOIN analysis_files f ON f.id = ac.file_id
+            LEFT JOIN file_blobs b ON b.hash = f.content_hash
+            WHERE ac.concept_id IN
+                  <foreach collection="conceptIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+              AND ac.hidden_at IS NULL
+              AND a.user_id = #{userId}
+              AND a.status = 'DONE'
+              AND a.deleted_at IS NULL
+        ) latest
+        WHERE rn = 1
+    </select>
+
+    <!-- F-10 상세: 같은 분석에 함께 연결된 공개 카드 (모든 회원 기준) -->
+    <select id="findCoOccurring" resultType="com.vibenote.concept.domain.Concept">
+        SELECT c.id, c.name, c.category, c.difficulty, c.summary, c.summary_beginner, c.wish_count, c.avg_rating
+        FROM analysis_concepts me
+        JOIN analyses a ON a.id = me.analysis_id AND a.status = 'DONE' AND a.deleted_at IS NULL
+        JOIN analysis_concepts other
+          ON other.analysis_id = me.analysis_id AND other.concept_id &lt;&gt; me.concept_id
+        JOIN concepts c ON c.id = other.concept_id AND c.status = 'PUBLISHED'
+        WHERE me.concept_id = #{conceptId}
+        GROUP BY c.id, c.name, c.category, c.difficulty, c.summary, c.summary_beginner, c.wish_count, c.avg_rating
+        ORDER BY COUNT(DISTINCT me.analysis_id) DESC, c.wish_count DESC, c.avg_rating DESC, c.id ASC
+        LIMIT #{limit}
+    </select>
+
+    <!-- F-10 상세: 관련 카드 빈자리를 같은 카테고리 인기순으로 -->
+    <select id="findSameCategoryPopular" resultType="com.vibenote.concept.domain.Concept">
+        SELECT <include refid="summaryColumns"/>
+        FROM concepts
+        WHERE status = 'PUBLISHED'
+          AND category = #{category}
+          AND id NOT IN
+        <foreach collection="excludeIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+        ORDER BY wish_count DESC, avg_rating DESC, id ASC
+        LIMIT #{limit}
+    </select>
+
+    <!-- F-13 관리자 카드 관리 -->
+
+    <sql id="adminSearchWhere">
+        <where>
+            <if test="status != null">AND status = #{status}</if>
+            <if test="source != null">AND source = #{source}</if>
+            <if test="keyword != null">
+                AND (name LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!'
+                     OR summary LIKE CONCAT('%', #{keyword}, '%') ESCAPE '!')
+            </if>
+        </where>
+    </sql>
+
+    <select id="findForAdmin" resultType="com.vibenote.concept.domain.Concept">
+        SELECT <include refid="summaryColumns"/>, status, source, updated_at
+        FROM concepts
+        <include refid="adminSearchWhere"/>
+        ORDER BY updated_at DESC, id DESC
+        LIMIT #{size} OFFSET #{offset}
+    </select>
+
+    <select id="countForAdmin" resultType="long">
+        SELECT COUNT(*) FROM concepts
+        <include refid="adminSearchWhere"/>
+    </select>
+
+    <resultMap id="statusCount" type="com.vibenote.concept.domain.ConceptStatusCount">
+        <constructor>
+            <arg column="status" javaType="com.vibenote.concept.ConceptStatus"/>
+            <arg column="cnt" javaType="_long"/>
+        </constructor>
+    </resultMap>
+
+    <select id="countByStatus" resultMap="statusCount">
+        SELECT status, COUNT(*) AS cnt FROM concepts GROUP BY status
+    </select>
+
+    <select id="findByIdForUpdate" resultType="com.vibenote.concept.domain.Concept">
+        SELECT <include refid="columns"/> FROM concepts WHERE id = #{id} FOR UPDATE
+    </select>
+
+    <select id="existsByName" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1 FROM concepts
+            WHERE name = #{name}
+            <if test="excludeId != null">AND id &lt;&gt; #{excludeId}</if>
+        )
+    </select>
+
+    <insert id="insertByAdmin" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO concepts (name, category, difficulty, summary, summary_beginner, summary_junior,
+                              summary_senior, body, body_beginner, body_junior, body_senior,
+                              example_code, status, source, reference_url)
+        VALUES (#{name}, #{category}, #{difficulty}, #{summary}, #{summaryBeginner}, #{summaryJunior},
+                #{summarySenior}, #{body}, #{bodyBeginner}, #{bodyJunior}, #{bodySenior},
+                #{exampleCode}, #{status}, 'ADMIN', #{referenceUrl})
+    </insert>
+
+    <update id="updateByAdmin">
+        UPDATE concepts
+        SET name = #{name}, category = #{category}, difficulty = #{difficulty}, summary = #{summary},
+            summary_beginner = #{summaryBeginner}, summary_junior = #{summaryJunior},
+            summary_senior = #{summarySenior}, body = #{body}, body_beginner = #{bodyBeginner},
+            body_junior = #{bodyJunior}, body_senior = #{bodySenior}, example_code = #{exampleCode},
+            reference_url = #{referenceUrl}, status = #{status}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteDraft">
+        DELETE FROM concepts WHERE id = #{id} AND status = 'DRAFT'
+    </delete>
+
+    <select id="countLinkedAnalyses" resultType="long">
+        SELECT COUNT(*) FROM analysis_concepts WHERE concept_id = #{conceptId}
+    </select>
+
+    <!-- WP-7 AC12 선수 개념 (공개 카드만, 카드마다 이름순) -->
+    <resultMap id="prerequisiteRow" type="com.vibenote.concept.ConceptMapper$PrerequisiteRow">
+        <constructor>
+            <arg column="concept_id" javaType="_long"/>
+            <arg column="prereq_id" javaType="_long"/>
+            <arg column="name" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <resultMap id="dependentRow" type="com.vibenote.concept.ConceptMapper$DependentRow">
+        <constructor>
+            <arg column="id" javaType="_long"/>
+            <arg column="name" javaType="java.lang.String"/>
+        </constructor>
+    </resultMap>
+
+    <!-- UC-8 L4: 이 카드를 선수로 갖는 공개 카드 -->
+    <select id="findDependents" resultMap="dependentRow">
+        SELECT c.id, c.name
+        FROM concept_prerequisites cp
+        JOIN concepts c ON c.id = cp.concept_id AND c.status = 'PUBLISHED'
+        WHERE cp.prereq_id = #{conceptId}
+        ORDER BY c.name, c.id
+        LIMIT #{limit}
+    </select>
+
+    <select id="findPrerequisites" resultMap="prerequisiteRow">
+        SELECT cp.concept_id, cp.prereq_id, p.name
+        FROM concept_prerequisites cp
+        JOIN concepts p ON p.id = cp.prereq_id AND p.status = 'PUBLISHED'
+        WHERE cp.concept_id IN
+        <foreach collection="conceptIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+        ORDER BY cp.concept_id, p.name, p.id
+    </select>
+</mapper>

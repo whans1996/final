@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- K-2a NCS 관리자 동기화 (A). 컬럼 순서 = NcsUnitRow 생성자 순서 -->
+<mapper namespace="com.vibenote.concept.ncs.sync.NcsSyncMapper">
+
+    <select id="findAll" resultType="com.vibenote.concept.ncs.sync.NcsUnitRow">
+        SELECT code, name, level, definition, large_class, middle_class, small_class, sub_class,
+               source_linked_on, synced_at
+        FROM ncs_units
+    </select>
+
+    <insert id="upsert">
+        INSERT INTO ncs_units (code, name, level, definition, large_class, middle_class, small_class,
+                               sub_class, source_linked_on, synced_at)
+        VALUES (#{code}, #{name}, #{level}, #{definition}, #{largeClass}, #{middleClass}, #{smallClass},
+                #{subClass}, #{sourceLinkedOn}, #{syncedAt})
+        AS s
+        ON DUPLICATE KEY UPDATE
+            name             = s.name,
+            level            = s.level,
+            definition       = s.definition,
+            large_class      = s.large_class,
+            middle_class     = s.middle_class,
+            small_class      = s.small_class,
+            sub_class        = s.sub_class,
+            source_linked_on = s.source_linked_on,
+            synced_at        = s.synced_at
+    </insert>
+</mapper>

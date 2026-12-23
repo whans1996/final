@@ -1,5 +1,7 @@
 # 두 PC(Windows) 간 줄바꿈 차이로 diff가 오염되지 않도록 정규화
-* text=auto
+# eol=lf: PC의 core.autocrlf 설정과 무관하게 작업 트리도 LF로 받는다
+# (autocrlf=true인 PC에서 CRLF로 체크아웃되면 prettier --check·openapi.json drift 검사가 실패한다)
+* text=auto eol=lf
 
 # 셸에서 실행되는 파일은 반드시 LF (CRLF면 Git Bash/hook 실행 실패)
 *.sh        text eol=lf
@@ -16,3 +18,7 @@ gradlew     text eol=lf
 *.jpg binary
 *.zip binary
 *.jar binary
+
+# 병렬 작업: 끝에 줄을 추가하는 기록 파일은 양쪽 브랜치의 줄을 모두 남긴다 (11-19 결정)
+docs/작업로그.md   merge=union
+docs/결정로그.md   merge=union

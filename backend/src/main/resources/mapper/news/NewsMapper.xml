@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- FR-1f 개발 뉴스 (docs/specs/FR-1-flow-redesign.md 2.6절 AC74·AC75) -->
+<mapper namespace="com.vibenote.news.NewsMapper">
+
+    <resultMap id="newsItem" type="com.vibenote.news.NewsItem">
+        <constructor>
+            <idArg column="id" javaType="_long"/>
+            <arg column="source" javaType="java.lang.String"/>
+            <arg column="url" javaType="java.lang.String"/>
+            <arg column="title" javaType="java.lang.String"/>
+            <arg column="excerpt" javaType="java.lang.String"/>
+            <arg column="published_at" javaType="java.time.LocalDateTime"/>
+            <arg column="concept_keys" javaType="java.util.List"
+                 typeHandler="com.vibenote.common.mybatis.JsonTypeHandler"/>
+            <arg column="created_at" javaType="java.time.LocalDateTime"/>
+        </constructor>
+    </resultMap>
+
+    <sql id="columns">id, source, url, title, excerpt, published_at, concept_keys, created_at</sql>
+
+    <insert id="insertIgnore">
+        INSERT IGNORE INTO news_items (source, url, title, excerpt, published_at)
+        VALUES (#{n.source}, #{n.url}, #{n.title}, #{n.excerpt}, #{n.publishedAt})
+    </insert>
+
+    <select id="findUntagged" resultMap="newsItem">
+        SELECT <include refid="columns"/>
+        FROM news_items
+        WHERE concept_keys IS NULL
+        ORDER BY COALESCE(published_at, created_at) DESC, id DESC
+        LIMIT #{limit}
+    </select>
+
+    <update id="updateConceptKeys">
+        UPDATE news_items
+        SET concept_keys = #{keys, javaType=java.util.List, typeHandler=com.vibenote.common.mybatis.JsonTypeHandler}
+        WHERE id = #{id}
+    </update>
+
+    <select id="findLatest" resultMap="newsItem">
+        SELECT <include refid="columns"/>
+        FROM news_items
+        <!-- 외부 목록이라 학습 화면에 맞지 않는 성인물 제목은 빼고 보인다 (UX-17 AC39) -->
+        WHERE NOT REGEXP_LIKE(CONCAT(title, ' ', COALESCE(excerpt, '')),
+            '\\b(sex|sexual|nude|nudes|nudify|porn|porno|pornography|nsfw|onlyfans|escorts?)\\b|성인물|음란', 'i')
+        ORDER BY COALESCE(published_at, created_at) DESC, id DESC
+        LIMIT #{limit}
+    </select>
+
+    <resultMap id="myConcept" type="com.vibenote.news.NewsMapper$MyConcept">
+        <constructor>
+            <arg column="concept_id" javaType="_long"/>
+            <arg column="analysis_id" javaType="_long"/>
+        </constructor>
+    </resultMap>
+
+    <!-- 칩이 그 분석 방의 서랍 카드로 가므로 방을 열 수 있는 완료 분석만 본다 -->
+    <select id="findMyConcepts" resultMap="myConcept">
+        SELECT ac.concept_id, MAX(a.id) AS analysis_id
+        FROM analysis_concepts ac
+        JOIN analyses a ON a.id = ac.analysis_id
+        WHERE a.user_id = #{userId} AND a.deleted_at IS NULL AND a.status = 'DONE' AND ac.hidden_at IS NULL
+        GROUP BY ac.concept_id
+    </select>
+</mapper>
