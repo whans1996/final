@@ -1602,7 +1602,7 @@ const z = reactive({
   result: {},
   selfResult: null,
   answer: null,
-  voice: false,
+  voice: null,
 })
 const set = (patch) => Object.assign(z, patch)
 const still = useReducedMotion()
@@ -1786,7 +1786,7 @@ function stage(m) {
     mode: m,
     draw: '',
     why: false,
-    voice: false,
+    voice: null,
     ...{
       map: {},
       read: { step: 0 },
@@ -1850,12 +1850,15 @@ async function gradeCheck(indexes) {
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 let alive = true
 async function review() {
+  const u = z.u
   set({ wait: 'own' })
   try {
-    const { id } = await requestFlowSelfExplanation(analysisId.value, z.u, z.text)
+    const { id } = await requestFlowSelfExplanation(analysisId.value, u, z.text)
     for (let i = 0; i < 80 && alive; i++) {
       await sleep(1500)
-      const { items } = await fetchFlowSelfExplanations(analysisId.value, z.u)
+      // 다른 묶음으로 옮겼으면 그만 읽는다 (결과는 그 묶음 기록에 남는다)
+      if (z.u !== u) return set({ wait: 0 })
+      const { items } = await fetchFlowSelfExplanations(analysisId.value, u)
       const found = items.find((x) => x.id === id)
       if (found && found.status !== 'PENDING') {
         if (found.status === 'FAILED') throw new Error('피드백을 받지 못했어요. 다시 시도해 주세요')
@@ -1874,16 +1877,19 @@ const interviewQuestion = () => data.details[z.u]?.interview?.questions?.[0] ?? 
 async function send() {
   const question = interviewQuestion()
   if (!question) return finish()
+  const u = z.u
   set({ wait: 'talk' })
   try {
     let answer = await submitAnswer(question.id, z.ans.trim(), {
       source: z.voice ? 'VOICE' : 'TEXT',
+      delivery: z.voice?.delivery,
       followUpOf: z.turn && z.answer ? z.answer.id : null,
     })
     for (let i = 0; i < 80 && alive && answer.status === 'PENDING'; i++) {
       await sleep(1500)
       answer = await fetchAnswer(answer.id)
     }
+    if (z.u !== u) return set({ wait: 0 })
     if (answer.status === 'FAILED') throw new Error(answer.errorMessage ?? '읽지 못했어요')
     set({ answer, talk: 2, wait: 0 })
     loadUnits().catch(() => {})
@@ -1931,7 +1937,7 @@ async function record() {
       const blob = new Blob(chunks, { type: recorder.mimeType })
       try {
         const res = await transcribeAnswer(interviewQuestion().id, blob, Math.max(0.1, z.sec))
-        set({ ans: `${z.ans} ${res.text}`.trim(), voice: true, talk: 0 })
+        set({ ans: `${z.ans} ${res.text}`.trim(), voice: { delivery: res.delivery }, talk: 0 })
         dc.say('받아썼어요. 고친 뒤 보내세요')
       } catch (e) {
         set({ talk: 0 })

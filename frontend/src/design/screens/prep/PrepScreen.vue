@@ -152,7 +152,10 @@ onMounted(load)
                   >
                 </span>
                 <span class="t">{{ q.state }}</span>
-                <RouterLink :class="['b', q.id === firstOpen ? 'or' : '']" :to="to()">
+                <RouterLink
+                  :class="['b', q.id === firstOpen ? 'or' : '']"
+                  :to="{ ...to(), query: { q: String(q.id) } }"
+                >
                   {{ q.done ? '다시 보기' : '답하기' }}
                 </RouterLink>
               </li>

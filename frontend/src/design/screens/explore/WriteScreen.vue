@@ -6,6 +6,8 @@ import { createPost, fetchPost, updatePost } from '@/api/posts'
 import { fetchAnalyses, fetchAnalysis } from '@/api/analyses'
 import { fetchConcept, fetchConcepts } from '@/api/concepts'
 import { errorDetails, errorMessage } from '@/api/http'
+import { useLeaveGuard } from '@/composables/useLeaveGuard'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import { BOARD_TYPES, DEFAULT_BOARD_TYPE, isBoardType } from '@/components/community/boardTypes'
 import DcSelect from '../../chrome/DcSelect.vue'
 import DcShell from '../../chrome/DcShell.vue'
@@ -26,6 +28,20 @@ const analyses = ref([])
 const concepts = ref([])
 const failed = ref('')
 const busy = ref(false)
+
+// 쓰던 글을 두고 떠나면 묻는다. 새로고침·탭 닫기는 브라우저 경고 (useLeaveGuard)
+const attached = () =>
+  kind.value === 'analysis' ? analysisId.value : kind.value === 'concept' ? conceptId.value : null
+const snapshot = (heading = title.value, body = content.value) =>
+  JSON.stringify([board.value, heading, body, kind.value, attached()])
+const initial = ref(snapshot())
+let submitted = false
+const {
+  open: leaveOpen,
+  stay,
+  leave,
+  dialog: leaveDialog,
+} = useLeaveGuard(() => !submitted && snapshot() !== initial.value)
 
 const KINDS = [
   ['none', '첨부 없음'],
@@ -78,7 +94,12 @@ async function prefill() {
 }
 
 onMounted(async () => {
-  if (!id.value) return prefill()
+  if (!id.value) {
+    await prefill()
+    // 미리 채운 첨부까지가 처음 상태다. 불러오는 동안 쓴 글은 바뀐 것으로 본다
+    initial.value = snapshot(String(route.query.title ?? ''), '')
+    return
+  }
   try {
     const post = await fetchPost(id.value, { countView: false })
     board.value = post.boardType
@@ -87,6 +108,7 @@ onMounted(async () => {
     conceptId.value = post.concept?.id ?? null
     analysisId.value = post.analysis?.id ?? null
     kind.value = post.analysis ? 'analysis' : post.concept ? 'concept' : 'none'
+    initial.value = snapshot()
   } catch (e) {
     failed.value = errorMessage(e)
   }
@@ -109,6 +131,7 @@ async function submit() {
   }
   try {
     const saved = id.value ? await updatePost(id.value, body) : await createPost(body)
+    submitted = true
     router.push(`/community/${saved?.id ?? id.value}`)
   } catch (e) {
     failed.value = Object.values(errorDetails(e) ?? {})[0] ?? errorMessage(e)
@@ -205,5 +228,6 @@ async function submit() {
         </section>
       </form>
     </div>
+    <ConfirmDialog v-model:open="leaveOpen" v-bind="leaveDialog" @confirm="leave" @cancel="stay" />
   </DcShell>
 </template>

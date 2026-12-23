@@ -29,7 +29,8 @@ const index = ref(0)
 const follow = ref(false)
 const all = ref(false)
 const text = ref('')
-const voice = ref(false)
+// 받아쓴 글로 시작한 답이면 { delivery } (FR-1e AC60·AC61)
+const voice = ref(null)
 const hint = ref(false)
 const editing = ref(false)
 const busy = ref(false)
@@ -75,7 +76,7 @@ function go(i) {
   editing.value = false
   hint.value = false
   text.value = ''
-  voice.value = false
+  voice.value = null
   failed.value = ''
 }
 
@@ -148,6 +149,7 @@ async function send(again = false) {
       ? await retryAnswer(answer.value.id)
       : await submitAnswer(question.value.id, text.value.trim(), {
           source: voice.value ? 'VOICE' : 'TEXT',
+          delivery: voice.value?.delivery,
           followUpOf: follow.value ? root.value.id : null,
         })
     const result = await wait(first)
@@ -163,7 +165,7 @@ async function send(again = false) {
 
 function redo() {
   text.value = answer.value.answer
-  voice.value = false
+  voice.value = null
   editing.value = true
 }
 
@@ -172,7 +174,7 @@ function followUp() {
   editing.value = false
   hint.value = false
   text.value = ''
-  voice.value = false
+  voice.value = null
 }
 
 const spot = () => `${question.value?.id}:${follow.value}`
@@ -184,7 +186,7 @@ const { recording, seconds, start, stop, cancel } = useRecorder({
       const result = await transcribeAnswer(question.value.id, blob, duration)
       if (at !== spot()) return
       text.value = `${text.value} ${result.text}`.trim()
-      voice.value = true
+      voice.value = { delivery: result.delivery }
       say('받아썼어요. 고친 뒤 보내세요')
     } catch (e) {
       say(errorMessage(e))
