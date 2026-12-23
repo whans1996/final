@@ -71,6 +71,18 @@ describe('scrollBehavior (WP-12b AC13)', () => {
     expect(touched).toHaveBeenCalledWith(false)
   })
 
+  it('UX-17 AC39 기다리는 사이 다른 화면으로 가면 앞 화면의 위치로 새 화면을 움직이지 않는다', async () => {
+    vi.useFakeTimers()
+    pageHeight(300)
+    const late = vi.fn()
+    scrollBehavior(loc('/concepts'), loc('/concepts/1'), { left: 0, top: 1500 }).then(late)
+    await vi.advanceTimersByTimeAsync(100)
+    expect(scrollBehavior(loc('/concepts/2'), loc('/concepts'), null)).toEqual({ top: 0 })
+    pageHeight(4000)
+    await vi.advanceTimersByTimeAsync(SCROLL_WAIT_MS)
+    expect(late).toHaveBeenCalledExactlyOnceWith(false)
+  })
+
   it('AC13 같은 경로에서 쿼리만 바뀌면(?tab=·?page=·?scenario=&step=) 움직이지 않는다', () => {
     const from = loc('/analyses/3', { query: { tab: 'files' } })
     expect(scrollBehavior(loc('/analyses/3', { query: { tab: 'concepts' } }), from, null)).toBe(

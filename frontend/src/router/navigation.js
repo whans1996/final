@@ -44,10 +44,12 @@ export function trackPopNavigation(router) {
 export const SCROLL_WAIT_MS = 1500
 const SCROLL_CHECK_MS = 50
 const USER_SCROLL = ['wheel', 'touchmove', 'keydown']
+/** 기다리는 중인 위치 복원을 그만둔다. 라우터는 늦게 온 답도 그대로 적용하므로 다음 이동이 불러 준다 */
+let cancelRestore = null
 
 /**
  * UX-17 AC39: 뒤로 온 목록은 다시 불러오는 동안 짧아서 바로 옮기면 맨 위에 멈춘다. 저장된 위치까지 길어지면 옮긴다.
- * 끝내 짧으면 갈 수 있는 데까지 가고, 그사이 사용자가 직접 움직였으면 건드리지 않는다(false).
+ * 끝내 짧으면 갈 수 있는 데까지 가고, 그사이 사용자가 직접 움직였거나 다른 곳으로 갔으면 건드리지 않는다(false).
  */
 function restorePosition(saved) {
   const tallEnough = () =>
@@ -57,10 +59,12 @@ function restorePosition(saved) {
     let waited = 0
     const finish = (position) => {
       clearInterval(timer)
+      cancelRestore = null
       USER_SCROLL.forEach((name) => window.removeEventListener(name, stop))
       resolve(position)
     }
     const stop = () => finish(false)
+    cancelRestore = stop
     const timer = setInterval(() => {
       waited += SCROLL_CHECK_MS
       if (tallEnough() || waited >= SCROLL_WAIT_MS) finish(saved)
@@ -70,6 +74,7 @@ function restorePosition(saved) {
 }
 
 export function scrollBehavior(to, from, savedPosition) {
+  cancelRestore?.()
   if (savedPosition) return restorePosition(savedPosition)
   const samePath = to.path === from.path
   if (to.hash && (!samePath || to.hash !== from.hash)) return { el: to.hash, top: HASH_OFFSET }

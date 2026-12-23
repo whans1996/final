@@ -193,6 +193,7 @@ describe('UserFollowsView 목록에서 바로 팔로우·취소 (UX-17 AC38)', (
   it('UX-17 AC38 내 팔로잉 목록에서 취소하면 줄이 사라지고 수가 줄며, 되돌리기로 다시 팔로우한다', async () => {
     const { wrapper } = await open('/users/3/follows?tab=followings', {
       beforeNavigate: loginAs(ME),
+      attachTo: document.body,
     })
     expect(wrapper.find('h1').text()).toBe('내 팔로우')
     expect(button(wrapper, 9).text()).toBe('팔로우 취소')
@@ -203,6 +204,9 @@ describe('UserFollowsView 목록에서 바로 팔로우·취소 (UX-17 AC38)', (
     expect(ids(wrapper)).toEqual([10])
     expect(tabText(wrapper, 'followings')).toBe('팔로잉 1')
     expect(message(wrapper).text()).toContain('회원9님 팔로우를 취소했어요')
+    // 누른 버튼이 사라졌으므로 포커스는 결과 글로 간다. 성공을 실패로 말하지 않는다
+    expect(document.activeElement).toBe(message(wrapper).element)
+    expect(wrapper.text()).not.toContain('하지 못했어요')
 
     await wrapper.find('[data-action="undo-unfollow"]').trigger('click')
     await flushPromises()
@@ -210,6 +214,8 @@ describe('UserFollowsView 목록에서 바로 팔로우·취소 (UX-17 AC38)', (
     expect(ids(wrapper)).toEqual([9, 10])
     expect(tabText(wrapper, 'followings')).toBe('팔로잉 2')
     expect(message(wrapper).text()).toContain('회원9님을 팔로우했어요')
+    expect(wrapper.text()).not.toContain('하지 못했어요')
+    wrapper.unmount()
   })
 
   it('UX-17 AC38 마지막 한 명까지 취소하면 빈 안내와 사람 찾기 버튼이 보인다', async () => {
