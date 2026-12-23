@@ -176,7 +176,11 @@ async function make() {
               :maxlength="INVITE_CODE_LENGTH"
             />
             <p role="alert" class="er" style="min-height: 1.5em">{{ codeError }}</p>
-            <button class="b big" style="margin-top: auto" :disabled="busy">참여하기</button>
+            <p class="s mu" style="margin-top: auto">
+              팀원에게는 닉네임·학습 수준·담당 폴더가 보여요. 퀴즈 점수는 팀 합계에만 들어가고, 팀
+              상세에서 바꿀 수 있어요.
+            </p>
+            <button class="b big" :disabled="busy">참여하기</button>
           </form>
           <form class="w c" @submit.prevent="make">
             <h2>새 팀 만들기</h2>

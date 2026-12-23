@@ -424,7 +424,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
     <nav v-if="open === 'menu'" class="drop pop" aria-label="내 메뉴" style="width: 240px">
       <strong style="padding: 8px 12px; font-size: 19px">{{ name }}</strong>
       <RouterLink class="mi" :to="`/users/${auth.user?.id}`">내 프로필</RouterLink>
-      <RouterLink class="mi" to="/settings">설정</RouterLink>
+      <RouterLink class="mi" to="/me/settings">설정</RouterLink>
       <RouterLink class="mi" to="/help">도움말</RouterLink>
       <button type="button" class="mi" @click="logout">로그아웃</button>
     </nav>

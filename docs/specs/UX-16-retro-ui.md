@@ -3,7 +3,7 @@
 - 상태: APPROVED (2026-12-22 사용자 "이제부터 구현을 시작할거야", "최종적으로 결정한 시안은 레트로 버전")
 - 담당: B 김준섭 · 조율 이슈 #618
 - 모양·배치 정본 (12-23, AC26): 시안 https://claude.ai/artifact/QxeMVkNnwb73sT8wNZFKs8 (Design artifact `project/*.dc.html`). AC18~AC25의 노선도 테마는 AC26이 대체한다. 레트로는 로컬 브랜치 `keep/UX-16-retro`, 노선도 테마는 `keep/UX-16-before-mockup-rebuild`
-- **머지 금지**: A 작업이 끝난 뒤 두 사람이 만나 확인하고 머지한다. 그 전에는 로컬 브랜치에만 둔다 (push·PR 안 함)
+- **머지 금지**: A 작업이 끝난 뒤 두 사람이 만나 확인하고 머지한다. PR은 12-23 사용자 지시로 열었다 (A 작업 #625를 합친 뒤)
 
 ## 수용 기준
 

@@ -7,6 +7,8 @@ import { errorCode, errorMessage } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
 import DcQRoad from '../../chrome/DcQRoad.vue'
 import DcShell from '../../chrome/DcShell.vue'
+import EvidenceLink from '@/components/quiz/EvidenceLink.vue'
+import MyQuestionTry from '@/components/reviewplan/MyQuestionTry.vue'
 import { addDays, dayLabel, shortDay } from './dates'
 
 const route = useRoute()
@@ -283,6 +285,27 @@ onBeforeUnmount(() => {
                 </button>
               </section>
             </div>
+          </div>
+          <!-- 답을 연 뒤에만: 근거 줄과 내가 만든 문항 -->
+          <div v-if="open && (code || card.myQuestions?.length)" class="c" style="gap: 14px">
+            <div v-if="code" class="legacy" style="text-align: center">
+              <EvidenceLink
+                :analysis-id="code.analysisId"
+                :evidence="code"
+                label="내 코드에서 보기"
+                action="open-my-code"
+              />
+            </div>
+            <details v-if="card.myQuestions?.length" class="w" data-section="my-questions">
+              <summary style="font-weight: 800; cursor: pointer">내 문항 풀어 보기</summary>
+              <div class="legacy c" style="gap: 16px; margin-top: 12px">
+                <MyQuestionTry
+                  v-for="mine in card.myQuestions"
+                  :key="`${card.plan.id}-${mine.id}`"
+                  :question="mine"
+                />
+              </div>
+            </details>
           </div>
           <div class="r" style="justify-content: center; gap: 10px">
             <button

@@ -147,7 +147,48 @@
             내 코드는 비밀값을 가린 뒤 OpenAI로 보내 설명을 만들어요. 비공개이거나 민감한 코드는
             올리지 마세요.
           </p>
-          <RouterLink :to="L['Terms']" style="font-weight: 700; text-underline-offset: 4px"
+          <details>
+            <summary style="font-weight: 700; cursor: pointer">자세히</summary>
+            <ul
+              style="
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+                padding-left: 20px;
+                line-height: 1.7;
+              "
+            >
+              <li>
+                분석을 위해 선정한 주요 파일이 외부 AI 모델(OpenAI)로 전송돼요.
+                application.yml·build.gradle·package.json 같은 설정 파일도 포함될 수 있어요. 키처럼
+                보이는 문자열이나 password·secret 같은 이름의 값처럼 비밀로 보이는 값만 가린 원문이
+                가요.
+              </li>
+              <li>
+                모든 파일 해설을 켜면 나머지 코드 파일도 짧은 해설·폴더별 요약·보강 퀴즈를 만들려고
+                보내요. 이때 yml·yaml·properties·application*.json 파일과 vite.config.js처럼 이름에
+                .config.가 든 파일은 값을 모두 지우고 키 이름만 보내요. 그 밖의
+                파일(package.json·build.gradle 등)은 비밀로 보이는 값만 가려요. 분석이 끝나면 묻기
+                탭 검색을 위해 설정 파일을 뺀 코드 조각과 파일 요약을 Google Gemini 임베딩으로 미리
+                보내요.
+              </li>
+              <li>
+                묻기 탭에서 질문하면 질문과 관련 코드 조각을 찾으려고 Google Gemini 임베딩으로
+                보내고, 묻기 탭 답변을 만들려고 찾은 조각을 OpenAI로 보내요. 내 분석에서는 선정하지
+                않은 파일의 조각도 쓰일 수 있어요. 파일 목록의 "AI 설명 받기"는 고른 파일을 OpenAI로
+                보내요.
+              </li>
+              <li><code>.env</code>·키 파일(.pem 등)·숨은 폴더는 아예 읽지 않아요.</li>
+              <li>
+                장애 때는 교육용 AI 게이트웨이를 거쳐 같은 모델로 보낼 수 있어요. 둘 다 쓸 수 없을
+                때 서버에 로컬 AI가 있으면 그것으로 간이 분석하며, 이때는 외부로 전송되지 않아요.
+              </li>
+            </ul>
+          </details>
+          <RouterLink
+            :to="L['Terms']"
+            target="_blank"
+            style="font-weight: 700; text-underline-offset: 4px"
             >어디로 무엇이 가나요</RouterLink
           ><label class="ck" style="margin-top: auto; align-items: flex-start"
             ><input name="consent" type="checkbox" :checked="d.ok" @change="d.onOk($event)" />위

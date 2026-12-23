@@ -9,6 +9,7 @@ export function useRecorder({ onBlob, onError }) {
   let ticker = null
   let consented = false
   let alive = true
+  let asking = false
 
   function stop() {
     clearInterval(ticker)
@@ -16,15 +17,30 @@ export function useRecorder({ onBlob, onError }) {
   }
 
   async function start() {
+    if (asking || recorder?.state === 'recording') return
+    asking = true
+    try {
+      await record()
+    } finally {
+      asking = false
+    }
+  }
+
+  async function record() {
     if (!consented) {
       consented = await askConfirm(
-        '녹음하기 전에 확인해 주세요. 음성은 받아쓰기를 위해 OpenAI로 보내져요. 왜이코드 서버에는 음성을 저장하지 않고 받아쓴 글만 저장해요.',
+        '녹음하기 전에 확인해 주세요. 음성은 받아쓰기를 위해 OpenAI로 보내져요. 왜이코드 서버에는 음성을 저장하지 않고 받아쓴 글만 저장해요. OpenAI는 자체 정책에 따라 남용 감시를 위해 최대 30일 보관할 수 있어요.',
         { confirmLabel: '동의하고 녹음', danger: false },
       )
       if (!consented) return
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      // 권한 창이 떠 있는 동안 화면을 떠났으면 켜지 않는다
+      if (!alive) {
+        stream.getTracks().forEach((track) => track.stop())
+        return
+      }
       const chunks = []
       recorder = new MediaRecorder(stream)
       recorder.ondataavailable = (event) => chunks.push(event.data)

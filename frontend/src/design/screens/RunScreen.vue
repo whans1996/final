@@ -188,6 +188,8 @@ const props = defineProps({
   status: { type: Object, default: null },
   /** GET /analyses/{id} (개요가 준비되기 전에는 overview가 없다) */
   analysis: { type: Object, default: null },
+  /** useCompletionNotice() */
+  notice: { type: Object, default: null },
 })
 const emit = defineEmits(['cancelled'])
 const router = useRouter()
@@ -290,7 +292,10 @@ const d = computed(() => {
     say: `${name}를 분석하고 있어요`,
     pct: Math.round(s?.progress ?? 0),
     eta: message.value || '다른 화면에 가 있어도 계속돼요',
-    later: () => router.push('/dashboard'),
+    later: async () => {
+      const on = await props.notice?.enable()
+      message.value = on ? '이 탭을 열어 두면 끝날 때 알려 드려요' : '브라우저 알림이 꺼져 있어요'
+    },
     stop,
     st: steps.map((x, i) => ({
       t: x.label,

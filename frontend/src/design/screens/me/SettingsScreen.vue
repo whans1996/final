@@ -94,13 +94,13 @@ async function save() {
   }
 }
 
+// 탈퇴 안내는 접힌 칸과 확인 창에 같은 글로 보인다
+const WITHDRAW_NOTICE =
+  '탈퇴하면 이메일·닉네임·소개가 지워지고 모든 기기에서 로그아웃돼요. 내 분석(업로드한 코드와 결과)은 모두 삭제돼요. 팀장인 팀은 가장 먼저 가입한 팀원에게 넘어가고, 혼자인 팀은 삭제돼요. 작성한 글과 댓글은 "탈퇴한 사용자"로 남아요. 되돌릴 수 없어요.'
 const canLeave = computed(() => !!leavePassword.value)
 async function leave() {
   if (!canLeave.value) return
-  const ok = await askConfirm(
-    '탈퇴하면 분석과 배운 기록이 지워지고 되돌릴 수 없어요. 팀장인 팀은 가장 먼저 가입한 팀원에게 넘어가요.',
-    { confirmLabel: '탈퇴', danger: true },
-  )
+  const ok = await askConfirm(WITHDRAW_NOTICE, { confirmLabel: '탈퇴', danger: true })
   if (!ok) return
   leaveError.value = ''
   try {
@@ -188,6 +188,7 @@ const restartCoach = useCoachRestart()
           <MotionSettingSection />
           <form class="d c" novalidate @submit.prevent="leave">
             <h2>회원 탈퇴</h2>
+            <p data-role="withdraw-notice">{{ WITHDRAW_NOTICE }}</p>
             <label for="s6" style="font-weight: 700">현재 비밀번호</label>
             <input
               id="s6"

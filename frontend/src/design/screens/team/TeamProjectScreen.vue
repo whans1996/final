@@ -1,4 +1,5 @@
 <script setup>
+import { askConfirm } from '@/composables/useConfirmDialog'
 // 시안(12-23) TeamProject: 발표 때 위험한 부분 (폴더 × 영역 이해도)
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
@@ -94,13 +95,26 @@ async function load() {
 }
 watch([teamId, projectId], load, { immediate: true })
 
+const linking = ref(false)
 async function link() {
+  if (linking.value) return
+  const joined = project.value.me.participating
+  const ok = await askConfirm(
+    joined
+      ? '연결을 해제할까요? 이 저장소의 내 분석이 팀 화면에서 빠져요.'
+      : '내 분석을 연결할까요? 이 저장소의 내 최신 분석(비공개 포함)의 수준·버전·퀴즈 결과가 내 공개 범위대로 팀에 보여요',
+    { confirmLabel: joined ? '연결 해제' : '연결하기', danger: joined },
+  )
+  if (!ok) return
+  linking.value = true
   try {
-    if (project.value.me.participating) await leaveTeamProject(teamId.value, projectId.value)
+    if (joined) await leaveTeamProject(teamId.value, projectId.value)
     else await joinTeamProject(teamId.value, projectId.value)
     await load()
   } catch (e) {
     say(errorMessage(e))
+  } finally {
+    linking.value = false
   }
 }
 
@@ -237,7 +251,7 @@ async function detail(event) {
                   >내 분석 {{ me?.analysis ? `v${me.analysis.versionNumber}` : '없음' }}</strong
                 ></span
               >
-              <button type="button" class="b" @click="link">
+              <button type="button" class="b" :disabled="linking" @click="link">
                 {{ project.me.participating ? '연결 해제' : '내 분석 연결' }}
               </button>
             </div>

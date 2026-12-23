@@ -31,7 +31,7 @@ const WHY = {
 }
 
 const text = ref('')
-const keep = ref(true)
+const keep = ref(false)
 const consent = ref(false)
 const busy = ref(false)
 const failed = ref('')

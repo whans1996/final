@@ -15,6 +15,27 @@
         line-height: 1.5;
       "
     >
+      <div
+        v-if="!ready"
+        style="
+          position: absolute;
+          inset: 64px 0 0 0;
+          z-index: 4;
+          background: #edf2f1;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 16px;
+          padding: 24px 24px 24px 120px;
+        "
+      >
+        <template v-if="data.error">
+          <p class="er" role="alert">{{ data.error }}</p>
+          <button type="button" class="b wt" data-action="retry" @click="load">다시 시도</button>
+        </template>
+        <p v-else role="status">불러오는 중</p>
+      </div>
       <header
         :style="`position:absolute;inset:0 0 auto 0;height:64px;display:flex;align-items:center;gap:${d.hg}px;padding:0 ${d.padX}px;background:#fff;z-index:5`"
       >
@@ -832,8 +853,9 @@
                     {{ d.aiA }}
                   </p>
                   <RouterLink
+                    v-if="d.aiTo"
                     class="mono"
-                    :to="L['Files']"
+                    :to="d.aiTo"
                     style="font-size: 14px; font-weight: 700; text-underline-offset: 4px"
                     >{{ d.aiS }}</RouterLink
                   >
@@ -1504,6 +1526,7 @@ import { useDcApp } from '../chrome/useDcApp'
 import { L } from '../links'
 import '../design.css'
 import TableNote from '@/components/analysis/TableNote.vue'
+import { codeLink } from '@/utils/codeLink'
 import { LAYER_NAMES, buildMap, buildQuestions, buildSteps, stageOf } from './main/data'
 
 const route = useRoute()
@@ -1630,6 +1653,7 @@ async function loadFiles(u) {
 // ── 주소 ↔ 화면: /map 지도, /learn[/unitId] 흐름, /talk 면접 ──
 function applyRoute() {
   if (!ready.value) return
+  dropRecording()
   const room = route.meta.room
   const unitId = Number(route.params.unitId)
   if (room === 'MAP') {
@@ -1722,6 +1746,7 @@ async function open(i, m, st) {
   )
 }
 function back() {
+  dropRecording()
   set({ mode: 'map', peek: null, run: false, draw: '' })
   go({ t: 0 }, 800)
 }
@@ -1733,10 +1758,12 @@ function toMap() {
 function stage(m) {
   const questions = buildQuestions(data.details[z.u])
   const length = data.details[z.u]?.steps.length ?? 1
+  dropRecording()
   set({
     mode: m,
     draw: '',
     why: false,
+    voice: false,
     ...{
       map: {},
       read: { step: 0 },
@@ -1778,7 +1805,7 @@ async function finishRead() {
 async function gradeCheck(indexes) {
   const detail = data.details[z.u]
   const questions = buildQuestions(detail)
-  if (guest.value) return dc.say('가입하면 채점과 복습이 돼요')
+  if (guest.value) return router.push({ path: '/signup', query: { redirect: route.fullPath } })
   set({ wait: 'check' })
   try {
     const res = await submitQuizAttempt(
@@ -1847,16 +1874,31 @@ async function send() {
 let recorder = null
 let ticker = null
 let consented = false
+let asking = false
 async function speak() {
+  if (asking || recorder?.state === 'recording') return
+  asking = true
+  try {
+    await record()
+  } finally {
+    asking = false
+  }
+}
+async function record() {
   if (!consented) {
     consented = await askConfirm(
-      '녹음하기 전에 확인해 주세요. 음성은 받아쓰기를 위해 OpenAI로 보내져요. 왜이코드 서버에는 음성을 저장하지 않고 받아쓴 글만 저장해요.',
+      '녹음하기 전에 확인해 주세요. 음성은 받아쓰기를 위해 OpenAI로 보내져요. 왜이코드 서버에는 음성을 저장하지 않고 받아쓴 글만 저장해요. OpenAI는 자체 정책에 따라 남용 감시를 위해 최대 30일 보관할 수 있어요.',
       { confirmLabel: '동의하고 녹음', danger: false },
     )
     if (!consented) return
   }
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    // 권한 창이 떠 있는 동안 화면이나 단계를 떠났으면 켜지 않는다
+    if (!alive || z.mode !== 'talk') {
+      stream.getTracks().forEach((track) => track.stop())
+      return
+    }
     const chunks = []
     recorder = new MediaRecorder(stream)
     recorder.ondataavailable = (event) => chunks.push(event.data)
@@ -1887,6 +1929,14 @@ function hush() {
   clearInterval(ticker)
   if (recorder?.state === 'recording') recorder.stop()
 }
+/** 녹음을 받아쓰지 않고 마이크만 끈다 */
+function dropRecording() {
+  clearInterval(ticker)
+  if (recorder?.state !== 'recording') return
+  const { stream } = recorder
+  recorder.onstop = () => stream.getTracks().forEach((track) => track.stop())
+  recorder.stop()
+}
 
 // ── 묻기·복습 담기 ──
 async function ask(question) {
@@ -1904,7 +1954,12 @@ async function ask(question) {
     })
     const cite = res.citations?.find((c) => c.path)
     set({
-      askR: [question, res.answer, cite ? `${cite.path.split('/').pop()} ${cite.startLine}행` : ''],
+      askR: [
+        question,
+        res.answer,
+        cite ? `${cite.path.split('/').pop()} ${cite.startLine}행` : '',
+        codeLink(analysisId.value, cite),
+      ],
       wait: 0,
     })
     aiUsage.refresh?.()
@@ -2365,7 +2420,9 @@ function view() {
                   : '직접 써 보기'
                 : qk < sset.length - 1
                   ? '다음'
-                  : '제출하고 정답 보기',
+                  : guest.value
+                    ? '가입하고 채점 받기'
+                    : '제출하고 정답 보기',
               own: !z.fixed ? '피드백 받기' : passed ? '면접 질문으로' : '다시 써 보기',
               talk: z.talk === 2 ? '기능 목록으로' : '답 보내기',
             }[z.mode] ?? '')
@@ -2655,6 +2712,7 @@ function view() {
     aiOn: !!reply,
     aiA: reply?.[1],
     aiS: reply?.[2],
+    aiTo: reply?.[3],
     askQ: z.askQ,
     onAsk: (e) => set({ askQ: e.target.value }),
     asked: (e) => {
@@ -2868,8 +2926,7 @@ onMounted(load)
 onBeforeUnmount(() => {
   alive = false
   cancelAnimationFrame(raf)
-  clearInterval(ticker)
-  if (recorder?.state === 'recording') recorder.stop()
+  dropRecording()
   observer?.disconnect()
 })
 watch(analysisId, (id) => id && load())

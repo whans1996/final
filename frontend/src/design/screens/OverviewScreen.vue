@@ -4,6 +4,7 @@
     :analysis-id="d.id"
     :status="d.status"
     :analysis="d.analysis"
+    :notice="notice"
     @cancelled="d.cancelled"
   />
   <DcShell v-else current="projects" tab="내프로젝트">
@@ -256,6 +257,7 @@ import DcRouteTable from '../chrome/DcRouteTable.vue'
 import DcSeg from '../chrome/DcSeg.vue'
 import { routeRows, useFlowRoutes } from '../chrome/useFlowRoutes'
 import RunScreen from './RunScreen.vue'
+import { useCompletionNotice } from '@/composables/useCompletionNotice'
 
 const route = useRoute()
 const router = useRouter()
@@ -268,6 +270,15 @@ const fileLink = (fileId, line) => ({
 })
 
 const conceptCount = ref(null)
+// 권한은 분석 화면의 "끝나면 알림 받기"를 누를 때만 묻는다 (WP-4 AC11)
+const notice = useCompletionNotice()
+watch(
+  () => ctx.status.value?.status,
+  (status) => {
+    if (status === 'DONE') notice.notify('분석이 끝났어요', '왜이코드에서 결과를 확인해 주세요')
+    if (status === 'FAILED') notice.notify('분석하지 못했어요', '왜이코드에서 이유를 확인해 주세요')
+  },
+)
 const open = ref(false)
 const title = ref('')
 const isPublic = ref(false)
@@ -318,12 +329,24 @@ const saveTitle = () =>
     await updateAnalysis(id.value, { title: title.value.trim() })
     ctx.loadDetail?.()
   }, '저장했어요')
-const togglePublic = (event) =>
-  run(async () => {
-    const next = event.target.checked
-    await updateVisibility(id.value, next)
-    isPublic.value = next
-  }, '공유 범위를 바꿨어요')
+// 공개로 켜기는 남에게 보일 파일·가린 값을 먼저 확인하는 분석 도구에서 한다
+async function togglePublic(event) {
+  const box = event.target
+  if (box.checked) {
+    box.checked = false
+    return router.push({ path: `/analyses/${id.value}/tools`, query: { view: 'manage' } })
+  }
+  const ok = await askConfirm('공개를 끌까요? 남이 더는 이 분석을 볼 수 없어요.', {
+    confirmLabel: '공개 끄기',
+  })
+  if (ok) {
+    await run(async () => {
+      await updateVisibility(id.value, false)
+      isPublic.value = false
+    }, '공유 범위를 바꿨어요')
+  }
+  box.checked = isPublic.value
+}
 const copyLink = () =>
   run(async () => {
     const link = await createShareLink(id.value, 7)

@@ -16,6 +16,7 @@ import { useJourney } from '@/composables/useJourney'
 import { useAuthStore } from '@/stores/auth'
 import { splitSentences } from '@/utils/coverLetterLabels'
 import { layerLabel, LAYER_ORDER } from '@/utils/layers'
+import { parseLines } from '@/utils/interviewFormat'
 import DcShell from '../chrome/DcShell.vue'
 import { useToast } from '../chrome/useToast'
 
@@ -70,13 +71,18 @@ const tree = computed(() => {
   }
   return [...groups].map(([layer, items]) => ({ t: layerLabel(layer), items }))
 })
-const line = computed(() => Number(route.query.line) || null)
+// 근거 링크는 ?lines=a-b, 이 화면 안의 링크는 ?line=n
+const range = computed(() => {
+  const one = Number(route.query.line) || null
+  return parseLines(route.query.lines) ?? (one ? { start: one, end: one } : null)
+})
+const line = computed(() => range.value?.start ?? null)
 const rows = computed(() =>
   (file.value?.content ?? '').split('\n').map((t, i) => ({
     n: i + 1,
     t: t || ' ',
     bg:
-      i + 1 === line.value
+      range.value && i + 1 >= range.value.start && i + 1 <= range.value.end
         ? 'rgba(255,92,26,.34)'
         : q.value && t.toLowerCase().includes(q.value)
           ? 'rgba(31,70,240,.5)'
