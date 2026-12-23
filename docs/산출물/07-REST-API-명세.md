@@ -2249,7 +2249,8 @@ AI가 모든 파일에 쓴 역할·요약·태그·근거 줄 (AX-1 AC8). 근거
 |---|---|---|
 | 202 | 접수됨 | [FullRunResponse](#fullrunresponse) |
 | 404 | 없는 분석이거나 다른 회원의 분석 (ANALYSIS_404) | [ErrorResponse](#errorresponse) |
-| 409 | 분석이 DONE이 아님 (ANALYSIS_033) 또는 이미 진행 중 (ANALYSIS_034) | [ErrorResponse](#errorresponse) |
+| 409 | 분석이 DONE이 아님 (ANALYSIS_033), 이미 진행 중 (ANALYSIS_034), 빠진 것 없이 끝남 (ANALYSIS_039) | [ErrorResponse](#errorresponse) |
+| 429 | 분석 하나를 실행할 수 있는 횟수(10번)를 다 씀 (ANALYSIS_040) | [ErrorResponse](#errorresponse) |
 | 503 | 비상 스위치·하루 토큰 예산 소진 (LLM_001) | [ErrorResponse](#errorresponse) |
 
 #### `GET` /api/analyses/{id}/interview
@@ -4852,7 +4853,7 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 
 **만든 사람 불러오기 (GitHub)** · 권한: 로그인
 
-핵심 파일마다 GitHub 커밋 작성자를 가져와 팀원 GitHub 아이디와 짝지은 초안을 채운다 (FR-1h AC92·AC94). 팀이 확정한 파일은 건드리지 않는다. 키 없이 부르므로 서버 전체 시간당 60회를 넘기면 부르지 않고 503이다.
+핵심 파일마다 GitHub 커밋 작성자를 가져와 팀원 GitHub 아이디와 짝지은 초안을 채운다 (FR-1h AC92·AC94). 팀이 확정한 파일은 건드리지 않는다. 서버 전체 시간당 한도(GitHub 토큰이 있으면 2,000회, 없으면 60회)를 넘기면 부르지 않고 503이다.
 
 **파라미터**
 
@@ -6096,6 +6097,7 @@ box=received면 받은 질문, sent면 보낸 질문을 보낸 시각 최신순�
 | `isPublic` | boolean | 필수 | 공개 여부 | `false` |
 | `level` | string: BEGINNER · JUNIOR · SENIOR | 필수 | 분석 수준 | `JUNIOR` |
 | `liteMode` | boolean | 필수 | 간이 모드 여부. 성공한 LLM 호출 중 서버의 로컬 AI(Ollama)가 1건 이상이면 true. 처리 중이면 그 시점까지의 기록으로 계산한다 (F-27) | `false` |
+| `maxFlows` | integer(int32) | 필수 | 분석당 FAILED가 아닌 실행 흐름 상한 (analysis.flow.max-per-analysis) | `6` |
 | `memo` | string · null 가능 | 선택 | 메모. 주인이 아니면(mine = false) 항상 null | `JWT 필터 순서 다시 보기` |
 | `mine` | boolean | 필수 | 요청한 회원의 분석인지 | `true` |
 | `overview` | (복합 스키마) | 선택 | 프로젝트 개요. 개요 생성 전·실패 시 null | - |

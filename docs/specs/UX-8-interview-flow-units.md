@@ -329,7 +329,7 @@
   - `analysis_files` + `explain_source VARCHAR(10) NULL`: EXPLAIN이 만든 해설이면 `FULL_RUN`(3.8절 `explanationSource`). 요청 시 설명 상태(`explain_status`)와 섞지 않으려고 따로 둔다 (12-21 구현 때 더함)
   - 전체 실행 단계(`FLOWS`·`EXPLAIN`)는 `analysis_full_runs.phases` JSON 키라 DDL 없음. EXPLAIN 해설은 F-28b 파일 해설 저장 그대로
   - 분석 삭제(soft delete)는 흐름 단원 행을 지우지 않고 `steps`·`one_line`만 비운다(요청 경로처럼). 행을 지우면 FLOW 문항과 그 풀이 기록이 CASCADE로 사라져 정답률 집계가 바뀐다. 흐름 내 말로 설명은 파일 단위와 같이 글·결과만 지운다
-  - 전체 실행 다시 채우기(AX-1 `POST /full-run`)는 앞 실행의 FLOWS가 `DONE`이면 그 단계를 그대로 두고 흐름 단원을 다시 만들지 않는다(AC4 "경로를 다시 만들어도 단원은 그대로", 위와 같은 CASCADE 이유. 12-21 리뷰 반영). 흐름 단원을 지우고 새로 만드는 것은 FLOWS가 `PARTIAL`·없음일 때 주인이 `POST /flow-units`(AC10)를 부를 때뿐이고, 이때 그 분석의 흐름 문항 풀이·면접 답·읽음은 사라진다
+  - 전체 실행 다시 채우기(AX-1 `POST /full-run`)는 앞 실행의 FLOWS가 `DONE`이면 그 단계를 그대로 두고 흐름 단원을 다시 만들지 않는다(AC4 "경로를 다시 만들어도 단원은 그대로", 위와 같은 CASCADE 이유. 12-21 리뷰 반영). FLOWS가 `PARTIAL`·없음이면 `POST /flow-units`(AC10)와 전체 실행 다시 채우기가 흐름 단원을 다시 만들지만, **이미 다 만든 단원(면접 질문이 있는 단원)과 회원의 문항 풀이·면접 답이 있는 단원은 남기고** 만들지 못한 단원만 새로 만든다 (12-23 강사 리뷰 1번. 이전에는 모두 지워 풀이·면접 답·읽음이 사라졌다)
 - 산출물: `03-ERD`·`Schema.sql`(`export-schema.mjs`)을 A 레인 PR에서 고친다
 
 ## 5. 프론트엔드

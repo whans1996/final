@@ -19,8 +19,8 @@ SSAFY Final Project (Java Track, 자율 주제) · 2026-11-17 ~ 2026-12-24
 | 구분 | 기술 |
 |---|---|
 | Back-End | Java 21, Spring Boot 4, Spring Security + JWT, MyBatis, MySQL 8, Flyway, Swagger(springdoc-openapi), JavaParser(구조 분석) |
-| Front-End | Vue 3, Vite, Pinia, Vue Router, Axios, Tailwind CSS v4, Reka UI, Lucide, Vue Flow(구조 그래프), mermaid(흐름 다이어그램, F-21b 재사용) |
-| AI | OpenAI API (기본, `gpt-4.1-mini`) → SSAFY GMS (폴백, 키 있을 때) → Ollama (간이 모드 폴백), Gemini (코드 Q&A 임베딩·평가 비교용), Mock (개발·테스트) |
+| Front-End | Vue 3, Vite, Pinia, Vue Router, Axios, Tailwind CSS v4, Reka UI, Lucide, Vue Flow(구조 그래프) |
+| AI | Spring AI 2.0.3(코드 챗봇 `ChatClient`·RAG), OpenAI API (기본 `gpt-4.1-mini`, 여러 파일을 엮는 단계와 면접 피드백은 `gpt-4.1`) → SSAFY GMS (폴백, 키 있을 때) → Ollama (간이 모드 폴백), Gemini (코드 Q&A 임베딩·평가 비교용), Mock (개발·테스트) |
 | 테스트·품질 | JUnit 5, MockMvc, Testcontainers(MySQL), Vitest, Playwright, GitHub Actions |
 | 협업·개발 도구 | GitHub(개발), lab.ssafy.com GitLab(제출), Claude Code 하네스 |
 
@@ -47,10 +47,20 @@ SSAFY Final Project (Java Track, 자율 주제) · 2026-11-17 ~ 2026-12-24
 
 ## 실행 방법
 
+### 소스 받기
+개발과 배포의 기준은 `develop`이다. `main`에는 제출 때 한 번 합치므로, 그 전까지 `main`에는 실행할 소스가 없다.
+
+```bash
+git clone https://github.com/whans1996/final.git
+cd final
+git switch develop
+```
+
 ### 사전 준비
-- JDK 17+(`JAVA_HOME`, 컴파일용 JDK 21은 첫 빌드 때 Gradle이 자동으로 받음), Node 24, MySQL 8, Docker Desktop(WSL2, 테스트용 Testcontainers) — 설치 절차: [docs/환경설정.md](docs/환경설정.md)
-- 최초 1회 (PC마다): `node scripts/setup.mjs --pc <PC id>` (PC 등록, git hook 연결, 환경 점검. PC id는 [docs/환경설정.md](docs/환경설정.md) 0절)
-- 로컬 DB `vibenote` 생성과 저장소 밖 `~/.vibenote/.env` 작성 (`.env.example` 복사): [docs/환경설정.md](docs/환경설정.md) 3절
+- JDK 17+(`JAVA_HOME`, 컴파일용 JDK 21은 첫 빌드 때 Gradle이 자동으로 받음), Node 24.15 이상, MySQL 8. BE 테스트까지 돌리려면 Docker Desktop(WSL2, Testcontainers). 설치 절차: [docs/환경설정.md](docs/환경설정.md) 1~3절
+- 로컬 DB `vibenote`와 `vibenote` 계정 만들기: [docs/환경설정.md](docs/환경설정.md) 3절의 SQL
+- 환경 파일은 저장소 밖에 둔다 (Git Bash·macOS 터미널, 이미 있으면 덮어쓰지 않는다): `mkdir -p ~/.vibenote && cp -n .env.example ~/.vibenote/.env` 뒤 `DB_PASSWORD`에 위 계정의 비밀번호를 넣는다
+- **팀원만**: PC마다 한 번 `node scripts/setup.mjs --pc <PC id>` (PC 등록, git hook 연결, 환경 점검. PC id는 [docs/환경설정.md](docs/환경설정.md) 0절). 실행만 해 볼 때는 건너뛴다
 
 ### Back-End
 ```bash

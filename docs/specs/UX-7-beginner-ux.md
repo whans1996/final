@@ -130,7 +130,7 @@
 | ID | Then |
 |---|---|
 | AC67 | 카드 시드에 `## diagram` 섹션(Mermaid 부분 문법: `flowchart`·`graph`·`sequenceDiagram`)이 있으면 V72 컬럼 `concepts.diagram`에 들어가고 API `ConceptDetailResponse.diagram`으로 나간다 |
-| AC68 | 카드 상세는 수준별 설명 바로 아래에 그림을 그린다. Mermaid 라이브러리 없이 앱이 부분 문법을 직접 SVG로 그리고(`utils/miniDiagram.js`·`ConceptDiagram.vue`, 토큰 색이라 다크 대응), 읽지 못하면 글을 숨기지 않고 원문을 접어 보인다 |
+| AC68 | 카드 상세는 수준별 설명 바로 아래에 그림을 그린다. Mermaid 라이브러리 없이 앱이 부분 문법을 직접 SVG로 그리고(`utils/miniDiagram.js`·`ConceptDiagram.vue`, 토큰 색이라 다크 대응), 읽지 못하면 글을 숨기지 않고 원문을 접어 보인다. 모양은 12-23 UX-17 AC22(번호 붙은 길 + 설명)로 바뀌었다 |
 | AC69 | 그림이 있는 카드가 30장 이상이다 (점검 6.1 목록) |
 | AC70 | 시드 검사기(`seed-check`)가 `diagram`을 화면과 같은 파서(`parseDiagram`)로 읽어 보고, 못 읽으면 오류로 막는다 |
 | AC71 | 빠진 분야 카드가 40장 이상 늘어난다: 자료구조·알고리즘, 운영체제·네트워크, 배포·클라우드, 성능·운영, 테스트 전략, 설계, AI 프로젝트 흔한 스택, AI 활용 개발 |
