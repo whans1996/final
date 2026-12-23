@@ -344,6 +344,28 @@ class ApiPathMatcherTest {
     }
 
     @Test
+    void UX17_동적_조각을_받을_API가_정규식_변수_하나뿐이면_그_API다() {
+        ApiEndpoint byId = api("DELETE", "/api/analyses/{id:\\d+}", 100);
+
+        assertThat(
+                        endpoint(
+                                req("DELETE", "/api/analyses/*"),
+                                byId,
+                                api("GET", "/api/analyses/estimate", 100)))
+                .isEqualTo(byId);
+        // 같은 메서드의 리터럴 API가 받을 수도 있으면 정하지 않는다
+        assertThat(
+                        endpoint(
+                                req("DELETE", "/api/analyses/*"),
+                                byId,
+                                api("DELETE", "/api/analyses/all", 100)))
+                .isNull();
+        // 변수 자리가 아니면 그 리터럴을 부르는지 모른다
+        assertThat(endpoint(req("GET", "/api/analyses/*"), api("GET", "/api/analyses/recent", 100)))
+                .isNull();
+    }
+
+    @Test
     void W1_AC3_메서드를_모르거나_같은_구체성의_API가_둘이면_싣지_않는다() {
         // 파일은 하나로 정해져도(간선은 그대로) API는 하나로 정해지지 않는다
         assertThat(

@@ -676,6 +676,9 @@ public final class HttpLinker {
             }
             boolean axios = receiver.type() == ReceiverType.AXIOS;
             if (interceptor) {
+                if (keepsUrl(t, i)) {
+                    continue;
+                }
                 if (axios) {
                     scan.axiosHooked = true;
                 } else {
@@ -699,6 +702,105 @@ public final class HttpLinker {
                 }
             }
         }
+    }
+
+    /** 인터셉터가 바꾸면 요청이 향하는 곳이 달라지는 config 속성. */
+    private static final Set<String> ROUTING_KEYS =
+            Set.of("url", "baseURL", "method", "adapter", "allowAbsoluteUrls");
+
+    /**
+     * {@code X.interceptors.request.use(인라인 함수, …)}가 요청 주소를 바꾸지 않는지 (UX-17, 12-23). 로그인 토큰 헤더만 붙이는
+     * 인터셉터는 거의 모든 프로젝트에 있어, 이것까지 막으면 화면 → API 연결이 하나도 나오지 않는다. 함수 원문이 그 자리에 보이고, {@link
+     * #ROUTING_KEYS}를 쓰거나(대입·객체 키) 계산된 키로 쓰거나 {@code assign}·{@code delete}로 바꾸거나 다른 함수의 결과를 돌려주지
+     * 않을 때만 참이다. 이름으로 넘긴 함수·{@code use} 밖의 사용은 모르므로 거짓이다. config를 받은 다른 함수가 안에서 주소를 바꾸는 경우까지는 따라가지
+     * 않는다.
+     */
+    private boolean keepsUrl(List<JsToken> t, int i) {
+        if (!is(t, i + 5, ".") || !is(t, i + 6, "use") || !is(t, i + 7, "(")) {
+            return false;
+        }
+        int close = closingParen(t, i + 7);
+        if (close < 0) {
+            return false;
+        }
+        List<JsToken> args = t.subList(i + 8, close);
+        budget.spend(args.size());
+        boolean inline = false;
+        // 첫 함수의 매개변수 이름: 본문이 시작하기 전에 나온 이름들
+        Set<String> params = new HashSet<>();
+        for (JsToken token : args) {
+            if (token.is("=>") || token.is("{")) {
+                break;
+            }
+            if (token.kind() == JsToken.Kind.IDENT) {
+                params.add(token.text());
+            }
+        }
+        for (int k = 0; k < args.size(); k++) {
+            JsToken token = args.get(k);
+            if (token.kind() == JsToken.Kind.TEMPLATE
+                    && token.parts().stream()
+                            .flatMap(List::stream)
+                            .anyMatch(p -> ASSIGN_OPS.contains(p.text()))) {
+                return false;
+            }
+            if (token.is("=>") || token.is("function")) {
+                inline = true;
+            }
+            boolean called = k + 1 < args.size() && args.get(k + 1).is("(");
+            if (token.is("assign") || token.is("delete") || token.is("eval")) {
+                return false;
+            }
+            // config = 다른 값, { ...config, ...모르는값 }: 바뀐 config가 무엇인지 모른다
+            if (params.contains(token.text())
+                    && k + 1 < args.size()
+                    && ASSIGN_OPS.contains(args.get(k + 1).text())) {
+                return false;
+            }
+            if (token.is("...")
+                    && k + 1 < args.size()
+                    && !params.contains(args.get(k + 1).text())) {
+                return false;
+            }
+            // return rewrite(config) · => rewrite(config): 다른 함수가 만든 config는 모른다 (Promise.reject 등은
+            // .을 거친다)
+            if (called
+                    && token.kind() == JsToken.Kind.IDENT
+                    && k > 0
+                    && (args.get(k - 1).is("return") || args.get(k - 1).is("=>"))) {
+                return false;
+            }
+            boolean routing =
+                    ROUTING_KEYS.contains(token.text())
+                            || (token.kind() == JsToken.Kind.STRING
+                                    && ROUTING_KEYS.contains(token.value()));
+            if (routing
+                    && k + 1 < args.size()
+                    && (args.get(k + 1).is(":")
+                            || ASSIGN_OPS.contains(args.get(k + 1).text())
+                            || (k > 0
+                                    && !args.get(k - 1).is(".")
+                                    && (args.get(k + 1).is(",") || args.get(k + 1).is("}"))))) {
+                return false;
+            }
+            // config[key] = …: 문자열 키가 주소와 상관없으면 괜찮다
+            if (token.is("[") && k > 0) {
+                int end = closingParen(args, k);
+                boolean otherKey =
+                        end == k + 2
+                                && args.get(k + 1).kind() == JsToken.Kind.STRING
+                                && !ROUTING_KEYS.contains(args.get(k + 1).value());
+                boolean headers = args.get(k - 1).is("headers");
+                if (end > 0
+                        && end + 1 < args.size()
+                        && ASSIGN_OPS.contains(args.get(end + 1).text())
+                        && !otherKey
+                        && !headers) {
+                    return false;
+                }
+            }
+        }
+        return inline;
     }
 
     /**

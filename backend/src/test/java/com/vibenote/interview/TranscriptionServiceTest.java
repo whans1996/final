@@ -31,6 +31,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.util.unit.DataSize;
 
@@ -66,7 +67,7 @@ class TranscriptionServiceTest {
 
     @Test
     void AC62_공급자가_실패하면_SPEECH_502() {
-        when(client.transcribe(any(), eq("webm"), eq(3L)))
+        when(client.transcribe(any(), eq("webm"), any(), eq(3L)))
                 .thenThrow(new LlmUnavailableException("OpenAI 받아쓰기 500"));
 
         assertThatThrownBy(() -> service.transcribe(3L, 5L, audio, 4.0))
@@ -84,7 +85,7 @@ class TranscriptionServiceTest {
                 .isInstanceOfSatisfying(
                         BusinessException.class,
                         e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.SPEECH_502));
-        verify(client, never()).transcribe(any(), any(), anyLong());
+        verify(client, never()).transcribe(any(), any(), any(), anyLong());
         verify(aiUsageService, never()).checkAvailable(any(), any());
     }
 
@@ -93,7 +94,7 @@ class TranscriptionServiceTest {
         // 하루 한도 직전(성공 19회)에 두 요청이 겹쳐도 공급자에는 하나만 간다: 한도 확인과 성공 행 사이에 다른 요청이 끼지 못한다
         CountDownLatch calling = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
-        when(client.transcribe(any(), eq("webm"), eq(3L)))
+        when(client.transcribe(any(), eq("webm"), any(), eq(3L)))
                 .thenAnswer(
                         invocation -> {
                             calling.countDown();
@@ -110,7 +111,7 @@ class TranscriptionServiceTest {
                     .isInstanceOfSatisfying(
                             BusinessException.class,
                             e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.SPEECH_409));
-            verify(client, times(1)).transcribe(any(), any(), anyLong());
+            verify(client, times(1)).transcribe(any(), any(), any(), anyLong());
             verify(aiUsageService, times(1)).checkAvailable(user, AiLimitKind.SPEECH);
 
             release.countDown();
@@ -130,14 +131,15 @@ class TranscriptionServiceTest {
         when(userService.getActiveMember(4L)).thenReturn(user);
         CountDownLatch calling = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
-        when(client.transcribe(any(), eq("webm"), eq(3L)))
+        when(client.transcribe(any(), eq("webm"), any(), eq(3L)))
                 .thenAnswer(
                         invocation -> {
                             calling.countDown();
                             release.await(5, TimeUnit.SECONDS);
                             return new Transcription("앞", 4.2);
                         });
-        when(client.transcribe(any(), eq("webm"), eq(4L))).thenReturn(new Transcription("뒤", 4.2));
+        when(client.transcribe(any(), eq("webm"), any(), eq(4L)))
+                .thenReturn(new Transcription("뒤", 4.2));
         ExecutorService pool = Executors.newSingleThreadExecutor();
         try {
             Future<TranscriptionResponse> first =
@@ -156,7 +158,7 @@ class TranscriptionServiceTest {
 
     @Test
     void AC62_실패로_끝나도_진행_중_표시를_지워_다음_요청을_받는다() {
-        when(client.transcribe(any(), eq("webm"), eq(3L)))
+        when(client.transcribe(any(), eq("webm"), any(), eq(3L)))
                 .thenThrow(new LlmUnavailableException("OpenAI 받아쓰기 500"))
                 .thenReturn(new Transcription("글", 4.2));
 
@@ -177,15 +179,17 @@ class TranscriptionServiceTest {
                 .isInstanceOfSatisfying(
                         BusinessException.class,
                         e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.LLM_001));
-        verify(client, never()).transcribe(any(), any(), anyLong());
+        verify(client, never()).transcribe(any(), any(), any(), anyLong());
     }
 
     @Test
     void AC59_공급자가_길이를_알려_주면_그_값을_쓰고_없으면_서버가_잰_길이를_쓴다() {
-        when(client.transcribe(any(), eq("webm"), eq(3L))).thenReturn(new Transcription("글", 9.0));
+        when(client.transcribe(any(), eq("webm"), any(), eq(3L)))
+                .thenReturn(new Transcription("글", 9.0));
         assertThat(service.transcribe(3L, 5L, audio, 4.0).durationSeconds()).isEqualTo(9.0);
 
-        when(client.transcribe(any(), eq("webm"), eq(3L))).thenReturn(new Transcription("글", null));
+        when(client.transcribe(any(), eq("webm"), any(), eq(3L)))
+                .thenReturn(new Transcription("글", null));
         assertThat(service.transcribe(3L, 5L, audio, 99.0).durationSeconds()).isEqualTo(4.2);
     }
 
@@ -199,7 +203,31 @@ class TranscriptionServiceTest {
                 .isInstanceOfSatisfying(
                         BusinessException.class,
                         e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.SPEECH_400));
-        verify(client, never()).transcribe(any(), any(), anyLong());
+        verify(client, never()).transcribe(any(), any(), any(), anyLong());
         verify(aiUsageService, never()).checkAvailable(any(), any());
+    }
+
+    @Test
+    void UX17_질문과_코드_이름을_도움_글로_보내고_도움_글을_그대로_돌려주면_빈_글로_본다() {
+        InterviewQuestionRow question = new InterviewQuestionRow();
+        question.setQuestion("로그인은 왜 AuthService에 두었나요?");
+        question.setKeyPoints(new String[] {"BCrypt로 비밀번호를 비교한다"});
+        question.setEvidence(
+                new InterviewEvidence[] {
+                    new InterviewEvidence(1, "src/main/java/a/AuthController.java", 1, 9)
+                });
+        when(mapper.findQuestion(5L)).thenReturn(Optional.of(question));
+        when(client.transcribe(any(), any(), any(), anyLong()))
+                .thenReturn(new Transcription("로그인은 왜 AuthService에 두었나요?", null))
+                .thenReturn(new Transcription("책임을 나누려고요", null));
+
+        assertThat(service.transcribe(3L, 5L, audio, 4.0).text()).isEmpty();
+        assertThat(service.transcribe(3L, 5L, audio, 4.0).text()).isEqualTo("책임을 나누려고요");
+
+        ArgumentCaptor<String> hint = ArgumentCaptor.forClass(String.class);
+        verify(client, times(2)).transcribe(any(), any(), hint.capture(), anyLong());
+        assertThat(hint.getValue())
+                .contains("AuthController, AuthService, BCrypt")
+                .doesNotContain("비밀번호를 비교");
     }
 }

@@ -168,6 +168,7 @@ Codex가 9회 재리뷰 동안 같은 종류의 구멍을 회차마다 하나씩
      - Codex 12차: 래퍼가 config 매개변수의 url·method·baseURL 속성을 바꾸면 확정하지 않는다. 템플릿 `${}` 안의 인터셉터·defaults 쓰기·fetch 바꿔 끼우기도 모은다. `require`를 가린 지역 이름이 있으면 `require('axios')`가 아니다. 정규식을 끝까지 보지 못한 후보(입력 200자 초과·읽기 예산 초과)가 있으면 AMBIGUOUS. 같은 method+path에 조건만 다른 컨트롤러는 #122.
      - follow-up (11-25, #122~#125): 다른 파일에 같은 method+path가 있으면 `ApiDetector.Detection.duplicates`로 그 매핑도 후보에 넣어 AMBIGUOUS(#122), 호출 config에 method가 없으면 인스턴스 `create` config의 method(계산하지 못하면 모름, #123), 템플릿 `${}` 안의 config 속성 쓰기도 config 변경(#124), `.#x`·클래스 본문 `#x`는 변수 이름이 아님(`JsTokens.isPropertyName`, #125).
      - request 인터셉터가 있으면 그 받는 쪽 호출은 래퍼 인라인 없이 그 자리에서 URL_UNKNOWN이고, response 인터셉터는 보지 않는다.
+     - **UX-17 (12-23)**: 인라인 request 인터셉터가 요청 설정의 `headers`만 바꾸는 것이 코드로 확인되면(토큰 붙이기) URL을 그대로 본다. `url`·`baseURL`·`method`·`params` 등 주소를 바꿀 수 있는 값을 쓰거나, 설정을 다른 함수에 넘기거나, 인라인 함수가 아니면 지금처럼 `URL_UNKNOWN`이다. 우리 저장소에서 화면→API 연결 0/263이던 원인이다.
      - `fetch` 바꿔 끼우기는 선별 파일 어디서든 모든 fetch 호출에 적용한다.
      - ApiDetector의 incomplete는 50개 잘림, 경로를 알 수 없는 메서드·클래스 매핑, 190자 넘는 경로 제외 중 하나라도 있을 때다. `StructureService`가 선별 파일을 다시 훑어 구한다. 이때 확정하지 못한 후보는 AMBIGUOUS로 둔다.
      - 테스트는 `StructureAnalyzerTest` "5.3절 5", `ApiPathMatcherTest`, `ApiDetectorTest#F21a_…`에 있다.

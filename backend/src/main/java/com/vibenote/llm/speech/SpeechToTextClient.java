@@ -18,11 +18,17 @@ public interface SpeechToTextClient {
     /** 실제로 부를 수 있는지. false면 {@link #transcribe}를 부르지 않는다. */
     boolean enabled();
 
+    /** 실제로 듣지 않고 정해진 예시 글을 주는지 (mock). 화면이 "예시 글"이라고 알린다. */
+    default boolean sample() {
+        return false;
+    }
+
     /**
      * @param audio 녹음 바이트 (10MB 이하, 호출부가 검사)
      * @param format 확장자 ({@code webm|ogg|mp4|m4a}). 공급자에 보내는 파일 이름이 된다
+     * @param hint 받아쓰기를 돕는 글 (질문·나올 만한 코드 이름). 없으면 null
      * @param userId 사용량 기록용
      * @return 받아쓴 글. 실패하면 {@link com.vibenote.llm.LlmUnavailableException}
      */
-    Transcription transcribe(byte[] audio, String format, long userId);
+    Transcription transcribe(byte[] audio, String format, String hint, long userId);
 }

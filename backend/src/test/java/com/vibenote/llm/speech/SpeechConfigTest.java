@@ -49,7 +49,7 @@ class SpeechConfigTest {
 
         assertThat(client).isInstanceOf(MockSpeechToTextClient.class);
         assertThat(client.enabled()).isTrue();
-        assertThat(client.transcribe(new byte[] {1}, "webm", 3L).text())
+        assertThat(client.transcribe(new byte[] {1}, "webm", null, 3L).text())
                 .isEqualTo(MockSpeechToTextClient.FIXTURE_TEXT);
         assertThat(logs)
                 .singleElement()

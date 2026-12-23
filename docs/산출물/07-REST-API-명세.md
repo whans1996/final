@@ -10869,6 +10869,7 @@ STAR 뼈대. 행동·결과는 직접 쓴다
 | 이름 | 타입 | 필수 | 설명 | 예 |
 |---|---|---|---|---|
 | `durationSeconds` | number(double) · null 가능 | 선택 | 녹음 길이(초). 공급자 값 우선, 없으면 브라우저가 잰 값 | `42.5` |
+| `sample` | boolean | 선택 | 녹음을 실제로 받아쓰지 않은 예시 글이면 true (연습용 mock 서버). 화면이 알린다 | `false` |
 | `text` | string | 선택 | 받아쓴 글 | `TodoController가 요청을 받아 TodoService에 넘깁니다.` |
 
 ### TransferOwnerRequest

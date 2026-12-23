@@ -37,9 +37,9 @@ class FlowUnitPickerTest {
                         route("GET", "/api/todos", "vue", "controller", "service", "mapper"),
                         // 4+1 = 5, 같은 자원 todos 세 번째 → 빠진다 (2개까지)
                         route("PUT", "/api/todos/{id}", "controller", "service"),
-                        // 인증: 6+0+2+4+1 = 13
+                        // 인증: 6+0+2+8+1 = 17
                         route("POST", "/api/auth/login", "controller", "service", "mapper"),
-                        // 인증: 4+0+0+4+1 = 9
+                        // 인증: 4+0+0+8+1 = 13
                         route("POST", "/api/auth/signup", "controller", "service"),
                         // 6+3+0+0+1 = 10
                         route("POST", "/api/posts", "js", "controller", "service"),
@@ -105,6 +105,52 @@ class FlowUnitPickerTest {
         StaticRoute plain = route("GET", "/api/y", "controller", "service", "service");
 
         assertThat(FlowUnitPicker.score(repo)).isEqualTo(FlowUnitPicker.score(plain) + 2);
+    }
+
+    @Test
+    void UX17_관리자_경로와_로그아웃보다_API가_많은_중심_자원을_먼저_고른다() {
+        String[] full = {"controller", "service", "mapper"};
+        List<StaticRoute> routes =
+                List.of(
+                        route("POST", "/api/admin/signup-invites", full),
+                        route("DELETE", "/api/admin/signup-invites/{id}", full),
+                        route("POST", "/api/auth/logout", full),
+                        route("POST", "/api/auth/login", "controller", "service"),
+                        route("GET", "/api/analyses", full),
+                        route("POST", "/api/analyses", full),
+                        route("DELETE", "/api/analyses/{id}", full),
+                        route("POST", "/api/feed", full));
+
+        assertThat(keys(FlowUnitPicker.pick(routes, 4)))
+                .containsExactly(
+                        "POST /api/auth/login",
+                        "POST /api/analyses",
+                        "GET /api/analyses",
+                        "POST /api/feed");
+    }
+
+    @Test
+    void UX17_authors는_인증이_아니고_로그인과_가입은_단계가_짧아도_먼저_고른다() {
+        String[] full = {"js", "controller", "service", "mapper", "mapper"};
+        List<StaticRoute> routes =
+                List.of(
+                        route("PUT", "/api/teams/{id}/authors", full),
+                        route("POST", "/api/teams", full),
+                        route("POST", "/api/analyses", full),
+                        route("GET", "/api/analyses", full),
+                        route("POST", "/api/analyses/{id}/cancel", full),
+                        route("DELETE", "/api/analyses/{id}", full),
+                        route("POST", "/api/auth/login", "js", "controller", "service"),
+                        route("POST", "/api/auth/signup", "js", "controller", "service"),
+                        route("POST", "/api/auth/password", full));
+
+        assertThat(keys(FlowUnitPicker.pick(routes, 5)))
+                .containsExactly(
+                        "POST /api/auth/login",
+                        "POST /api/auth/signup",
+                        "POST /api/analyses",
+                        "GET /api/analyses",
+                        "POST /api/teams");
     }
 
     @Test

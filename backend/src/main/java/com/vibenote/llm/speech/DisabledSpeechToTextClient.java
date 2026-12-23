@@ -11,7 +11,7 @@ public class DisabledSpeechToTextClient implements SpeechToTextClient {
     }
 
     @Override
-    public Transcription transcribe(byte[] audio, String format, long userId) {
+    public Transcription transcribe(byte[] audio, String format, String hint, long userId) {
         throw new LlmUnavailableException("받아쓰기 공급자 없음");
     }
 }

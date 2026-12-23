@@ -14838,6 +14838,11 @@
             "format" : "double",
             "type" : [ "number", "null" ]
           },
+          "sample" : {
+            "description" : "녹음을 실제로 받아쓰지 않은 예시 글이면 true (연습용 mock 서버). 화면이 알린다",
+            "example" : false,
+            "type" : "boolean"
+          },
           "text" : {
             "description" : "받아쓴 글",
             "example" : "TodoController가 요청을 받아 TodoService에 넘깁니다.",
