@@ -5,6 +5,7 @@ import {
   CHUNK_RELOAD_KEY,
   HASH_OFFSET,
   RETRY_WINDOW_MS,
+  SCROLL_WAIT_MS,
   chunkReloadFailed,
   handleChunkError,
   installNavigation,
@@ -16,14 +17,58 @@ import ChunkReloadNotice from '@/components/common/ChunkReloadNotice.vue'
 
 const loc = (path, extra = {}) => ({ path, fullPath: path, query: {}, hash: '', ...extra })
 
+/** 문서 높이 (jsdom은 늘 0) */
+function pageHeight(px) {
+  Object.defineProperty(document.documentElement, 'scrollHeight', {
+    configurable: true,
+    value: px,
+  })
+}
+
 describe('scrollBehavior (WP-12b AC13)', () => {
+  afterEach(() => {
+    delete document.documentElement.scrollHeight
+    vi.useRealTimers()
+  })
+
   it('AC13 다른 경로로 가면 맨 위로 간다', () => {
     expect(scrollBehavior(loc('/concepts/1'), loc('/concepts'), null)).toEqual({ top: 0 })
   })
 
   it('AC13 뒤로·앞으로 가면 저장된 위치로 간다', () => {
+    pageHeight(2000)
     const saved = { left: 0, top: 420 }
     expect(scrollBehavior(loc('/concepts'), loc('/concepts/1'), saved)).toBe(saved)
+  })
+
+  it('UX-17 AC39 뒤로 갔을 때 목록이 아직 짧으면 그만큼 길어질 때까지 기다렸다가 저장된 위치로 간다', async () => {
+    vi.useFakeTimers()
+    pageHeight(300)
+    const saved = { left: 0, top: 1500 }
+    const done = vi.fn()
+    Promise.resolve(scrollBehavior(loc('/concepts'), loc('/concepts/1'), saved)).then(done)
+
+    await vi.advanceTimersByTimeAsync(300)
+    expect(done).not.toHaveBeenCalled()
+    pageHeight(4000)
+    await vi.advanceTimersByTimeAsync(100)
+    expect(done).toHaveBeenCalledWith(saved)
+  })
+
+  it('UX-17 AC39 끝내 길어지지 않으면 갈 수 있는 데까지 가고, 기다리는 동안 직접 스크롤하면 그만둔다', async () => {
+    vi.useFakeTimers()
+    pageHeight(300)
+    const saved = { left: 0, top: 1500 }
+    const late = vi.fn()
+    scrollBehavior(loc('/concepts'), loc('/concepts/1'), saved).then(late)
+    await vi.advanceTimersByTimeAsync(SCROLL_WAIT_MS + 100)
+    expect(late).toHaveBeenCalledWith(saved)
+
+    const touched = vi.fn()
+    scrollBehavior(loc('/concepts'), loc('/concepts/1'), saved).then(touched)
+    window.dispatchEvent(new Event('wheel'))
+    await vi.advanceTimersByTimeAsync(100)
+    expect(touched).toHaveBeenCalledWith(false)
   })
 
   it('AC13 같은 경로에서 쿼리만 바뀌면(?tab=·?page=·?scenario=&step=) 움직이지 않는다', () => {

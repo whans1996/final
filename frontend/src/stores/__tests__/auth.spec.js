@@ -18,6 +18,7 @@ const SESSION = {
 
 describe('useAuthStore', () => {
   beforeEach(() => {
+    localStorage.clear()
     setActivePinia(createPinia())
   })
 
@@ -70,6 +71,7 @@ describe('useAuthStore 로그인 흐름 (F-02 AC8)', () => {
   beforeEach(() => {
     setActivePinia(createPinia())
     vi.resetAllMocks()
+    localStorage.clear()
   })
 
   it('AC8 login하면 Access 토큰과 회원 정보를 메모리에 둔다', async () => {
@@ -113,6 +115,26 @@ describe('useAuthStore 로그인 흐름 (F-02 AC8)', () => {
 
     expect(auth.isLoggedIn).toBe(true)
     expect(auth.user.id).toBe(1)
+  })
+
+  it('UX-17 로그인이 없다고 확인된 브라우저는 다시 열 때 재발급을 묻지 않고, 로그인하면 다시 묻는다', async () => {
+    const none = Object.assign(new Error('401'), {
+      isAxiosError: true,
+      response: { status: 401, data: { code: 'AUTH_002' } },
+    })
+    authApi.refresh.mockReset().mockRejectedValue(none)
+    const auth = useAuthStore()
+    await auth.restore()
+    await auth.restore()
+    expect(authApi.refresh).toHaveBeenCalledTimes(1)
+
+    // 로그인하던 브라우저는 다른 탭이 먼저 재발급했을 수 있어 한 번 더 묻는다
+    auth.setSession({ accessToken: 'a', user: { id: 1 } })
+    auth.clear()
+    await auth.restore()
+    await auth.restore()
+    await auth.restore()
+    expect(authApi.refresh).toHaveBeenCalledTimes(3)
   })
 
   it('AC8 restore는 refresh가 실패해도 에러 없이 비로그인으로 시작한다', async () => {
@@ -207,6 +229,7 @@ describe('useAuthStore 로그인 흐름 (F-02 AC8)', () => {
       })
 
     beforeEach(() => {
+      localStorage.clear()
       vi.mocked(authApi.refresh).mockReset()
       vi.useFakeTimers()
     })

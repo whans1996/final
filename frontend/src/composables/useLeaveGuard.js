@@ -22,6 +22,11 @@ export const LEAVE_DIALOG = Object.freeze({
 /** "떠나기"를 고른 이동. 한 화면에 초안이 여러 개여도(질문 카드마다 가드 하나) 이동 하나에 한 번만 묻는다 (강사 리뷰 15) */
 const approved = new WeakSet()
 
+/** 지금 화면들에 걸린 dirty */
+const watching = new Set()
+/** 저장하지 않은 글이 있는가 (이동이 아닌 일로 화면을 다시 그리기 전에 묻는 곳이 쓴다: useOpenLink) */
+export const hasUnsavedInput = () => [...watching].some((dirty) => toValue(dirty))
+
 /**
  * @param {import('vue').MaybeRefOrGetter<boolean>} dirty
  * @param {{ queryKeys?: import('vue').MaybeRefOrGetter<string[]>, keeps?: (to, from) => boolean }} [options]
@@ -31,6 +36,11 @@ export function useLeaveGuard(dirty, { queryKeys = [], keeps = () => false } = {
   const router = useRouter()
   const open = ref(false)
   let pending = null
+  // 라우터 없이 그려진 부품에서도 켜진 동안만 센다
+  if (getCurrentScope()) {
+    watching.add(dirty)
+    onScopeDispose(() => watching.delete(dirty))
+  }
 
   function settle(value) {
     open.value = false

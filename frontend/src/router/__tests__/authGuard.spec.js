@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { authGuard, redirectTarget, restoredTarget, routes } from '@/router'
+import { authGuard, installAuthGuard, redirectTarget, restoredTarget, routes } from '@/router'
+import { isPopNavigation, trackPopNavigation } from '@/router/navigation'
 
 const loggedOut = { isLoggedIn: false, isAdmin: false }
 const user = { isLoggedIn: true, isAdmin: false }
@@ -113,5 +114,63 @@ describe('restoredTarget (UC-1, Codex #495)', () => {
     expect(restoredTarget({ name: 'concepts', query: {}, fullPath: '/concepts?q=a' })).toBe(
       '/concepts?q=a',
     )
+  })
+})
+
+describe('뒤로 가기와 가드 (UX-17 AC39)', () => {
+  const Blank = { template: '<div />' }
+  const auth = { isLoggedIn: false, isAdmin: false }
+  async function start() {
+    auth.isLoggedIn = false
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        { path: '/', component: Blank },
+        { path: '/concepts', component: Blank },
+        { path: '/login', name: 'login', component: Blank, meta: { guestOnly: true } },
+        { path: '/dashboard', name: 'dashboard', component: Blank, meta: { requiresAuth: true } },
+        { path: '/review', component: Blank, meta: { requiresAuth: true } },
+      ],
+    })
+    trackPopNavigation(router)
+    installAuthGuard(router, () => auth)
+    await router.push('/concepts')
+    await router.push('/login')
+    return router
+  }
+  const at = (router, path) =>
+    vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe(path))
+
+  it('UX-17 AC39 로그인한 뒤 뒤로 가기로 /login에 닿아도 대시보드에 갇히지 않고 한 번 더 누르면 원래 화면이다', async () => {
+    const router = await start()
+    auth.isLoggedIn = true
+    await router.push('/review')
+
+    router.back()
+    await at(router, '/dashboard')
+    router.back()
+    await at(router, '/concepts')
+    expect(router.currentRoute.value.fullPath).toBe('/concepts')
+  })
+
+  it('UX-17 AC39 링크로 간 비회원 전용 화면은 지금 화면의 기록을 지우지 않는다', async () => {
+    const router = await start()
+    auth.isLoggedIn = true
+    await router.push('/review')
+    await router.push('/login')
+    expect(router.currentRoute.value.fullPath).toBe('/dashboard')
+
+    router.back()
+    await at(router, '/review')
+  })
+
+  it('UX-17 AC39 뒤로 가기로 온 이동인지 알 수 있다', async () => {
+    const router = await start()
+    expect(isPopNavigation()).toBe(false)
+    router.back()
+    await at(router, '/concepts')
+    expect(isPopNavigation()).toBe(true)
+    await router.push('/login')
+    expect(isPopNavigation()).toBe(false)
   })
 })

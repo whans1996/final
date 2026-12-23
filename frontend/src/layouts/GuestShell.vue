@@ -23,9 +23,15 @@ const route = useRoute()
 const router = useRouter()
 const groups = computed(() => navGroups(router.options.routes, auth))
 const links = computed(() => groups.value.flatMap((g) => g.items))
+// 없는 주소로는 돌아올 곳이 없고, 비밀 링크는 조각(#)의 토큰이 쿼리로 옮겨 가 서버 기록에 남는다
+const NO_RETURN = ['not-found', 'shared-link']
 const accountLinks = computed(() => {
   const grouped = new Set(links.value.map((i) => i.to))
-  return navItems(router.options.routes, auth).filter((i) => !grouped.has(i.to))
+  // UX-17 AC39: 로그인·가입한 뒤 보던 화면으로 돌아오게 지금 주소를 넘긴다
+  const redirect = NO_RETURN.includes(route.name) ? undefined : route.fullPath
+  return navItems(router.options.routes, auth)
+    .filter((i) => !grouped.has(i.to))
+    .map((i) => ({ ...i, key: i.to, to: redirect ? { path: i.to, query: { redirect } } : i.to }))
 })
 const activeTo = computed(() => activeNavPath(route.path, links.value, undefined, route.query))
 const drawerOpen = ref(false)
@@ -68,7 +74,7 @@ const drawerOpen = ref(false)
       <div class="hidden items-center gap-1 lg:flex">
         <BaseButton
           v-for="(item, index) in accountLinks"
-          :key="item.to"
+          :key="item.key"
           :to="item.to"
           size="sm"
           :variant="index === accountLinks.length - 1 ? 'primary' : 'ghost'"
@@ -85,7 +91,7 @@ const drawerOpen = ref(false)
   </main>
   <NavDrawer v-model:open="drawerOpen" :groups="groups">
     <template #default="{ rowClass }">
-      <RouterLink v-for="item in accountLinks" :key="item.to" :to="item.to" :class="rowClass">
+      <RouterLink v-for="item in accountLinks" :key="item.key" :to="item.to" :class="rowClass">
         {{ item.label }}
       </RouterLink>
     </template>

@@ -18,6 +18,8 @@ const props = defineProps({
   summary: { type: String, default: '' },
 })
 
+/** 문항을 보일 수 있는지 (보기가 2개 미만이면 false) */
+const emit = defineEmits(['ready'])
 const auth = useAuthStore()
 const check = ref(null)
 const loading = ref(true)
@@ -43,6 +45,7 @@ async function load() {
     loadError.value = errorMessage(error)
   } finally {
     loading.value = false
+    emit('ready', !!visible.value)
   }
 }
 onMounted(load)
@@ -70,7 +73,7 @@ async function addToReview() {
 
 <template>
   <section v-if="!loading && visible" class="mt-8 min-w-0" data-section="check">
-    <h2 class="mt-0 mb-3 text-lg font-bold">확인 문항</h2>
+    <h2 class="mt-0 mb-3 text-lg font-bold">확인 문제</h2>
 
     <div v-if="loadError" class="grid justify-items-start gap-2">
       <p class="m-0 text-sm text-danger" role="alert">{{ loadError }}</p>
@@ -87,7 +90,7 @@ async function addToReview() {
         <!-- UX-7 AC23: ○○가 빈칸 채우기처럼 보여 헷갈렸다 → 뜻을 한 줄로 -->
         <p
           v-if="!answered && check.choices.some((c) => c.text?.includes('○○'))"
-          class="mt-0 mb-2 text-sm text-text-muted"
+          class="mt-0 mb-2 text-base text-text-muted"
           data-role="mask-hint"
         >
           보기 속 ○○는 그 보기 카드의 이름을 가린 자리예요.

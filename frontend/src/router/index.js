@@ -1,6 +1,11 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import { installNavigation, scrollBehavior } from './navigation'
+import {
+  installNavigation,
+  isPopNavigation,
+  scrollBehavior,
+  trackPopNavigation,
+} from './navigation'
 import LandingView from '@/views/landing/LandingView.vue'
 import adminRoutes from './routes/admin'
 import analysisRoutes from './routes/analysis'
@@ -80,6 +85,18 @@ export function authGuard(to, auth) {
 }
 
 /**
+ * 가드를 라우터에 붙인다. 뒤로 가기로 닿은 화면에서 돌려보낼 때는 그 기록을 바꿔 쓴다(replace):
+ * 새로 쌓으면(push) 뒤로 갈 때마다 같은 곳으로 돌아와 앞 화면에 영영 못 간다 (UX-17 AC39).
+ * 링크로 간 이동은 원래 그 자리에 쌓이므로 그대로 둔다.
+ */
+export function installAuthGuard(router, getAuth) {
+  router.beforeEach((to) => {
+    const result = authGuard(to, getAuth())
+    return result !== true && isPopNavigation() ? { ...result, replace: true } : result
+  })
+}
+
+/**
  * 로그인·가입 후 돌아갈 주소. 다른 사이트로 나가지 않게 앱 내부 경로만 허용하고,
  * 없거나 허용되지 않으면 대시보드로 보낸다 (F-16 AC9).
  * 브라우저는 URL의 `\`를 `/`로 읽으므로 `/\evil.com`도 `//evil.com`처럼 막는다.
@@ -108,7 +125,8 @@ const router = createRouter({
   scrollBehavior, // WP-12b AC13
 })
 
-router.beforeEach((to) => authGuard(to, useAuthStore()))
+trackPopNavigation(router)
+installAuthGuard(router, useAuthStore)
 installNavigation(router) // WP-12b AC16 조각 로드 실패
 
 export default router

@@ -31,6 +31,28 @@ export const isTransientRefreshError = (error) => {
 /** 앱 시작 복원을 뒤에서 다시 시도하는 간격. 백엔드만 다시 뜨는 동안(배포)을 덮게 합쳐 약 1분이다 (강사 리뷰 8) */
 export const RESTORE_RETRY_DELAYS_MS = [2000, 5000, 10_000, 20_000, 30_000]
 
+/**
+ * 이 브라우저에 로그인이 없다는 것을 서버가 확인해 준 기록 (UX-17, 토큰은 담지 않는다). 있으면 앱 시작 때 재발급을 묻지 않아
+ * 비회원 화면마다 401이 남지 않는다. 로그인하던 브라우저는 바로 "없음"으로 적지 않고 한 번 더 물은 뒤에 적는다:
+ * 여러 탭이 동시에 재발급하면 늦은 탭은 로그인이 살아 있어도 AUTH_002를 받는다 (WP-3 AC24).
+ */
+export const SESSION_HINT_KEY = 'vibenote.session'
+const readHint = () => {
+  try {
+    return localStorage.getItem(SESSION_HINT_KEY)
+  } catch {
+    return null
+  }
+}
+const writeHint = (value) => {
+  try {
+    if (value == null) localStorage.removeItem(SESSION_HINT_KEY)
+    else localStorage.setItem(SESSION_HINT_KEY, value)
+  } catch {
+    // 저장할 수 없으면 예전처럼 매번 서버에 묻는다
+  }
+}
+
 const retryAfterMs = (error) => {
   const seconds = Number(error?.response?.headers?.['retry-after'])
   return Number.isFinite(seconds) && seconds > 0
@@ -58,6 +80,7 @@ export const useAuthStore = defineStore('auth', () => {
   function setSession(session) {
     accessToken.value = session.accessToken
     user.value = session.user ?? null
+    writeHint('yes')
   }
 
   // clear할 때마다 올린다. 진행 중이던 재발급은 시작할 때의 값과 다르면 결과를 버린다 (탈퇴 직후 세션이 되살아나지 않게, F-03)
@@ -162,10 +185,12 @@ export const useAuthStore = defineStore('auth', () => {
    * 뒤에서 다시 복원한다 (UC-1 리뷰, 강사 리뷰 8).
    */
   async function restore() {
+    if (readHint() === 'none') return
     try {
       await refresh()
     } catch (error) {
       if (isTransientRefreshError(error)) restoreLater(error, sessionEpoch)
+      else if (isAuth002(error)) writeHint(readHint() === 'yes' ? null : 'none')
     }
   }
 

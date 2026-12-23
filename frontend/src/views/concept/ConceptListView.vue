@@ -40,6 +40,9 @@ const loadError = ref('')
 const text = (value) => (typeof value === 'string' ? value : '')
 const STATUS_VALUES = new Set(STATUS_FILTERS.map((f) => f.value).filter(Boolean))
 
+/** 검색어 길이 한도 (BE와 같다). 주소가 더 길면 400 대신 앞부분으로 찾는다 (UX-17 AC37) */
+const KEYWORD_MAX = 50
+
 /** 라우트 쿼리 → 검색 조건. 없는 값은 기본값(빈 값, 기본 정렬, 1페이지). */
 const conditions = computed(() => {
   const q = route.query
@@ -49,7 +52,7 @@ const conditions = computed(() => {
   const guestLevelFirst = sort === 'LEVEL_FIRST' && !auth.isLoggedIn
   const mine = auth.isLoggedIn && text(q.scope) === 'MINE'
   return {
-    keyword: text(q.keyword).trim(),
+    keyword: text(q.keyword).trim().slice(0, KEYWORD_MAX).trim(),
     category: text(q.category),
     difficulty: text(q.difficulty),
     sort: (!guestLevelFirst && sort) || defaultSort.value,

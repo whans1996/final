@@ -1,7 +1,7 @@
 // 개념 카드 본문용 최소 Markdown 렌더러 (F-10 AC14, docs/specs/F-10-concept-detail.md 5절).
 // HTML 문자열을 만들지 않고 블록 배열을 돌려준다. MarkdownBody.vue가 텍스트 보간으로 그리므로 HTML은 글자 그대로 보인다 (v-html 금지).
-// 지원: ## → h3, ### → h4, - 목록(두 칸 들여쓴 - 한 단계 중첩), ``` 코드 블록, 빈 줄로 나눈 문단, 인라인 `코드`·**굵게**.
-// 나머지(링크·표·번호 목록·인용·# 제목·HTML)는 문단 글자로 남는다. 문단 안 줄바꿈은 유지한다 (white-space: pre-line).
+// 지원: ## → h3, ### → h4, - 목록(두 칸 들여쓴 - 한 단계 중첩), 1. 번호 목록, ``` 코드 블록, 빈 줄로 나눈 문단, 인라인 `코드`·**굵게**.
+// 나머지(링크·표·인용·# 제목·HTML)는 문단 글자로 남는다. 문단 안 줄바꿈은 유지한다 (white-space: pre-line).
 
 const INLINE = /`([^`\n]+)`|\*\*(.+?)\*\*/g
 const CODE = /`([^`\n]+)`/g
@@ -34,7 +34,7 @@ export function renderInline(source) {
  * @param {string | null | undefined} text Markdown 원문
  * @returns {Array<
  *   | { type: 'h3' | 'h4' | 'p', inline: object[] }
- *   | { type: 'ul', items: { inline: object[], children: { inline: object[] }[] }[] }
+ *   | { type: 'ul' | 'ol', items: { inline: object[], children: { inline: object[] }[] }[] }
  *   | { type: 'pre', code: string }
  * >}
  */
@@ -42,7 +42,7 @@ export function renderMarkdown(text) {
   if (!text) return []
   const blocks = []
   let paragraph = null // 모으는 중인 문단 줄
-  let list = null // 열린 ul 블록
+  let list = null // 열린 ul·ol 블록
   let code = null // 모으는 중인 코드 줄
 
   const flush = () => {
@@ -84,9 +84,19 @@ export function renderMarkdown(text) {
       list.items.at(-1).children.push({ inline: renderInline(nested[1]) })
       continue
     }
+    const numbered = /^\d+\. (.*)$/.exec(line)
+    if (numbered) {
+      if (paragraph) flush()
+      if (list?.type !== 'ol') {
+        list = { type: 'ol', items: [] }
+        blocks.push(list)
+      }
+      list.items.push({ inline: renderInline(numbered[1]), children: [] })
+      continue
+    }
     if (item || nested) {
       if (paragraph) flush()
-      if (!list) {
+      if (list?.type !== 'ul') {
         list = { type: 'ul', items: [] }
         blocks.push(list)
       }

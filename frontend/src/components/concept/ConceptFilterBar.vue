@@ -74,7 +74,12 @@ const moreIds = computed(() =>
 // 뒤로 가기·필터 초기화로 쿼리가 바뀌면 입력란도 따라간다
 watch(
   () => props.filters,
-  (filters) => Object.assign(form, filters),
+  // 앞뒤 공백만 다르면 쓰던 글을 그대로 둔다: "spring " 뒤에 멈추면 공백이 지워져 "springboot"로 붙는다 (UX-17 AC37)
+  (filters) =>
+    Object.assign(form, filters, {
+      keyword:
+        form.keyword.trim() === (filters.keyword ?? '') ? form.keyword : (filters.keyword ?? ''),
+    }),
 )
 
 function apply() {

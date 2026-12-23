@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { routes } from '@/router'
+import { trackPopNavigation } from '@/router/navigation'
 import ConceptDetailView from '@/views/concept/ConceptDetailView.vue'
 import * as conceptsApi from '@/api/concepts'
 import { useAuthStore } from '@/stores/auth'
@@ -253,6 +254,20 @@ describe('ConceptDetailView (F-10 AC9~AC13)', () => {
     expect(conceptsApi.fetchConcept).toHaveBeenLastCalledWith(58)
     expect(wrapper.find('h1').text()).toBe('Spring Security 필터 체인')
     expect(window.scrollTo).toHaveBeenCalledWith(0, 0)
+  })
+
+  it('UX-17 AC39 카드 사이에서 뒤로 가면 맨 위로 끌어올리지 않는다 (보던 위치는 라우터가 되살린다)', async () => {
+    conceptsApi.fetchConcept.mockImplementation((id) => Promise.resolve(detail({ id })))
+    const { router } = await mountDetail()
+    trackPopNavigation(router)
+    await router.push('/concepts/58')
+    await flushPromises()
+    window.scrollTo.mockClear()
+
+    router.back()
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/concepts/57'))
+    await flushPromises()
+    expect(window.scrollTo).not.toHaveBeenCalled()
   })
 
   // ── AC12 ──
@@ -668,14 +683,15 @@ describe('ConceptDetailView 수준별 설명 (CD-1a)', () => {
         detail({ id: 58, levels: [lv('BEGINNER', '새 입문'), lv('SENIOR', '새 숙련')] }),
       )
     const { wrapper, router } = await mountDetail()
-    await wrapper.findAll('[role="tab"]')[1].trigger('mousedown', { button: 0 })
+    const levelTab = '[data-section="body"] [role="tab"]'
+    await wrapper.findAll(levelTab)[1].trigger('mousedown', { button: 0 })
     await flushPromises()
-    expect(wrapper.find('[role="tab"][data-state="active"]').text()).toBe('숙련')
+    expect(wrapper.find(`${levelTab}[data-state="active"]`).text()).toBe('숙련')
 
     await router.push('/concepts/58')
     await flushPromises()
 
-    expect(wrapper.find('[role="tab"][data-state="active"]').text()).toBe('입문')
+    expect(wrapper.find(`${levelTab}[data-state="active"]`).text()).toBe('입문')
     // UX-17: 한 줄 요약은 머리에서 한 번만 보인다 (탭 안에서 되풀이하지 않는다)
     expect(wrapper.find('[data-field="level-summary"]').text()).toBe('새 입문')
     expect(router.currentRoute.value.fullPath).toBe('/concepts/58')
@@ -801,7 +817,7 @@ describe('ConceptDetailView (WP-13a AC4·AC9·AC14 배지·메모·확인 문항
     expect(second.wrapper.find('[data-field="learned-at"]').exists()).toBe(false)
   })
 
-  it('WP-7b AC12·UC-8 AC8 요약 아래 "선수 → 이 개념 → 다음" 흐름이 보이고 학습한 선수에는 ✓', async () => {
+  it('WP-7b AC12·UC-8 AC8 설명을 다 읽은 자리에 "선수 → 이 개념 → 다음" 흐름이 보이고 학습한 선수에는 ✓', async () => {
     conceptsApi.fetchConcept.mockResolvedValue(
       detail({
         prerequisites: [{ id: 12, name: 'HTTP 헤더', learned: false }],
@@ -809,7 +825,7 @@ describe('ConceptDetailView (WP-13a AC4·AC9·AC14 배지·메모·확인 문항
       }),
     )
     const { wrapper } = await mountDetail()
-    const line = wrapper.find('header [data-role="concept-flow"]')
+    const line = wrapper.find('[data-role="concept-flow"]')
     expect(line.text()).toContain('먼저')
     expect(line.find('[data-action="prerequisite"]').attributes('href')).toBe('/concepts/12')
     expect(line.find('[data-action="next-concept"]').attributes('href')).toBe('/concepts/40')
@@ -910,39 +926,51 @@ describe('ConceptDetailView (NU-1f AC-F1·AC-F5)', () => {
       related: [summary()],
     })
 
-  const sectionsIn = (el) => el.findAll('[data-section]').map((s) => s.attributes('data-section'))
+  it('UX-17 AC40 한 화면에 몰아넣지 않고 설명·확인 문제·실무·내 기록·더 보기 탭으로 나눈다', async () => {
+    conceptsApi.fetchConcept.mockResolvedValue({ ...full(), practiceNote: '- 만료는 짧게' })
+    const { wrapper, router } = await mountAt(ConceptDetailView, '/concepts/57', {
+      beforeNavigate: login,
+    })
+    await flushPromises()
 
-  it('NU1f AC-F1·UX-7 AC77 본문은 1024 이상 2열: 왼쪽 읽기(설명·예제), 오른쪽 해 보기(복습·내 코드·확인 문항), 그 아래 내 기록 (UX-17 시안 CardDetail)', async () => {
-    conceptsApi.fetchConcept.mockResolvedValue(full())
-    const { wrapper } = await mountDetail()
-
-    const columns = wrapper.get('[data-role="detail-columns"]')
-    expect(columns.classes()).toContain('lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]')
-    const learn = columns.get('[data-column="learn"]')
-    const aside = columns.get('aside')
-    expect(aside.attributes('aria-label')).toBe('이 카드와 나')
-    expect(sectionsIn(learn)).toEqual(['body', 'example'])
-    expect(sectionsIn(aside)).toEqual([
-      'review-plan',
-      'appearances',
-      'check',
-      'ncs',
-      'related',
-      'reference',
+    const tabs = wrapper.get('[data-tabs="concept"]').findAll('[role="tab"]')
+    const own = tabs.filter((t) => !t.element.closest('[data-section="body"]'))
+    expect(own.map((t) => t.text())).toEqual([
+      '설명',
+      '확인 문제',
+      '실무·면접',
+      '내 기록',
+      '리뷰·관련 카드',
     ])
-    expect(sectionsIn(wrapper.get('[data-column="mine"]'))).toContain('reviews')
-    // 복습 상자에는 복습 버튼만, "이 카드로 글쓰기"는 머리 오른쪽에 있다
-    const plan = aside.get('[data-section="review-plan"]')
-    expect(plan.get('h2').text()).toBe('복습')
-    expect(plan.find('[data-action="login-to-review"]').exists()).toBe(true)
-    expect(wrapper.get('header').find('[data-action="write-post"]').exists()).toBe(true)
-    // 등장 위치는 ■ 코드로 확인 표시가 붙는다
-    expect(aside.get('[data-section="appearances"] [data-grade="CODE"]').text()).toContain(
-      '코드로 확인',
-    )
+    const panelOf = (name) =>
+      wrapper.get(`[data-section="${name}"]`).element.closest('[role="tabpanel"]')
+    const read = panelOf('body')
+    expect(read.hidden).toBe(false)
+    for (const name of ['example', 'appearances']) expect(panelOf(name)).toBe(read)
+    for (const name of ['check', 'practice', 'reviews', 'ncs', 'related', 'reference']) {
+      expect(panelOf(name)).not.toBe(read)
+      expect(panelOf(name).hidden).toBe(true)
+    }
+    // 다 읽으면 바로 확인으로 잇고, 주소에 남아 새로고침해도 그 탭이다
+    await wrapper.get('[data-action="to-check"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query.tab).toBe('check')
+    expect(panelOf('check').hidden).toBe(false)
   })
 
-  it('NU1f AC-F5 상세 h1은 카드 이름이고, 회원의 "복습에 추가"는 복습 상자 안에 하나뿐이다 (해 보기 열)', async () => {
+  it('UX-17 AC40 주소의 탭으로 바로 열고, 비회원에게 없는 탭이면 설명을 보인다', async () => {
+    conceptsApi.fetchConcept.mockResolvedValue(full())
+    const more = await mountAt(ConceptDetailView, '/concepts/57?tab=more')
+    await flushPromises()
+    const panel = (w, name) =>
+      w.get(`[data-section="${name}"]`).element.closest('[role="tabpanel"]')
+    expect(panel(more.wrapper, 'reviews').hidden).toBe(false)
+    const guest = await mountAt(ConceptDetailView, '/concepts/57?tab=mine')
+    await flushPromises()
+    expect(panel(guest.wrapper, 'body').hidden).toBe(false)
+  })
+
+  it('NU1f AC-F5 상세 h1은 카드 이름이고, 회원의 "복습에 추가"는 탭 위 복습 상자 안에 하나뿐이다', async () => {
     conceptsApi.fetchConcept.mockResolvedValue(full())
     const { wrapper } = await mountAt(ConceptDetailView, '/concepts/57', { beforeNavigate: login })
     await flushPromises()
@@ -950,9 +978,8 @@ describe('ConceptDetailView (NU-1f AC-F1·AC-F5)', () => {
     expect(wrapper.findAll('h1').map((h) => h.text())).toEqual(['JWT 기반 인증'])
     const buttons = wrapper.findAll('[data-action="add-review-plan"]')
     expect(buttons).toHaveLength(1)
-    expect(
-      wrapper.get('aside [data-section="review-plan"]').element.contains(buttons[0].element),
-    ).toBe(true)
+    expect(buttons[0].element.closest('[data-section="review-plan"]')).not.toBeNull()
+    expect(buttons[0].element.closest('[role="tabpanel"]')).toBeNull()
   })
 })
 
@@ -970,11 +997,11 @@ describe('ConceptDetailView 그림·실무·면접·내 수준 요약 (UX-7)', (
     const { wrapper } = await mountDetail()
     expect(wrapper.get('[data-field="level-summary"]').text()).toBe('입문 한 줄')
     const fold = wrapper.get('details[data-fold="definition"]')
-    expect(fold.get('summary').text()).toBe('정확한 정의')
+    expect(fold.get('summary').text()).toContain('정확한 정의')
     expect(fold.text()).toContain('JWT는 서명한 토큰이다.')
   })
 
-  it('AC68·AC73 그림·실무·면접 칸은 값이 있을 때만 보이고 그림은 설명 바로 아래다', async () => {
+  it('AC68·AC73 그림·실무·면접 칸은 값이 있을 때만 보이고 그림은 설명 옆이다', async () => {
     conceptsApi.fetchConcept.mockResolvedValue(
       detail({
         levels: [{ level: 'JUNIOR', summary: '주니어 요약', body: '주니어 본문' }],
@@ -984,11 +1011,9 @@ describe('ConceptDetailView 그림·실무·면접·내 수준 요약 (UX-7)', (
       }),
     )
     const { wrapper } = await mountDetail()
-    const order = wrapper
-      .get('[data-column="learn"]')
-      .findAll('[data-section]')
-      .map((s) => s.attributes('data-section'))
-    expect(order.indexOf('diagram')).toBe(order.indexOf('body') + 1)
+    // 설명 탭: 왼쪽 설명, 오른쪽 그림 (UX-17 AC40)
+    expect(wrapper.get('[data-column="learn"]').find('[data-section="body"]').exists()).toBe(true)
+    expect(wrapper.get('aside').find('[data-section="diagram"]').exists()).toBe(true)
     expect(wrapper.find('[data-section="diagram"] svg[role="img"]').exists()).toBe(true)
     expect(wrapper.get('[data-section="practice"]').text()).toContain('만료는 짧게')
     expect(wrapper.get('[data-section="interview"] h2').text()).toBe('면접에서 이렇게 물어요')
