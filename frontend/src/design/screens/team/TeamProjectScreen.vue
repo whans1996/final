@@ -210,7 +210,12 @@ async function detail(event) {
                   style="padding: 0 14px; font-size: 15px"
                   :to="{
                     path: `/teams/${teamId}/status`,
-                    query: { tab: 'questions', ask: row.info.askUserIds[0], path: row.module },
+                    query: {
+                      tab: 'questions',
+                      project: projectId,
+                      ask: row.info.askUserIds[0],
+                      path: row.module,
+                    },
                   }"
                   >만든 사람에게 질문</RouterLink
                 >

@@ -1526,6 +1526,7 @@ import { useDcApp } from '../chrome/useDcApp'
 import { L } from '../links'
 import '../design.css'
 import TableNote from '@/components/analysis/TableNote.vue'
+import { wrap } from './main/wrap'
 import { useReducedMotion } from '@/composables/useReducedMotion'
 import { isMakingFlows } from '@/utils/analysisStatus'
 import { codeLink } from '@/utils/codeLink'
@@ -2009,30 +2010,6 @@ const curve = (points) =>
       return `C${(a + k).toFixed(1)} ${b.toFixed(1)} ${(x - k).toFixed(1)} ${y.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`
     })
     .join('')
-const wid = (q) => [...q].reduce((a, ch) => a + (ch > '\u2E80' ? 1.62 : 1), 0)
-const wrap = (rows, lim) =>
-  rows.flatMap(([n, s]) => {
-    const out = []
-    let r = s
-    const pad = s.match(/^ */)[0].length + 4
-    let first = true
-    while (wid(r) > lim && r.length > pad) {
-      let max = r.length
-      while (wid(r.slice(0, max)) > lim) max--
-      let k = -1
-      for (let i = max; i > max * 0.45; i--)
-        if (' (,.'.includes(r[i])) {
-          k = ' .'.includes(r[i]) ? i : i + 1
-          break
-        }
-      if (k <= pad) k = max
-      out.push([first ? n : '', r.slice(0, k), n])
-      r = ' '.repeat(pad) + r.slice(k).trimStart()
-      first = false
-    }
-    out.push([first ? n : '', r, n])
-    return out
-  })
 const tok = (s) =>
   s
     .split(
@@ -2824,7 +2801,10 @@ function view() {
     onAns: (e) => set({ ans: e.target.value }),
     hush,
     hasF: !z.turn && !!feedback?.followUp,
-    allQ: () => router.push(`/analyses/${analysisId.value}/interview`),
+    allQ: () => {
+      const projectId = data.analysis?.project?.id
+      router.push(projectId ? `/projects/${projectId}/interview` : '/interview')
+    },
     talkFs: m ? 25 : 38,
     talkIdle: z.talk === 0,
     talkRec: z.talk === 1,

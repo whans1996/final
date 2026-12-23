@@ -2,7 +2,7 @@
 // 시안(12-23) Plan: 이번 주에 다시 볼 카드를 날짜 묶음으로.
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
-import { fetchReviewPlans, gradeReviewPlan } from '@/api/reviewPlans'
+import { fetchReviewPlans, gradeReviewPlan, updateReviewPlanStatus } from '@/api/reviewPlans'
 import { errorMessage } from '@/api/http'
 import DcShell from '../../chrome/DcShell.vue'
 import { addDays, daysBetween, shortDay } from './dates'
@@ -91,7 +91,9 @@ async function ok(row) {
   busy.value = true
   error.value = ''
   try {
-    await gradeReviewPlan(row.plan.id, 'GOOD')
+    // 평가는 오늘·밀린 계획만 받는다. 미래 계획은 상태만 바꾼다
+    if (row.due) await gradeReviewPlan(row.plan.id, 'GOOD')
+    else await updateReviewPlanStatus(row.plan.id, 'DONE')
     late.value = late.value.filter((p) => p.id !== row.plan.id)
     week.value = week.value.filter((p) => p.id !== row.plan.id)
   } catch (e) {

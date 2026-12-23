@@ -137,13 +137,15 @@ async function wait(first) {
 }
 
 function keep(result) {
-  const q = questions.value.find((item) => item.id === result.questionId) ?? question.value
+  const q = questions.value.find((item) => item.id === result.questionId)
+  if (!q) return
   q.answers = [...(q.answers ?? []).filter((a) => a.id !== result.id), result]
 }
 
 async function send(again = false) {
   busy.value = true
   failed.value = ''
+  const at = analysisId.value
   try {
     const first = again
       ? await retryAnswer(answer.value.id)
@@ -153,6 +155,8 @@ async function send(again = false) {
           followUpOf: follow.value ? root.value.id : null,
         })
     const result = await wait(first)
+    // 기다리는 동안 다른 분석으로 바꿨으면 그 화면에는 아무것도 하지 않는다
+    if (analysisId.value !== at) return
     keep(result)
     editing.value = false
     if (result.status === 'FAILED') failed.value = result.errorMessage ?? '읽지 못했어요'
