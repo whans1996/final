@@ -51,7 +51,7 @@ test('UX18 AC21 내 길이 프로젝트를 물으면 시연 저장소를 고르�
   assert.match(SRC, /data-action=choose-project\]'\)\.filter\(\{ hasText: repo \}\)/);
   assert.match(SRC, /data-section=continue-card/);
   const interview = SRC.slice(SRC.indexOf('async function interview'), SRC.indexOf('async function finish'));
-  assert.match(interview, /scrollIntoViewIfNeeded\(\);\s+await h\.dwell\(4_000\)/);
+  assert.match(interview, /h\.reveal\(latest\);\s+await h\.dwell\(4_000\)/);
   assert.equal(interview.match(/h\.optional\(/g).length, 1);
   assert.ok(LOOP_PLAN[6].budgetSec >= 65);
 });
