@@ -86,7 +86,7 @@ const shortDate = (iso) => iso.slice(5).replace('-', '/')
           <DialogClose
             aria-label="닫기"
             data-action="close-drawer"
-            class="flex size-11 sm:size-9 items-center justify-center rounded-sm text-text-muted hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
+            class="flex size-11 items-center justify-center rounded-sm text-text-muted hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
           >
             <X class="size-5" aria-hidden="true" />
           </DialogClose>
@@ -97,7 +97,7 @@ const shortDate = (iso) => iso.slice(5).replace('-', '/')
           <p class="m-0 text-danger">{{ loadError }}</p>
           <button
             type="button"
-            class="min-h-11 rounded-full border-0 bg-field px-5 py-2 text-sm font-semibold text-text hover:bg-primary-soft"
+            class="min-h-11 press rounded-sm border-0 bg-surface px-5 [--edge:var(--vn-edge)] [--line:var(--vn-edge)] py-2 text-sm font-semibold text-text hover:bg-primary-soft"
             @click="load"
           >
             다시 시도
@@ -120,9 +120,9 @@ const shortDate = (iso) => iso.slice(5).replace('-', '/')
                     >{{ week.correct }}/{{ week.total }} · {{ rate(week) }}%</span
                   >
                 </div>
-                <div class="h-2 w-full bg-border" aria-hidden="true">
+                <div class="h-3 w-full overflow-hidden rounded-full bg-field" aria-hidden="true">
                   <div
-                    class="h-2 bg-text"
+                    class="h-3 rounded-full bg-primary"
                     data-role="bar"
                     :style="{ width: `${rate(week) ?? 0}%` }"
                   />

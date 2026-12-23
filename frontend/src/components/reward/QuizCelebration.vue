@@ -2,6 +2,7 @@
 // 퀴즈 결과의 축하 배너 (U-1c AC6). quizCelebration()이 준 PERFECT·LEARNED를 한 줄로 알린다.
 // 결과 직후 나타나는 블록이라 role="status"로 낭독한다. 동작 줄이기여도 그대로 보인다 (AC11).
 import { computed } from 'vue'
+import WayBuddy from '@/components/way/WayBuddy.vue'
 
 const props = defineProps({
   /** { kind: 'PERFECT' } | { kind: 'LEARNED', count } */
@@ -17,12 +18,12 @@ const message = computed(() =>
 
 <template>
   <p
-    class="flex items-center gap-2 rounded-md border border-primary bg-primary-soft px-4 py-3 font-semibold break-words text-text"
+    class="flex items-center gap-2 rounded-md bg-way-soft px-4 py-3 font-bold break-words text-text"
     role="status"
     data-message="celebration"
     :data-kind="celebration.kind"
   >
-    <span aria-hidden="true">🎉</span>
+    <WayBuddy :size="48" pose="ex" mood="happy" />
     <span class="min-w-0">{{ message }}</span>
   </p>
 </template>

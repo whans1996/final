@@ -56,7 +56,8 @@ async function mountApp(path, role) {
   return wrapper
 }
 
-const sidebarLinks = (wrapper) => wrapper.findAll('aside nav a').map((a) => a.text())
+const mainLinks = (wrapper) =>
+  wrapper.findAll('header nav[aria-label="주 메뉴"] a').map((a) => a.text())
 const topLinks = (wrapper) => wrapper.findAll('header nav a').map((a) => a.text())
 const contentWidth = (wrapper) => wrapper.find('#main > div').classes()
 
@@ -101,24 +102,14 @@ describe('App 셸 선택 (F-29b AC6·AC7, F-00b AC8)', () => {
     expect(wrapper.get('#page').element).not.toBe(first)
   })
 
-  it('AC2 회원은 공개 화면(개념 카드)에서도 회원 셸: 묶음 레일·헤더 탭·하단 탭·내 메뉴 (관리자 없음)', async () => {
+  it('AC2 회원은 공개 화면(개념 카드)에서도 회원 셸: 위쪽 메뉴·탭 줄·하단 메뉴·내 메뉴 (관리자 없음)', async () => {
     const wrapper = await mountApp('/concepts', 'USER')
 
-    // 비회원 윗메뉴(주 메뉴)는 없고 헤더에는 지금 묶음의 탭이 있다 (UX-17)
-    expect(wrapper.find('header nav[aria-label="주 메뉴"]').exists()).toBe(false)
-    expect(wrapper.get('header nav[data-shell-tabs] a[aria-current="page"]').text()).toBe(
-      '개념 카드',
-    )
-    // UX-8 AC41·UX-17: 레일은 대시보드와 네 묶음
-    expect(sidebarLinks(wrapper)).toEqual([
-      '대시보드',
-      '내 프로젝트',
-      '복습',
-      '면접 준비',
-      '둘러보기',
-    ])
-    expect(wrapper.get('aside a[aria-current="page"]').text()).toBe('내 프로젝트')
-    expect(wrapper.find('nav[aria-label="하단 탭"]').exists()).toBe(true)
+    // UX-18: 위쪽 메뉴 네 칸, 지금 묶음의 화면들은 헤더 아래 탭 줄
+    expect(mainLinks(wrapper)).toEqual(['내 길', '복습', '면접', '사람들'])
+    expect(wrapper.get('header nav a[aria-current="page"]').text()).toBe('복습')
+    expect(wrapper.get('nav[data-shell-tabs] a[aria-current="page"]').text()).toBe('개념 카드')
+    expect(wrapper.find('nav[aria-label="하단 메뉴"]').exists()).toBe(true)
     expect(wrapper.find('header button[aria-label="코딩초보 메뉴"]').exists()).toBe(true)
     expect(wrapper.find('a[href="/admin"]').exists()).toBe(false)
     expect(wrapper.find('header a[href="/login"]').exists()).toBe(false)
@@ -127,7 +118,7 @@ describe('App 셸 선택 (F-29b AC6·AC7, F-00b AC8)', () => {
   it('AC13 ADMIN이 /admin을 열면 회원 셸 본문 안에 관리자 사이드 메뉴(AdminLayout)가 들어간다', async () => {
     const wrapper = await mountApp('/admin', 'ADMIN')
 
-    expect(wrapper.find('aside nav[aria-label="주 메뉴"]').exists()).toBe(true)
+    expect(mainLinks(wrapper).includes('내 길')).toBe(true)
     expect(wrapper.find('#main nav[aria-label="관리 메뉴"]').exists()).toBe(true)
   })
 
@@ -139,12 +130,12 @@ describe('App 셸 선택 (F-29b AC6·AC7, F-00b AC8)', () => {
     expect(wrapper.find('aside').exists()).toBe(false)
   })
 
-  it('AC7 본문 최대 폭은 meta.wide면 105rem, 아니면 75rem (회원·비회원 모두)', async () => {
-    expect(contentWidth(await mountApp('/test/wide', 'USER'))).toContain('max-w-[105rem]')
+  it('AC7 본문 최대 폭은 meta.wide면 75rem, 아니면 65rem (회원·비회원 모두)', async () => {
+    expect(contentWidth(await mountApp('/test/wide', 'USER'))).toContain('max-w-[75rem]')
     document.body.innerHTML = ''
-    expect(contentWidth(await mountApp('/test/plain', 'USER'))).toContain('max-w-[75rem]')
+    expect(contentWidth(await mountApp('/test/plain', 'USER'))).toContain('max-w-[65rem]')
     document.body.innerHTML = ''
-    expect(contentWidth(await mountApp('/test/wide'))).toContain('max-w-[105rem]')
+    expect(contentWidth(await mountApp('/test/wide'))).toContain('max-w-[75rem]')
   })
 
   it('AC7 /analyses/:id와 팀 분석 상세는 wide다', () => {
@@ -178,7 +169,7 @@ describe('App 셸 선택 (F-29b AC6·AC7, F-00b AC8)', () => {
 
     expect(useAuthStore().isLoggedIn).toBe(false)
     expect(fetchLearningSummary).toHaveBeenCalledTimes(1)
-    expect(wrapper.find('aside').exists()).toBe(false)
+    expect(wrapper.find('nav[aria-label="하단 메뉴"]').exists()).toBe(false)
     expect(wrapper.find('header a[href="/login"]').exists()).toBe(true)
   })
 
@@ -195,7 +186,7 @@ describe('App 셸 선택 (F-29b AC6·AC7, F-00b AC8)', () => {
     await flushPromises()
 
     expect(router.currentRoute.value.name).toBe('dashboard')
-    expect(wrapper.find('aside').exists()).toBe(true)
+    expect(wrapper.find('nav[aria-label="하단 메뉴"]').exists()).toBe(true)
     expect(fetchLearningSummary).toHaveBeenCalledTimes(1)
   })
 

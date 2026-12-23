@@ -15,12 +15,12 @@ defineProps({
 </script>
 
 <template>
-  <ul class="m-0 flex list-none flex-col gap-2 p-0">
-    <li v-for="c in items" :key="c.id">
-      <!-- BaseCard 대신 토큰 클래스: 줄 전체가 링크라 BaseCard(as는 태그 이름만)를 쓸 수 없다 -->
+  <ul class="m-0 list-none p-0 [&>li:last-child]:border-b-0">
+    <li v-for="c in items" :key="c.id" class="border-b-2 border-border">
+      <!-- 줄 전체가 링크인 평범한 줄 (UX-18) -->
       <RouterLink
         :to="`/challenges/${c.id}`"
-        class="flex flex-col gap-1.5 rounded-[22px] bg-field px-5 py-4 text-text no-underline transition-shadow hover:ring-2 hover:ring-rail"
+        class="flex flex-col gap-1.5 rounded-sm py-3.5 text-text no-underline hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
         :data-challenge-id="c.id"
       >
         <span class="flex items-center gap-2">

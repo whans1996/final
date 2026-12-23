@@ -60,7 +60,7 @@ describe('HelpView (WP-12b AC19~AC21)', () => {
   it('AC19 제목과 FAQ 12개(AU-1 AC62)를 펼침 버튼으로 보이고, 처음에는 접혀 있다', async () => {
     const { wrapper } = await mountHelp()
 
-    expect(wrapper.find('h1').text()).toBe('무엇이 궁금한가요?')
+    expect(wrapper.find('h1').text()).toBe('무엇이 궁금해요?')
     const triggers = wrapper.findAll('[data-faq] button[aria-expanded]')
     expect(triggers.map((t) => t.text().replace(/^[▸▾]\s*/, ''))).toEqual(QUESTIONS)
     expect(triggers.every((t) => t.attributes('aria-expanded') === 'false')).toBe(true)
@@ -123,6 +123,27 @@ describe('HelpView (WP-12b AC19~AC21)', () => {
 
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/login'))
     expect(router.currentRoute.value.query.redirect).toBe('/community/write?board=FREE')
+  })
+})
+
+describe('HelpView 도움말 찾기 (UX-18)', () => {
+  it('UX18 AC4 넣은 말이 질문이나 답에 든 질문만 남기고 개수를 말한다. 지우면 모두 돌아온다', async () => {
+    const { wrapper } = await mountHelp()
+    const keys = () => wrapper.findAll('[data-faq]').map((li) => li.attributes('data-faq'))
+    const say = () => wrapper.get('[data-role="help-say"]')
+    const search = wrapper.get('[data-field="help-search"]')
+    expect(say().attributes('role')).toBe('status')
+
+    await search.setValue('openai')
+    expect(keys()).toEqual(['code'])
+    expect(say().text()).toBe('1개를 찾았어요')
+    await search.setValue('없는말없는말')
+    expect(keys()).toEqual([])
+    expect(say().text()).toContain('아직 없어요')
+    // 못 찾아도 물어볼 곳은 그대로 있다
+    expect(wrapper.find('[data-action="feedback"]').exists()).toBe(true)
+    await search.setValue('')
+    expect(keys()).toHaveLength(QUESTIONS.length)
   })
 })
 

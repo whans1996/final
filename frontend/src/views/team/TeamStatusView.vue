@@ -139,30 +139,31 @@ function onProjectChange(event) {
 </script>
 
 <template>
-  <article class="flex min-w-0 flex-col gap-4 pt-4 pb-8 sm:gap-5 sm:pt-5">
+  <article
+    class="mx-auto flex w-full max-w-[56rem] min-w-0 flex-col gap-4 pt-4 pb-8 sm:gap-5 sm:pt-5"
+  >
     <BackLink v-if="!notFound" class="-mb-3" :to="`/teams/${teamId}`" data-action="back-to-team"
       >팀으로</BackLink
     >
 
     <header class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-col gap-1">
-        <h1 class="m-0 text-xl font-black sm:text-2xl">팀 현황</h1>
+        <h1 class="m-0 text-xl font-extrabold sm:text-[2rem]">팀 현황</h1>
         <p v-if="data" class="m-0 text-sm text-text-muted" data-role="period">
           {{ data.from }} ~ {{ data.to }}
         </p>
       </div>
-      <div
-        v-if="!notFound"
-        class="flex w-max max-w-full gap-0.5 overflow-x-auto rounded-full bg-field p-1"
-        role="group"
-        aria-label="기간"
-      >
+      <div v-if="!notFound" class="flex flex-wrap gap-2" role="group" aria-label="기간">
         <button
           v-for="d in TEAM_STATUS_DAYS"
           :key="d"
           type="button"
-          class="min-h-11 shrink-0 cursor-pointer rounded-full border-0 px-5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
-          :class="d === days ? 'bg-ink text-bg' : 'bg-transparent text-text hover:bg-primary-soft'"
+          class="min-h-11 shrink-0 cursor-pointer rounded-full border-2 px-4.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+          :class="
+            d === days
+              ? 'border-primary bg-primary-soft text-primary'
+              : 'border-card-line bg-bg text-text hover:border-rail'
+          "
           :aria-pressed="d === days ? 'true' : 'false'"
           :data-days="d"
           @click="replaceQuery({ days: String(d) })"
@@ -172,38 +173,25 @@ function onProjectChange(event) {
       </div>
     </header>
 
-    <div
-      v-if="notFound"
-      class="flex flex-wrap items-center gap-3 rounded-md bg-surface p-5 sm:p-7"
-      data-message="team-not-found"
-    >
+    <div v-if="notFound" class="flex flex-wrap items-center gap-3" data-message="team-not-found">
       <p class="m-0">팀을 찾을 수 없어요. 팀이 지워졌거나 이 팀의 팀원이 아니에요.</p>
       <RouterLink to="/teams" data-action="back-to-teams">내 팀으로</RouterLink>
     </div>
     <AsyncState v-else :loading="loading" :error="loadError" @retry="load">
       <BaseTabs v-if="data" v-model="tab" :items="TABS" label="팀 현황 보기">
         <template #status>
-          <div class="flex min-w-0 flex-col gap-4 sm:gap-5">
+          <div class="flex min-w-0 flex-col gap-6 sm:gap-8">
+            <!-- AU-1 AC50 최근 4주 추이 (합계를 숨기는 팀은 weekly가 null) -->
+            <TeamWeeklyBars v-if="data.weekly?.length" :weeks="data.weekly" />
             <TeamStatusSummary :summary="data.summary" />
-            <div
-              class="grid gap-4 sm:gap-5 lg:items-start"
-              :class="
-                showWeakSpots && data.weekly?.length
-                  ? 'lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]'
-                  : ''
-              "
-            >
-              <WeakSpots
-                v-if="showWeakSpots"
-                :folders="data.map.folders"
-                :me-id="me?.userId ?? null"
-                @ask="onAsk"
-              />
-              <!-- AU-1 AC50 최근 4주 추이 (합계를 숨기는 팀은 weekly가 null) -->
-              <TeamWeeklyBars v-if="data.weekly?.length" :weeks="data.weekly" />
-            </div>
+            <WeakSpots
+              v-if="showWeakSpots"
+              :folders="data.map.folders"
+              :me-id="me?.userId ?? null"
+              @ask="onAsk"
+            />
 
-            <section class="flex min-w-0 flex-col gap-2 rounded-md bg-surface p-5 sm:p-7">
+            <section class="flex min-w-0 flex-col gap-2">
               <h2 class="m-0 text-lg font-bold">멤버</h2>
               <TeamMemberStatusList
                 :members="data.members"
@@ -212,17 +200,14 @@ function onProjectChange(event) {
               />
             </section>
 
-            <section
-              class="flex min-w-0 flex-col gap-3 rounded-md bg-surface p-5 sm:p-7"
-              data-section="ownership-map"
-            >
+            <section class="flex min-w-0 flex-col gap-3" data-section="ownership-map">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 class="m-0 text-lg font-bold">담당 지도</h2>
                 <label v-if="data.projects.length > 1" class="flex items-center gap-2 text-sm">
                   <span class="text-text-muted">팀 프로젝트</span>
                   <select
                     name="project"
-                    class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13"
+                    class="rounded-sm border-2 border-border-input bg-bg px-4 py-2 min-h-13"
                     :value="projectId == null ? '' : String(projectId)"
                     @change="onProjectChange"
                   >

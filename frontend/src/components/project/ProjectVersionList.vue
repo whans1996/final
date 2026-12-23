@@ -45,7 +45,7 @@ const dotDelay = (index) =>
   <div class="flex flex-col gap-3">
     <section
       v-if="unversioned.length"
-      class="rounded-md border border-dashed border-border bg-surface p-4"
+      class="rounded-md border-2 border-dashed border-border bg-surface p-4"
       data-section="no-version"
     >
       <h3 class="text-base">버전 정하는 중</h3>
@@ -56,7 +56,7 @@ const dotDelay = (index) =>
         <li v-for="analysis in unversioned" :key="analysis.id">
           <RouterLink
             :to="{ name: 'analysis-overview', params: { id: analysis.id } }"
-            class="flex items-center gap-2 rounded-sm border border-border px-3 py-2 text-sm text-text no-underline hover:border-primary"
+            class="flex items-center gap-2 rounded-sm border-2 border-border px-3 py-2 text-sm text-text no-underline hover:border-primary"
             :data-analysis-id="analysis.id"
           >
             <span class="font-semibold">{{ levelLabel(analysis.level) }}</span>
@@ -75,7 +75,7 @@ const dotDelay = (index) =>
       data-role="version-path"
     >
       <span
-        class="absolute top-5 bottom-5 left-[11px] w-[3px] origin-top rounded-full bg-evidence"
+        class="absolute top-5 bottom-5 left-[8px] w-[7px] origin-top bg-[linear-gradient(var(--road-line)_60%,transparent_0)] bg-size-[7px_22px]"
         :class="
           seen
             ? 'scale-y-100 transition-transform duration-[1300ms] ease-(--vn-ease) motion-reduce:transition-none'
@@ -88,13 +88,13 @@ const dotDelay = (index) =>
       <section
         v-for="({ version, analyses: items }, index) in groups"
         :key="version.id"
-        class="relative rounded-md bg-surface p-4"
+        class="relative border-b-2 border-border pt-3 pb-4 last:border-b-0"
         :data-version-id="version.id"
       >
         <span
-          class="absolute top-[18px] -left-[37px] size-[19px] rounded-full border-4 border-evidence"
+          class="absolute top-[18px] -left-[37px] size-[19px] rounded-full border-4 border-way"
           :class="[
-            index === 0 ? 'bg-evidence ring-6 ring-primary-soft' : 'bg-surface',
+            index === 0 ? 'bg-way ring-6 ring-way-soft' : 'bg-surface',
             seen
               ? 'scale-100 opacity-100 transition-[opacity,scale] duration-[400ms] ease-(--vn-ease) motion-reduce:transition-none'
               : 'scale-20 opacity-0',
@@ -125,7 +125,7 @@ const dotDelay = (index) =>
           <li v-for="analysis in items" :key="analysis.id">
             <RouterLink
               :to="{ name: 'analysis-overview', params: { id: analysis.id } }"
-              class="flex items-center gap-2 rounded-sm border border-border px-3 py-2 text-sm text-text no-underline hover:border-primary"
+              class="flex items-center gap-2 rounded-sm border-2 border-border px-3 py-2 text-sm text-text no-underline hover:border-primary"
               :data-analysis-id="analysis.id"
             >
               <span class="font-semibold">{{ levelLabel(analysis.level) }}</span>

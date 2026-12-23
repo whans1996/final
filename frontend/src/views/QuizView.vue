@@ -33,7 +33,8 @@ import EmptyState from '@/components/common/EmptyState.vue'
 import QuizNextActions from '@/components/quiz/QuizNextActions.vue'
 import QuizQuestion from '@/components/quiz/QuizQuestion.vue'
 import QuizCelebration from '@/components/reward/QuizCelebration.vue'
-import QWay from '@/components/motion/QWay.vue'
+import WayBar from '@/components/way/WayBar.vue'
+import WayRoad from '@/components/way/WayRoad.vue'
 import RedPen from '@/components/motion/RedPen.vue'
 import { LEAVE_QUIZ, quizDraft } from '@/utils/quizDraft'
 import { planDateLabel } from '@/utils/quizFormat'
@@ -228,21 +229,20 @@ const resultsById = computed(() =>
 )
 
 // ── UX-17 위에 붙는 길 ──
-/** 물음표 길로 보일 최대 문항 수 (넘으면 칸으로 나눈 길) */
+/** 채점 뒤 큰 길에 세울 최대 문항 수 (넘으면 막대 하나) */
 const WAY_MAX = 10
-const STOP_TEXT = { done: '했어요', now: '지금', todo: '남음' }
 /** 아직 답하지 않은 첫 문항 */
 const firstOpen = computed(
   () => shownQuestions.value.find((q) => answers.value[q.id] === undefined) ?? null,
 )
+/** 채점 뒤: 맞힌 문항은 느낌표, 틀린 문항은 물음표로 남은 길 (UX-18 시안 result) */
 const stops = computed(() =>
   shownQuestions.value.map((q) => {
-    let state = answers.value[q.id] !== undefined ? 'done' : 'todo'
-    if (attempt.value) state = resultsById.value[q.id]?.correct ? 'done' : 'todo'
-    else if (q.id === firstOpen.value?.id) state = 'now'
-    return { label: `${q.no}번 문항`, state }
+    const known = resultsById.value[q.id]?.correct === true
+    return { key: q.id, label: `${q.no}번`, known, broken: !known, state: known ? '맞음' : '틀림' }
   }),
 )
+const roadShown = computed(() => attempt.value != null && stops.value.length <= WAY_MAX)
 const list = useTemplateRef('list')
 const reduced = useReducedMotion()
 /** 그 문항을 위로 끌어오고 첫 보기에 포커스를 둔다 (키보드로 이어 풀 수 있게) */
@@ -374,7 +374,7 @@ watch(
 <template>
   <section class="flex flex-col gap-3 pt-5 pb-8">
     <div class="flex flex-wrap items-center justify-between gap-x-5 gap-y-1">
-      <h1 class="m-0 text-lg break-words">코드 이해 퀴즈</h1>
+      <h1 class="m-0 text-xl break-words">코드 이해 퀴즈</h1>
       <BackLink :to="backLink.to" data-action="back">{{ backLink.label }} 돌아가기</BackLink>
     </div>
 
@@ -384,6 +384,18 @@ watch(
       <!-- UX-17 (시안 Quiz): 한 문항이 한 화면을 쓴다. 문항은 모두 이어져 있고(시연이 차례로 누른다) "다음 문항"이 다음 것을 끌어온다.
            위에 붙는 길은 답한 문항만큼 펴지고, 채점 뒤에는 맞힌 문항만 펴진 채다. aside는 17.5rem으로 고정한다.
            AU-1 AC33: 풀기 전에는 오른쪽 열(다음에 할 일)이 없으니 2열을 만들지 않고 문항이 본문 폭을 쓴다 -->
+      <WayRoad
+        v-if="quiz && roadShown"
+        :key="attempt.attemptId"
+        class="max-sm:hidden"
+        :stops="stops"
+        :at="stops.findLastIndex((s) => s.known)"
+        complete
+        :buddy="96"
+        :pose="wrongCount ? 'q' : 'ex'"
+        :mood="wrongCount ? 'smile' : 'star'"
+        label="맞힌 문항의 길"
+      />
       <div
         v-if="quiz"
         class="grid items-start gap-x-8 gap-y-4"
@@ -407,7 +419,7 @@ watch(
             <QuizCelebration v-if="celebration" :celebration="celebration" />
             <p
               v-if="attempt.reviewAdded.length > 0"
-              class="m-0 rounded-sm bg-surface px-5 py-3"
+              class="m-0 rounded-sm bg-surface-2 px-5 py-3"
               data-message="review-added"
             >
               {{ reviewAddedMessage }}
@@ -432,37 +444,28 @@ watch(
               :since="attempt.createdAt"
             />
           </div>
-          <div class="flex min-w-0 items-center gap-4" data-role="quiz-way">
+          <div
+            class="flex min-w-0 items-center gap-4"
+            :class="roadShown ? 'sm:hidden' : ''"
+            data-role="quiz-way"
+          >
+            <WayBar
+              :value="attempt ? attempt.score : answeredCount"
+              :max="attempt ? attempt.total : shownQuestions.length"
+              :buddy="attempt ? 0 : 46"
+              label="퀴즈 길"
+              :value-text="
+                attempt ? scoreSentence : `${answeredCount}/${shownQuestions.length} 답함`
+              "
+            />
             <p
               v-if="!attempt"
-              class="m-0 shrink-0 rounded-full bg-ink px-4 py-1.5 font-num text-sm font-bold text-bg"
+              class="m-0 shrink-0 font-num text-sm font-bold"
               data-message="progress"
             >
               {{ answeredCount }}/{{ shownQuestions.length }} 답함
               <template v-if="partial"> · 고른 문항만 다시 풀기</template>
             </p>
-            <QWay
-              v-if="stops.length <= WAY_MAX"
-              class="min-w-0 flex-1"
-              :stops="stops"
-              label="퀴즈 길"
-            />
-            <!-- 문항이 많으면 물음표가 겹치므로 칸으로 나눈 길 -->
-            <ol v-else class="m-0 flex min-w-0 flex-1 list-none gap-1 p-0" aria-label="퀴즈 길">
-              <li
-                v-for="stop in stops"
-                :key="stop.label"
-                class="h-2.5 min-w-0 flex-1 rounded-full transition-colors duration-300"
-                :class="{
-                  'bg-way': stop.state === 'done',
-                  'bg-primary': stop.state === 'now',
-                  'bg-rail': stop.state === 'todo',
-                }"
-                :aria-current="stop.state === 'now' ? 'step' : undefined"
-              >
-                <span class="sr-only">{{ stop.label }} ({{ STOP_TEXT[stop.state] }})</span>
-              </li>
-            </ol>
           </div>
         </div>
 
@@ -482,7 +485,10 @@ watch(
           />
         </aside>
 
-        <div class="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-2">
+        <div
+          class="flex min-w-0 flex-col gap-4 lg:col-start-1 lg:row-start-2"
+          :class="attempt ? '' : 'mx-auto w-full max-w-[64rem]'"
+        >
           <ol ref="list" class="m-0 flex list-none flex-col p-0" :class="attempt ? 'gap-14' : ''">
             <QuizQuestion
               v-for="(q, i) in shownQuestions"
@@ -491,7 +497,7 @@ watch(
                 attempt
                   ? ''
                   : [
-                      'scroll-mt-40 pt-2 pb-10',
+                      'scroll-mt-40 pt-2 pb-10 *:mx-auto',
                       i < shownQuestions.length - 1 ? 'min-h-[calc(100svh-11rem)]' : '',
                     ]
               "

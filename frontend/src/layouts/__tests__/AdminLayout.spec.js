@@ -96,7 +96,7 @@ describe('AdminLayout 관리 탭 (UX-4, AU-1 AC55)', () => {
     expect(el.find('#admin-nav-title').exists()).toBe(false)
     expect(el.find('svg').exists()).toBe(false)
     expect(el.find('ul').classes()).toEqual(
-      expect.arrayContaining(['flex', 'rounded-md', 'bg-surface']),
+      expect.arrayContaining(['flex', 'border-b-2', 'border-border']),
     )
   })
 
@@ -109,13 +109,13 @@ describe('AdminLayout 관리 탭 (UX-4, AU-1 AC55)', () => {
     ])
   })
 
-  it('UX-4 새로 만들기 같은 탭 아래 화면에서도 그 탭이 지금 위치이고 잉크 알약이다 (UX-17)', async () => {
+  it('UX-4 새로 만들기 같은 탭 아래 화면에서도 그 탭이 지금 위치이고 주황 차선이 있다 (UX-18)', async () => {
     const { wrapper } = await mountAdmin(children, '/admin/concepts/new')
     const [cards, reports] = links(wrapper)
 
     expect(cards.attributes('aria-current')).toBe('page')
     expect(cards.classes()).toEqual(
-      expect.arrayContaining(['aria-[current=page]:bg-ink', 'aria-[current=page]:text-bg']),
+      expect.arrayContaining(['lane-mark', 'aria-[current=page]:text-text']),
     )
     expect(reports.attributes('aria-current')).toBeUndefined()
   })

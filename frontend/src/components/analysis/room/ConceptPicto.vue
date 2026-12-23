@@ -46,7 +46,7 @@ const TONE = {
 <template>
   <figure
     v-if="picto"
-    class="m-0 flex flex-col gap-2 rounded-sm border border-border bg-bg p-3"
+    class="m-0 flex flex-col gap-2 rounded-sm bg-surface-2 p-4"
     data-role="concept-picto"
     :data-motion="reduced ? 'off' : 'on'"
   >
@@ -61,7 +61,7 @@ const TONE = {
         >
           <span v-if="ci > 0" class="text-xs text-text-muted" aria-hidden="true">→</span>
           <span
-            class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold text-text"
+            class="inline-flex items-center gap-1 rounded-[0.6rem] border-2 px-2.5 py-1 text-xs font-semibold text-text"
             :class="[TONE[c.state ?? 'plain'], reduced ? '' : ENTER]"
             :style="cellStyle(c)"
           >

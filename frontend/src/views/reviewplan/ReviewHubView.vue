@@ -6,6 +6,8 @@
 // 라우터가 이 화면의 탭으로 보낸다 (AC10). ←/→ 키 이동은 BaseTabs(Reka Tabs)가 맡는다.
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { BookOpen } from 'lucide-vue-next'
+import BaseButton from '@/components/common/BaseButton.vue'
 import BaseTabs from '@/components/common/BaseTabs.vue'
 import MoreText from '@/components/common/MoreText.vue'
 import ReviewPlanView from '@/views/reviewplan/ReviewPlanView.vue'
@@ -45,21 +47,16 @@ const tab = computed({
 </script>
 
 <template>
-  <!-- UX-17: 제목과 탭을 한 줄에 두고 안내 글은 맨 아래로 (첫 화면은 지금 풀 카드 한 장) -->
-  <section class="relative flex flex-col gap-10 pt-5 pb-8" data-review-hub>
+  <!-- UX-18: 제목 옆에 개념 카드로 가는 버튼, 그 아래 탭. 안내 글은 맨 아래로 -->
+  <section class="flex flex-col gap-10 pt-5 pb-8" data-review-hub>
     <!-- data-coach: FR-1b AC22 이 화면을 처음 열 때 한 번 뜨는 말풍선 자리 -->
-    <h1
-      class="absolute top-5 left-0 m-0 flex h-[3.25rem] items-center text-lg font-bold max-[359px]:sr-only"
-      data-coach="review-today"
-    >
-      복습
-    </h1>
-    <BaseTabs
-      v-model="tab"
-      :items="TABS"
-      label="복습 보기"
-      class="[&>div:first-child]:ps-14 max-[359px]:[&>div:first-child]:ps-0"
-    >
+    <div class="-mb-7 flex flex-wrap items-center justify-between gap-3">
+      <h1 class="m-0 text-xl font-black" data-coach="review-today">복습</h1>
+      <BaseButton variant="secondary" size="sm" to="/concepts" data-action="open-concepts">
+        <BookOpen class="size-5" aria-hidden="true" />개념 카드
+      </BaseButton>
+    </div>
+    <BaseTabs v-model="tab" :items="TABS" label="복습 보기">
       <template #today><TodayReviewView embedded /></template>
       <template #plans><ReviewPlanView embedded /></template>
       <template #wrong><WrongNoteView embedded /></template>

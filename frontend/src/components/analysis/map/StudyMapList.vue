@@ -44,7 +44,7 @@ function linkLine(links) {
       v-for="(group, i) in groups"
       :key="group.layer"
       :open="i < 1"
-      class="rounded-md bg-surface px-5 py-4"
+      class="border-b-2 border-border py-4"
       :data-list-layer="group.layer"
     >
       <summary class="cursor-pointer py-2.5 font-semibold">
@@ -77,7 +77,7 @@ function linkLine(links) {
       <button
         v-if="group.files.length > FIRST && !full.has(group.layer)"
         type="button"
-        class="mt-3 min-h-11 cursor-pointer rounded-full bg-field px-4.5 text-sm font-semibold hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
+        class="mt-3 min-h-11 cursor-pointer rounded-sm border-2 border-border bg-bg px-4 text-sm font-semibold hover:bg-code-bg focus-visible:outline-2 focus-visible:outline-primary"
         :data-list-more="group.layer"
         @click="full.add(group.layer)"
       >

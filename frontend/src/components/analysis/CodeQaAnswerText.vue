@@ -67,13 +67,13 @@ function sourceName(source) {
       />
       <p v-else class="m-0 wrap-anywhere whitespace-pre-line">
         <template v-for="(part, k) in block.parts" :key="k"
-          ><code v-if="part.type === 'code'" class="bg-field px-1 text-[0.92em]">{{
+          ><code v-if="part.type === 'code'" class="bg-surface-2 px-1 text-[0.92em]">{{
             part.text
           }}</code
           ><button
             v-else-if="part.type === 'source'"
             type="button"
-            class="rounded-full px-0.5 font-num text-sm font-bold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+            class="rounded-[0.4rem] px-0.5 font-num text-sm font-bold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
             :aria-label="sourceName(part.source)"
             :title="`${part.source.path}:${lineLabel(part.source)}`"
             data-action="open-inline-citation"

@@ -54,7 +54,7 @@ async function send() {
     >
     <form
       v-else
-      class="motion-drop flex flex-col gap-3 rounded-sm bg-field p-5"
+      class="motion-drop flex flex-col gap-3 rounded-sm bg-surface-2 p-5"
       data-part="report-form"
       @submit.prevent="send"
     >
@@ -80,7 +80,7 @@ async function send() {
         <span class="text-text-muted">설명 (선택)</span>
         <textarea
           v-model="comment"
-          class="min-h-20 rounded-sm border-0 bg-surface px-4 py-3"
+          class="min-h-20 rounded-sm border-2 border-border-input bg-bg px-4 py-3"
           :maxlength="COMMENT_MAX"
           placeholder="예: 코드에서는 ResponseEntity.ok()를 반환해요"
           data-part="report-comment"

@@ -459,9 +459,11 @@ export class Rig {
           this.s.pose = { p: m(a.p, b.p), f: m(a.f, b.f), c: m(a.c, b.c) }
         }
         if (this.still) this.render()
-        k < 1 ? requestAnimationFrame(step) : res()
+        if (k < 1) requestAnimationFrame(step)
+        else res()
       }
-      ms ? requestAnimationFrame(step) : step(t0)
+      if (ms) requestAnimationFrame(step)
+      else step(t0)
     })
     pr.catch(() => {})
     return pr
@@ -734,7 +736,8 @@ export class Rig {
               s.sx = 1 + 0.012 * c2 * amp
             }
             move(k)
-            u < 1 ? requestAnimationFrame(g) : res()
+            if (u < 1) requestAnimationFrame(g)
+            else res()
           }
           requestAnimationFrame(g)
         })

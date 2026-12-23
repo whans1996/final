@@ -29,7 +29,7 @@ const step = computed({
 
 <template>
   <div
-    class="flex flex-col gap-3 border-y border-border py-3 sm:flex-row sm:items-center sm:justify-between"
+    class="flex flex-col gap-3 border-y-2 border-border py-3 sm:flex-row sm:items-center sm:justify-between"
     data-section="sample-tour"
   >
     <!-- 옆에 버튼이 오는 넓은 화면에서 선로가 글자 폭으로 줄어 "2 개념…"으로 잘리지 않게 남는 폭을 다 쓴다 (화면 점검) -->

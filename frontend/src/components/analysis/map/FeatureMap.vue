@@ -87,9 +87,9 @@ function jump(id) {
 }
 const digest = computed(() => props.run?.phases?.find((p) => p.status === 'RUNNING') ?? null)
 const CHIP =
-  'inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-surface px-4 text-sm font-semibold text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-pressed:bg-ink aria-pressed:text-bg'
+  'inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-sm border-2 border-border bg-bg px-4 text-sm font-semibold text-text hover:bg-code-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary'
 const ARROW =
-  'grid size-11 cursor-pointer place-items-center rounded-full bg-surface text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-default disabled:opacity-40'
+  'grid size-11 cursor-pointer place-items-center rounded-sm border-2 border-border bg-bg text-text hover:bg-code-bg focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-default disabled:opacity-40'
 </script>
 
 <template>
@@ -101,7 +101,7 @@ const ARROW =
   >
     <p
       v-if="picking"
-      class="m-0 rounded-md bg-surface px-6 py-5"
+      class="m-0 rounded-md bg-surface-2 px-6 py-5"
       role="status"
       data-state="feature-picking"
     >
@@ -142,8 +142,12 @@ const ARROW =
       </button>
       <select
         v-if="more.length"
-        class="min-h-11 shrink-0 rounded-full border-0 bg-surface px-4 text-sm font-semibold text-text"
-        :class="{ 'bg-ink text-bg': more.some((f) => f.key === feature?.key) }"
+        class="min-h-11 shrink-0 rounded-sm border-2 px-3 text-sm font-semibold"
+        :class="
+          more.some((f) => f.key === feature?.key)
+            ? 'border-primary bg-primary-soft text-primary'
+            : 'border-border bg-bg text-text'
+        "
         aria-label="다른 기능"
         data-role="more-features"
         :value="more.some((f) => f.key === feature?.key) ? feature.key : ''"
@@ -197,7 +201,7 @@ const ARROW =
           <ChevronRight class="size-5" aria-hidden="true" />
         </button>
         <select
-          class="min-h-11 max-w-full min-w-0 rounded-full border-0 bg-surface px-4 text-sm text-text"
+          class="min-h-11 max-w-full min-w-0 rounded-sm border-2 border-border-input bg-bg px-3 text-sm text-text"
           aria-label="API 골라 보기"
           data-role="feature-jump"
           :value="picked"

@@ -104,16 +104,7 @@ const { load: loadJobFocus, conceptIds: jobConceptIds } = ctx.jobFocus
 
 <template>
   <div class="flex min-w-0 flex-1 flex-col gap-4" data-section="learn-room">
-    <FlowSummaryLine
-      v-if="unitId == null && flowMode && flowList"
-      :summary="flowList.summary"
-      :mine="mine"
-    />
-    <FlowListFailed
-      v-if="unitId == null && ctx.flowListError.value"
-      class="rounded-md bg-surface px-5 py-4"
-      @retry="ctx.reloadFlows"
-    />
+    <FlowListFailed v-if="unitId == null && ctx.flowListError.value" @retry="ctx.reloadFlows" />
     <FlowUnitView
       v-if="unitId != null"
       :analysis-id="analysis.id"
@@ -140,10 +131,16 @@ const { load: loadJobFocus, conceptIds: jobConceptIds } = ctx.jobFocus
       bar
     >
       <template #units>
-        <TabActiveScope v-if="visited.has('units')" :active="activeView === 'units'" class="pt-4">
+        <TabActiveScope v-if="visited.has('units')" :active="activeView === 'units'" class="pt-2">
+          <FlowSummaryLine
+            v-if="flowMode && flowList"
+            class="text-center"
+            :summary="flowList.summary"
+            :mine="mine"
+          />
           <!-- data-coach: FR-1b AC22 이 방을 처음 열 때 한 번 뜨는 말풍선 자리 -->
           <p
-            class="m-0 mb-3 flex flex-wrap items-center gap-2 text-sm text-text-muted"
+            class="m-0 mt-2 mb-4 flex flex-wrap items-center justify-center gap-2 text-xs text-text-muted"
             data-coach="learn-room"
           >
             파일·줄 <FactBadge kind="code" /> 단계 설명 글

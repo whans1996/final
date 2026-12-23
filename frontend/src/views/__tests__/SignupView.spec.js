@@ -25,6 +25,19 @@ async function consent(wrapper) {
   await wrapper.find('input[name="ageOver14"]').setValue(true)
 }
 
+/** 지금 묻는 칸 */
+const stepNow = (wrapper) =>
+  wrapper
+    .findAll('[data-step]')
+    .filter((s) => s.element.style.display !== 'none')
+    .map((s) => s.attributes('data-step'))
+
+/** UX-18: 이메일 → 비밀번호 → 닉네임을 "다음"으로 지나 마지막(동의) 칸까지 간다 */
+async function toLast(wrapper) {
+  for (let i = 0; i < 3; i++) await submit(wrapper)
+  expect(stepNow(wrapper)).toContain('consent')
+}
+
 describe('SignupView (F-01 AC7)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
@@ -43,6 +56,8 @@ describe('SignupView (F-01 AC7)', () => {
 
   it('UC-9 AC11 동의가 빠지면 버튼 아래에 빠진 것을 한 줄로 적고 버튼이 그 줄을 가리킨다', async () => {
     const { wrapper } = await mountAt(SignupView, '/signup')
+    await fill(wrapper, VALID)
+    await toLast(wrapper)
     const line = () => wrapper.find('[data-message="submit-missing"]')
     const button = () => wrapper.find('button[type="submit"]')
 
@@ -61,6 +76,7 @@ describe('SignupView (F-01 AC7)', () => {
     const { wrapper, router } = await mountAt(SignupView, '/terms')
     await router.push('/signup')
     await fill(wrapper, VALID)
+    await toLast(wrapper)
     await consent(wrapper)
     await submit(wrapper)
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/welcome'), {
@@ -71,24 +87,62 @@ describe('SignupView (F-01 AC7)', () => {
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/terms'))
   })
 
-  it('AC7 클라이언트 검증에 실패하면 요청하지 않고 필드 아래에 사유를 보여 준다', async () => {
+  it('AC7 UX18 AC19 칸마다 "다음"을 누를 때 그 칸만 검사하고, 틀리면 사유를 보이며 머문다', async () => {
     const { wrapper } = await mountAt(SignupView, '/signup')
+    const next = async (name, bad, message, good) => {
+      expect(stepNow(wrapper)).toEqual([name])
+      await fill(wrapper, { [name]: bad })
+      await submit(wrapper)
+      expect(stepNow(wrapper)).toEqual([name])
+      expect(wrapper.find(`[data-field="${name}"] [data-error]`).text()).toBe(message)
+      await fill(wrapper, { [name]: good })
+      await submit(wrapper)
+      expect(wrapper.find(`[data-field="${name}"] [data-error]`).exists()).toBe(false)
+    }
 
-    await fill(wrapper, { email: 'not-an-email', password: 'short', nickname: '!' })
-    await consent(wrapper)
-    await submit(wrapper)
-
-    expect(authApi.signup).not.toHaveBeenCalled()
-    expect(wrapper.find('[data-field="email"] [data-error]').text()).toBe(
-      '올바른 이메일 형식이 아니에요.',
-    )
-    expect(wrapper.find('[data-field="password"] [data-error]').text()).toBe(
+    await next('email', 'not-an-email', '올바른 이메일 형식이 아니에요.', VALID.email)
+    await next(
+      'password',
+      'short',
       '비밀번호는 8~64자의 영문·숫자·특수문자이며 영문과 숫자를 모두 포함해야 해요.',
+      VALID.password,
     )
-    expect(wrapper.find('[data-field="nickname"] [data-error]').text()).toBe(
+    await next(
+      'nickname',
+      '!',
       '닉네임은 2~20자의 한글·영문·숫자·_만 사용할 수 있어요.',
+      VALID.nickname,
     )
+    expect(stepNow(wrapper)).toEqual(['consent'])
+    expect(authApi.signup).not.toHaveBeenCalled()
     expect(wrapper.find('[data-error="level"]').exists()).toBe(false)
+  })
+
+  it('UX18 AC19 한 번에 한 칸만 묻고, 이전으로 돌아가도 적은 값이 남으며 버튼은 마지막에만 "가입하기"다', async () => {
+    const { wrapper } = await mountAt(SignupView, '/signup')
+    const button = () => wrapper.get('button[type="submit"]')
+    expect(stepNow(wrapper)).toEqual(['email'])
+    expect(button().text()).toBe('다음')
+    expect(wrapper.find('[data-action="signup-back"]').exists()).toBe(false)
+
+    await fill(wrapper, VALID)
+    await submit(wrapper)
+    expect(stepNow(wrapper)).toEqual(['password'])
+    await wrapper.get('[data-action="signup-back"]').trigger('click')
+    expect(stepNow(wrapper)).toEqual(['email'])
+    expect(wrapper.get('input[name="email"]').element.value).toBe(VALID.email)
+
+    await toLast(wrapper)
+    expect(button().text()).toBe('가입하기')
+    expect(wrapper.get('[data-role="signup-say"]').text()).toContain(VALID.nickname)
+  })
+
+  it('UX18 AC19 마지막 칸에서 동의하지 않았으면 제출해도 가입하지 않는다', async () => {
+    const { wrapper } = await mountAt(SignupView, '/signup')
+    await fill(wrapper, VALID)
+    await toLast(wrapper)
+    await submit(wrapper)
+    expect(authApi.signup).not.toHaveBeenCalled()
   })
 
   it('AC7 FR-1b AC18 성공하면 같은 자격 증명으로 로그인하고 3질문으로 가며 redirect를 넘긴다', async () => {
@@ -97,6 +151,7 @@ describe('SignupView (F-01 AC7)', () => {
     const { wrapper, router } = await mountAt(SignupView, '/signup?redirect=/analyses/new')
 
     await fill(wrapper, VALID)
+    await toLast(wrapper)
     await consent(wrapper)
     await submit(wrapper)
 
@@ -124,12 +179,15 @@ describe('SignupView (F-01 AC7)', () => {
     const { wrapper, router } = await mountAt(SignupView, '/signup')
 
     await fill(wrapper, VALID)
+    await toLast(wrapper)
     await consent(wrapper)
     await submit(wrapper)
 
     expect(wrapper.find('[data-field="email"] [data-error]').text()).toBe(
       '이미 사용 중인 이메일이에요.',
     )
+    // UX-18: 잘못이 있는 칸으로 돌아간다
+    expect(stepNow(wrapper)).toEqual(['email'])
     expect(authApi.login).not.toHaveBeenCalled()
     expect(router.currentRoute.value.path).toBe('/signup')
   })
@@ -139,6 +197,7 @@ describe('SignupView (F-01 AC7)', () => {
     const { wrapper } = await mountAt(SignupView, '/signup')
 
     await fill(wrapper, VALID)
+    await toLast(wrapper)
     await consent(wrapper)
     await submit(wrapper)
 
@@ -153,6 +212,7 @@ describe('SignupView (F-01 AC7)', () => {
     const { wrapper, router } = await mountAt(SignupView, '/signup?redirect=/analyses/new')
 
     await fill(wrapper, VALID)
+    await toLast(wrapper)
     await consent(wrapper)
     await submit(wrapper)
 
@@ -198,6 +258,8 @@ describe('SignupView (WP-3 AC8 초대 코드·동의)', () => {
   it('AC8 초대 코드가 필요하면 코드 칸을 보이고 동의 둘 다 켜야 가입 버튼이 눌린다', async () => {
     const { wrapper } = await mountWith({ inviteRequired: true, termsVersion: TERMS_VERSION })
     const button = () => wrapper.find('button[type="submit"]')
+    await fill(wrapper, VALID)
+    await toLast(wrapper)
 
     expect(wrapper.find('input[name="inviteCode"]').exists()).toBe(true)
     // AU-1 AC64: 초대 코드 칸 설명은 랜딩 안내와 같은 말
@@ -225,7 +287,9 @@ describe('SignupView (WP-3 AC8 초대 코드·동의)', () => {
     )
     const { wrapper } = await mountWith({ inviteRequired: true, termsVersion: TERMS_VERSION })
 
-    await fill(wrapper, { ...VALID, inviteCode: ' k7qm-x4rt-9pwa ' })
+    await fill(wrapper, VALID)
+    await toLast(wrapper)
+    await fill(wrapper, { inviteCode: ' k7qm-x4rt-9pwa ' })
     await consent(wrapper)
     await submit(wrapper)
 
@@ -245,6 +309,7 @@ describe('SignupView (WP-3 AC8 초대 코드·동의)', () => {
     const { wrapper } = await mountWith({ inviteRequired: true, termsVersion: TERMS_VERSION })
 
     await fill(wrapper, VALID)
+    await toLast(wrapper)
     await consent(wrapper)
     await submit(wrapper)
 
@@ -276,6 +341,7 @@ describe('SignupView (WP-3 AC8 초대 코드·동의)', () => {
     authApi.signup.mockResolvedValue({ id: 1 })
     authApi.login.mockResolvedValue(SESSION)
     await fill(wrapper, VALID)
+    await toLast(wrapper)
     await consent(wrapper)
     await submit(wrapper)
     expect(authApi.signup).toHaveBeenCalledWith(expect.objectContaining(CONSENT))
@@ -284,6 +350,7 @@ describe('SignupView (WP-3 AC8 초대 코드·동의)', () => {
   it('점검2 다시 시도를 누르지 않아도 제출할 때 설정을 다시 받고, 또 실패하면 버전 없이 보내지 않는다', async () => {
     const { wrapper } = await mountWith(new Error('Network Error'))
     await fill(wrapper, VALID)
+    await toLast(wrapper)
     await consent(wrapper)
     await submit(wrapper)
     expect(authApi.fetchSignupOptions).toHaveBeenCalledTimes(2)
@@ -310,6 +377,7 @@ describe('SignupView (WP-3 AC8 초대 코드·동의)', () => {
     )
     const { wrapper } = await mountWith({ inviteRequired: false, termsVersion: TERMS_VERSION })
     await fill(wrapper, VALID)
+    await toLast(wrapper)
     await consent(wrapper)
     await submit(wrapper)
     expect(wrapper.get('[data-field="inviteCode"] [data-error]').text()).toContain('초대 코드')
@@ -323,7 +391,7 @@ describe('SignupView 물음길 모양 (NU-1h AC-H2)', () => {
   })
   afterEach(restoreBrowserMocks)
 
-  it('NU1h AC-H2 셸 없는 2단(bare)이고 칸이 초대 코드→이메일→비밀번호→닉네임→동의 순서로 놓인다', async () => {
+  it('NU1h AC-H2 셸 없는 한 단(bare)이고 칸이 이메일→비밀번호→닉네임→초대 코드→동의 순서로 놓인다', async () => {
     expect(routes.find((r) => r.name === 'signup').meta.layout).toBe('bare')
     const { wrapper } = await mountAt(SignupView, '/signup')
     await flushPromises()
@@ -331,16 +399,17 @@ describe('SignupView 물음길 모양 (NU-1h AC-H2)', () => {
     expect(wrapper.find('main#main').exists()).toBe(true)
     expect(wrapper.find('a[href="#main"]').exists()).toBe(true)
     expect(wrapper.findAll('[data-step]').map((s) => s.attributes('data-step'))).toEqual([
-      'inviteCode',
       'email',
       'password',
       'nickname',
+      'inviteCode',
       'consent',
     ])
-    expect(wrapper.find('[data-role="auth-aside"]').exists()).toBe(true)
-    expect(wrapper.get('h1').text()).toBe('내 코드를 설명하러 가요')
+    expect(wrapper.get('h1').text()).toBe('회원가입')
     // 그대로 둔 선택자
     expect(wrapper.find('[data-role="terms-link"]').exists()).toBe(true)
+    await fill(wrapper, VALID)
+    await toLast(wrapper)
     expect(wrapper.find('#signup-submit-missing[data-message="submit-missing"]').exists()).toBe(
       true,
     )

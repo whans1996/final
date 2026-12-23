@@ -7,6 +7,7 @@ import BaseBadge from '@/components/common/BaseBadge.vue'
 import RowItem from '@/components/common/RowItem.vue'
 import FollowButton from '@/components/follow/FollowButton.vue'
 import { LEVELS } from '@/utils/authValidation'
+import BuddyFace from '@/components/way/BuddyFace.vue'
 
 const props = defineProps({
   user: { type: Object, required: true },
@@ -17,23 +18,17 @@ const props = defineProps({
 })
 defineEmits(['toggle'])
 
-const initial = computed(() => ([...(props.user.nickname ?? '')][0] ?? '?').toUpperCase())
 const levelLabel = computed(() => LEVELS.find((l) => l.value === props.user.level)?.label ?? '')
 </script>
 
 <template>
-  <RowItem :data-follow-user="user.id">
+  <RowItem class="px-0!" :data-follow-user="user.id">
     <div class="flex items-center gap-3.5">
       <RouterLink
         :to="`/users/${user.id}`"
         class="group flex min-h-11 min-w-0 flex-1 items-center gap-3.5 rounded-sm text-text no-underline focus-visible:outline-2 focus-visible:outline-primary"
       >
-        <span
-          class="inline-flex size-11 flex-none items-center justify-center rounded-full bg-primary-soft text-lg font-bold text-primary"
-          aria-hidden="true"
-          data-role="avatar"
-          >{{ initial }}</span
-        >
+        <BuddyFace :name="user.nickname" :size="48" data-role="avatar" />
         <span class="flex min-w-0 flex-col">
           <b class="truncate group-hover:underline">{{ user.nickname }}</b>
           <span v-if="levelLabel" class="text-text-muted" data-role="level">{{ levelLabel }}</span>

@@ -19,6 +19,7 @@ import CoverLetterHistory from '@/components/coverletter/CoverLetterHistory.vue'
 import CoverLetterInput from '@/components/coverletter/CoverLetterInput.vue'
 import CoverLetterMaterial from '@/components/coverletter/CoverLetterMaterial.vue'
 import CoverLetterResult from '@/components/coverletter/CoverLetterResult.vue'
+import WayBuddy from '@/components/way/WayBuddy.vue'
 
 const POLL_INTERVAL_MS = 3000
 const MAX_PENDING_POLLS = 120
@@ -229,7 +230,7 @@ const checkDone = computed(
 </script>
 
 <template>
-  <div class="flex flex-col gap-6" data-section="cover-letter">
+  <div class="mx-auto flex w-full max-w-[60rem] flex-col gap-6" data-section="cover-letter">
     <div
       v-if="requestError"
       class="rounded-md bg-danger-soft p-5"
@@ -240,7 +241,7 @@ const checkDone = computed(
     </div>
 
     <template v-if="currentId === null">
-      <h2 class="text-xl leading-tight font-black sm:text-2xl">자소서 문장이 코드와 맞는지 봐요</h2>
+      <h2 class="m-0 text-xl leading-tight font-black">자소서 문장이 코드와 맞는지 봐요</h2>
       <p class="m-0 -mt-3 text-text-muted">
         자소서 문장마다 이 분석의 코드에서 근거를 찾아 확인됨·일부·못 찾음을 붙이고, 그 문장에서
         나올 면접 질문을 보여 드려요.
@@ -256,7 +257,7 @@ const checkDone = computed(
 
       <section
         class="flex flex-col items-start gap-4"
-        :class="materialOpen ? 'motion-drop rounded-md bg-surface-2 p-5 sm:p-7' : ''"
+        :class="materialOpen ? 'motion-drop rounded-sm bg-code-bg p-5' : ''"
         data-section="material"
       >
         <BaseButton
@@ -334,10 +335,11 @@ const checkDone = computed(
       </p>
       <div
         v-else-if="current?.status === 'PENDING'"
-        class="flex flex-col items-start gap-4 rounded-md bg-surface p-5 sm:p-7"
+        class="flex flex-col items-start gap-4"
         data-state="pending"
       >
-        <p role="status" class="m-0 text-lg font-bold">
+        <WayBuddy :size="124" prop="scarf" pose="tilt" mood="think" />
+        <p role="status" class="m-0 text-xl font-bold">
           {{ current.mode === 'MATERIAL' ? '코드에서 쓸 거리를 찾는 중…' : '코드와 대조하는 중…' }}
         </p>
         <template v-if="timedOut">
@@ -349,7 +351,7 @@ const checkDone = computed(
       </div>
       <div
         v-else-if="current?.status === 'FAILED'"
-        class="flex flex-col items-start gap-5 rounded-md bg-surface p-5 sm:p-7"
+        class="flex flex-col items-start gap-5"
         data-state="failed"
       >
         <p class="m-0 text-danger">{{ current.errorMessage }}</p>

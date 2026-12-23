@@ -331,7 +331,7 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
     expect(bar.get('[data-message="done"]').text()).toBe('분석 완료')
     expect(bar.find('[data-next-link]').exists()).toBe(false)
     const next = wrapper.get('[data-role="journey-rail"] [data-action="rail-next"]')
-    expect(next.text()).toBe('다음 할 일: 실행 흐름 하나 만들기 →')
+    expect(next.text()).toBe('다음 할 일: 실행 흐름 하나 만들기')
     // 예전 판단의 같은 화면 쿼리도 방 주소로 바로 간다 (AC14)
     expect(next.attributes('href')).toBe('/analyses/42/map?tab=flows')
     expect(wrapper.findAll('[data-e2e="next-action"]')).toHaveLength(1)
@@ -485,17 +485,18 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
     expect(toggle.text()).toContain('관리·공유')
   })
 
-  it('FR-1a AC2 지도 방 하위 보기는 기능 지도·파일 연결·파일·실행 흐름(UX-17 AC29), 배우기 방은 개념·퀴즈다 (묻기는 탭이 아니다)', async () => {
+  it('FR-1a AC2 지도 방 하위 보기는 지도·파일 연결·파일·실행 흐름·보는 법(UX-17 AC29, UX18 AC12), 배우기 방은 개념·퀴즈다 (묻기는 탭이 아니다)', async () => {
     analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
     analysesApi.fetchAnalysis.mockResolvedValue(detail())
 
     const { wrapper, router } = await mountDetail('/analyses/42/map')
 
     expect(wrapper.findAll(RESULT_TAB).map((t) => t.text())).toEqual([
-      '기능 지도',
+      '지도',
       '파일 연결',
       '파일',
       '실행 흐름',
+      '보는 법',
     ])
     await router.push('/analyses/42/learn')
     await flushPromises()
@@ -2520,7 +2521,7 @@ describe('AnalysisDetailView 직무 강조 (WP-8 AC24)', () => {
     const { wrapper } = await mountDetail('/analyses/42/map?tab=structure')
 
     expect(wrapper.find('[data-section="job-focus"] [role="alert"]').text()).toContain('서버 오류')
-    expect(wrapper.findAll(RESULT_TAB)).toHaveLength(4)
+    expect(wrapper.findAll(RESULT_TAB)).toHaveLength(5)
 
     jobsApi.fetchJobFocus.mockResolvedValue(jobFocus())
     await wrapper.find('[data-action="retry-job-focus"]').trigger('click')

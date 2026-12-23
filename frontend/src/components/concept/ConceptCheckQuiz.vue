@@ -2,12 +2,13 @@
 // SC-10 카드 상세 "확인 문항" 절 (WP-13a G6 AC14). 카드 요약으로 만든 4지선다를 화면에서 채점하고 저장하지 않는다.
 // 보기가 2개 이상일 때만 절을 보인다. 답하기 전에는 보기 카드 이름을 숨기고(보기 글의 이름은 BE가 ○○로 가림),
 // 답하면 정답·오답을 알리고 보기마다 카드 이름과 링크를, 정답 보기에는 가리지 않은 요약(summary)을 보인다.
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { fetchConceptCheck } from '@/api/concepts'
 import { addReviewPlan } from '@/api/reviewPlans'
 import { errorMessage } from '@/api/http'
 import BaseButton from '@/components/common/BaseButton.vue'
+import WayBuddy from '@/components/way/WayBuddy.vue'
 import { useAuthStore } from '@/stores/auth'
 import { planDateLabel } from '@/utils/quizFormat'
 import InlineMarkdown from '@/components/concept/InlineMarkdown'
@@ -31,6 +32,12 @@ const adding = ref(false)
 
 const answered = computed(() => picked.value !== null)
 const correct = computed(() => picked.value === props.conceptId)
+const buddy = ref(null)
+watch(answered, (on) => {
+  if (!on) return
+  if (correct.value) buddy.value?.right()
+  else buddy.value?.wrong()
+})
 const visible = computed(() => loadError.value || (check.value?.choices.length ?? 0) >= 2)
 const answerName = computed(
   () => check.value?.choices.find((c) => c.conceptId === props.conceptId)?.name ?? '',
@@ -84,7 +91,10 @@ async function addToReview() {
 
     <template v-else>
       <fieldset class="m-0 min-w-0 border-0 p-0">
-        <legend class="mb-3 p-0 font-semibold [overflow-wrap:anywhere]" data-field="question">
+        <legend
+          class="mb-4 p-0 text-xl leading-snug font-bold [overflow-wrap:anywhere]"
+          data-field="question"
+        >
           {{ check.question }}
         </legend>
         <!-- UX-7 AC23: ○○가 빈칸 채우기처럼 보여 헷갈렸다 → 뜻을 한 줄로 -->
@@ -95,11 +105,11 @@ async function addToReview() {
         >
           보기 속 ○○는 그 보기 카드의 이름을 가린 자리예요.
         </p>
-        <ul class="m-0 grid list-none gap-2 p-0">
+        <ul class="m-0 grid list-none gap-3 p-0">
           <li
             v-for="choice in check.choices"
             :key="choice.conceptId"
-            class="rounded-[22px] bg-field transition-colors has-checked:bg-primary-soft has-checked:ring-2 has-checked:ring-primary has-checked:ring-inset data-[result=answer]:bg-success-soft data-[result=answer]:ring-2 data-[result=answer]:ring-success data-[result=answer]:ring-inset data-[result=picked]:bg-danger-soft data-[result=picked]:ring-danger"
+            class="press rounded-sm bg-bg [--line:var(--vn-edge)] has-checked:bg-primary-soft has-checked:[--edge:var(--vn-primary)] has-checked:[--line:var(--vn-primary)] data-[result=answer]:bg-success-soft data-[result=answer]:[--edge:var(--vn-success)] data-[result=answer]:[--line:var(--vn-success)] data-[result=picked]:bg-danger-soft data-[result=picked]:[--edge:var(--vn-danger)] data-[result=picked]:[--line:var(--vn-danger)]"
             :data-choice="choice.conceptId"
             :data-result="
               answered
@@ -112,7 +122,7 @@ async function addToReview() {
             "
           >
             <label
-              class="flex min-h-13 cursor-pointer items-start gap-3 rounded-[22px] px-5 py-3 hover:bg-text/3 has-disabled:cursor-default"
+              class="flex min-h-13 cursor-pointer items-start gap-3 rounded-sm px-4 py-3 has-disabled:cursor-default"
             >
               <input
                 v-model="picked"
@@ -145,11 +155,19 @@ async function addToReview() {
         </ul>
       </fieldset>
 
-      <p aria-live="polite" class="mt-3 mb-0 min-h-6" data-message="check-result">
-        <template v-if="answered">
-          {{ correct ? '정답이에요.' : `아쉬워요. 정답은 '${answerName}'예요.` }}
-        </template>
-      </p>
+      <!-- UX-18: 맞으면 캐릭터가 뛰고, 틀리면 고개를 숙였다 일어난다 -->
+      <div class="mt-4 flex items-end gap-3">
+        <WayBuddy ref="buddy" :size="84" :mood="answered ? 'smile' : 'curious'" />
+        <p
+          aria-live="polite"
+          class="mt-0 mb-3 min-h-6 text-lg font-bold"
+          data-message="check-result"
+        >
+          <template v-if="answered">
+            {{ correct ? '정답이에요.' : `아쉬워요. 정답은 '${answerName}'예요.` }}
+          </template>
+        </p>
+      </div>
 
       <div v-if="answered" class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
         <BaseButton variant="ghost" size="sm" data-action="retry-quiz" @click="reset">

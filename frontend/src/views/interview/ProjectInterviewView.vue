@@ -105,7 +105,7 @@ function select(event) {
 
 // UX-7 AC25: 추천 순서(소개 → 질문 → 자소서)대로 번호를 붙여 둔다. 기본 탭(주소 없음)은 예전대로 면접 질문
 const HEAD_LINK =
-  'inline-flex min-h-11 items-center rounded-full px-1.5 font-semibold text-text no-underline sm:px-3 transition-colors hover:bg-text/5 focus-visible:outline-2 focus-visible:outline-primary'
+  'inline-flex min-h-11 items-center rounded-sm px-1.5 font-semibold text-primary no-underline sm:px-3 transition-colors hover:bg-text/5 focus-visible:outline-2 focus-visible:outline-primary'
 
 const TABS = [
   { value: 'pitch', label: '① 소개·기술 선택' },
@@ -258,19 +258,20 @@ watch(
       >면접 준비</BackLink
     >
 
-    <p
-      v-if="notFound"
-      class="rounded-md bg-surface p-7 text-center text-text-muted"
-      data-message="not-found"
-    >
+    <p v-if="notFound" class="py-10 text-center text-text-muted" data-message="not-found">
       프로젝트를 찾을 수 없어요.
     </p>
 
     <AsyncState v-else :loading="loading" :error="loadError" @retry="load(projectId)">
       <template v-if="project">
         <header class="flex flex-col gap-1">
-          <div class="flex flex-wrap items-center justify-between gap-x-1 gap-y-1">
-            <BackLink :to="{ name: 'interview-home' }" data-action="back">면접 준비</BackLink>
+          <BackLink :to="{ name: 'interview-home' }" class="-mb-2" data-action="back"
+            >면접 준비</BackLink
+          >
+          <div class="flex flex-wrap items-center justify-between gap-x-5 gap-y-1">
+            <h1 class="m-0 min-w-0 text-xl leading-tight font-black wrap-anywhere">
+              {{ project.name }} 면접 준비
+            </h1>
             <div class="flex flex-wrap items-center text-sm">
               <template v-if="candidates.length">
                 <label for="interview-analysis" class="me-2 font-semibold max-sm:sr-only"
@@ -278,7 +279,7 @@ watch(
                 >
                 <select
                   id="interview-analysis"
-                  class="min-h-11 max-w-40 sm:me-1 rounded-full border-0 bg-field px-4 font-semibold text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  class="min-h-11 max-w-40 rounded-sm border-2 border-border bg-bg px-3 font-semibold sm:me-1 text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                   :value="selectedId"
                   data-select="analysis"
                   @change="select"
@@ -298,20 +299,6 @@ watch(
                 >프로젝트 보기</RouterLink
               >
             </div>
-          </div>
-          <div class="flex flex-wrap items-baseline gap-x-5 gap-y-1">
-            <h1 class="min-w-0 text-xl leading-tight wrap-anywhere">
-              {{ project.name }} 면접 준비
-            </h1>
-            <!-- 좁은 화면은 번호가 붙은 탭이 순서를 말해 준다 -->
-            <p
-              v-if="candidates.length"
-              class="m-0 text-sm text-text-muted max-sm:hidden"
-              data-role="interview-steps"
-            >
-              이 순서로 준비해 보세요: ① 1분 소개를 내 말로 → ② 면접 질문에 답하기 → ③ 자소서 문장
-              확인
-            </p>
           </div>
           <p
             v-if="interviewDday || postingKeywords.length"
@@ -333,7 +320,7 @@ watch(
 
         <div
           v-if="candidates.length === 0"
-          class="flex flex-col items-start gap-5 rounded-md bg-surface p-7"
+          class="flex flex-col items-start gap-5 py-4"
           data-message="no-done"
         >
           <p class="text-text-muted">아직 완료된 분석이 없어요.</p>
@@ -398,6 +385,14 @@ watch(
             class="flex flex-wrap items-center gap-3 border-t border-border pt-5"
             data-role="export-bottom"
           >
+            <!-- 좁은 화면은 번호가 붙은 탭이 순서를 말해 준다 -->
+            <p
+              class="m-0 basis-full text-sm text-text-muted max-sm:hidden"
+              data-role="interview-steps"
+            >
+              이 순서로 준비해 보세요: ① 1분 소개를 내 말로 → ② 면접 질문에 답하기 → ③ 자소서 문장
+              확인
+            </p>
             <PortfolioExportButton
               :key="selectedId"
               :analysis-id="selectedId"

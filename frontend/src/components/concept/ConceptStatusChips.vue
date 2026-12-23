@@ -15,11 +15,11 @@ const emit = defineEmits(['update:modelValue'])
       v-for="item in STATUS_FILTERS"
       :key="item.value || 'ALL'"
       type="button"
-      class="inline-flex min-h-11 cursor-pointer items-center rounded-full border-0 px-4.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none"
+      class="inline-flex min-h-11 cursor-pointer items-center rounded-sm border-2 px-4 text-[15px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none"
       :class="
         item.value === modelValue
-          ? 'bg-ink font-bold text-bg'
-          : 'bg-field font-semibold text-text hover:bg-primary-soft'
+          ? 'border-primary bg-primary-soft font-bold text-primary'
+          : 'border-border bg-bg font-semibold text-text hover:bg-code-bg'
       "
       :aria-pressed="item.value === modelValue"
       :data-status-chip="item.value || 'ALL'"

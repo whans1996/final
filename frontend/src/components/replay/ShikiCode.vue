@@ -185,7 +185,7 @@ watch(
   color: var(--shiki-light);
 }
 
-:global(.dark) .shiki-token {
+:global(.dark .shiki-token) {
   color: var(--shiki-dark);
 }
 

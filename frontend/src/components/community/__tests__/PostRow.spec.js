@@ -59,6 +59,15 @@ describe('PostRow (F-17 AC13)', () => {
   })
 })
 
+describe('PostRow 표지판 (UX-18)', () => {
+  it('UX18 AC18 물어보는 글(QNA)은 ? 표지판, 나누는 글은 ! 표지판이고 장식이라 읽지 않는다', () => {
+    const sign = (boardType) => mountRow({ boardType }).find('[data-way="sign"]')
+    expect(sign('QNA').attributes('data-known')).toBe('false')
+    expect(sign('FREE').attributes('data-known')).toBe('true')
+    expect(sign('QNA').attributes('aria-hidden')).toBe('true')
+  })
+})
+
 describe('PostRow 조회수 이름 (NU-1h AC-H1)', () => {
   it('NU1h AC-H1 조회수는 화면 읽기용 "조회" 글로 이름을 주고 일반 span의 aria-label에 기대지 않는다 (reviewer)', () => {
     const views = mountRow().find('[data-role="views"]')

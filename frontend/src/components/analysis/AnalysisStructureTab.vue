@@ -561,7 +561,7 @@ function fileLink(fileId) {
         @toggle="otherOpen = $event.target.open"
       >
         <summary
-          class="flex min-h-11 cursor-pointer list-none items-center rounded-full bg-field px-4.5 font-semibold hover:bg-primary-soft [&::-webkit-details-marker]:hidden"
+          class="flex min-h-11 cursor-pointer list-none items-center rounded-sm px-3 font-semibold hover:bg-code-bg [&::-webkit-details-marker]:hidden"
           :class="OTHER_VIEWS.some((v) => v.value === mapMode) ? 'text-text' : 'text-text-muted'"
         >
           {{ otherLabel }} ▾
@@ -628,7 +628,7 @@ function fileLink(fileId) {
               <span class="text-text-muted">순서</span>
               <select
                 v-model="tourSource"
-                class="rounded-full border border-border-input bg-field px-3.5 py-1"
+                class="min-h-11 max-w-full rounded-sm border-2 border-border-input bg-bg px-3"
                 data-role="tour-source"
               >
                 <option value="default">화면부터 DB까지 (기본)</option>
@@ -641,7 +641,7 @@ function fileLink(fileId) {
               <span class="text-text-muted">흐름 겹치기</span>
               <select
                 :value="overlayFlow ? String(overlayFlow.id) : ''"
-                class="rounded-full border border-border-input bg-field px-3.5 py-1"
+                class="min-h-11 max-w-full rounded-sm border-2 border-border-input bg-bg px-3"
                 data-role="study-flow-overlay"
                 @change="onFlowChange"
               >
@@ -761,7 +761,7 @@ function fileLink(fileId) {
               <label :for="overlaySelectId" class="font-semibold">흐름 겹치기</label>
               <select
                 :id="overlaySelectId"
-                class="min-h-11 rounded-full border border-border-input bg-field px-3.5 text-text"
+                class="min-h-11 rounded-sm border-2 border-border-input bg-bg max-w-full px-3 text-text"
                 data-e2e="flow-overlay"
                 :value="overlayFlow ? String(overlayFlow.id) : ''"
                 @change="onFlowChange"

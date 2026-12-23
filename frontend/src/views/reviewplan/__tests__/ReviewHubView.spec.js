@@ -152,4 +152,11 @@ describe('ReviewHubView (NU-3 AC9)', () => {
     expect(router.currentRoute.value.query.plan).toBe('5')
     expect(reviewPlansApi.fetchTodayReview).toHaveBeenCalledTimes(1)
   })
+
+  it('UX18 AC16 제목 옆에 개념 카드로 가는 링크가 있다', async () => {
+    await open()
+    const link = wrapper.get('[data-action="open-concepts"]')
+    expect(link.text()).toBe('개념 카드')
+    expect(link.attributes('href')).toBe('/concepts')
+  })
 })

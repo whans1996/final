@@ -69,7 +69,7 @@ describe('ProjectVersionList 버전 길 (NU-1g AC-T1)', () => {
     expect(dots[0].attributes('style')).toContain('transition-delay: 0.3s')
     expect(dots[1].attributes('style')).toContain('transition-delay: 0.65s')
     // 맨 위(최신)만 속이 찬 점과 "최신" 표시
-    expect(dots[0].classes()).toContain('bg-evidence')
+    expect(dots[0].classes()).toContain('bg-way')
     expect(dots[1].classes()).toContain('bg-surface')
     expect(wrapper.get('[data-version-id="31"]').text()).toContain('최신')
     expect(wrapper.get('[data-version-id="30"]').text()).not.toContain('최신')

@@ -45,8 +45,8 @@ describe('UserMenu (F-29b AC11)', () => {
   it('AC11 회원은 닉네임 메뉴에서 프로필·설정·로그아웃을 본다 (관리자 없음)', async () => {
     const { wrapper } = await mountOpen({ beforeNavigate: loginAs('USER') })
 
-    // UX-17: 단추는 첫 글자 원, 닉네임은 메뉴 첫 줄
-    expect(wrapper.find('button').text()).toBe('코')
+    // UX-18: 단추는 내 얼굴 그림(BuddyFace), 닉네임은 메뉴 첫 줄
+    expect(wrapper.find('button svg').exists()).toBe(true)
     expect(document.querySelector('[data-field="nickname"]').textContent.trim()).toBe('코딩초보')
     // 보이는 닉네임이 접근 가능한 이름에 들어간다 (Label in Name)
     expect(wrapper.find('button').attributes('aria-label')).toBe('코딩초보 메뉴')

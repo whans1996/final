@@ -14,7 +14,7 @@ const emit = defineEmits(['change'])
 const lastPage = computed(() => Math.max(1, Math.ceil(props.total / props.size)))
 
 const buttonClass =
-  'min-h-11 cursor-pointer rounded-full border-0 bg-surface px-5 text-sm font-semibold text-text hover:bg-primary-soft disabled:cursor-not-allowed disabled:opacity-50'
+  'press min-h-11 cursor-pointer rounded-sm border-0 bg-bg px-5 text-sm font-bold text-text [--edge:var(--vn-card-line)] [--line:var(--vn-card-line)] hover:bg-code-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50'
 </script>
 
 <template>

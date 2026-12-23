@@ -338,7 +338,7 @@ describe('AnalysisDetailView 진행 화면 (WP-4)', () => {
   describe('NU-1e AC-E6 진행 7단계 길', () => {
     afterEach(restoreBrowserMocks)
 
-    it('NU1e AC-E6 7단계를 번호 역의 길로 잇고, 지나온 파란 선이 지금 단계까지 한 번 그려진다', async () => {
+    it('NU1e AC-E6 7단계를 길로 잇고, 놓인 길이 지금 단계까지 한 번 그려진다', async () => {
       analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ overviewReady: true }))
       ;({ wrapper } = await mountDetail())
 
@@ -363,8 +363,8 @@ describe('AnalysisDetailView 진행 화면 (WP-4)', () => {
       const trail = path.get('[data-role="progress-trail"]')
       expect(trail.attributes('aria-hidden')).toBe('true')
       const style = trail.attributes('style')
-      // 첫 역 가운데부터 4번째 뒤 역 가운데까지 = 4/7 (jsdom이 calc(100% * 4 / 7)을 줄여 쓴다)
-      expect(style).toContain('calc(57.1429%)')
+      // UX-18: 화면 왼쪽부터 5번째 역 가운데까지 = 4.5/7 (jsdom이 calc을 줄여 쓴다)
+      expect(style).toContain('calc(64.2857%)')
       expect(style).toContain('vn-rail-fill')
       expect(style).not.toContain('infinite')
     })
@@ -375,7 +375,7 @@ describe('AnalysisDetailView 진행 화면 (WP-4)', () => {
       ;({ wrapper } = await mountDetail())
 
       const style = wrapper.get('[data-role="progress-trail"]').attributes('style')
-      expect(style).toContain('calc(42.8571%)') // 3/7
+      expect(style).toContain('calc(50%)') // 3.5/7
       expect(style).not.toContain('vn-rail-fill')
     })
   })

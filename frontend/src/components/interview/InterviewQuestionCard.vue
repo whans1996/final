@@ -10,14 +10,16 @@
 // UX-7 AC87: 채용 공고 키워드 쪽 질문(관련 카드나 질문 글이 키워드와 맞음)은 왼쪽 굵은 선과 "공고 키워드" 표시로 강조한다.
 // UX-8 AC37: 흐름 단원 질문(flowUnitId)은 "로그인 흐름 →" 칩이 그 분석의 그 흐름(?flow=)으로 간다.
 // FR-1f AC67: 자소서 문장에서 만든 질문(coverLetterId)은 "자소서" 표시를 붙인다.
-// UX-17: 한 문제 보기(forceOpen)는 판 없이 질문을 크게 두고, 답 칸 판과 "근거가 될 코드" 판을 나란히 둔다.
+// UX-18: 한 문제 보기(forceOpen)는 캐릭터가 묻고, 근거 코드 → 답 칸을 한 줄로 읽는다. 답을 보내면 결과가 그 자리에 온다.
 import InlineCode from '@/components/common/InlineCode.vue'
 import StateIcon from '@/components/common/StateIcon.vue'
 import { withFlow } from '@/utils/journeyNext'
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref, useTemplateRef } from 'vue'
 import { RouterLink } from 'vue-router'
 import { roomLink } from '@/utils/codeLink'
 import BaseButton from '@/components/common/BaseButton.vue'
+import WayBuddy from '@/components/way/WayBuddy.vue'
+import WaySign from '@/components/way/WaySign.vue'
 import EvidenceLinks from '@/components/interview/EvidenceLinks.vue'
 import InterviewAnswerBox from '@/components/interview/InterviewAnswerBox.vue'
 import { answerState, answerStateKey } from '@/components/interview/answerState'
@@ -49,7 +51,8 @@ const props = defineProps({
 const emit = defineEmits(['answers-change'])
 
 const open = ref(false)
-const CHIP = 'inline-flex min-h-8 items-center rounded-full px-3 text-sm font-semibold no-underline'
+const CHIP =
+  'inline-flex min-h-8 items-center rounded-[10px] px-3 text-sm font-semibold no-underline'
 const pointsId = `interview-points-${props.question.id}`
 const bodyId = `interview-question-${props.question.id}`
 
@@ -69,6 +72,28 @@ const firstLine = computed(() => String(props.question.question ?? '').split('\n
 const stateKey = ref(answerStateKey(props.question.answers ?? []))
 const state = computed(() => answerState(stateKey.value))
 
+// UX-18: 피드백이 오면 질문 옆 캐릭터가 반응한다 (잘 답함 = 두 번 뛴다, 부족 = 고개를 숙였다 일어난다)
+const buddy = useTemplateRef('buddy')
+const composing = ref(true)
+function onState(key) {
+  const before = stateKey.value
+  stateKey.value = key
+  if (before !== 'PENDING') return
+  nextTick(() => {
+    if (key === 'GOOD' || key === 'PARTIAL') buddy.value?.right()
+    else if (key === 'WEAK') buddy.value?.wrong()
+  })
+}
+/** 보낸 뒤 질문을 화면 위로 올려 바로 아래에서 결과를 읽게 한다 */
+function showTitle() {
+  if (!props.forceOpen) return
+  nextTick(() => {
+    const title = document.getElementById(`interview-title-${props.question.id}`)
+    title?.focus({ preventScroll: true })
+    title?.scrollIntoView?.({ block: 'start' })
+  })
+}
+
 const evidence = computed(() => (props.question.evidence ?? []).slice(0, 3))
 
 function onAnswersChange(value) {
@@ -79,14 +104,14 @@ function onAnswersChange(value) {
 <template>
   <article
     class="flex min-w-0 flex-col"
-    :class="forceOpen ? 'gap-3' : 'gap-3 rounded-md bg-surface p-5 sm:p-7'"
+    :class="forceOpen ? 'gap-4' : 'gap-4 border-b-2 border-border pb-4'"
     :data-question="question.no"
     :data-posting-match="matchedKeywords.length ? 'true' : null"
   >
     <div v-show="chipsShown" class="flex flex-wrap items-center gap-2">
       <span
         v-if="forceOpen && typeLabel(question)"
-        :class="[CHIP, 'bg-surface-2 text-text']"
+        :class="[CHIP, 'bg-code-bg text-text']"
         data-role="question-type"
         >{{ typeLabel(question) }}</span
       >
@@ -131,7 +156,8 @@ function onAnswersChange(value) {
         data-action="toggle-question"
         @click="expanded = !expanded"
       >
-        <span class="shrink-0 font-num font-black text-primary">Q{{ number ?? question.no }}</span>
+        <WaySign :known="stateKey === 'GOOD'" :size="36" />
+        <span class="shrink-0 font-num font-black text-text">Q{{ number ?? question.no }}</span>
         <span class="shrink-0 text-sm font-normal text-text-muted" data-role="question-type">{{
           typeLabel(question)
         }}</span>
@@ -142,7 +168,7 @@ function onAnswersChange(value) {
           >{{ expanded ? question.question : firstLine }}</span
         >
         <span
-          class="ms-auto shrink-0 rounded-full bg-field px-3 py-1 text-sm font-semibold text-text"
+          class="ms-auto shrink-0 rounded-[10px] bg-code-bg px-3 py-1 text-sm font-semibold text-text"
           :data-answer-state="stateKey"
           ><StateIcon v-if="state.icon" :state="state.icon" class="me-1" /><span
             v-else
@@ -153,15 +179,26 @@ function onAnswersChange(value) {
         >
       </button>
     </h4>
-    <h2
-      v-else-if="forceOpen"
-      :id="`interview-title-${question.id}`"
-      tabindex="-1"
-      class="scroll-mt-24 text-xl leading-tight font-black tracking-tight wrap-anywhere text-primary focus:outline-none"
-    >
-      <span class="sr-only">Q{{ number ?? question.no }}. </span
-      ><InlineCode :text="question.question" />
-    </h2>
+    <!-- UX-18: 캐릭터가 묻는다. 기다리는 동안 생각하고, 결과가 오면 그 자리에서 반응한다 -->
+    <div v-else-if="forceOpen" class="flex items-end gap-3 sm:gap-4">
+      <WayBuddy
+        ref="buddy"
+        class="max-sm:hidden"
+        :size="124"
+        prop="scarf"
+        :mood="stateKey === 'PENDING' ? 'think' : 'smile'"
+        :pose="stateKey === 'PENDING' ? 'tilt' : 'q'"
+      />
+      <h2
+        :id="`interview-title-${question.id}`"
+        tabindex="-1"
+        class="m-0 min-w-0 scroll-mt-28 rounded-md bg-ink px-5 py-4 text-lg leading-snug font-bold break-keep wrap-anywhere text-bg focus:outline-none sm:mb-3 sm:rounded-bl-[6px] sm:px-6"
+        :class="question.question.length > 45 ? '' : 'sm:text-xl'"
+      >
+        <span class="sr-only">Q{{ number ?? question.no }}. </span
+        ><InlineCode :text="question.question" />
+      </h2>
+    </div>
     <h4 v-else class="flex gap-2 text-xl leading-snug font-bold">
       <span class="shrink-0 text-primary">Q{{ number ?? question.no }}.</span>
       <span class="min-w-0 wrap-anywhere"><InlineCode :text="question.question" /></span>
@@ -170,19 +207,38 @@ function onAnswersChange(value) {
     <div
       v-show="expanded || forceOpen"
       :id="bodyId"
-      class="grid min-w-0 grid-cols-1 items-start"
-      :class="forceOpen ? 'gap-5 lg:grid-cols-[minmax(0,11fr)_minmax(0,9fr)]' : 'gap-5'"
+      class="flex min-w-0 flex-col gap-5"
       data-part="question-body"
     >
+      <!-- 답을 쓸 때는 코드가 먼저, 결과를 볼 때는 결과가 먼저다 -->
+      <div
+        v-if="evidence.length"
+        class="flex min-w-0 flex-col gap-3"
+        :class="forceOpen && !composing ? 'order-1' : ''"
+      >
+        <h3 v-if="forceOpen" class="sr-only">근거가 될 코드</h3>
+        <EvidenceLinks
+          :key="forceOpen ? 'panel' : 'chips'"
+          :evidence="evidence"
+          :analysis-id="analysisId"
+          :panel="forceOpen"
+          :active="active"
+          :mark="!forceOpen"
+          short
+          view-label
+        />
+      </div>
+
       <InterviewAnswerBox
-        :class="forceOpen ? 'rounded-md bg-surface p-5 sm:p-7' : ''"
         :question="question"
         :readonly="readonly"
         :note-id="noteId"
         :analysis-id="analysisId"
         :active="active"
         @change="onAnswersChange"
-        @state="stateKey = $event"
+        @state="onState"
+        @composing="composing = $event"
+        @sent="showTitle"
       >
         <template #tools>
           <BaseButton
@@ -200,7 +256,7 @@ function onAnswersChange(value) {
           <ul
             v-if="open"
             :id="pointsId"
-            class="motion-drop flex flex-col gap-1.5 self-stretch rounded-sm bg-surface-2 py-4 ps-9 pe-5"
+            class="motion-drop m-0 flex flex-col gap-1.5 self-stretch rounded-sm bg-code-bg py-4 ps-9 pe-5"
             data-points
           >
             <li v-for="(point, index) in question.keyPoints" :key="index" class="wrap-anywhere">
@@ -210,36 +266,17 @@ function onAnswersChange(value) {
         </template>
       </InterviewAnswerBox>
 
-      <div
-        class="flex min-w-0 flex-col gap-4"
-        :class="forceOpen ? 'rounded-md bg-surface p-5 sm:p-7' : ''"
-      >
-        <template v-if="evidence.length">
-          <h3 v-if="forceOpen" class="text-lg font-bold">근거가 될 코드</h3>
-          <EvidenceLinks
-            :key="forceOpen ? 'panel' : 'chips'"
-            :evidence="evidence"
-            :analysis-id="analysisId"
-            :panel="forceOpen"
-            :active="active"
-            :mark="!forceOpen"
-            short
-            view-label
-          />
-        </template>
-
-        <div v-if="question.concepts.length" class="flex flex-wrap items-center gap-2">
-          <span class="text-sm text-text-muted">관련 카드</span>
-          <RouterLink
-            v-for="concept in question.concepts"
-            :key="concept.id"
-            :to="{ name: 'concept-detail', params: { id: concept.id } }"
-            class="inline-flex min-h-11 items-center rounded-full bg-primary-soft px-4 text-sm font-semibold text-primary no-underline transition-colors hover:bg-primary hover:text-on-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            :data-concept="concept.id"
-          >
-            {{ concept.name }}
-          </RouterLink>
-        </div>
+      <div v-if="question.concepts.length" class="order-2 flex flex-wrap items-center gap-2">
+        <span class="text-sm text-text-muted">관련 카드</span>
+        <RouterLink
+          v-for="concept in question.concepts"
+          :key="concept.id"
+          :to="{ name: 'concept-detail', params: { id: concept.id } }"
+          class="inline-flex min-h-11 items-center rounded-sm border-2 border-border px-4 text-[15px] font-semibold text-text no-underline hover:border-primary hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          :data-concept="concept.id"
+        >
+          {{ concept.name }}
+        </RouterLink>
       </div>
     </div>
   </article>

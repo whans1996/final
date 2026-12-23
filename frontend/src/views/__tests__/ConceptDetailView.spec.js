@@ -206,7 +206,7 @@ describe('ConceptDetailView (F-10 AC9~AC13)', () => {
     expect(links).toHaveLength(2)
     expect(links[0].attributes('href')).toBe('/analyses/31/map?tab=files&file=412')
     // UX-1 (AU-1 AC53): 링크는 파일 이름·줄, 분석·경로와 설명은 링크 밖 줄
-    expect(links[0].text()).toBe('JwtProvider.java L24-L40')
+    expect(links[0].text()).toBe('내 코드에서는 여기JwtProvider.java L24-L40')
     expect(appearances.text()).toContain('쇼핑몰 과제 · src/JwtProvider.java')
     expect(appearances.text()).toContain('로그인 성공 시 토큰을 만든다')
     expect(links[1].attributes('href')).toBe('/analyses/28')

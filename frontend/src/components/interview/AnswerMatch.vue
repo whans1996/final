@@ -29,9 +29,14 @@ const props = defineProps({
 const STUCK_BELOW = 40
 
 const VERDICTS = {
-  SUPPORTED: { label: '근거 있음', mark: '○', tone: 'text-ok' },
-  NOT_FOUND: { label: '코드에서 못 찾음', mark: '?', tone: 'text-text-muted' },
-  CONTRADICTED: { label: '코드와 다를 수 있음', mark: '✕', tone: 'text-pen' },
+  SUPPORTED: { label: '근거 있음', mark: '○', tone: 'text-ok', box: 'bg-success-soft' },
+  NOT_FOUND: { label: '코드에서 못 찾음', mark: '?', tone: 'text-text', box: 'bg-code-bg' },
+  CONTRADICTED: {
+    label: '코드와 다를 수 있음',
+    mark: '✕',
+    tone: 'text-pen',
+    box: 'bg-danger-soft',
+  },
 }
 
 const rubric = computed(() => props.answer.rubric)
@@ -82,41 +87,80 @@ const score = (value) => (Number.isInteger(value) ? String(value) : value.toFixe
 </script>
 
 <template>
-  <section
-    v-if="rubric || claims.length"
-    class="flex flex-col gap-3 border-t border-dashed border-border pt-3"
-    data-section="answer-match"
-  >
-    <div v-if="rubric" class="flex flex-col gap-2" data-section="rubric">
-      <h5 class="flex items-baseline gap-2 text-sm font-semibold">
+  <section v-if="rubric || claims.length" class="flex flex-col gap-6" data-section="answer-match">
+    <!-- UX-18: 왼쪽 내 말, 오른쪽 내 코드. 근거가 있으면 그 줄을 함께 보인다 -->
+    <div v-if="claims.length" class="flex flex-col gap-3" data-section="claims">
+      <h5 class="text-base font-bold">내 말 ↔ 내 코드</h5>
+      <ul class="m-0 flex list-none flex-col gap-3 p-0">
+        <li
+          v-for="(claim, index) in claims"
+          :key="index"
+          class="grid min-w-0 gap-x-5 gap-y-3 rounded-sm p-4 sm:grid-cols-[minmax(0,4fr)_minmax(0,6fr)]"
+          :class="VERDICTS[claim.verdict].box"
+          :data-claim="index + 1"
+          :data-verdict="claim.verdict"
+        >
+          <div class="flex min-w-0 flex-col gap-1">
+            <span class="text-sm font-bold text-text-muted">내 말</span>
+            <p class="m-0 text-[17px] leading-relaxed font-semibold wrap-anywhere">
+              “{{ claim.text }}”
+            </p>
+          </div>
+          <div class="flex min-w-0 flex-col gap-2">
+            <p class="m-0 text-base" :class="VERDICTS[claim.verdict].tone">
+              <span class="me-1.5 font-num font-black" aria-hidden="true">{{
+                VERDICTS[claim.verdict].mark
+              }}</span><span class="font-bold" data-role="verdict">{{
+                VERDICTS[claim.verdict].label
+              }}</span>
+            </p>
+            <template v-if="claim.evidence">
+              <EvidenceLinks
+                v-if="analysisId"
+                :evidence="[claim.evidence]"
+                :analysis-id="analysisId"
+                :panel="!readonly"
+                :code-lines="2"
+                short
+              />
+              <span v-else class="font-mono text-sm" data-role="evidence-text"
+                >{{ claim.evidence.path }}:{{ lineLabel(claim.evidence) }}</span
+              >
+            </template>
+            <span class="text-[15px] wrap-anywhere"><InlineCode :text="claim.reason" /></span>
+          </div>
+        </li>
+      </ul>
+    </div>
+
+    <div v-if="rubric" class="flex flex-col gap-3" data-section="rubric">
+      <h5 class="flex items-baseline justify-between gap-2 text-base font-bold">
         항목 점수
-        <span class="font-num text-base font-black" data-role="total"
-          >{{ rubric.total }}<span class="text-xs font-normal text-text-muted">/100</span></span
+        <span class="font-num text-xl font-black" data-role="total"
+          >{{ rubric.total }}<span class="text-sm font-normal text-text-muted">/100</span></span
         >
       </h5>
-      <ul class="flex flex-col gap-1.5">
+      <ul class="m-0 grid list-none gap-x-8 gap-y-3 p-0 sm:grid-cols-2">
         <li
           v-for="item in items"
           :key="item.key"
-          class="grid grid-cols-[6.5rem_1fr_2.5rem] items-center gap-2 text-sm"
+          class="grid grid-cols-[1fr_auto] content-start items-center gap-x-2 gap-y-1 text-[15px]"
           :data-rubric="item.key"
         >
-          <span>{{ item.label }}</span>
+          <span class="font-semibold">{{ item.label }}</span>
+          <span class="text-end font-num text-text-muted">{{ score(item.value) }}/5</span>
           <span
-            class="h-2 overflow-hidden rounded-full bg-surface-2"
+            class="col-span-2 h-2.5 overflow-hidden rounded-full bg-(--road-next)"
             role="meter"
             aria-valuemin="0"
             aria-valuemax="5"
             :aria-valuenow="item.value"
             :aria-label="`${item.label} ${score(item.value)}점 (5점 만점)`"
-            ><span
-              class="block h-full rounded-full bg-primary"
-              :style="{ width: percent(item.value) }"
+            ><span class="block h-full rounded-full bg-way" :style="{ width: percent(item.value) }"
           /></span>
-          <span class="text-end font-num text-text-muted">{{ score(item.value) }}/5</span>
           <span
             v-if="item.tip"
-            class="col-span-3 wrap-anywhere ps-2 text-xs text-text-muted"
+            class="col-span-2 wrap-anywhere text-sm text-text-muted"
             data-role="rubric-tip"
             >{{ item.tip }}</span
           >
@@ -133,46 +177,6 @@ const score = (value) => (Number.isInteger(value) ? String(value) : value.toFixe
       </p>
     </div>
 
-    <div v-if="claims.length" class="flex flex-col gap-2" data-section="claims">
-      <h5 class="text-sm font-semibold">내 말 ↔ 내 코드</h5>
-      <ul class="flex flex-col gap-2">
-        <li
-          v-for="(claim, index) in claims"
-          :key="index"
-          class="flex flex-col gap-1 text-sm"
-          :data-claim="index + 1"
-          :data-verdict="claim.verdict"
-        >
-          <p class="m-0 wrap-anywhere">
-            <span
-              class="me-1 font-num font-bold"
-              :class="VERDICTS[claim.verdict].tone"
-              aria-hidden="true"
-              >{{ VERDICTS[claim.verdict].mark }}</span
-            >
-            <span class="font-semibold" :class="VERDICTS[claim.verdict].tone" data-role="verdict">{{
-              VERDICTS[claim.verdict].label
-            }}</span>
-            · {{ claim.text }}
-          </p>
-          <template v-if="claim.evidence">
-            <EvidenceLinks
-              v-if="analysisId"
-              :evidence="[claim.evidence]"
-              :analysis-id="analysisId"
-              short
-            />
-            <span v-else class="font-mono text-xs" data-role="evidence-text"
-              >{{ claim.evidence.path }}:{{ lineLabel(claim.evidence) }}</span
-            >
-          </template>
-          <span class="wrap-anywhere ps-5 text-xs text-text-muted"
-            ><InlineCode :text="claim.reason"
-          /></span>
-        </li>
-      </ul>
-    </div>
-
     <div
       v-if="followUpEvidence"
       class="flex flex-col gap-1 text-sm"
@@ -185,13 +189,13 @@ const score = (value) => (Number.isInteger(value) ? String(value) : value.toFixe
         :analysis-id="analysisId"
         short
       />
-      <span v-else class="font-mono text-xs"
+      <span v-else class="font-mono text-sm"
         >{{ followUpEvidence.path }}:{{ lineLabel(followUpEvidence) }}</span
       >
     </div>
 
     <div v-if="stuck && !readonly" class="flex flex-col gap-2" data-section="stuck">
-      <p class="m-0 text-sm">아직 막히는 부분이 있어요. 흐름을 다시 보고 복습에 넣어 두세요.</p>
+      <p class="m-0">아직 막히는 부분이 있어요. 흐름을 다시 보고 복습에 넣어 두세요.</p>
       <div class="flex flex-wrap gap-2">
         <BaseButton
           v-if="learnTo"

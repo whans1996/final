@@ -6,6 +6,7 @@
 // 동작 줄이기면 끝 상태로 바로 보이고 "다시 보기"가 없다.
 import { computed, ref } from 'vue'
 import BaseBadge from '@/components/common/BaseBadge.vue'
+import BuddyFace from '@/components/way/BuddyFace.vue'
 import { useSeenOnce } from '@/composables/useSeenOnce'
 import { attemptRate, challengeStatusLabel, shortDate } from './teamLabels'
 
@@ -25,7 +26,6 @@ const stations = computed(() => {
   return members.map((m, i) => ({
     userId: m.userId,
     nickname: m.nickname,
-    initial: [...(m.nickname ?? '?')][0]?.toUpperCase() ?? '?',
     achieved: Boolean(m.achieved),
     attempt: m.attempt ?? null,
     left: n <= 1 ? 50 : 8 + (i * 84) / (n - 1),
@@ -61,7 +61,7 @@ const pathLabel = computed(
       <button
         v-if="!reduced && stations.length"
         type="button"
-        class="ms-auto inline-flex min-h-11 items-center rounded-sm border border-dashed border-border px-3 text-sm text-text-muted hover:border-evidence hover:text-text"
+        class="ms-auto inline-flex min-h-11 items-center rounded-sm border-2 border-card-line px-3 text-sm text-text-muted hover:border-rail hover:text-text"
         data-action="replay-goal-path"
         @click="replay"
       >
@@ -83,7 +83,7 @@ const pathLabel = computed(
         data-role="goal-track"
       >
         <i
-          class="absolute inset-y-0 left-0 origin-left rounded-full bg-evidence"
+          class="absolute inset-y-0 left-0 origin-left rounded-full bg-way"
           :class="
             seen
               ? 'scale-x-100 transition-transform duration-[1200ms] ease-(--vn-ease) motion-reduce:transition-none'
@@ -108,17 +108,12 @@ const pathLabel = computed(
         :data-challenge-member="s.userId"
         :data-achieved="s.achieved ? 'true' : 'false'"
       >
-        <span
-          class="grid place-items-center rounded-full border-[3px] font-bold"
-          :class="[
-            crowded ? 'size-8 text-xs' : 'size-11',
-            s.achieved
-              ? 'border-evidence bg-primary-soft text-primary'
-              : 'border-dashed border-border bg-surface text-text-muted',
-          ]"
-          aria-hidden="true"
-          >{{ s.initial }}</span
-        >
+        <BuddyFace
+          class="border-[3px]"
+          :class="s.achieved ? 'border-way' : 'border-rail'"
+          :name="s.nickname ?? '?'"
+          :size="crowded ? 32 : 44"
+        />
         <!-- 상태는 색만이 아니라 모양으로도: 달성 ○, 아직 – (사람이 많으면 이름은 화면 읽기용 글로만) -->
         <small
           class="max-w-full truncate text-xs"

@@ -39,6 +39,11 @@ const aiUsage = useAiUsageStore()
 const exhausted = computed(() => aiUsage.isBlocked('ANALYSIS'))
 const isFailed = computed(() => props.status.status === 'FAILED')
 const cancelled = computed(() => isFailed.value && props.status.errorCode === 'ANALYSIS_021')
+const headline = computed(() => {
+  if (cancelled.value) return '길 놓기를 멈췄어요'
+  if (isFailed.value) return '길 공사가 멈췄어요'
+  return props.status.status === 'QUEUED' ? '곧 길을 놓을게요' : '길을 놓고 있어요'
+})
 const tooLarge = computed(() => props.status.errorCode === 'ANALYSIS_413')
 const queueAhead = computed(() =>
   props.status.status === 'QUEUED' && props.status.queuePosition != null
@@ -162,12 +167,33 @@ function flushGrow() {
 
 <template>
   <div
-    class="mt-6 flex flex-col gap-4 rounded-md border border-border bg-surface p-6 shadow-1 dark:bg-surface-raised"
+    class="mx-auto mt-6 flex w-full max-w-[45rem] flex-col gap-6"
     data-section="analysis-progress"
   >
-    <AnalysisStatusBadge :status="status.status" :progress="status.progress" />
+    <div class="flex flex-col items-center gap-2 text-center">
+      <AnalysisStatusBadge :status="status.status" :progress="status.progress" :bar="false" />
+      <h2 class="m-0 text-xl font-black sm:text-[2rem]">{{ headline }}</h2>
+      <p v-if="!isFailed" class="m-0 text-base text-text-muted">
+        <span
+          role="progressbar"
+          aria-label="분석 진행률"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          :aria-valuenow="status.progress"
+          class="font-bold text-text"
+          >{{ status.progress }}%</span
+        >
+        · 화면을 닫아도 분석은 계속돼요. 내 프로젝트에서 다시 볼 수 있어요.
+      </p>
+    </div>
 
-    <div v-if="isFailed" class="flex flex-col items-start gap-3" data-message="failed">
+    <AnalysisProgressSteps :status="status" />
+
+    <div
+      v-if="isFailed"
+      class="flex flex-col items-start gap-3 rounded-md bg-surface p-5 sm:p-6"
+      data-message="failed"
+    >
       <p v-if="cancelled" class="font-semibold" data-message="cancelled">분석을 취소했어요</p>
       <p v-else class="text-danger">{{ status.errorMessage }}</p>
       <template v-if="mine && analysis?.sourceType === 'URL' && tooLarge">
@@ -228,9 +254,6 @@ function flushGrow() {
         이전 분석과 같은 커밋·같은 수준이에요. 바뀐 파일이 없어 설명은 재사용했어요.
         <RouterLink :to="roomLink(sameCommitAnalysisId)">이전 분석 보기</RouterLink>
       </p>
-      <p class="m-0 text-text-muted">
-        {{ status.progress }}% · 화면을 닫아도 분석은 계속돼요. 내 프로젝트에서 다시 볼 수 있어요.
-      </p>
       <AnalysisProgressControls
         :analysis-id="status.analysisId"
         :notify-permission="notice.permission.value"
@@ -242,18 +265,19 @@ function flushGrow() {
       <!-- AC8 예측 질문: 끝난 뒤 한눈에 방이 정답과 비교한다. API가 이미 채워졌으면 답이 보이므로 새로 묻지 않는다 -->
       <fieldset
         v-if="!apis.length || guess"
-        class="m-0 flex flex-col gap-2 border-0 p-0"
+        class="m-0 flex flex-col gap-3 rounded-md border-0 bg-surface p-5 sm:p-6"
         data-section="predict"
       >
-        <legend class="mb-1 text-sm font-semibold">
+        <legend class="float-left mb-3 w-full p-0 text-lg font-black">
           기다리는 동안 맞혀 보기: API가 몇 개일까요?
         </legend>
-        <div class="flex flex-wrap gap-2">
+        <div class="clear-both flex flex-wrap gap-2.5">
           <BaseButton
             v-for="g in API_GUESSES"
             :key="g.value"
             size="sm"
-            :variant="guess === g.value ? 'primary' : 'secondary'"
+            variant="secondary"
+            class="flex-1 aria-pressed:bg-way-soft aria-pressed:[--edge:var(--vn-way)] aria-pressed:[--line:var(--vn-way)]"
             :aria-pressed="guess === g.value ? 'true' : 'false'"
             :data-guess="g.value"
             @click="pick(g.value)"
@@ -267,7 +291,6 @@ function flushGrow() {
       </fieldset>
     </template>
 
-    <AnalysisProgressSteps :status="status" />
     <AnalysisProgressLog
       v-if="!isFailed && status.status !== 'QUEUED'"
       :files="status.recentFiles ?? []"
@@ -278,7 +301,7 @@ function flushGrow() {
     <section
       v-if="!isFailed && overview"
       :ref="settlePreview"
-      class="flex flex-col gap-3 rounded-md border border-border bg-surface p-5 shadow-1"
+      class="flex flex-col gap-3 rounded-md bg-surface p-5 sm:p-6"
       data-section="overview-preview"
     >
       <h2 class="m-0 text-lg">먼저 채워진 것</h2>
@@ -298,7 +321,7 @@ function flushGrow() {
           v-for="layer in previewLayers"
           :key="layer.layer"
           :ref="growNode"
-          class="flex origin-left flex-col gap-0.5 rounded-sm bg-bg px-3 py-2 text-sm sm:flex-row sm:gap-3"
+          class="flex origin-left flex-col gap-0.5 rounded-sm bg-code-bg px-3 py-2 text-sm sm:flex-row sm:gap-3"
           :data-preview-layer="layer.layer"
         >
           <strong class="shrink-0">{{ layerLabel(layer.layer) }}</strong>

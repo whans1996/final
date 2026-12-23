@@ -3,7 +3,7 @@
 // 삭제는 여기서도 한다 (UX-17 AC27: 분석 화면 ⋯ 안에만 있어 찾기 어려웠다). 끝났거나 실패한 분석만, 확인 창을 거쳐 지운다.
 // 머리에 프로젝트별 보기(SC-25) 링크가 있다 (P-1a 5절).
 // 검색어·상태·쪽은 주소(?keyword=&status=&page=)에 둔다: 상세에 갔다가 뒤로 오면 같은 조건·같은 쪽이 보인다 (WP-11 U6 AC4).
-// UX-17 (시안 Projects 보드): 분석 하나가 흰 카드 하나. 맨 위 끝난 분석은 흐름 길(FlowRoutes)까지 펼친다. 상태는 알약 탭으로 거른다.
+// UX-18 (시안 projects): 분석 하나가 칸 하나. 맨 위 끝난 분석은 흐름 길(FlowRoutes)까지 펼친다. 상태는 알약 탭으로 거른다.
 // 진행 중 막대 위로 빛 하나가 흐른다(vn-glow-dot, 이 화면의 유일한 반복). 목록이 화면 밖이면 멈추고, 동작 줄이기면 빛이 없다.
 import { askConfirm } from '@/composables/useConfirmDialog'
 import { useDebouncedSearch } from '@/composables/useDebouncedSearch'
@@ -12,7 +12,7 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { deleteAnalysis, fetchAnalyses } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
-import { Plus, Trash2 } from 'lucide-vue-next'
+import { ChevronRight, Plus, Trash2 } from 'lucide-vue-next'
 import RowList from '@/components/common/RowList.vue'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useInView } from '@/composables/useInView'
@@ -24,6 +24,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import FilterTabs from '@/components/common/FilterTabs.vue'
 import SectionTabs from '@/components/common/SectionTabs.vue'
 import SearchPill from '@/components/explore/SearchPill.vue'
+import WayBuddy from '@/components/way/WayBuddy.vue'
 import FlowRoutes from '@/components/project/FlowRoutes.vue'
 import PageNav from '@/components/common/PageNav.vue'
 
@@ -198,7 +199,7 @@ watch(
 <template>
   <section class="flex flex-col gap-5 pt-6 pb-8 sm:gap-6 sm:pt-7">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <h1 class="m-0 flex-1 text-xl font-black whitespace-nowrap sm:text-2xl">내 프로젝트</h1>
+      <h1 class="m-0 flex-1 text-xl font-black whitespace-nowrap sm:text-[2rem]">내 프로젝트</h1>
       <BaseButton :to="{ name: 'analysis-new' }" class="sm:order-3">
         <Plus class="size-5" stroke-width="3" aria-hidden="true" />분석 요청
       </BaseButton>
@@ -256,6 +257,7 @@ watch(
       class="flex min-h-80 flex-col items-center justify-center gap-4 py-10 text-center"
       data-section="first"
     >
+      <WayBuddy :size="150" pose="tilt" mood="curious" class="mb-3" />
       <h2 class="m-0 text-xl font-black">아직 분석이 없어요</h2>
       <p class="m-0">저장소 주소나 ZIP 하나로 시작해요.</p>
       <BaseButton :to="{ name: 'analysis-new' }" data-action="first-request">
@@ -263,7 +265,7 @@ watch(
       </BaseButton>
       <RouterLink
         :to="{ name: 'samples' }"
-        class="flex min-h-11 items-center font-semibold text-text"
+        class="flex min-h-11 items-center text-sm font-bold no-underline hover:underline"
         >올릴 코드가 없으면 샘플 보기</RouterLink
       >
     </div>
@@ -273,7 +275,7 @@ watch(
         <li
           v-for="analysis in items"
           :key="analysis.id"
-          class="flex flex-col gap-4 rounded-md bg-surface p-5 sm:p-7"
+          class="flex flex-col gap-4 rounded-md bg-surface p-5 sm:px-6"
         >
           <div class="flex items-center gap-2 sm:gap-3">
             <RouterLink
@@ -284,7 +286,7 @@ watch(
               <span class="flex min-w-0 flex-[1_1_220px] flex-col gap-0.5">
                 <span class="flex flex-wrap items-center gap-2.5">
                   <strong
-                    class="title text-lg leading-tight font-black tracking-[-0.03em] wrap-anywhere sm:text-[1.5rem]"
+                    class="title text-lg leading-tight font-black tracking-[-0.03em] wrap-anywhere"
                   >
                     {{ nameOf(analysis) }}
                   </strong>
@@ -305,7 +307,7 @@ watch(
               </span>
               <span
                 v-if="isInProgress(analysis.status)"
-                class="relative block h-3 min-w-36 flex-[1_1_180px] overflow-hidden rounded-full bg-border"
+                class="relative block h-3 min-w-36 flex-[1_1_180px] overflow-hidden rounded-full bg-(--road-next)"
                 role="progressbar"
                 aria-label="분석 진행률"
                 aria-valuemin="0"
@@ -341,15 +343,15 @@ watch(
                 STATUS_LABELS[analysis.status] ?? analysis.status
               }}</BaseBadge>
               <span
-                class="inline-flex min-h-11 items-center rounded-full bg-field px-5 font-bold group-hover:bg-primary-soft"
+                class="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-primary group-hover:underline"
                 aria-hidden="true"
-                >{{ openLabel(analysis.status) }}</span
-              >
+                >{{ openLabel(analysis.status) }}<ChevronRight class="size-4.5"
+              /></span>
             </RouterLink>
             <button
               v-if="canDelete(analysis)"
               type="button"
-              class="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 self-end rounded-full bg-field text-sm font-bold text-danger hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-default disabled:opacity-60 sm:w-auto sm:self-center sm:px-4"
+              class="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 self-end rounded-sm border-0 bg-transparent text-sm font-bold text-danger hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-default disabled:opacity-60 sm:w-auto sm:self-center sm:px-4"
               :aria-label="`${nameOf(analysis)} 삭제`"
               :disabled="deletingId != null"
               data-action="delete-analysis"

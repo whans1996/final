@@ -63,7 +63,7 @@ const changes = computed(() =>
 )
 
 const SELECT =
-  'h-11 w-full min-w-0 rounded-full border-[1.5px] border-border-input bg-field px-3 text-sm text-text'
+  'h-11 w-full min-w-0 rounded-sm border-2 border-border-input bg-bg px-3 text-[15px] text-text'
 </script>
 
 <template>
@@ -88,7 +88,7 @@ const SELECT =
       </label>
     </div>
 
-    <p v-if="same" class="m-0 text-sm text-text-muted" role="status">
+    <p v-if="same" class="m-0 text-[15px] text-text-muted" role="status">
       같은 기록을 골랐어요. 다른 기록을 고르면 차이를 보여 드려요.
     </p>
 

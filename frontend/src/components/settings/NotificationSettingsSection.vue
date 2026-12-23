@@ -90,7 +90,7 @@ async function onToggle(type, enabled) {
 <template>
   <section
     id="notifications"
-    class="flex min-w-0 scroll-mt-20 flex-col gap-4 rounded-md bg-surface p-5 sm:p-7"
+    class="flex min-w-0 scroll-mt-20 flex-col gap-4 border-t-2 border-border pt-7"
     data-section="notifications"
     aria-labelledby="settings-notifications-title"
   >

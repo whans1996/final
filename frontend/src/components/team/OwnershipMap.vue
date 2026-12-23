@@ -3,15 +3,15 @@
 // 이름은 서버가 준 understoodBy(본인·자세히 공개)만 적는다. 1명이면 "버스 지수" 경고, 0명이면 더 강한 경고.
 // 멤버가 1명이면 지도 대신 초대 안내 (함께 이해하는 지도라 혼자서는 뜻이 없다).
 // 나 말고 담당자가 있는 폴더에는 "이 폴더 담당자에게 질문하기" (P13 AC26, `ask` { toUserId: 첫 담당자, path }).
-// NU-1g AC-T4: 같은 폴더·담당자 데이터를 층(레이어 라벨)에 놓은 3D 담당 지도(QCodeMap3D, aria-hidden)를 옆에 둔다.
-// 폴더 이름 버튼(aria-pressed)을 누르면 그 폴더 타일이 지도에서 떠오른다(표시만). 읽기는 오른쪽 평면 목록이 맡는다.
+// UX-18: 같은 폴더·담당자 데이터를 층별 구역에 놓은 동네 지도(TeamCityMap, aria-hidden)를 위에 둔다.
+// 폴더 이름 버튼(aria-pressed)을 누르면 그 건물에 파란 테두리가 생긴다(표시만). 읽기는 아래 목록이 맡는다.
 import { computed, ref } from 'vue'
-import QCodeMap3D from '@/components/motion/QCodeMap3D.vue'
-import { folderLayer, folderTileLabel, ownershipLayers } from './ownershipLayers'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import RowItem from '@/components/common/RowItem.vue'
 import RowList from '@/components/common/RowList.vue'
+import BuddyFace from '@/components/way/BuddyFace.vue'
+import TeamCityMap from '@/components/team/TeamCityMap.vue'
 
 const props = defineProps({
   /** @type {import('@/api/teams').OwnershipFolder[]} */
@@ -22,18 +22,12 @@ const props = defineProps({
 
 const emit = defineEmits(['ask'])
 
-const layers = computed(() => ownershipLayers(props.folders))
-
 // 처음에는 내가 맡은 첫 폴더(없으면 첫 폴더)를 띄운다
 const picked = ref(null)
 const liftedPath = computed(() => {
   if (picked.value && props.folders.some((f) => f.path === picked.value)) return picked.value
   const mine = props.folders.find((f) => f.owners.some((o) => o.userId === props.meId))
   return (mine ?? props.folders[0])?.path ?? null
-})
-const current = computed(() => {
-  const folder = props.folders.find((f) => f.path === liftedPath.value)
-  return folder ? { layer: folderLayer(folder.path), file: folderTileLabel(folder) } : null
 })
 
 /** 나를 뺀 첫 담당자. 없으면 null */
@@ -59,15 +53,9 @@ function warning(folder) {
     data-role="map-empty"
     message="아직 담당 폴더를 고른 팀원이 없어요. 팀 프로젝트 화면에서 담당 폴더를 고르면 지도가 생겨요."
   />
-  <div
-    v-else
-    class="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)] lg:items-start"
-  >
-    <div
-      class="min-w-0 overflow-hidden rounded-md bg-surface-2 px-2 lg:sticky lg:top-20"
-      data-role="map-3d"
-    >
-      <QCodeMap3D :layers="layers" :current="current" :size="220" :gap="76" :max-files="3" />
+  <div v-else class="flex min-w-0 flex-col gap-4">
+    <div class="min-w-0" data-role="map-3d">
+      <TeamCityMap :folders="folders" :current="liftedPath" />
     </div>
     <RowList class="min-w-0 [&>li:last-child]:border-b-0">
       <RowItem v-for="folder in folders" :key="folder.path" :data-folder="folder.path">
@@ -75,9 +63,11 @@ function warning(folder) {
           <div class="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              class="min-h-11 cursor-pointer rounded-full border-0 px-4 text-left font-mono text-sm font-semibold wrap-anywhere"
+              class="min-h-11 cursor-pointer rounded-sm border-2 px-3.5 text-left font-mono text-sm font-semibold wrap-anywhere"
               :class="
-                liftedPath === folder.path ? 'bg-ink text-bg' : 'bg-field hover:bg-primary-soft'
+                liftedPath === folder.path
+                  ? 'border-primary bg-primary-soft text-primary'
+                  : 'border-card-line bg-bg text-text hover:border-rail'
               "
               :aria-pressed="liftedPath === folder.path ? 'true' : 'false'"
               data-action="lift-folder"
@@ -96,9 +86,9 @@ function warning(folder) {
               <span
                 v-for="owner in folder.owners"
                 :key="owner.userId"
-                class="rounded-full bg-primary-soft px-3 py-0.5 font-semibold text-primary"
+                class="inline-flex items-center gap-1.5 font-semibold"
                 data-role="owner"
-                >{{ owner.nickname }}</span
+                ><BuddyFace :name="owner.nickname" :size="28" />{{ owner.nickname }}</span
               >
             </template>
             <span v-else class="text-text-muted" data-role="no-owner">담당 없음</span>
@@ -123,7 +113,7 @@ function warning(folder) {
           <button
             v-if="askTarget(folder)"
             type="button"
-            class="min-h-11 cursor-pointer self-start rounded-full border-0 bg-field px-4.5 text-sm font-semibold text-text hover:bg-primary-soft"
+            class="min-h-11 cursor-pointer self-start press rounded-sm border-0 bg-surface px-4.5 [--edge:var(--vn-edge)] [--line:var(--vn-edge)] text-sm font-semibold text-text hover:bg-primary-soft"
             data-action="ask-owner"
             @click="emit('ask', { toUserId: askTarget(folder).userId, path: folder.path })"
           >

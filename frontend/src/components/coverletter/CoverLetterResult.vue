@@ -113,10 +113,7 @@ useHotkeys({ ArrowDown: () => move(1), ArrowUp: () => move(-1) }, { label: '이�
     </p>
 
     <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-      <ol
-        class="m-0 flex list-none flex-col gap-2 rounded-md bg-surface p-2 sm:p-3"
-        aria-label="자소서 문장"
-      >
+      <ol class="m-0 flex list-none flex-col gap-2 p-0" aria-label="자소서 문장">
         <CoverLetterSentence
           v-for="s in sentences"
           :key="s.no"

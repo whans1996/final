@@ -140,7 +140,7 @@ onBeforeUnmount(() => {
   />
   <div
     v-else-if="preparing || away"
-    class="fixed right-4 bottom-24 z-40 flex items-center gap-2 rounded-md bg-surface p-3 shadow-2 sm:bottom-6"
+    class="fixed right-4 bottom-24 z-40 flex items-center gap-2 rounded-md border-2 border-border bg-surface p-3 sm:bottom-6"
     role="status"
     data-section="guide-paused"
   >

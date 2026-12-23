@@ -95,14 +95,14 @@ watch(
   <!-- NU-1h AC-H1 (시안 Q-Social 사람): 제목 + 리드 한 줄, 닉네임 찾기, 사람 행. 연출은 팔로우 체크 하나 (PersonRow) -->
   <section
     class="flex min-w-0 flex-col gap-4"
-    :class="props.embedded ? 'rounded-md bg-surface-2 p-5 sm:p-7' : 'pt-6 pb-8 sm:pt-7'"
+    :class="props.embedded ? '' : 'mx-auto w-full max-w-[47.5rem] pt-6 pb-8 sm:pt-7'"
   >
     <header class="flex flex-wrap items-center justify-between gap-3">
       <div class="min-w-0 flex-[1_1_14rem]">
         <component
           :is="props.embedded ? 'h2' : 'h1'"
           class="m-0"
-          :class="props.embedded ? 'text-lg font-bold' : 'text-xl font-black sm:text-2xl'"
+          :class="props.embedded ? 'text-lg font-bold' : 'text-xl font-extrabold sm:text-[2rem]'"
           >{{ props.embedded ? '사람 찾기' : '함께하는 사람' }}</component
         >
         <p class="m-0 mt-1 text-text-muted">

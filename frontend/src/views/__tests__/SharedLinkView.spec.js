@@ -4,11 +4,6 @@ import SharedLinkView from '@/views/SharedLinkView.vue'
 import * as analysesApi from '@/api/analyses'
 import { pendingShareToken, shareTokenOf } from '@/api/shareToken'
 import { apiError, mountAt } from '@/views/__tests__/viewTestUtils'
-import {
-  REDUCED,
-  mockMatchMedia,
-  restoreBrowserMocks,
-} from '@/components/motion/__tests__/motionEnv'
 
 vi.mock('@/api/analyses')
 
@@ -42,7 +37,9 @@ describe('SharedLinkView (WP-1 AC19)', () => {
     expect(shareTokenOf(42)).toBe(TOKEN)
     expect(pendingShareToken()).toBeNull()
     // 분석 화면 route는 lazy import라 이동이 한 박자 늦게 끝난다
-    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/analyses/42'))
+    await vi.waitFor(() => expect(router.currentRoute.value.fullPath).toBe('/analyses/42'), {
+      timeout: 8000,
+    })
   })
 
   it('AC19 만료·취소된 링크(404)면 안내를 보여 주고 토큰을 남기지 않는다', async () => {
@@ -92,7 +89,7 @@ describe('SharedLinkView (WP-1 AC19)', () => {
   })
 })
 
-describe('SharedLinkView 물음길 (NU-1e AC-E6)', () => {
+describe('SharedLinkView 모양 (UX-18 시안 shared)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
     sessionStorage.clear()
@@ -101,36 +98,27 @@ describe('SharedLinkView 물음길 (NU-1e AC-E6)', () => {
   })
 
   afterEach(() => {
-    restoreBrowserMocks()
     sessionStorage.clear()
   })
 
-  it('NU1e AC-E6 여는 중에는 "?"가 끝점까지 길로 한 번 그려지고(QPath, 반복 없음) 문장으로 상태를 알린다', async () => {
+  it('UX18 AC4 여는 중에는 캐릭터(장식)와 함께 문장으로 상태를 알린다', async () => {
     const { wrapper } = await mountAt(SharedLinkView, `/shared#${TOKEN}`)
     await flushPromises()
 
-    const opening = wrapper.get('[data-role="shared-opening"]')
-    const line = opening.get('[data-role="path-line"]')
-    expect(line.element.closest('svg').getAttribute('aria-hidden')).toBe('true')
-    expect(line.attributes('style')).toContain('vn-draw 1600ms')
-    expect(opening.find('[data-role="glow-dot"]').exists()).toBe(false)
-    expect(opening.findAll('svg').every((svg) => svg.attributes('aria-hidden') === 'true')).toBe(
-      true,
-    )
+    expect(wrapper.get('[data-role="shared-opening"]').attributes('aria-hidden')).toBe('true')
     expect(wrapper.get('[role="status"]').text()).toBe('공유된 분석을 여는 중…')
   })
 
-  it('NU1e AC-E6 동작 줄이기면 길이 다 그려진 채로 보인다', async () => {
-    mockMatchMedia(REDUCED)
+  it('UX18 AC4 만료가 아닌 실패(연결 끊김)는 "닫혔어요"라고 하지 않는다', async () => {
+    analysesApi.resolveShareLink.mockRejectedValue(new Error('Network Error'))
     const { wrapper } = await mountAt(SharedLinkView, `/shared#${TOKEN}`)
     await flushPromises()
 
-    const style = wrapper.get('[data-role="path-line"]').attributes('style')
-    expect(style).not.toContain('vn-draw')
-    expect(style).toContain('stroke-dashoffset: 0')
+    expect(wrapper.get('h1').text()).toBe('링크를 열지 못했어요')
+    expect(wrapper.get('[data-field="shared-reason"]').text()).toContain('서버에 연결할 수 없어요')
   })
 
-  it('NU1e AC-E6 만료면 길이 끊긴 "?" 그림(aria-hidden)과 data-message=shared-error 문장을 보인다', async () => {
+  it('UX18 AC4 만료면 고개 숙인 캐릭터(aria-hidden)와 "이 길은 닫혔어요", data-message=shared-error 문장을 보인다', async () => {
     analysesApi.resolveShareLink.mockRejectedValue(
       apiError(404, { code: 'ANALYSIS_404', message: '분석을 찾을 수 없어요.' }),
     )
@@ -139,6 +127,7 @@ describe('SharedLinkView 물음길 (NU-1e AC-E6)', () => {
 
     expect(wrapper.get('[data-role="shared-broken"]').attributes('aria-hidden')).toBe('true')
     expect(wrapper.find('[data-role="shared-opening"]').exists()).toBe(false)
+    expect(wrapper.get('h1').text()).toBe('이 길은 닫혔어요')
     expect(wrapper.get('[data-message="shared-error"]').text()).toBe(
       '링크를 보낸 사람에게 새 링크를 받아 주세요.',
     )

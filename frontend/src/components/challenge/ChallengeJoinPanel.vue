@@ -1,7 +1,7 @@
 <script setup>
 // SC-13 챌린지 참여 영역 (F-25 AC13). 참여·취소 결과(ParticipationResponse)는 change로 올려 상세 화면이 반영한다.
 // 참여 중인 진행 중 챌린지를 아직 달성하지 않았으면 목표를 채우러 갈 링크를 함께 보인다 (#211).
-// NU-1h AC-H1: 달성도는 진행 길(ChallengeProgressPath, "?" 고리 → 선 → 5번마다 정거장)과 "n번 남았어요"로 보인다.
+// UX-18 AC18: 달성도는 큰 길(ChallengeProgressPath, 캐릭터가 지금 자리에 선다)과 "n번 남았어요"로 보인다.
 // 취소는 ConfirmDialog(danger라 처음 포커스가 "닫기", WP-12a AC24 N16)로 확인한다. 409(종료·달성)와 그 밖의 에러는 버튼 아래에 서버 메시지를 보인다.
 import { formatMonthDay } from '@/utils/dateFormat'
 import { computed, ref } from 'vue'
@@ -60,9 +60,6 @@ function join() {
   run(joinChallenge)
 }
 
-// 주황 판 위라 주 버튼은 잉크로 둔다
-const INK = 'min-h-14! px-7! text-lg! bg-night! text-night-text! hover:bg-night-2!'
-
 function askCancel() {
   error.value = ''
   confirming.value = true
@@ -85,20 +82,19 @@ async function confirmCancel() {
       <!-- BaseBadge는 작은 글자라 달성 완료 표시는 본문 크기 토큰 클래스로 둔다 -->
       <span
         v-if="participation.completedAt"
-        class="inline-flex min-h-11 items-center gap-1 self-start rounded-full bg-success-soft px-5 font-bold text-success"
+        class="inline-flex min-h-11 items-center gap-1 self-start rounded-sm bg-success-soft px-5 font-bold text-success"
         data-badge="completed"
       >
         달성 완료 · {{ monthDay(participation.completedAt) }}
       </span>
       <p v-else-if="ended" class="m-0 font-semibold">종료된 챌린지예요.</p>
       <div class="flex flex-wrap items-center gap-2">
-        <BaseButton v-if="action" :class="INK" :to="action.to" data-action="go-goal">
+        <BaseButton v-if="action" class="max-sm:w-full" :to="action.to" data-action="go-goal">
           {{ action.label }}
         </BaseButton>
         <BaseButton
           v-if="!participation.completedAt && !ended"
           variant="ghost"
-          class="text-on-way! hover:bg-on-way/10!"
           data-action="cancel"
           :disabled="busy"
           @click="askCancel"
@@ -111,19 +107,13 @@ async function confirmCancel() {
     <BaseButton
       v-else
       class="self-start max-sm:w-full"
-      :class="INK"
       data-action="join"
       :disabled="busy"
       @click="join"
       >참여하기</BaseButton
     >
 
-    <p
-      v-if="error"
-      class="m-0 self-start rounded-full bg-surface px-5 py-2 text-danger"
-      role="alert"
-      data-testid="join-error"
-    >
+    <p v-if="error" class="m-0 text-danger" role="alert" data-testid="join-error">
       {{ error }}
     </p>
 

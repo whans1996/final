@@ -10,6 +10,7 @@ import { usePolling } from '@/composables/usePolling'
 import { linesQuery, shortLines } from '@/utils/flowEvidence'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import InlineCode from '@/components/common/InlineCode.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
 import TableNote from '@/components/analysis/TableNote.vue'
 import MethodBadge from '@/components/analysis/MethodBadge.vue'
@@ -92,7 +93,7 @@ onMounted(() => polling.start())
         <li
           v-for="route in data.routes"
           :key="`${route.method} ${route.path}`"
-          class="flex min-w-0 flex-col gap-2 rounded-sm border border-border bg-surface p-3"
+          class="flex min-w-0 flex-col gap-2 border-t-2 border-border py-4 first:border-t-0"
           :data-route="`${route.method} ${route.path}`"
         >
           <div class="flex min-w-0 flex-wrap items-center gap-2">
@@ -118,7 +119,7 @@ onMounted(() => polling.start())
               :data-route-step="step.order"
             >
               <p class="m-0 flex min-w-0 flex-wrap items-center gap-x-2 text-sm">
-                <span class="text-xs font-semibold text-text-muted">
+                <span class="text-sm font-semibold text-text-muted">
                   {{ step.order }}. {{ layerLabel(step) }}
                 </span>
                 <span class="min-w-0 font-mono">
@@ -129,7 +130,7 @@ onMounted(() => polling.start())
                 <button
                   v-if="step.startLine != null"
                   type="button"
-                  class="cursor-pointer font-mono text-xs font-semibold text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+                  class="cursor-pointer font-mono text-sm font-semibold text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
                   data-action="open-lines"
                   data-role="lines"
                   :aria-label="`${step.path} ${shortLines(step.startLine, step.endLine)} 코드 보기`"
@@ -143,7 +144,7 @@ onMounted(() => polling.start())
               </p>
               <TableNote v-if="step.table" :table="step.table" />
               <p v-if="step.sentence" class="m-0 text-sm leading-relaxed wrap-anywhere">
-                {{ step.sentence }}
+                <InlineCode :text="step.sentence" />
               </p>
             </li>
           </ol>

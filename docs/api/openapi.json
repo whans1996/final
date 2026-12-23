@@ -11125,6 +11125,10 @@
             "format" : "int64",
             "type" : [ "integer", "null" ]
           },
+          "hint" : {
+            "description" : "답 대신 힌트로 되묻기 (UX-18). true면 정답을 바로 말하지 않는다",
+            "type" : [ "boolean", "null" ]
+          },
           "nodeId" : {
             "description" : "지도 노드 (모듈·층·API)",
             "example" : "module:order",

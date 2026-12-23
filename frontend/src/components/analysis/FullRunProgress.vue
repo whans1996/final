@@ -57,7 +57,7 @@ const reason = computed(() =>
       <p class="m-0 font-num" role="status" data-message="full-run-progress">{{ progressText }}</p>
       <progress
         v-if="current && current.total > 0"
-        class="h-1.5 w-full max-w-sm accent-primary"
+        class="h-1.5 w-full max-w-sm accent-way"
         :max="current.total"
         :value="current.done"
         :aria-label="progressText"

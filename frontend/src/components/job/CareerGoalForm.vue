@@ -130,20 +130,20 @@ const dirty = computed(
 defineExpose({ dirty, save: onSave })
 
 const INPUT =
-  'min-h-13 w-full rounded-[26px] border-0 bg-field px-5 py-3 text-base text-text aria-invalid:ring-2 aria-invalid:ring-danger'
+  'min-h-13 w-full rounded-sm border-2 border-border-input bg-bg px-4.5 py-3 text-base text-text aria-invalid:border-danger'
 </script>
 
 <template>
   <form
-    class="flex min-w-0 scroll-mt-20 flex-col gap-4 rounded-md bg-surface p-5 sm:p-7"
+    class="flex min-w-0 scroll-mt-20 flex-col gap-4"
     data-form="desired-job"
     novalidate
     @submit.prevent="onSave"
   >
     <h2 class="m-0 text-lg font-bold">희망 직무</h2>
     <p class="m-0 text-sm text-text-muted">
-      고른 직무에 맞춰 대시보드에 "목표 직무 준비도"가 보여요. 공고를 붙여 넣으면 공고가 원하는
-      개념과 내 상태를 맞춰 봐요.
+      고른 직무에 맞춰 내 길에 "목표 직무 준비도"가 보여요. 공고를 붙여 넣으면 공고가 원하는 개념과
+      내 상태를 맞춰 봐요.
     </p>
     <p v-if="saveError" class="m-0 text-danger" role="alert" data-error="desired-job">
       {{ saveError }}

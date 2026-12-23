@@ -41,11 +41,16 @@ const hidden = computed(() => list.value.length - SHOWN)
       @retry="emit('retry')"
     >
       <template v-if="items && items.length > 0">
-        <ul class="m-0 flex list-none flex-col gap-2 p-0">
-          <li v-for="unit in visible" :key="unit.code" :data-ncs-progress="unit.code">
+        <ul class="m-0 flex list-none flex-col p-0">
+          <li
+            v-for="unit in visible"
+            :key="unit.code"
+            :data-ncs-progress="unit.code"
+            class="border-t-2 border-border"
+          >
             <RouterLink
               :to="{ path: '/concepts', query: { ncsUnit: unit.code } }"
-              class="flex flex-col gap-1 rounded-md border border-border px-3 py-2 text-text no-underline hover:border-primary"
+              class="flex min-h-11 flex-col gap-1 rounded-sm py-3 text-text no-underline hover:underline"
               data-action="open-ncs-unit"
             >
               <span class="flex min-w-0 flex-wrap items-center gap-2">
@@ -59,9 +64,9 @@ const hidden = computed(() => list.value.length - SHOWN)
                 >
               </span>
               <span class="flex items-center gap-2">
-                <span class="h-2 flex-1 overflow-hidden rounded-full bg-bg">
+                <span class="h-2 flex-1 overflow-hidden rounded-full bg-(--road-next)">
                   <span
-                    class="block h-full bg-primary"
+                    class="block h-full bg-way"
                     data-role="bar"
                     :style="{ width: `${unit.progress}%` }"
                   ></span>

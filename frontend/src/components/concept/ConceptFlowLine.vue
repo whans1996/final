@@ -73,8 +73,9 @@ const hasSides = computed(() => props.prerequisites.length > 0 || props.nextConc
 
 const GROUP_TITLE = 'm-0 text-sm font-semibold text-text-muted'
 const CHIP =
-  'inline-flex min-h-11 items-center rounded-full bg-surface px-4 py-2 text-sm font-semibold text-text no-underline hover:bg-primary-soft'
-const SEG = 'relative hidden h-1 bg-rail lg:block'
+  'inline-flex min-h-11 items-center rounded-sm border-2 border-border bg-bg px-4 py-2 text-[15px] font-semibold text-text no-underline hover:border-primary hover:bg-primary-soft'
+// UX-18: 아직 안 간 길 위에 걸은 길(아스팔트)이 깔린다
+const SEG = 'relative hidden h-5 border-y-2 border-(--road-next-edge) bg-(--road-next) lg:block'
 </script>
 
 <template>
@@ -84,7 +85,7 @@ const SEG = 'relative hidden h-1 bg-rail lg:block'
     aria-label="학습 흐름"
     data-role="concept-flow"
     :data-motion="motion"
-    class="relative flex flex-col items-start gap-3 rounded-md bg-surface-2 px-5 py-4 lg:grid lg:items-center lg:gap-0"
+    class="relative flex flex-col items-start gap-3 lg:grid lg:items-center lg:gap-0"
     :class="
       prerequisites.length
         ? 'lg:grid-cols-[minmax(0,1fr)_3rem_auto_3rem_minmax(0,1fr)]'
@@ -100,7 +101,7 @@ const SEG = 'relative hidden h-1 bg-rail lg:block'
         v-if="showDot"
         data-role="flow-dot"
         aria-hidden="true"
-        class="absolute top-0 left-0 size-3.5 rounded-full bg-path-glow ring-[3px] ring-surface"
+        class="absolute top-0 left-0 size-3.5 rounded-full bg-way ring-[3px] ring-bg"
         :style="dotStyle"
         @animationend="dotDone = true"
       />
@@ -120,23 +121,23 @@ const SEG = 'relative hidden h-1 bg-rail lg:block'
       </template>
     </div>
     <span v-if="prerequisites.length" :class="SEG" data-role="flow-seg" aria-hidden="true"
-      ><i class="absolute inset-0 origin-left bg-primary" :style="segStyle(0)"
+      ><i class="absolute -inset-y-0.5 inset-x-0 origin-left bg-(--road)" :style="segStyle(0)"
     /></span>
     <span v-else class="hidden lg:block" aria-hidden="true" />
 
     <p
-      class="m-0 flex flex-col items-start gap-0.5 max-lg:hidden rounded-[22px] bg-ink px-6 py-2.5 font-bold text-bg lg:items-center"
+      class="m-0 flex flex-col items-start gap-0.5 max-lg:hidden rounded-sm border-3 border-way bg-way-soft px-5 py-2.5 font-bold text-text lg:items-center"
       aria-current="page"
       data-role="flow-current"
       :style="currentStyle"
     >
-      <small class="text-xs font-semibold">지금 카드</small>
+      <small class="text-sm font-semibold">지금 카드</small>
       <span class="[overflow-wrap:anywhere]">{{ name }}</span>
     </p>
 
     <span v-if="nextConcepts.length" :class="SEG" data-role="flow-seg" aria-hidden="true"
       ><i
-        class="absolute inset-0 origin-left bg-primary"
+        class="absolute -inset-y-0.5 inset-x-0 origin-left bg-(--road)"
         :style="segStyle(prerequisites.length ? 1 : 0)"
     /></span>
     <span v-else class="hidden lg:block" aria-hidden="true" />

@@ -21,6 +21,8 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import { useLeaveGuard } from '@/composables/useLeaveGuard'
 import InterviewFeedback from '@/components/interview/InterviewFeedback.vue'
+import WayBar from '@/components/way/WayBar.vue'
+import WayBuddy from '@/components/way/WayBuddy.vue'
 import RehearsalSummary from '@/components/interview/RehearsalSummary.vue'
 import { answerStateKey } from '@/components/interview/answerState'
 import { appendInterviewDraft } from '@/components/interview/interviewDraft'
@@ -408,6 +410,16 @@ focusHeading()
 
 <template>
   <section class="flex min-w-0 flex-col gap-5" data-section="rehearsal">
+    <!-- UX-18: 질문마다 한 걸음씩 걷는다 -->
+    <div v-if="phase !== 'summary'" class="flex pt-6">
+      <WayBar
+        :value="index + 1"
+        :max="questions.length"
+        :buddy="64"
+        label="리허설 진행"
+        :value-text="`${questions.length}개 가운데 ${index + 1}번째`"
+      />
+    </div>
     <div class="flex flex-wrap items-center justify-between gap-3">
       <p class="text-lg font-bold">
         리허설
@@ -421,7 +433,7 @@ focusHeading()
           <select
             id="rehearsal-timer"
             v-model.number="timerLimit"
-            class="min-h-11 rounded-full border-0 bg-field px-3 text-sm font-semibold text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            class="min-h-11 rounded-sm border-2 border-border bg-bg px-2.5 text-sm font-semibold text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             data-input="timer"
           >
             <option v-for="o in TIMER_OPTIONS" :key="o.value" :value="o.value">
@@ -440,7 +452,7 @@ focusHeading()
               >시간이 다 됐어요</span
             >
           </template>
-          <BaseButton variant="secondary" size="sm" data-action="stop-rehearsal" @click="stop">
+          <BaseButton variant="ghost" size="sm" data-action="stop-rehearsal" @click="stop">
             그만하기
           </BaseButton>
         </template>
@@ -449,7 +461,7 @@ focusHeading()
 
     <p
       v-if="limited && phase !== 'summary'"
-      class="rounded-sm bg-surface-2 px-5 py-3 text-sm"
+      class="rounded-sm bg-code-bg px-5 py-3 text-sm"
       role="status"
       data-message="feedback-limit"
     >
@@ -459,7 +471,7 @@ focusHeading()
     <!-- 돌아보기에서도 기다리던 피드백 조회가 멈췄으면 알리고 다시 확인하게 한다 (강사 리뷰 14) -->
     <div
       v-if="timedOut && phase === 'summary'"
-      class="flex flex-wrap items-center gap-3 rounded-sm bg-surface-2 px-5 py-3"
+      class="flex flex-wrap items-center gap-3 rounded-sm bg-code-bg px-5 py-3"
     >
       <p class="text-sm text-warning" role="status" data-message="timeout">
         피드백이 예상보다 오래 걸리고 있어요.
@@ -491,7 +503,7 @@ focusHeading()
         <h3
           ref="heading"
           tabindex="-1"
-          class="flex gap-3 text-xl leading-tight font-black text-primary focus:outline-none sm:text-2xl"
+          class="m-0 flex gap-3 text-xl leading-tight font-black focus:outline-none"
           data-part="rehearsal-question"
         >
           <span class="shrink-0 font-num">Q{{ index + 1 }}.</span>
@@ -499,10 +511,7 @@ focusHeading()
         </h3>
       </div>
 
-      <div
-        v-if="phase === 'answer' || phase === 'follow-up'"
-        class="flex flex-col gap-3 rounded-md bg-surface p-5 sm:p-7"
-      >
+      <div v-if="phase === 'answer' || phase === 'follow-up'" class="flex flex-col gap-3">
         <div
           v-if="phase === 'follow-up'"
           class="motion-drop flex flex-col gap-1 rounded-sm bg-primary-soft px-5 py-4"
@@ -520,9 +529,9 @@ focusHeading()
           v-model="draft"
           :readonly="sending"
           :aria-busy="sending ? 'true' : undefined"
-          rows="8"
+          rows="6"
           :maxlength="ANSWER_MAX + 200"
-          class="block w-full resize-y rounded-sm border-0 bg-field px-5 py-4 text-base leading-relaxed placeholder:text-text-muted focus-visible:outline-3 focus-visible:outline-primary"
+          class="block w-full resize-y rounded-sm border-2 border-border-input bg-bg px-4.5 py-3.5 text-lg leading-relaxed placeholder:text-base placeholder:text-text-muted focus-visible:outline-3 focus-visible:outline-primary"
           placeholder="면접관에게 말하듯 답해 보세요."
           data-input="rehearsal-answer"
         />
@@ -544,7 +553,6 @@ focusHeading()
               답하지 않고 넘어가기
             </BaseButton>
             <BaseButton
-              size="sm"
               :loading="sending"
               :disabled="!canSubmit"
               :aria-describedby="noteId ?? undefined"
@@ -562,7 +570,7 @@ focusHeading()
 
       <div
         v-else-if="phase === 'feedback' && shownAnswer"
-        class="flex flex-col gap-4 rounded-md bg-surface p-5 sm:p-7"
+        class="flex flex-col gap-5"
         data-section="rehearsal-feedback"
       >
         <p
@@ -570,14 +578,18 @@ focusHeading()
           class="text-sm wrap-anywhere"
           data-role="answered-follow-up"
         >
-          <span class="text-xs text-text-muted">꼬리 질문</span>
+          <span class="text-sm text-text-muted">꼬리 질문</span>
           <span class="ms-1 font-semibold">{{ followUp.question }}</span>
         </p>
-        <p class="rounded-sm bg-surface-2 px-5 py-4 leading-relaxed wrap-anywhere" data-my-answer>
+        <p
+          class="m-0 rounded-sm bg-primary-soft px-5 py-4 text-[17px] leading-relaxed wrap-anywhere"
+          data-my-answer
+        >
           {{ shownAnswer.answer }}
         </p>
         <template v-if="shownAnswer.status === 'PENDING'">
-          <p role="status" class="text-sm text-text-muted">
+          <WayBuddy :size="110" mood="think" pose="tilt" prop="scarf" />
+          <p role="status" class="m-0 text-text-muted">
             피드백을 만드는 중이에요… 기다리지 않고 다음 질문으로 가도 돌아보기에 남아요.
           </p>
           <p v-if="pollError" class="text-sm text-danger" role="alert" data-error="poll">
@@ -614,14 +626,14 @@ focusHeading()
             <p class="w-full text-sm" data-role="next-follow-up">
               꼬리 질문: <span class="font-semibold">{{ nextQuestionFollowUp.question }}</span>
             </p>
-            <BaseButton size="sm" data-action="answer-follow-up" @click="answerFollowUp">
+            <BaseButton data-action="answer-follow-up" @click="answerFollowUp">
               꼬리 질문 답하기
             </BaseButton>
             <BaseButton variant="ghost" size="sm" data-action="skip-follow-up" @click="goNext">
               넘어가기
             </BaseButton>
           </template>
-          <BaseButton v-else size="sm" data-action="next" @click="goNext">
+          <BaseButton v-else data-action="next" @click="goNext">
             {{ isLast || backToSummary ? '돌아보기' : '다음 질문' }}
           </BaseButton>
         </div>

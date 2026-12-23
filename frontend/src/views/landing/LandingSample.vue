@@ -103,8 +103,12 @@ const sectionTitle = 'm-0 text-lg'
           <li v-for="f in files" :key="f.id">
             <button
               type="button"
-              class="flex w-full min-w-0 flex-col items-start gap-0.5 rounded-md px-4 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary sm:flex-row sm:items-center sm:gap-3"
-              :class="f.id === file.id ? 'bg-ink text-bg' : 'bg-surface hover:bg-primary-soft'"
+              class="flex w-full min-w-0 flex-col items-start gap-0.5 cursor-pointer rounded-sm border-2 px-4 py-2.5 text-left text-text focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary sm:flex-row sm:items-center sm:gap-3"
+              :class="
+                f.id === file.id
+                  ? 'border-primary bg-primary-soft'
+                  : 'border-border bg-bg hover:border-text-muted'
+              "
               :data-file-id="f.id"
               :aria-pressed="f.id === file.id ? 'true' : 'false'"
               :title="f.path"

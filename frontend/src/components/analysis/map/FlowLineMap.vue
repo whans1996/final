@@ -298,7 +298,7 @@ const next = computed(() => labels.value.find((l) => l.unit.id === nowId.value) 
           @click="byApi && emit('pick', l.unit.id)"
         >
           <strong class="truncate text-lg leading-snug" :title="l.title">{{ l.title }}</strong>
-          <span class="truncate font-mono text-xs text-text-muted" :title="l.route"
+          <span class="truncate font-mono text-sm text-text-muted" :title="l.route"
             ><span aria-hidden="true">{{ routeTail(l.route) }}</span
             ><span class="sr-only">{{ l.route }}</span></span
           >
@@ -330,7 +330,7 @@ const next = computed(() => labels.value.find((l) => l.unit.id === nowId.value) 
         <li
           v-for="l in labels"
           :key="l.unit.id"
-          class="rounded-md bg-surface p-5"
+          class="border-b-2 border-border py-4"
           :data-line-flow="l.unit.id"
         >
           <component
@@ -345,7 +345,7 @@ const next = computed(() => labels.value.find((l) => l.unit.id === nowId.value) 
           >
             <span class="flex min-w-0 flex-col gap-0.5">
               <strong class="text-lg leading-snug wrap-anywhere">{{ l.title }}</strong>
-              <span class="font-mono text-xs wrap-anywhere text-text-muted">{{ l.route }}</span>
+              <span class="font-mono text-sm wrap-anywhere text-text-muted">{{ l.route }}</span>
             </span>
             <span v-if="mine && !byApi" class="shrink-0 text-sm font-bold">{{
               l.state === 'done'
@@ -397,7 +397,7 @@ const next = computed(() => labels.value.find((l) => l.unit.id === nowId.value) 
     <!-- 다음 할 일. 설명을 가리지 않게 지도와 설명 사이에 둔다 -->
     <div
       v-if="!byApi"
-      class="flex flex-wrap items-center gap-3 rounded-md bg-surface py-2.5 ps-5 pe-3"
+      class="flex flex-wrap items-center gap-3 border-y-2 border-border py-3"
       data-role="line-bar"
     >
       <p v-if="mine" class="m-0 flex items-end gap-2.5" data-field="line-progress">
@@ -405,14 +405,9 @@ const next = computed(() => labels.value.find((l) => l.unit.id === nowId.value) 
         <span class="pb-0.5 font-bold">설명할 수 있는 흐름</span>
       </p>
       <div class="ms-auto flex flex-wrap items-center gap-2.5">
-        <button
-          type="button"
-          class="inline-flex min-h-13 cursor-pointer items-center gap-2 rounded-full bg-ink px-6 font-bold text-bg hover:bg-ink/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          data-action="line-replay"
-          @click="emit('replay')"
-        >
+        <BaseButton variant="secondary" data-action="line-replay" @click="emit('replay')">
           <Play class="size-4 fill-current" aria-hidden="true" /> 실행 흐름 보기
-        </button>
+        </BaseButton>
         <BaseButton v-if="next" :to="next.to" data-action="line-continue">
           <span class="inline-flex min-w-0 gap-1.5"
             ><span class="max-w-56 truncate">{{ next.title }}</span
@@ -426,13 +421,13 @@ const next = computed(() => labels.value.find((l) => l.unit.id === nowId.value) 
     <!-- 고른 길 설명: 어디를 지나며 무엇을 하는지 -->
     <section
       v-if="shown && !stacked"
-      class="flex min-w-0 flex-col gap-3 rounded-md bg-surface px-6 py-5"
+      class="flex min-w-0 flex-col gap-3 py-2"
       :aria-label="`${shown.title} 길 설명`"
       data-section="line-steps"
     >
       <h3 class="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-lg">
         {{ shown.title }}
-        <span class="font-mono text-xs font-normal text-text-muted">{{ shown.route }}</span>
+        <span class="font-mono text-sm font-normal text-text-muted">{{ shown.route }}</span>
         <FactBadge v-if="stops.some((s) => s.sentence)" kind="ai" />
       </h3>
       <ol
@@ -440,7 +435,7 @@ const next = computed(() => labels.value.find((l) => l.unit.id === nowId.value) 
         :style="{ gridTemplateColumns: `repeat(${Math.min(5, stops.length)}, minmax(0, 1fr))` }"
       >
         <li v-for="(s, i) in stops" :key="s.order" class="flex min-w-0 flex-col gap-1">
-          <span class="flex items-center gap-2 text-xs text-text-muted">
+          <span class="flex items-center gap-2 text-sm text-text-muted">
             <span
               class="grid size-6 shrink-0 place-items-center rounded-full bg-way font-num text-xs font-bold text-on-way"
               >{{ i + 1 }}</span

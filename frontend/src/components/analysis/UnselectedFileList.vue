@@ -117,7 +117,7 @@ defineExpose({ updateItem })
       <span aria-hidden="true">{{ open ? '접기' : '펼치기' }}</span>
     </button>
     <div v-show="open" :id="panelId" class="flex flex-col gap-3">
-      <p class="m-0 text-xs text-text-muted">
+      <p class="m-0 text-sm text-text-muted">
         중요도가 낮아 분석 때 설명하지 않은 파일이에요. 코드를 보고, 내 분석이면 AI 설명을 따로 받을
         수 있어요.
       </p>
@@ -134,7 +134,7 @@ defineExpose({ updateItem })
           <input
             v-model="query"
             type="search"
-            class="w-full min-w-0 rounded-sm border border-border bg-surface px-3 py-1.5 text-sm text-text"
+            class="w-full min-w-0 min-h-11 rounded-sm border-2 border-border-input bg-bg px-3 text-sm text-text"
             placeholder="경로로 찾기"
             aria-label="고르지 않은 파일 경로로 찾기"
             data-input="unselected-query"
@@ -149,7 +149,7 @@ defineExpose({ updateItem })
               <li v-for="item in group.items" :key="item.id" class="flex items-start gap-2">
                 <button
                   type="button"
-                  class="flex min-w-0 flex-1 cursor-pointer flex-col rounded-sm border px-3 py-2 text-left hover:border-border hover:bg-bg"
+                  class="flex min-w-0 flex-1 cursor-pointer flex-col rounded-sm border px-3 py-2 text-left hover:bg-code-bg"
                   :class="
                     item.id === selectedFileId
                       ? 'border-primary bg-primary-soft'
@@ -164,7 +164,7 @@ defineExpose({ updateItem })
                     <span v-if="item.role" class="text-sm text-text-muted">{{ item.role }}</span>
                     <span
                       v-if="item.summary"
-                      class="rounded-full bg-success-soft px-2 text-xs font-semibold text-success"
+                      class="rounded-[8px] bg-success-soft px-2 text-sm font-semibold text-success"
                       data-badge="explained"
                     >
                       설명 있음

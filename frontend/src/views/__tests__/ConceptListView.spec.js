@@ -638,8 +638,8 @@ describe('ConceptListView (NU-1f AC-F1·AC-F5)', () => {
     expect(before(form, chips)).toBe(true)
     expect(before(chips, cards)).toBe(true)
 
-    // 범위 탭: 지금 탭은 잉크 바탕 알약
-    expect(wrapper.get('[data-scope="ALL"]').classes()).toContain('data-[state=active]:bg-ink')
+    // 범위 탭: 지금 탭 밑에 주황 차선 (UX-18)
+    expect(wrapper.get('[data-scope="ALL"]').classes()).toContain('lane-mark')
     // 찾기 칸은 제목 줄, 거르기 칸은 다음 줄의 알약이다. 이름은 화면 낭독기에 남긴다
     expect(form.findAll('label').map((l) => l.element.firstChild.textContent.trim())).toEqual([
       '카테고리',
@@ -653,11 +653,7 @@ describe('ConceptListView (NU-1f AC-F1·AC-F5)', () => {
     ).toBe(true)
     // 카드 격자는 520 이상 2열, 1024 이상 3열, 1240 이상 4열
     expect(cards.classes()).toEqual(
-      expect.arrayContaining([
-        'min-[520px]:grid-cols-2',
-        'lg:grid-cols-3',
-        'min-[1240px]:grid-cols-4!',
-      ]),
+      expect.arrayContaining(['min-[520px]:grid-cols-2', 'lg:grid-cols-3']),
     )
   })
 

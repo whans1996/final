@@ -44,7 +44,7 @@ async function toggle(questionId, hidden) {
       <li
         v-for="q in quiz.questions"
         :key="q.id"
-        class="flex items-start gap-2 border-b border-border py-2"
+        class="flex items-start gap-2 border-b-2 border-border py-2"
         :data-manage-question="q.id"
       >
         <span class="w-6 shrink-0 text-sm text-text-muted">{{ q.no }}.</span>
@@ -72,7 +72,7 @@ async function toggle(questionId, hidden) {
         <li
           v-for="q in quiz.hiddenQuestions"
           :key="q.id"
-          class="flex items-start gap-2 border-b border-border py-2"
+          class="flex items-start gap-2 border-b-2 border-border py-2"
           :data-hidden-question="q.id"
         >
           <span class="min-w-0 flex-1 text-sm break-words text-text-muted"
@@ -80,7 +80,7 @@ async function toggle(questionId, hidden) {
           /></span>
           <span
             v-if="q.invalidated"
-            class="shrink-0 rounded-sm border border-border px-2 text-xs text-text-muted"
+            class="shrink-0 rounded-[0.6rem] bg-surface-2 px-2 text-xs text-text-muted"
             data-part="invalidated"
             >신고 인정으로 무효</span
           >

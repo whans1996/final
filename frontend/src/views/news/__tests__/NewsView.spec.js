@@ -74,6 +74,11 @@ describe('NewsView 개발 뉴스 (FR-1f AC75·AC76)', () => {
     expect(rows[0].get('[data-role="source"]').text()).toBe('테스트 기술블로그')
     expect(rows[0].text()).toContain('토큰 재발급 흐름을 바꾼 과정을 적었습니다.')
     expect(rows[0].get('time').attributes('datetime')).toBe('2026-12-21T09:00:00+09:00')
+    // UX18 AC18 이어지는 글과 그 밖의 소식을 제목으로 나눈다
+    expect(wrapper.findAll('[data-news-group] > h2').map((h) => h.text())).toEqual([
+      '내 프로젝트와 이어지는 글',
+      '그 밖의 소식',
+    ])
     // 내 분석 개념과 겹치는 글만 표시가 붙는다
     expect(rows[0].find('[data-role="related"]').exists()).toBe(true)
     expect(rows[1].find('[data-role="related"]').exists()).toBe(false)

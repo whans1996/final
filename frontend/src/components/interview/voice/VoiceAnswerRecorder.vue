@@ -28,6 +28,8 @@ const props = defineProps({
   questionId: { type: Number, default: null },
   /** 받아쓰기 호출 (blob, 초) => Promise. 없으면 면접 질문의 받아쓰기 (UX-17 AC32 흐름 "내 말로") */
   transcribe: { type: Function, default: null },
+  /** 녹음 버튼을 주 버튼(주황)으로. 답 칸이 비어 말하기가 지금 할 일일 때 */
+  prominent: { type: Boolean, default: false },
   /** 녹음 버튼 글자 */
   label: { type: String, default: '음성으로 답하기' },
   /** 부모가 답을 보내는 중이거나 피드백을 기다리는 중이면 막는다 */
@@ -49,6 +51,8 @@ const SILENCE_RMS = 0.02
 const NO_SOUND_RMS = 0.004
 /** 이 시간(초) 동안 목소리가 한 번도 없으면 마이크를 보라고 알린다 */
 const QUIET_AFTER = 3
+/** 소리 막대마다 소리 크기를 얼마나 따르는지 (가운데가 높다) */
+const BARS = [0.35, 0.6, 0.85, 0.7, 1, 0.75, 0.95, 0.55, 0.8, 0.45, 0.3]
 
 const supported =
   typeof window !== 'undefined' &&
@@ -284,14 +288,13 @@ onBeforeUnmount(() => {
   <div
     v-if="supported"
     class="flex min-w-0 flex-col gap-2"
-    :class="state === 'consent' || error ? 'basis-full' : ''"
+    :class="state !== 'idle' || error ? 'basis-full' : ''"
     data-voice
     :data-voice-state="state"
   >
     <div v-if="state === 'idle'" class="flex flex-wrap items-center gap-2">
       <BaseButton
         v-if="unsent"
-        size="sm"
         :disabled="disabled"
         data-action="voice-resend"
         @click="send(unsent)"
@@ -299,20 +302,19 @@ onBeforeUnmount(() => {
         녹음 다시 보내기
       </BaseButton>
       <BaseButton
-        variant="secondary"
+        :variant="prominent && !unsent ? 'primary' : 'secondary'"
         title="3분 안에 말하면 글로 받아써 드려요"
-        size="sm"
         :disabled="disabled"
         data-action="voice-start"
         @click="begin"
       >
-        <Mic class="size-4.5" aria-hidden="true" />{{ unsent ? '새로 녹음하기' : label }}
+        <Mic class="size-5.5" aria-hidden="true" />{{ unsent ? '새로 녹음하기' : label }}
       </BaseButton>
     </div>
 
     <div
       v-else-if="state === 'consent'"
-      class="motion-drop flex flex-col gap-3 rounded-sm bg-surface-2 p-5"
+      class="motion-drop flex flex-col gap-3 rounded-sm bg-code-bg p-5"
       role="group"
       aria-labelledby="voice-consent-title"
       data-voice-consent
@@ -338,8 +340,11 @@ onBeforeUnmount(() => {
       </div>
     </div>
 
-    <div v-else-if="state === 'opening'" class="flex flex-wrap items-center gap-2">
-      <span class="text-sm text-text-muted" role="status" data-voice-opening
+    <div
+      v-else-if="state === 'opening'"
+      class="flex min-h-44 flex-col items-center justify-center gap-3 rounded-sm bg-code-bg p-5 text-center"
+    >
+      <span class="text-lg font-bold" role="status" data-voice-opening
         >마이크를 켜는 중이에요. 아직 말하지 마세요</span
       >
       <BaseButton variant="ghost" size="sm" data-action="voice-discard" @click="discard">
@@ -347,36 +352,46 @@ onBeforeUnmount(() => {
       </BaseButton>
     </div>
 
-    <div v-else-if="state === 'recording'" class="flex flex-wrap items-center gap-2">
-      <span class="text-sm font-semibold" role="status"
-        ><span class="text-danger" aria-hidden="true">●</span> 녹음 중 · 지금 말하세요</span
-      >
+    <!-- UX-18: 녹음 중은 멀리서도 보이게 크게. 막대는 실제 소리 크기를 따라 움직인다 -->
+    <div
+      v-else-if="state === 'recording'"
+      class="flex min-h-44 flex-col items-center justify-center gap-3 rounded-sm border-3 border-way bg-way-soft p-5 text-center"
+    >
       <span
         v-if="level != null"
-        class="h-2 w-20 overflow-hidden rounded-full bg-field"
+        class="flex h-12 items-center gap-1.5"
         aria-hidden="true"
         data-voice-level
         ><span
-          class="block h-full rounded-full bg-way transition-[width] duration-100"
-          :style="{ width: `${Math.round(level * 100)}%` }"
+          v-for="(share, i) in BARS"
+          :key="i"
+          class="w-2 rounded-full bg-danger transition-[height] duration-100 motion-reduce:transition-none"
+          :style="{ height: `${Math.round(8 + 40 * share * level)}px` }"
       /></span>
-      <span class="font-num text-sm" role="timer" data-voice-elapsed>{{ elapsedLabel }}</span>
-      <BaseButton size="sm" data-action="voice-stop" @click="stop">녹음 끝내기</BaseButton>
-      <BaseButton variant="ghost" size="sm" data-action="voice-discard" @click="discard">
-        취소
-      </BaseButton>
+      <span class="flex flex-wrap items-baseline justify-center gap-x-4 text-lg font-bold">
+        <span role="status"
+          ><span class="text-danger" aria-hidden="true">●</span> 녹음 중 · 지금 말하세요</span
+        >
+        <span class="font-num" role="timer" data-voice-elapsed>{{ elapsedLabel }}</span>
+      </span>
+      <div class="flex flex-wrap items-center justify-center gap-2">
+        <BaseButton data-action="voice-stop" @click="stop">녹음 끝내기</BaseButton>
+        <BaseButton variant="ghost" data-action="voice-discard" @click="discard">취소</BaseButton>
+      </div>
+      <p v-if="quiet" class="m-0 font-semibold text-warning" role="status" data-voice-quiet>
+        목소리가 잘 안 들려요. 마이크가 켜져 있는지 확인해 주세요.
+      </p>
     </div>
 
-    <p v-else class="m-0 text-sm text-text-muted" role="status" data-voice-sending>받아쓰는 중…</p>
-
     <p
-      v-if="state === 'recording' && quiet"
-      class="m-0 basis-full text-sm text-warning"
+      v-else
+      class="m-0 flex min-h-44 items-center justify-center rounded-sm bg-code-bg p-5 text-lg font-bold"
       role="status"
-      data-voice-quiet
+      data-voice-sending
     >
-      목소리가 잘 안 들려요. 마이크가 켜져 있는지 확인해 주세요.
+      받아쓰는 중…
     </p>
+
     <p v-if="error" class="m-0 text-sm text-danger" role="alert" data-error="voice">{{ error }}</p>
     <p v-if="state === 'idle' && unsent" class="m-0 text-sm text-text-muted" data-voice-unsent>
       녹음은 이 화면에만 남아 있어요. 떠나거나 새로 녹음하면 사라져요.

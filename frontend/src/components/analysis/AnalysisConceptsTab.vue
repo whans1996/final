@@ -15,7 +15,10 @@ import { bulkAddReviewPlans } from '@/api/reviewPlans'
 import { errorMessage } from '@/api/http'
 import BaseDisclosure from '@/components/common/BaseDisclosure.vue'
 import { useLatestRequest } from '@/composables/useLatestRequest'
-import ConceptCard from '@/components/concept/ConceptCard.vue'
+import LearningStatusBadge from '@/components/concept/LearningStatusBadge.vue'
+import WaySign from '@/components/way/WaySign.vue'
+import { categoryLabel } from '@/utils/conceptCategories'
+import { LEVELS } from '@/utils/authValidation'
 import BaseButton from '@/components/common/BaseButton.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
@@ -64,6 +67,20 @@ const sections = computed(() =>
     { key: 'prereq', title: '코드 위치를 확인하지 못한 개념', items: otherItems.value },
   ].filter((s) => s.items.length > 0),
 )
+
+// UX-18 시안 aconcepts: 카드 격자 대신 줄. 표지판 ! = 배운 개념, ? = 아직 (학습 경로의 단계 상태를 쓴다)
+const learned = ref(new Set())
+function onPath(steps) {
+  learned.value = new Set(steps.filter((s) => s.status === 'LEARNED').map((s) => s.concept.id))
+}
+const isKnown = (concept) => learned.value.has(concept.id) || concept.learningStatus === 'LEARNED'
+const kindOf = (concept) =>
+  [
+    concept.category && categoryLabel(concept.category),
+    LEVELS.find((l) => l.value === concept.difficulty)?.label,
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
 /** 고른 카드 id (WP-7 AC29) */
 const selected = ref([])
@@ -162,7 +179,7 @@ async function link(concept) {
 </script>
 
 <template>
-  <div class="flex min-w-0 flex-col gap-4">
+  <div class="flex min-w-0 flex-col gap-6">
     <p v-if="loading" class="text-text-muted">개념을 불러오는 중…</p>
 
     <div v-else-if="loadError" class="flex flex-col items-start gap-3">
@@ -177,11 +194,12 @@ async function link(concept) {
         v-if="result.items.length"
         :key="result.items.map((i) => i.concept.id).join(',')"
         :analysis-id="analysisId"
+        @loaded="onPath"
         @select-file="(fileId, lines) => emit('select-file', fileId, lines)"
       />
       <p
         v-if="result.pendingCount > 0"
-        class="rounded-sm bg-bg px-4 py-3"
+        class="m-0 text-sm text-text-muted"
         data-message="pending"
         role="status"
       >
@@ -194,7 +212,7 @@ async function link(concept) {
       <!-- AU-1 AC37: 고르면 목록 위에 담기 버튼 -->
       <div
         v-if="canAddReview && selectedInList.length"
-        class="sticky top-16 z-10 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-surface px-4 py-2 ring-1 ring-rail"
+        class="sticky top-16 z-10 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-surface px-4 py-3"
         data-role="bulk-review-bar"
       >
         <BaseButton :loading="bulkSaving" data-action="bulk-review" @click="addSelected">
@@ -209,65 +227,80 @@ async function link(concept) {
         class="flex min-w-0 flex-col gap-2"
         :data-concept-section="section.key"
       >
-        <h3 v-if="sections.length > 1 || section.key === 'prereq'" class="m-0 text-base font-bold">
+        <h3 class="m-0 text-lg font-bold">
           {{ section.title }}
           <span class="text-sm font-normal text-text-muted">{{ section.items.length }}개</span>
         </h3>
-        <ul
-          class="grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,320px),1fr))] gap-4 ps-0"
-        >
+        <ul class="m-0 flex list-none flex-col p-0">
           <li
             v-for="item in section.items"
             :key="item.concept.id"
-            class="flex min-w-0 flex-col gap-3 rounded-md bg-surface p-3"
+            class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 border-t-2 border-border py-3 first:border-t-0"
             data-concept-item
           >
-            <ConceptCard :concept="item.concept" class="h-auto! bg-field!" hide-empty-rating />
-            <JobBadge v-if="jobConceptIds.includes(item.concept.id)" class="mx-2 self-start" />
-            <!-- 카드 아래 위치 링크라 BaseButton(버튼 모양) 대신 링크 모양 버튼으로 둔다 -->
-            <button
-              v-if="item.fileId"
-              type="button"
-              class="mx-2 max-w-full cursor-pointer self-start text-left text-sm text-primary wrap-anywhere hover:underline"
-              data-action="open-file"
-              :data-e2e="item.startLine != null ? 'concept-lines' : undefined"
-              @click="emit('select-file', item.fileId, linesQuery(item.startLine, item.endLine))"
-            >
-              <FilePath v-if="item.filePath" :path="item.filePath" /><span v-if="item.lineHint">
-                · {{ item.lineHint }}</span
+            <WaySign :known="isKnown(item.concept)" :size="34" />
+            <div class="flex min-w-0 flex-1 basis-56 flex-col items-start">
+              <span class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <RouterLink
+                  :to="`/concepts/${item.concept.id}`"
+                  class="inline-flex min-h-8 items-center text-base font-bold text-text no-underline wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  :data-concept-id="item.concept.id"
+                  ><span data-field="name">{{ item.concept.name }}</span></RouterLink
+                >
+                <span v-if="kindOf(item.concept)" class="text-xs text-text-muted">{{
+                  kindOf(item.concept)
+                }}</span>
+                <JobBadge v-if="jobConceptIds.includes(item.concept.id)" />
+              </span>
+              <!-- 위치 링크라 BaseButton(버튼 모양) 대신 링크 모양 버튼으로 둔다 -->
+              <button
+                v-if="item.fileId"
+                type="button"
+                class="min-h-8 max-w-full cursor-pointer text-left font-mono text-xs text-primary wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                data-action="open-file"
+                :data-e2e="item.startLine != null ? 'concept-lines' : undefined"
+                @click="emit('select-file', item.fileId, linesQuery(item.startLine, item.endLine))"
               >
-            </button>
-            <p v-if="item.contextNote" class="mx-2 text-sm wrap-anywhere" data-role="note">
-              <InlineCode :text="item.contextNote" />
-            </p>
+                <FilePath v-if="item.filePath" :path="item.filePath" /><span v-if="item.lineHint">
+                  · {{ item.lineHint }}</span
+                >
+              </button>
+              <p v-if="item.contextNote" class="m-0 text-sm wrap-anywhere" data-role="note">
+                <InlineCode :text="item.contextNote" />
+              </p>
+            </div>
             <div
-              v-if="item.source === 'MANUAL' || owner || canAddReview"
-              class="mx-2 mt-auto flex flex-wrap items-center gap-x-4 border-t border-border pt-1 text-sm text-text-muted"
+              v-if="
+                item.source === 'MANUAL' || owner || canAddReview || item.concept.learningStatus
+              "
+              class="flex flex-wrap items-center gap-x-4 text-sm text-text-muted max-sm:w-full max-sm:justify-end"
               data-role="concept-actions"
             >
-              <label
-                v-if="canAddReview"
-                class="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-text-muted"
-              >
-                <input
-                  v-model="selected"
-                  type="checkbox"
-                  :value="item.concept.id"
-                  :aria-label="`${item.concept.name} 고르기`"
-                />
-                복습에 담기
-              </label>
+              <LearningStatusBadge :status="item.concept.learningStatus ?? null" />
               <span v-if="item.source === 'MANUAL'" data-role="manual-link">직접 연결</span>
               <button
                 v-if="owner"
                 type="button"
-                class="ms-auto min-h-11 cursor-pointer text-sm text-text-muted underline hover:text-text disabled:cursor-not-allowed disabled:opacity-50"
+                class="min-h-11 cursor-pointer text-sm text-text-muted hover:text-text hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50"
                 :disabled="busyId !== null"
                 data-action="hide-concept"
                 @click="setHidden(item.concept.id, true)"
               >
                 이 개념 빼기
               </button>
+              <label
+                v-if="canAddReview"
+                class="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-text"
+              >
+                <input
+                  v-model="selected"
+                  type="checkbox"
+                  class="size-5 accent-primary"
+                  :value="item.concept.id"
+                  :aria-label="`${item.concept.name} 고르기`"
+                />
+                복습에 담기
+              </label>
             </div>
           </li>
         </ul>
@@ -333,7 +366,7 @@ async function link(concept) {
             type="search"
             aria-label="연결할 카드 검색"
             placeholder="카드 이름"
-            class="h-9 min-w-0 flex-1 rounded-sm border border-border bg-surface px-2 text-text"
+            class="h-11 min-w-0 flex-1 rounded-sm border-2 border-border-input bg-bg px-3 text-text"
             data-role="link-search"
           />
           <BaseButton type="submit" variant="secondary" size="sm" :loading="searching">

@@ -6,7 +6,7 @@ export default [
     name: 'dashboard',
     component: () => import('@/views/dashboard/DashboardView.vue'),
     meta: {
-      title: '대시보드',
+      title: '내 길',
       requiresAuth: true,
       wide: true,
       nav: {

@@ -5,8 +5,9 @@
 // "면접 질문을 아직 만들지 않았어요", 목록에 없으면(질문이 있는지 모름) 줄을 숨긴다. 조회가 실패해도 줄만 빼고 카드는 그대로 보인다.
 // UX-8 AC41: 메뉴 "포트폴리오·자소서"(?tab=cover-letter)로 오면 프로젝트 링크에 그 tab을 넘겨 고른 프로젝트의 자소서 탭이 열린다.
 // ProjectInterviewView가 받는 tab(pitch·cover-letter)만 넘기고 그 밖의 값은 버린다.
+// UX-18: 질문을 만든 프로젝트가 있으면 면접까지 가는 길(소개·질문·자소서·리허설)과 다음 질문을 위에 둔다.
 // UX-17: 질문을 만든 프로젝트가 있으면 그 프로젝트의 질문·소개·자소서·리허설을 위에 펼치고, 프로젝트 고르기는 그 아래에 둔다.
-import { ArrowRight } from 'lucide-vue-next'
+import { ChevronRight, FileText, Mic, PencilLine } from 'lucide-vue-next'
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { fetchProjects } from '@/api/projects'
@@ -18,7 +19,10 @@ import { useLatestRequest } from '@/composables/useLatestRequest'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import InlineCode from '@/components/common/InlineCode.vue'
 import StateIcon from '@/components/common/StateIcon.vue'
+import WayRoad from '@/components/way/WayRoad.vue'
+import WaySign from '@/components/way/WaySign.vue'
 import { answerState, answerStateKey } from '@/components/interview/answerState'
 import { shortEvidenceLabel } from '@/components/interview/evidenceLayers'
 import { groupByCategory } from '@/utils/interviewFormat'
@@ -164,8 +168,41 @@ function readinessLine(projectId) {
   return `질문 ${item.questionCount} · 답 ${item.answeredCount} · 잘 답함 ${item.goodCount}`
 }
 
-const SIDE_CARD =
-  'group flex flex-col gap-2 rounded-md bg-surface p-5 text-text no-underline transition-colors hover:bg-primary-soft focus-visible:outline-3 focus-visible:outline-primary sm:p-7'
+const nextOne = computed(() => featuredQuestions.value[0] ?? null)
+const otherQuestions = computed(() => featuredQuestions.value.slice(1))
+/** UX-18: 면접까지 가는 길. 아는 것만 적는다 (자소서·리허설을 마쳤는지는 여기서 모른다) */
+const roadStops = computed(() => {
+  const f = featured.value
+  if (!f) return []
+  return [
+    {
+      key: 'pitch',
+      label: '소개',
+      note: featuredPitch.value ? '다 썼어요' : null,
+      known: Boolean(featuredPitch.value),
+      to: featuredTo({ tab: 'pitch' }),
+    },
+    {
+      key: 'questions',
+      label: '질문',
+      note: `${f.questionCount}개 중 ${f.answeredCount}개`,
+      known: f.answeredCount >= f.questionCount,
+      to: featuredTo(),
+    },
+    {
+      key: 'cover-letter',
+      label: '자소서',
+      known: false,
+      to: featuredTo({ tab: 'cover-letter' }),
+    },
+    ...(f.questions.length > 1
+      ? [{ key: 'rehearsal', label: '리허설', known: false, to: featuredTo({ rehearsal: '1' }) }]
+      : []),
+  ]
+})
+
+const SIDE_ROW =
+  'flex min-h-16 items-center gap-4 py-3.5 pe-2 text-text no-underline hover:bg-code-bg focus-visible:outline-3 focus-visible:outline-primary'
 
 onMounted(() => {
   load(1)
@@ -176,7 +213,7 @@ onMounted(() => {
 <template>
   <section class="flex flex-col gap-5 py-6 lg:py-9">
     <header class="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
-      <h1 class="min-w-0 wrap-anywhere">
+      <h1 class="m-0 min-w-0 text-xl font-black wrap-anywhere">
         {{
           showFeatured
             ? `${featured.projectName} 면접 준비`
@@ -191,95 +228,122 @@ onMounted(() => {
       </p>
     </header>
 
-    <div
-      v-if="showFeatured"
-      class="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,8fr)_minmax(0,5fr)]"
-      data-section="featured"
-    >
-      <div class="flex flex-col gap-2 rounded-md bg-surface p-5 sm:p-7">
-        <h2 class="text-lg font-bold">내 코드에서 나온 질문</h2>
-        <ol class="flex list-none flex-col divide-y divide-border ps-0">
-          <li
-            v-for="({ question, key, state }, index) in featuredQuestions"
-            :key="question.id"
-            class="flex flex-wrap items-center gap-x-4 gap-y-3 py-4 last:pb-0"
-            :data-featured-question="question.id"
+    <div v-if="showFeatured" class="flex flex-col gap-8" data-section="featured">
+      <WayRoad :stops="roadStops" :at="1" label="면접 준비 길" goal="면접" />
+      <div class="grid grid-cols-1 items-start gap-x-8 gap-y-6 lg:grid-cols-2">
+        <div class="flex min-w-0 flex-col gap-3">
+          <div
+            v-if="nextOne"
+            class="flex flex-col items-start gap-3 rounded-md border-2 border-b-5 border-way bg-way-soft/50 p-5 sm:p-6"
+            :data-featured-question="nextOne.question.id"
           >
-            <div class="flex min-w-0 flex-1 basis-64 flex-col gap-1">
-              <strong class="line-clamp-2 leading-snug wrap-anywhere">{{
-                question.question
-              }}</strong>
+            <h2 class="m-0 flex w-full items-center justify-between gap-3 text-base font-bold">
+              다음 질문
               <span
-                v-if="question.evidence?.length"
-                class="truncate font-mono text-sm text-text-muted"
-                >{{ shortEvidenceLabel(question.evidence[0]) }}</span
+                class="inline-flex items-center gap-1 text-sm font-semibold"
+                :data-answer-state="nextOne.key"
+                ><StateIcon v-if="nextOne.state.icon" :state="nextOne.state.icon" />{{
+                  nextOne.key === 'NONE' ? '아직' : nextOne.state.label
+                }}</span
               >
-            </div>
+            </h2>
+            <strong class="text-lg leading-snug wrap-anywhere"
+              ><InlineCode :text="nextOne.question.question"
+            /></strong>
             <span
-              class="inline-flex items-center gap-1 rounded-full bg-field px-3 py-1 text-sm font-semibold"
-              :data-answer-state="key"
-              ><StateIcon v-if="state.icon" :state="state.icon" />{{
-                key === 'NONE' ? '아직' : state.label
-              }}</span
+              v-if="nextOne.question.evidence?.length"
+              class="max-w-full truncate font-mono text-sm text-text-muted"
+              >{{ shortEvidenceLabel(nextOne.question.evidence[0]) }}</span
             >
             <BaseButton
-              size="sm"
-              class="max-sm:ms-auto"
-              :variant="index === 0 ? 'primary' : 'secondary'"
-              :to="featuredTo({ question: question.id })"
-              :aria-label="`${key === 'NONE' ? '답하기' : '다시 보기'}: ${question.question}`"
+              :to="featuredTo({ question: nextOne.question.id })"
+              :aria-label="`${nextOne.key === 'NONE' ? '답하기' : '다시 보기'}: ${nextOne.question.question}`"
               data-action="answer-question"
-              >{{ key === 'NONE' ? '답하기' : '다시 보기' }}</BaseButton
+              >{{ nextOne.key === 'NONE' ? '답하기' : '다시 보기' }}</BaseButton
             >
-          </li>
-        </ol>
-        <RouterLink
-          v-if="featured.questions.length > FEATURED_QUESTIONS"
-          :to="featuredTo()"
-          class="mt-2 inline-flex min-h-11 items-center self-start font-semibold underline underline-offset-4 hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
-          data-action="all-questions"
-          >질문 {{ featured.questions.length }}개 모두 보기</RouterLink
-        >
-      </div>
-
-      <div class="flex flex-col gap-4">
-        <RouterLink :to="featuredTo({ tab: 'pitch' })" :class="SIDE_CARD" data-action="open-pitch">
-          <span class="flex items-center justify-between gap-3 text-lg font-bold"
-            >30초 소개<ArrowRight class="size-6 shrink-0" aria-hidden="true"
-          /></span>
-          <span class="line-clamp-4 leading-relaxed wrap-anywhere">{{
-            featuredPitch ? `“${featuredPitch}”` : '내 코드로 30초·2분 소개 글을 만들어요.'
-          }}</span>
-        </RouterLink>
-        <RouterLink
-          :to="featuredTo({ tab: 'cover-letter' })"
-          :class="SIDE_CARD"
-          data-action="open-cover-letter"
-        >
-          <span class="flex items-center justify-between gap-3 text-lg font-bold"
-            >자소서 확인<ArrowRight class="size-6 shrink-0" aria-hidden="true"
-          /></span>
-          <span>문장마다 내 코드 근거가 있는지 찾아 줘요.</span>
-        </RouterLink>
-        <div
-          v-if="featured.questions.length > 1"
-          class="flex flex-col gap-2 rounded-md bg-surface-2 p-5 sm:p-7"
-        >
-          <h2 class="text-lg font-bold">리허설</h2>
-          <p>질문 {{ featured.questions.length }}개를 실제 면접처럼 이어서 답해요.</p>
+          </div>
+          <ol class="m-0 flex list-none flex-col divide-y divide-border ps-0">
+            <li
+              v-for="{ question, key, state } in otherQuestions"
+              :key="question.id"
+              :data-featured-question="question.id"
+            >
+              <RouterLink
+                :to="featuredTo({ question: question.id })"
+                :class="SIDE_ROW"
+                :aria-label="`${key === 'NONE' ? '답하기' : '다시 보기'}: ${question.question}`"
+                data-action="answer-question"
+              >
+                <WaySign :known="key === 'GOOD'" :size="34" />
+                <span class="line-clamp-2 min-w-0 flex-1 font-semibold wrap-anywhere"
+                  ><InlineCode :text="question.question"
+                /></span>
+                <span
+                  class="inline-flex shrink-0 items-center gap-1 text-sm text-text-muted"
+                  :data-answer-state="key"
+                  ><StateIcon v-if="state.icon" :state="state.icon" />{{
+                    key === 'NONE' ? '아직' : state.label
+                  }}</span
+                >
+              </RouterLink>
+            </li>
+          </ol>
           <RouterLink
+            v-if="featured.questions.length > FEATURED_QUESTIONS"
+            :to="featuredTo()"
+            class="inline-flex min-h-11 items-center self-start font-bold text-primary no-underline hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+            data-action="all-questions"
+            >질문 {{ featured.questions.length }}개 모두 보기</RouterLink
+          >
+        </div>
+
+        <div class="flex min-w-0 flex-col divide-y-2 divide-border">
+          <RouterLink :to="featuredTo({ tab: 'pitch' })" :class="SIDE_ROW" data-action="open-pitch">
+            <FileText class="size-6 shrink-0" aria-hidden="true" />
+            <span class="flex min-w-0 flex-1 flex-col gap-0.5"
+              ><strong>30초 소개</strong>
+              <span class="line-clamp-2 text-[15px] text-text-muted wrap-anywhere">{{
+                featuredPitch ? `“${featuredPitch}”` : '내 코드로 30초·2분 소개 글을 만들어요.'
+              }}</span></span
+            >
+            <ChevronRight class="size-5 shrink-0" aria-hidden="true" />
+          </RouterLink>
+          <RouterLink
+            :to="featuredTo({ tab: 'cover-letter' })"
+            :class="SIDE_ROW"
+            data-action="open-cover-letter"
+          >
+            <PencilLine class="size-6 shrink-0" aria-hidden="true" />
+            <span class="flex min-w-0 flex-1 flex-col gap-0.5"
+              ><strong>자소서 확인</strong>
+              <span class="text-[15px] text-text-muted"
+                >문장마다 내 코드 근거가 있는지 찾아 줘요.</span
+              ></span
+            >
+            <ChevronRight class="size-5 shrink-0" aria-hidden="true" />
+          </RouterLink>
+          <RouterLink
+            v-if="featured.questions.length > 1"
             :to="featuredTo({ rehearsal: '1' })"
-            class="mt-2 inline-flex min-h-13 items-center justify-center gap-2 rounded-full bg-ink px-6 font-bold text-bg no-underline transition-colors hover:bg-ink/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            :class="SIDE_ROW"
             data-action="start-rehearsal"
-            >리허설 시작<ArrowRight class="size-5" aria-hidden="true"
-          /></RouterLink>
+          >
+            <Mic class="size-6 shrink-0" aria-hidden="true" />
+            <span class="flex min-w-0 flex-1 flex-col gap-0.5"
+              ><strong>리허설 시작</strong>
+              <span class="text-[15px] text-text-muted"
+                >질문 {{ featured.questions.length }}개를 실제 면접처럼 이어서 답해요.</span
+              ></span
+            >
+            <ChevronRight class="size-5 shrink-0" aria-hidden="true" />
+          </RouterLink>
         </div>
       </div>
     </div>
 
     <div class="flex flex-col gap-5" :class="showFeatured ? 'pt-6' : ''">
       <div>
-        <h2 v-if="showFeatured" class="text-xl font-black">프로젝트 고르기</h2>
+        <h2 v-if="showFeatured" class="m-0 text-lg font-bold">프로젝트 고르기</h2>
         <!-- UX-8 AC45: 한 줄 + 점 3개 -->
         <MoreText
           class="mt-1"
@@ -309,7 +373,7 @@ onMounted(() => {
           <li v-for="project in items" :key="project.id">
             <RouterLink
               :to="projectTo(project.id)"
-              class="flex h-full flex-col gap-2 rounded-md bg-surface p-5 text-text no-underline transition-colors hover:bg-primary-soft focus-visible:outline-3 focus-visible:outline-primary sm:p-7"
+              class="flex h-full flex-col gap-2 rounded-md bg-surface p-5 text-text no-underline transition-colors hover:bg-code-bg focus-visible:outline-3 focus-visible:outline-primary"
               :data-project-id="project.id"
             >
               <span class="flex items-start justify-between gap-2">

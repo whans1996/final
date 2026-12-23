@@ -1,7 +1,7 @@
 <script setup>
 // SC-12 챌린지 카드 (F-25 AC12). 공개 목록 항목(ChallengeSummaryResponse)과 내 챌린지 항목(MyChallengeResponse)을 함께 받는다.
 // 내 챌린지 항목은 progress가 있으므로 참여자 수 대신 달성도 바를 보여 준다.
-// UX-17 시안 Challenge: 가로 띠 카드. 첫 줄 상태·D-n·목표 유형·참여·달성, 둘째 줄 큰 제목과 기간·목표·참여자.
+// UX-18 AC18 (시안 challenges): 흰 칸, 지금 하는 것은 주황 테두리. 첫 줄 상태·D-n·목표 유형·참여·달성, 둘째 줄 큰 제목과 기간·목표·참여자.
 // 연출(이 화면 하나): 카드에 처음 포인터가 오거나 포커스가 오면 진행 막대에 빛이 한 번 지나간다 (ChallengeProgressBar shine).
 // 카드마다 처음 한 번만 돌고, 그 뒤 포인터·포커스에는 다시 돌지 않는다.
 import { computed, ref } from 'vue'
@@ -14,7 +14,7 @@ import { dDayLabel, todayInSeoul } from '@/utils/seoulDate'
 
 const props = defineProps({
   challenge: { type: Object, required: true },
-  /** 지금 참여 중인 하나를 주황 판으로 크게 (UX-17) */
+  /** 지금 참여 중인 하나를 주황 테두리로 (UX-18) */
   featured: { type: Boolean, default: false },
 })
 
@@ -40,11 +40,11 @@ const CHIP =
 <template>
   <RouterLink
     :to="`/challenges/${challenge.id}`"
-    class="flex min-w-0 gap-5 rounded-md p-5 no-underline transition-shadow duration-300 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary max-sm:flex-col sm:p-7"
+    class="flex min-w-0 gap-5 rounded-md p-5 no-underline text-text focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary max-sm:flex-col sm:p-7"
     :class="
       featured
-        ? 'bg-way text-on-way hover:ring-3 hover:ring-ink'
-        : 'bg-surface text-text hover:ring-2 hover:ring-rail'
+        ? 'border-2 border-b-[5px] border-way bg-bg hover:bg-way-soft'
+        : 'press bg-surface [--edge:var(--vn-edge)] [--line:var(--vn-edge)]'
     "
     :data-challenge-id="challenge.id"
     :data-featured="featured ? '' : undefined"
@@ -53,7 +53,7 @@ const CHIP =
   >
     <img
       v-if="challenge.imageUrl"
-      class="block aspect-video w-full flex-none rounded-[22px] object-cover sm:w-48"
+      class="block aspect-video w-full flex-none rounded-sm object-cover sm:w-48"
       :src="challenge.imageUrl"
       alt=""
       loading="lazy"
@@ -62,17 +62,19 @@ const CHIP =
       <span class="flex flex-wrap items-center gap-x-3 gap-y-2">
         <span
           v-if="challenge.status"
-          :class="[CHIP, featured ? 'bg-night text-night-text' : 'bg-ink text-bg']"
+          :class="[
+            CHIP,
+            challenge.status === 'ONGOING'
+              ? 'bg-way-soft text-text'
+              : 'bg-surface-2 text-text-muted',
+          ]"
           data-field="status"
           >{{ statusLabel(challenge.status) }}</span
         >
         <b v-if="dDay" class="font-num text-lg font-bold" data-field="dday">{{ dDay }}</b>
         <span
           v-if="challenge.joined"
-          :class="[
-            CHIP,
-            featured ? 'ring-2 ring-on-way ring-inset' : 'bg-primary-soft text-primary',
-          ]"
+          :class="[CHIP, 'bg-primary-soft text-primary']"
           data-badge="joined"
           >참여 중</span
         >
@@ -92,11 +94,8 @@ const CHIP =
         </span>
       </span>
 
-      <span class="flex flex-wrap items-center gap-x-7 gap-y-1.5">
-        <h2
-          class="m-0 min-w-0 flex-[1_1_18rem] text-xl font-black wrap-anywhere"
-          data-field="title"
-        >
+      <span class="flex flex-wrap items-center gap-x-6 gap-y-1.5 text-sm">
+        <h2 class="m-0 min-w-0 flex-[1_1_18rem] text-lg font-bold wrap-anywhere" data-field="title">
           {{ challenge.title }}
         </h2>
         <span data-field="period">{{ periodLabel(challenge.startDate, challenge.endDate) }}</span>
@@ -112,8 +111,6 @@ const CHIP =
         :progress="challenge.progress"
         :goal-value="challenge.goalValue"
         :shine="shine"
-        :on-way="featured"
-        segmented
       />
     </span>
   </RouterLink>

@@ -194,7 +194,7 @@ function resetFilters() {
     >
       <template #title>
         <!-- data-coach: FR-1b AC22 이 화면을 처음 열 때 한 번 뜨는 말풍선 자리 -->
-        <h1 class="m-0 text-xl font-black sm:text-2xl" data-coach="concept-cards">개념 카드</h1>
+        <h1 class="m-0 text-xl font-black" data-coach="concept-cards">개념 카드</h1>
       </template>
       <template #controls>
         <!-- UX-1 (AU-1 AC52): 능력단위 필터는 하나만. 91개짜리 한 줄 선택 칸을 빼고 세분류 탭·칩(개수 표시)으로 고른다 -->
@@ -227,7 +227,7 @@ function resetFilters() {
 
       <div
         v-else-if="items.length === 0"
-        class="mt-5 flex flex-col items-start gap-4 rounded-md bg-surface p-5 sm:p-7"
+        class="mt-8 flex flex-col items-start gap-4"
         data-section="empty"
       >
         <p class="m-0 text-lg font-bold">{{ emptyMessage }}</p>
@@ -241,7 +241,7 @@ function resetFilters() {
 
       <template v-else>
         <ul
-          class="m-0 mt-5 grid list-none grid-cols-1 gap-3 p-0 min-[520px]:grid-cols-2 lg:grid-cols-3 min-[1240px]:grid-cols-4! sm:gap-4"
+          class="m-0 mt-5 grid list-none grid-cols-1 gap-4 p-0 min-[520px]:grid-cols-2 lg:grid-cols-3 sm:gap-5"
           data-role="cards"
         >
           <li v-for="concept in items" :key="concept.id">

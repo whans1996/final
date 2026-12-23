@@ -11,6 +11,7 @@ import BaseCard from '@/components/common/BaseCard.vue'
 import FormField from '@/components/common/FormField.vue'
 import TeamCard from '@/components/team/TeamCard.vue'
 import TeamForm from '@/components/team/TeamForm.vue'
+import WayBuddy from '@/components/way/WayBuddy.vue'
 
 // UX-1 (AU-1 AC63): 괄호 없는 짧은 문장 두 개
 const JOIN_SHARE_HINT =
@@ -117,32 +118,28 @@ async function onJoin() {
 </script>
 
 <template>
-  <section class="flex flex-col gap-5 pt-6 pb-8 sm:pt-7">
-    <h1 class="m-0 text-xl font-black sm:text-2xl">함께 만든 코드를 함께 이해해요</h1>
+  <section class="mx-auto flex w-full max-w-[52rem] flex-col gap-5 pt-6 pb-8 sm:pt-8">
+    <h1 class="m-0 text-xl font-extrabold sm:text-[2rem]">함께 만든 코드를 함께 이해해요</h1>
 
-    <div class="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start sm:gap-5">
+    <div class="flex flex-col gap-5 sm:gap-6">
       <div class="flex min-w-0 flex-col gap-4 sm:gap-5" data-section="my-teams">
-        <p v-if="loading" class="m-0 rounded-md bg-surface p-5 text-text-muted sm:p-7">
-          불러오는 중…
-        </p>
-        <div
-          v-else-if="loadError"
-          class="flex flex-wrap items-center gap-3 rounded-md bg-surface p-5 sm:p-7"
-        >
+        <p v-if="loading" class="m-0 text-text-muted">불러오는 중…</p>
+        <div v-else-if="loadError" class="flex flex-wrap items-center gap-3">
           <p class="m-0 text-danger" role="alert">{{ loadError }}</p>
           <BaseButton variant="secondary" data-action="retry" @click="load">다시 시도</BaseButton>
         </div>
         <!-- 아직 팀이 없으면 무엇이 달라지는지 먼저 알린다 -->
         <div
           v-else-if="teams.length === 0"
-          class="flex flex-col gap-3 rounded-md bg-surface-2 p-5 sm:p-7"
+          class="flex flex-col items-start gap-3"
           data-section="no-team"
         >
-          <h2 class="m-0 text-lg font-bold sm:text-[1.5rem]">같이 만든 코드가 있나요?</h2>
+          <WayBuddy :size="110" pose="tilt" mood="curious" />
+          <h2 class="m-0 text-lg font-bold">같이 만든 코드가 있나요?</h2>
           <p class="m-0">아직 속한 팀이 없어요. 팀을 만들거나 초대 코드로 가입해 보세요.</p>
           <ul class="m-0 flex list-none flex-col gap-2 ps-0">
             <li v-for="line in TEAM_BENEFITS" :key="line" class="flex items-start gap-3">
-              <span class="mt-2 size-2.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />{{
+              <span class="mt-2 size-2.5 shrink-0 rounded-full bg-way" aria-hidden="true" />{{
                 line
               }}
             </li>
@@ -153,7 +150,7 @@ async function onJoin() {
         </template>
       </div>
 
-      <div class="flex min-w-0 flex-col gap-4 sm:gap-5">
+      <div class="grid min-w-0 gap-4 sm:grid-cols-2 sm:items-start sm:gap-5">
         <BaseCard as="section" class="min-w-0">
           <h2 class="m-0 text-lg font-bold">초대 코드로 가입</h2>
           <form class="flex flex-col gap-3" data-form="join" novalidate @submit.prevent="onJoin">
@@ -173,7 +170,7 @@ async function onJoin() {
                 placeholder="예: K7M2QX9P"
                 :aria-describedby="[describedBy, 'join-share-hint'].filter(Boolean).join(' ')"
                 :aria-invalid="invalid"
-                class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 w-full tracking-widest text-text aria-invalid:ring-2 aria-invalid:ring-danger focus-visible:outline-2 focus-visible:outline-primary"
+                class="rounded-sm border-2 border-border-input bg-bg px-4 py-2 min-h-13 w-full tracking-widest text-text aria-invalid:border-danger focus-visible:outline-2 focus-visible:outline-primary"
                 @input="onCodeInput"
               />
             </FormField>

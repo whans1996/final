@@ -55,15 +55,16 @@ describe('TeamListView SC-22 (F-20a AC12)', () => {
     vi.restoreAllMocks()
   })
 
-  // UX-8 AC41: 팀은 내 프로젝트 묶음(내 프로젝트 · 분석 요청 · 팀 · 개념 카드)에 있다
-  it('AC12 AC41 메뉴의 "팀"은 로그인 회원에게만 내 프로젝트 묶음에서 분석 요청 다음에 보인다', () => {
+  // UX-18 AC5: 팀은 사람들 묶음(소식 · 팀 · 커뮤니티 …)에 있다
+  it('AC12 UX18 AC5 메뉴의 "팀"은 로그인 회원에게만 사람들 묶음에서 소식 다음에 보인다', () => {
     const guest = navItems(routes, { isLoggedIn: false, isAdmin: false }).map((i) => i.label)
-    const project = navGroups(routes, { isLoggedIn: true, isAdmin: false })
-      .find((g) => g.key === 'project')
+    const people = navGroups(routes, { isLoggedIn: true, isAdmin: false })
+      .find((g) => g.key === 'explore')
       .items.map((i) => i.label)
 
     expect(guest).not.toContain('팀')
-    expect(project.indexOf('팀')).toBe(project.indexOf('분석 요청') + 1)
+    expect(people).toContain('팀')
+    expect(people.indexOf('팀')).toBe(people.indexOf('소식') + 1)
   })
 
   it('AC12 비로그인은 /login?redirect=/teams로 간다', () => {

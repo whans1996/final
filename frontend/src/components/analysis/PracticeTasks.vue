@@ -58,7 +58,9 @@ watch(() => props.analysisId, load)
     aria-labelledby="practice-tasks-title"
   >
     <div class="flex flex-col gap-1">
-      <h2 id="practice-tasks-title" class="text-lg font-bold text-text">실무 수준으로 고쳐 보기</h2>
+      <h2 id="practice-tasks-title" class="m-0 text-lg font-bold text-text">
+        실무 수준으로 고쳐 보기
+      </h2>
       <p class="text-sm text-text-muted">
         현업 코드 리뷰에서 자주 지적받는 곳을 규칙으로 찾았어요. 직접 고쳐 보면서 이유를 말해
         보세요.
@@ -71,11 +73,11 @@ watch(() => props.analysisId, load)
       empty-message="고칠 만한 곳을 찾지 못했어요."
       @retry="load"
     >
-      <ol class="flex flex-col divide-y divide-border rounded-md border border-border bg-surface">
+      <ol class="m-0 flex list-none flex-col divide-y-2 divide-border p-0">
         <li
           v-for="(task, i) in tasks"
           :key="`${task.rule}-${task.fileId}-${task.startLine}`"
-          class="flex flex-col gap-2 px-4 py-3"
+          class="flex flex-col gap-2 py-4"
           data-practice-task
           :data-rule="task.rule"
         >

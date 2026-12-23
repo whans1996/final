@@ -15,11 +15,7 @@ const width = (count) => `${max.value > 0 ? Math.round((count / max.value) * 100
 </script>
 
 <template>
-  <section
-    v-if="max > 0"
-    class="flex flex-col gap-3 rounded-md bg-surface p-5 sm:p-7"
-    data-section="job-distribution"
-  >
+  <section v-if="max > 0" class="flex flex-col gap-3" data-section="job-distribution">
     <h2 class="m-0 text-lg font-bold">직무 분포</h2>
     <p class="m-0 text-sm text-text-muted">
       팀원이 바라는 직무와, 팀 코드에서 그 직무 능력단위에 걸린 개념 수예요.

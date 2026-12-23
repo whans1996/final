@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import { routes } from '@/router'
-import { BOTTOM_TABS } from '@/components/shell/bottomTabs'
 import { commandSections, flatItems } from '@/utils/commandItems'
 import {
   activeNavPath,
@@ -11,7 +10,7 @@ import {
   navItems,
   SECTION_TABS,
   sectionScreens,
-  railItems,
+  mainMenu,
   shellTabs,
 } from '@/utils/navItems'
 
@@ -37,18 +36,18 @@ describe('navItems (F-00b AC8)', () => {
 
   // route당 하나(extra 쿼리 항목은 navGroups에만). /people·/review-plans·/wrong-notes는 redirect라 없다
   const MEMBER = [
-    { label: '대시보드', to: '/dashboard' },
+    { label: '내 길', to: '/dashboard' },
     { label: '샘플 체험', to: '/samples' },
     { label: '내 프로젝트', to: '/analyses' },
     { label: '분석 요청', to: '/analyses/new' },
-    { label: '팀', to: '/teams' },
-    { label: '개념 카드', to: '/concepts' },
     { label: '저장소별 버전', to: '/projects' },
     { label: '오늘 복습', to: '/review' },
+    { label: '개념 카드', to: '/concepts' },
     { label: '면접 질문', to: '/interview' },
+    { label: '소식', to: '/feed' },
+    { label: '팀', to: '/teams' },
     { label: '커뮤니티', to: '/community' },
     { label: '공개 분석', to: '/showcase' },
-    { label: '소식', to: '/feed' },
     { label: '챌린지', to: '/challenges' },
     // FR-1f AC76: 묶음 없이 둘러보기 탭 줄·명령창에만 (옆 메뉴 네 묶음은 그대로)
     { label: '개발 뉴스', to: '/news' },
@@ -85,40 +84,39 @@ describe('navItems (F-00b AC8)', () => {
 describe('navGroups (F-29b AC1, UX-8 AC41)', () => {
   const shape = (groups) => groups.map((g) => [g.key, labels(g.items)])
 
-  it('AC41 묶음 순서는 home(제목 없음)·내 프로젝트·복습·면접 준비·둘러보기다', () => {
+  it('AC41 UX18 AC5 묶음 순서는 내 길·복습·면접·사람들이고, 비회원은 제목 없는 home과 둘러보기다', () => {
     expect(NAV_GROUPS).toEqual([
-      { key: 'home', label: '' },
-      { key: 'project', label: '내 프로젝트' },
+      { key: 'home', label: '내 길', guestLabel: '' },
       { key: 'review', label: '복습' },
-      { key: 'interview', label: '면접 준비' },
-      { key: 'explore', label: '둘러보기' },
+      { key: 'interview', label: '면접' },
+      { key: 'explore', label: '사람들', guestLabel: '둘러보기' },
     ])
-    expect(navGroups(routes, user).map(({ key, label }) => ({ key, label }))).toEqual(NAV_GROUPS)
+    expect(navGroups(routes, user).map((g) => g.label)).toEqual(['내 길', '복습', '면접', '사람들'])
+    expect(navGroups(routes, loggedOut).map((g) => g.label)).toEqual(['', '둘러보기'])
   })
 
-  it('AC41 회원 옆 메뉴: 대시보드 / 내 프로젝트·분석 요청·팀·개념 카드 / 오늘 복습·오답 노트 / 면접 질문·포트폴리오·자소서 / 커뮤니티·공개 분석·소식·챌린지', () => {
+  it('UX18 AC5 회원 메뉴: 내 길·내 프로젝트·분석 요청 / 오늘 복습·개념 카드·오답 노트 / 면접 질문·포트폴리오·자소서 / 소식·팀·커뮤니티·공개 분석·챌린지', () => {
     const groups = navGroups(routes, user)
 
     expect(shape(groups)).toEqual([
-      ['home', ['대시보드']],
-      ['project', ['내 프로젝트', '분석 요청', '팀', '개념 카드']],
-      ['review', ['오늘 복습', '오답 노트']],
+      ['home', ['내 길', '내 프로젝트', '분석 요청']],
+      ['review', ['오늘 복습', '개념 카드', '오답 노트']],
       ['interview', ['면접 질문', '포트폴리오·자소서']],
-      ['explore', ['커뮤니티', '공개 분석', '소식', '챌린지']],
+      ['explore', ['소식', '팀', '커뮤니티', '공개 분석', '챌린지']],
     ])
     expect(groups.flatMap((g) => g.items.map((i) => [i.to, i.icon]))).toEqual([
-      ['/dashboard', 'LayoutDashboard'],
+      ['/dashboard', 'Way'],
       ['/analyses', 'FolderGit2'],
       ['/analyses/new', 'FilePlus2'],
-      ['/teams', 'Users'],
-      ['/concepts', 'BookOpen'],
       ['/review', 'RotateCcw'],
+      ['/concepts', 'BookOpen'],
       ['/review?tab=wrong', 'NotebookPen'],
       ['/interview', 'Mic'],
       ['/interview?tab=cover-letter', 'FileText'],
+      ['/feed', 'Rss'],
+      ['/teams', 'Users'],
       ['/community', 'MessagesSquare'],
       ['/showcase', 'LayoutGrid'],
-      ['/feed', 'Rss'],
       ['/challenges', 'Trophy'],
     ])
   })
@@ -226,7 +224,6 @@ describe('메뉴 항목 보존 (UX-8 AC42)', () => {
       navItems(routes, auth).forEach((i) => reachable.add(i.to))
     }
     Object.values(SECTION_TABS).forEach((s) => s.items.forEach((i) => reachable.add(i.to)))
-    BOTTOM_TABS.forEach((t) => reachable.add(t.to))
 
     expect(BEFORE.filter((to) => !reachable.has(to))).toEqual([])
     // 회원 옆 메뉴만 봐도 저장소별 버전·샘플을 뺀 회원 화면은 모두 있다
@@ -279,16 +276,17 @@ describe('activeNavPath (NU-3 AC8, UX-8 AC41)', () => {
     expect(activeNavPath('/challenges', [{ to: '/challenges' }], 'projects')).toBe('/challenges')
   })
 
-  it('AC8 묶음 탭 줄: 내 프로젝트 = 전체 분석·저장소별 버전·샘플(AU-1 AC58), 커뮤니티 = 글·공개 분석·소식·챌린지', () => {
+  it('AC8 묶음 탭 줄: 내 프로젝트 = 전체 분석·저장소별 버전·샘플(AU-1 AC58), 사람들 = 소식·팀·커뮤니티·공개 분석·챌린지·개발 뉴스', () => {
     expect(SECTION_TABS.projects.items).toEqual([
       { label: '전체 분석', to: '/analyses' },
       { label: '저장소별 버전', to: '/projects' },
       { label: '샘플', to: '/samples' },
     ])
     expect(SECTION_TABS.community.items.map((i) => [i.label, i.to])).toEqual([
-      ['글', '/community'],
-      ['공개 분석', '/showcase'],
       ['소식', '/feed'],
+      ['팀', '/teams'],
+      ['커뮤니티', '/community'],
+      ['공개 분석', '/showcase'],
       ['챌린지', '/challenges'],
       ['개발 뉴스', '/news'],
     ])
@@ -306,7 +304,7 @@ describe('activeNavPath (NU-3 AC8, UX-8 AC41)', () => {
   })
 })
 
-describe('회원 셸 레일·헤더 탭 (UX-17)', () => {
+describe('회원 셸 위쪽 메뉴·탭 줄 (UX-18)', () => {
   const groups = navGroups(routes, user)
   const routeAt = (path, query = {}) => ({
     path,
@@ -318,20 +316,21 @@ describe('회원 셸 레일·헤더 탭 (UX-17)', () => {
     return tabs && [tabs.label, tabs.items[tabs.active]?.label ?? null]
   }
 
-  it('railItems는 묶음 하나가 칸 하나이고 첫 화면으로 간다 (제목 없는 home은 화면 이름)', () => {
-    expect(railItems(groups).map((i) => [i.key, i.label, i.to, i.icon])).toEqual([
-      ['home', '대시보드', '/dashboard', 'CalendarCheck'],
-      ['project', '내 프로젝트', '/analyses', 'Way'],
+  it('UX18 AC5 mainMenu는 묶음 하나가 칸 하나이고 첫 화면으로 간다', () => {
+    expect(mainMenu(groups).map((i) => [i.key, i.label, i.to, i.icon])).toEqual([
+      ['home', '내 길', '/dashboard', 'Way'],
       ['review', '복습', '/review', 'RotateCcw'],
-      ['interview', '면접 준비', '/interview', 'Mic'],
-      ['explore', '둘러보기', '/community', 'Compass'],
+      ['interview', '면접', '/interview', 'Mic'],
+      ['explore', '사람들', '/feed', 'Users'],
     ])
   })
 
   it('activeGroup은 묶음 대표(navSection)·쿼리 탭·개발 뉴스까지 찾고, 묶음 밖 화면은 null이다', () => {
     const keyAt = (path, query) => activeGroup(routeAt(path, query), groups)?.key ?? null
     expect(keyAt('/dashboard')).toBe('home')
-    expect(keyAt('/projects')).toBe('project')
+    expect(keyAt('/projects')).toBe('home')
+    expect(keyAt('/teams')).toBe('explore')
+    expect(keyAt('/concepts')).toBe('review')
     expect(keyAt('/review', { tab: 'wrong' })).toBe('review')
     expect(keyAt('/challenges')).toBe('explore')
     expect(keyAt('/news')).toBe('explore')
@@ -339,18 +338,18 @@ describe('회원 셸 레일·헤더 탭 (UX-17)', () => {
   })
 
   it('shellTabs는 지금 묶음의 화면들과 지금 탭을 준다', () => {
-    expect(tabsAt('/analyses/new')).toEqual(['내 프로젝트', '분석 요청'])
-    expect(tabsAt('/concepts')).toEqual(['내 프로젝트', '개념 카드'])
+    expect(tabsAt('/analyses/new')).toEqual(['내 길', '분석 요청'])
+    expect(tabsAt('/concepts')).toEqual(['복습', '개념 카드'])
     // 복습은 화면 안에 자기 탭(오늘·복습 계획·오답 노트)이 있어 헤더에 두 번 보이지 않는다
     expect(tabsAt('/review', { tab: 'wrong' })).toBeNull()
-    expect(tabsAt('/challenges')).toEqual(['둘러보기', '챌린지'])
-    expect(tabsAt('/news')).toEqual(['둘러보기', '개발 뉴스'])
+    expect(tabsAt('/challenges')).toEqual(['사람들', '챌린지'])
+    expect(tabsAt('/news')).toEqual(['사람들', '개발 뉴스'])
     expect(shellTabs(routeAt('/community'), groups).items.map((i) => i.label)).toEqual(
       SECTION_TABS.community.items.map((i) => i.label),
     )
   })
 
-  it('화면이 하나뿐인 묶음(대시보드)과 묶음 밖 화면은 탭이 없다', () => {
+  it('자기 화면이 첫 화면인 내 길과 묶음 밖 화면은 탭이 없다', () => {
     expect(tabsAt('/dashboard')).toBeNull()
     expect(tabsAt('/me/settings')).toBeNull()
   })

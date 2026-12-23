@@ -1,9 +1,10 @@
 <script setup>
 // UX-8 AC28 흐름 단원 진행 표시: 읽기 → 확인 → 내 말로 → 면접. 지금 단계에 aria-current="step", 끝난 단계는 체크(StateIcon)와 "(끝남)".
-// 단계는 눌러서 건너뛸 수 있다 (select). AC33: 비주인은 읽기만 보인다. 모양은 헤더 가운데 알약 탭(ShellTabs)과 같다 (UX-17 시안 S-Why).
-import { computed, nextTick, onMounted, useTemplateRef, watch } from 'vue'
+// 단계는 눌러서 건너뛸 수 있다 (select). AC33: 비주인은 읽기만 보인다.
+// UX-18: 위쪽 진행 길(WayBar) 바로 아래에 길의 구간 이름으로 붙는다. 칸 폭은 길의 구간 폭과 같다 (STAGE_SPANS).
+import { computed } from 'vue'
 import { Check } from 'lucide-vue-next'
-import { FLOW_STAGES, stagesDone } from './flowStages'
+import { FLOW_STAGES, STAGE_SPANS, stagesDone } from './flowStages'
 
 const props = defineProps({
   current: { type: String, required: true },
@@ -21,30 +22,19 @@ const steps = computed(() => {
     current: s.key === props.current,
   }))
 })
-
-// 휴대폰에서 ✓가 붙어 줄이 길어져도 지금 단계가 보이게 맞춘다 (ShellTabs와 같다)
-const row = useTemplateRef('row')
-async function showCurrent() {
-  await nextTick()
-  const el = row.value
-  const now = el?.querySelector('[aria-current=step]')
-  if (now) el.scrollLeft = now.offsetLeft - (el.clientWidth - now.offsetWidth) / 2
-}
-onMounted(showCurrent)
-watch(() => props.current, showCurrent)
+const columns = computed(() => steps.value.map((s) => `${STAGE_SPANS[s.key]}fr`).join(' '))
 </script>
 
 <template>
-  <!-- UX-17: 회원 셸에서는 헤더 가운데 알약 탭 자리에 온다 (FlowUnitView의 Teleport) -->
   <nav aria-label="흐름 단계" class="min-w-0" data-role="flow-stage-steps">
     <ol
-      ref="row"
-      class="relative m-0 flex list-none gap-1 overflow-x-auto p-0 [scrollbar-width:none]"
+      class="m-0 grid list-none p-0 max-sm:grid-cols-4! sm:mt-0.5"
+      :style="{ gridTemplateColumns: columns }"
     >
-      <li v-for="step in steps" :key="step.key" class="shrink-0">
+      <li v-for="step in steps" :key="step.key" class="flex min-w-0 justify-center">
         <button
           type="button"
-          class="lane-mark flex min-h-12 cursor-pointer items-center gap-1 rounded-sm border-0 bg-transparent px-[clamp(8px,2.4vw,16px)] text-[15px] font-bold whitespace-nowrap text-text-muted hover:text-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary aria-[current=step]:text-text sm:text-base"
+          class="flex min-h-11 cursor-pointer items-center gap-1 rounded-sm border-0 bg-transparent px-2 text-xs font-bold whitespace-nowrap text-text-muted hover:text-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary aria-[current=step]:text-text aria-[current=step]:underline aria-[current=step]:decoration-way aria-[current=step]:decoration-4 aria-[current=step]:underline-offset-8 sm:px-3"
           :aria-current="step.current ? 'step' : undefined"
           :data-flow-stage="step.key"
           :data-done="step.done ? 'true' : 'false'"
@@ -52,7 +42,7 @@ watch(() => props.current, showCurrent)
         >
           <Check
             v-if="step.done"
-            class="size-3 shrink-0 sm:size-4"
+            class="size-4 shrink-0 text-success"
             stroke-width="3"
             aria-hidden="true"
           />

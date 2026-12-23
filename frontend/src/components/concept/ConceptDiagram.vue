@@ -667,7 +667,7 @@ const NODE_FILL = {
             <li v-for="s in steps" :key="s.no">
               <button
                 type="button"
-                class="flex min-h-11 w-full cursor-pointer items-start gap-3 rounded-sm bg-transparent px-2 py-2 text-left text-text hover:bg-field focus-visible:outline-2 focus-visible:outline-primary aria-pressed:bg-field"
+                class="flex min-h-11 w-full cursor-pointer items-start gap-3 rounded-sm bg-transparent px-2 py-2 text-left text-text hover:bg-code-bg focus-visible:outline-2 focus-visible:outline-primary aria-pressed:bg-code-bg"
                 :aria-pressed="pinned === s.no"
                 :data-diagram-step="s.no"
                 @click="pinned = pinned === s.no ? null : s.no"

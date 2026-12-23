@@ -107,7 +107,7 @@ function statusLabel(answer) {
         <select
           :id="`compare-left-${versions[0].questionId}`"
           v-model="leftId"
-          class="min-h-11 rounded-full border-0 bg-field px-3 focus-visible:outline-2 focus-visible:outline-primary"
+          class="min-h-11 rounded-sm border-2 border-border-input bg-bg px-3 focus-visible:outline-2 focus-visible:outline-primary"
           data-input="compare-left"
         >
           <option v-for="a in versions" :key="a.id" :value="a.id">버전 {{ a.version }}</option>
@@ -116,7 +116,7 @@ function statusLabel(answer) {
         <select
           v-model="rightId"
           aria-label="비교할 다른 버전"
-          class="min-h-11 rounded-full border-0 bg-field px-3 focus-visible:outline-2 focus-visible:outline-primary"
+          class="min-h-11 rounded-sm border-2 border-border-input bg-bg px-3 focus-visible:outline-2 focus-visible:outline-primary"
           data-input="compare-right"
         >
           <option v-for="a in versions" :key="a.id" :value="a.id">버전 {{ a.version }}</option>
@@ -135,7 +135,7 @@ function statusLabel(answer) {
           class="flex min-w-0 flex-col gap-1 border-t border-border pt-2"
           :data-compare-version="a.version"
         >
-          <span class="flex flex-wrap gap-2 text-xs text-text-muted">
+          <span class="flex flex-wrap gap-2 text-sm text-text-muted">
             <span class="font-semibold">버전 {{ a.version }}</span>
             <span>{{ statusLabel(a) }}</span>
             <span v-if="a.elapsedSeconds != null">{{ elapsedLabel(a.elapsedSeconds) }}</span>
@@ -148,7 +148,7 @@ function statusLabel(answer) {
       <li
         v-for="answer in answers"
         :key="answer.id"
-        class="flex flex-col gap-3 rounded-sm bg-surface-2 px-5 py-3"
+        class="flex flex-col gap-3 rounded-sm border-2 border-border px-5 py-3"
         :data-history-answer="answer.id"
       >
         <button
@@ -158,7 +158,7 @@ function statusLabel(answer) {
           data-action="select-history"
           @click="toggle(answer.id)"
         >
-          <span class="flex flex-wrap gap-2 text-xs text-text-muted">
+          <span class="flex flex-wrap gap-2 text-sm text-text-muted">
             <span class="font-semibold" data-version>{{ versionLabel(answer) }}</span>
             <span>{{ attemptTime(answer.createdAt) }}</span>
             <span v-if="answer.elapsedSeconds != null" data-elapsed>{{

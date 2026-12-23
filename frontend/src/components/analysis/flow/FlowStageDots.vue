@@ -1,5 +1,5 @@
 <script setup>
-// UX-8 AC24 흐름 목록 행의 4단계 길 (읽기·확인·내 말로·면접, 시안 Learn). 채운 역 = 끝남, 빈 역 = 남음. 글자는 aria-label로도 말한다.
+// UX-8 AC24 흐름 목록 행의 4단계 길 (읽기·확인·내 말로·면접, 시안 Learn). 주황으로 채운 역 = 끝남, 빈 역 = 남음 (UX-18: 주황은 걸은 길). 글자는 aria-label로도 말한다.
 import { computed } from 'vue'
 import { FLOW_STAGES, stagesDone } from './flowStages'
 
@@ -7,7 +7,7 @@ const props = defineProps({
   progress: { type: Object, default: null },
   /** 비주인은 읽기만 (AC33) */
   readOnly: { type: Boolean, default: false },
-  /** 지금 이어 갈 흐름이면 길이 주황, 아니면 잉크 */
+  /** 지금 이어 갈 흐름이면 지금 할 역에 주황 테두리 */
   now: { type: Boolean, default: false },
 })
 
@@ -36,19 +36,11 @@ const summary = computed(
       <span
         v-if="i > 0"
         class="absolute top-2 right-1/2 h-2 w-full"
-        :class="s.done && items[i - 1].done ? (now ? 'bg-way' : 'bg-ink') : 'bg-rail'"
+        :class="s.done && items[i - 1].done ? 'bg-way' : 'bg-rail'"
       />
       <span
         class="relative z-1 size-6 rounded-full border-[5px]"
-        :class="
-          s.done
-            ? now
-              ? 'border-way bg-way'
-              : 'border-ink bg-ink'
-            : s.here
-              ? 'border-way bg-surface'
-              : 'border-rail bg-surface'
-        "
+        :class="s.done ? 'border-way bg-way' : s.here ? 'border-way bg-bg' : 'border-rail bg-bg'"
       />
       <span :class="s.here ? 'font-bold text-text' : ''">{{ s.label }}</span>
     </span>

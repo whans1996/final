@@ -83,7 +83,7 @@ export function roadLayout({ count, width, goal = false, buddy = 118, road = 44 
   let height
   let end = null
   if (vertical) {
-    const gap = 112
+    const gap = 124
     const top = buddy + 8
     stops = Array.from({ length: n }, (_, i) => [width * (i % 2 ? 0.64 : 0.36), top + i * gap])
     const [x, y] = stops[0]
@@ -96,13 +96,20 @@ export function roadLayout({ count, width, goal = false, buddy = 118, road = 44 
     for (let i = 1; i < n; i++) segments.push(join(stops[i - 1], stops[i], true))
     const last = stops.at(-1)
     const dir = last[0] < width / 2 ? -1 : 1
-    segments.push([
-      last,
-      [last[0], last[1] + 46],
-      [last[0] + dir * 14, last[1] + 56],
-      [dir < 0 ? -70 : width + 70, last[1] + 56],
-    ])
-    height = last[1] + 56 + road / 2 + 8
+    if (goal) {
+      // 도착 문은 길이 끝나는 아래 가운데에 선다 (문 높이 140 + 마지막 이름 자리)
+      end = [width / 2, last[1] + 210]
+      segments.push(join(last, end, true))
+      height = end[1] + 64
+    } else {
+      segments.push([
+        last,
+        [last[0], last[1] + 46],
+        [last[0] + dir * 14, last[1] + 56],
+        [dir < 0 ? -70 : width + 70, last[1] + 56],
+      ])
+      height = last[1] + 56 + road / 2 + 8
+    }
   } else {
     const left = Math.max(70, Math.min(110, width / (n * 2 + 1)))
     const right = goal ? 210 : left

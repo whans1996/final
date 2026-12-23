@@ -53,7 +53,7 @@ const canSubmit = computed(
           id="cover-letter-text"
           v-model="text"
           rows="8"
-          class="block w-full resize-y rounded-md border-0 bg-field px-5 pt-5 pb-14 text-base leading-relaxed text-text placeholder:text-text-muted focus-visible:outline-3 focus-visible:outline-primary sm:px-7 sm:pt-7"
+          class="block w-full resize-y rounded-sm border-2 border-border-input bg-bg px-4.5 pt-4 pb-14 text-[17px] leading-relaxed text-text placeholder:text-text-muted focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-primary"
           :aria-invalid="textError ? 'true' : undefined"
           aria-describedby="cover-letter-counts cover-letter-text-hint"
           placeholder="확인할 자소서 문단을 붙여 넣어 주세요. 문장마다 내 코드에서 근거를 찾아요."
@@ -61,7 +61,7 @@ const canSubmit = computed(
         />
         <p
           id="cover-letter-counts"
-          class="pointer-events-none absolute right-5 bottom-4 m-0 flex gap-3 rounded-full bg-field px-2 font-num text-sm text-text-muted sm:right-7"
+          class="pointer-events-none absolute right-5 bottom-4 m-0 flex gap-3 rounded-[10px] bg-bg px-2 font-num text-sm text-text-muted"
         >
           <span data-count="sentences">문장 {{ sentenceCount }}개</span>
           <span data-count="chars" :class="length > TEXT_MAX ? 'font-semibold text-danger' : ''"

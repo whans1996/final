@@ -1,20 +1,22 @@
 <script setup>
 // SC-01 랜딩 (LP-1, NU-1d 시안 Q-Landing). 로그아웃 상태 전용(guestOnly, 로그인 상태면 가드가 대시보드로 보낸다), 셸 없이(bare) 전체 폭.
 // 셸이 없으므로 "본문으로 건너뛰기"와 <main id="main">을 이 화면이 직접 단다 (AC1).
-// 절 순서 (UX-17 시안 Landing): 한 화면 히어로(이름 → 네 역 길) → 샘플 흐름 투어(#sample) → 샘플 분석 → 공개 카드 → 마지막 가입 버튼.
+// 절 순서 (UX-18 시안 land): "왜?" 문제 하나(히어로) → 네 역(지도·왜?·확인·면접) → 샘플 흐름 투어(#sample) → 샘플 분석 → 공개 카드 → 마지막 가입 상자.
 // 샘플은 고정 JSON이라 실패하지 않고, 서버를 부르는 공개 카드 절이 실패해도 다른 절은 그대로다.
-// 연출: 히어로의 길 그리기(한 번)와 스크롤 펴짐. 펴짐은 [data-unfold] 절마다 문서 스크롤로 CSS 변수 --p(0→1) 하나만 바꾸고
+// 연출: 답을 맞히면 걷는 캐릭터와 스크롤 펴짐. 펴짐은 [data-unfold] 절마다 문서 스크롤로 CSS 변수 --p(0→1) 하나만 바꾸고
 // (spec 5.4 "랜딩 스크롤 펴짐 --p 하나는 예외"), 동작 줄이기·?motion=off(ui-check 스크린샷)면 처음부터 1이다 (AC-D5).
 // 전역 keydown은 듣지 않는다 (AC-D2). ?motion=off면 투어가 1단계에서 멈춘 채 나온다 (WP-12b AC5).
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useReducedMotion } from '@/composables/useReducedMotion'
 import BaseButton from '@/components/common/BaseButton.vue'
+import WayBuddy from '@/components/way/WayBuddy.vue'
 import SkipLink from '@/layouts/SkipLink.vue'
 import LandingFooter from './LandingFooter.vue'
 import LandingHeroTour from './LandingHeroTour.vue'
 import LandingPopularConcepts from './LandingPopularConcepts.vue'
 import LandingSample from './LandingSample.vue'
+import LandingStops from './LandingStops.vue'
 import LandingTopBar from './LandingTopBar.vue'
 import LandingWayHero from './LandingWayHero.vue'
 import { SIGNUP_TO } from './links'
@@ -78,15 +80,14 @@ onBeforeUnmount(() => {
   if (frame) cancelAnimationFrame(frame)
 })
 
-// 투어 패널이 펴지는 모양: 눕혀 있다가(--p 0) 세워진다(--p 1)
+// 투어 패널이 펴지는 모양: 조금 작고 옅게 있다가(--p 0) 올라온다(--p 1). 좁은 화면에서는 패널이 길어 기울이지 않는다
 const unfoldStyle = {
   transformOrigin: '50% 0',
-  transform:
-    'rotateX(calc((1 - var(--p, 1)) * 36deg)) translateY(calc((1 - var(--p, 1)) * -24px)) scale(calc(0.92 + var(--p, 1) * 0.08))',
+  transform: 'translateY(calc((1 - var(--p, 1)) * 32px)) scale(calc(0.95 + var(--p, 1) * 0.05))',
   opacity: 'calc(0.4 + var(--p, 1) * 0.6)',
 }
 
-const wide = 'mx-auto w-full max-w-[1280px] px-4 sm:px-8'
+const wide = 'mx-auto w-full max-w-[74rem] px-5 sm:px-8'
 </script>
 
 <template>
@@ -100,6 +101,10 @@ const wide = 'mx-auto w-full max-w-[1280px] px-4 sm:px-8'
     <main id="main" tabindex="-1" class="relative flex flex-1 flex-col outline-none">
       <LandingWayHero :still="still" @show-sample="showSample" />
 
+      <div :class="[wide, 'pt-16 lg:pt-20']">
+        <LandingStops :still="still" />
+      </div>
+
       <section
         id="sample"
         ref="sampleSection"
@@ -111,7 +116,7 @@ const wide = 'mx-auto w-full max-w-[1280px] px-4 sm:px-8'
             id="landing-sample-title"
             ref="sampleTitle"
             tabindex="-1"
-            class="m-0 text-xl font-black tracking-[-0.04em] break-keep outline-none sm:text-2xl"
+            class="m-0 text-xl font-black tracking-[-0.03em] break-keep outline-none"
           >
             샘플 흐름을 한 줄씩 따라가 보세요
           </h2>
@@ -120,7 +125,7 @@ const wide = 'mx-auto w-full max-w-[1280px] px-4 sm:px-8'
             실제 결과예요. 마우스를 올리거나 역을 누르면 멈춰요.
           </p>
         </div>
-        <div class="[perspective:1900px] [perspective-origin:50%_0]">
+        <div>
           <div data-unfold :style="unfoldStyle">
             <LandingHeroTour :still="still" />
           </div>
@@ -160,20 +165,23 @@ const wide = 'mx-auto w-full max-w-[1280px] px-4 sm:px-8'
         <LandingPopularConcepts />
       </div>
 
-      <section
-        :class="[wide, 'flex flex-col items-start gap-7 pb-28']"
-        aria-labelledby="landing-closing-title"
-      >
-        <h2
-          id="landing-closing-title"
-          class="m-0 text-xl font-black tracking-[-0.04em] break-keep sm:text-2xl"
+      <div :class="[wide, 'pb-20']">
+        <section
+          class="press flex flex-col items-center gap-3.5 rounded-md bg-way/7 px-5 py-7 text-center [--edge:var(--vn-way)] [--line:var(--vn-way)]"
+          aria-labelledby="landing-closing-title"
         >
-          오늘 내 저장소에서 첫 길을 따라가 보세요
-        </h2>
-        <BaseButton :to="SIGNUP_TO" class="min-h-16 px-8 text-lg" data-action="closing-signup"
-          >첫 길 따라가기</BaseButton
-        >
-      </section>
+          <WayBuddy :size="130" pose="ex" mood="star" :still="still" />
+          <h2
+            id="landing-closing-title"
+            class="m-0 text-xl leading-tight font-black tracking-[-0.03em] break-keep"
+          >
+            오늘 첫 왜?에 답해 볼까요
+          </h2>
+          <BaseButton :to="SIGNUP_TO" class="min-h-15 px-8 text-lg" data-action="closing-signup"
+            >무료로 시작하기</BaseButton
+          >
+        </section>
+      </div>
     </main>
     <LandingFooter />
   </div>

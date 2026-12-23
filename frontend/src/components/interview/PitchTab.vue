@@ -15,6 +15,7 @@ import AsyncState from '@/components/common/AsyncState.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import PitchScriptCard from '@/components/interview/PitchScriptCard.vue'
 import TechChoiceList from '@/components/interview/TechChoiceList.vue'
+import WayBuddy from '@/components/way/WayBuddy.vue'
 
 const POLL_INTERVAL_MS = 3000
 const MAX_PENDING_POLLS = 120
@@ -198,7 +199,7 @@ onMounted(() => {
 
         <div
           v-if="pitch.status === 'NONE'"
-          class="flex flex-col items-start gap-5 rounded-md bg-surface p-5 sm:p-7"
+          class="flex flex-col items-start gap-5"
           data-state="none"
         >
           <p class="text-text-muted">
@@ -212,10 +213,11 @@ onMounted(() => {
 
         <div
           v-else-if="pitch.status === 'PENDING'"
-          class="flex flex-col items-start gap-4 rounded-md bg-surface p-5 sm:p-7"
+          class="flex flex-col items-start gap-4"
           data-state="pending"
         >
-          <p role="status" class="text-lg font-bold">소개 자료를 만드는 중이에요…</p>
+          <WayBuddy :size="124" prop="scarf" pose="tilt" mood="think" />
+          <p role="status" class="m-0 text-xl font-bold">소개 자료를 만드는 중이에요…</p>
           <template v-if="timedOut">
             <p class="text-warning" data-message="timeout">예상보다 오래 걸리고 있어요.</p>
             <BaseButton variant="secondary" size="sm" data-action="recheck" @click="reload">
@@ -226,7 +228,7 @@ onMounted(() => {
 
         <div
           v-else-if="pitch.status === 'FAILED'"
-          class="flex flex-col items-start gap-5 rounded-md bg-surface p-5 sm:p-7"
+          class="flex flex-col items-start gap-5"
           data-state="failed"
         >
           <p class="text-danger">{{ pitch.errorMessage }}</p>
@@ -245,7 +247,7 @@ onMounted(() => {
 
         <template v-else-if="pitch.status === 'DONE' && pitch.content">
           <div class="flex flex-wrap items-center gap-x-4 gap-y-3" data-state="done">
-            <h2 class="me-auto text-xl leading-tight font-black sm:text-2xl">
+            <h2 class="m-0 me-auto text-xl leading-tight font-black">
               이 프로젝트를 소개해 주세요
             </h2>
             <BaseButton
@@ -286,7 +288,7 @@ onMounted(() => {
             {{ resetError }}
           </p>
           <div
-            class="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
+            class="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
           >
             <PitchScriptCard
               title="30초 소개"
@@ -317,7 +319,7 @@ onMounted(() => {
               @reset="resetEdited"
             />
           </div>
-          <section class="flex flex-col gap-2 rounded-md bg-surface-2 p-5 sm:p-7">
+          <section class="flex flex-col gap-2 border-t-2 border-border pt-6">
             <h3 class="text-lg font-bold">기술 선택 이유</h3>
             <TechChoiceList :choices="pitch.content.techChoices" :analysis-id="analysisId" />
           </section>

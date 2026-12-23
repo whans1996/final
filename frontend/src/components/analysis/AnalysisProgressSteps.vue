@@ -1,11 +1,12 @@
 <script setup>
 // SC-07 진행 화면의 단계 목록 (F-28a AC9, #113). 받기 → 거르기 → 고르기 → 개요 → 파일 설명 n/m → 개념 → 퀴즈.
 // 640px 이상은 가로, 그보다 좁으면 세로로 쌓는다.
-// NU-1e AC-E6 (Q-Home-Analyze 보드 "분석 진행 7단계 길"): 640 이상에서 7칸 역을 한 줄 길로 잇고, 지나온 길(파란 선)이
-// 처음 보일 때 왼→오로 한 번 그려진다(vn-rail-fill). 상태는 모양·글자로: 지나옴 ✓ 채운 원, 지금 굵은 원·"진행 중", 남음 점선 원.
-// 동작 줄이기면 선이 다 그려진 채로 보인다. 길은 장식(aria-hidden)이고 읽을 글은 단계 이름과 상태 글자다.
+// UX-18 (시안 progress "길을 놓고 있어요"): 안전모를 쓴 캐릭터가 지금 단계까지 놓인 길 끝에 선다. 남은 길은 침목이다.
+// 지나온 길은 처음 보일 때 왼→오로 한 번 그려진다(vn-rail-fill). 동작 줄이기면 다 그려진 채로 보인다.
+// 길은 장식(aria-hidden)이고 읽을 글은 단계 이름과 상태 글자다. 실패하면 캐릭터가 고개를 숙인다.
 import { computed } from 'vue'
-import { Check, X } from 'lucide-vue-next'
+import { Check, Hammer, X } from 'lucide-vue-next'
+import WayBuddy from '@/components/way/WayBuddy.vue'
 import { useReducedMotion } from '@/composables/useReducedMotion'
 import { analysisSteps } from '@/utils/analysisSteps'
 
@@ -23,18 +24,14 @@ const reachedIndex = computed(() => {
   if (at >= 0) return at
   return list.reduce((last, s, i) => (s.state === 'done' ? i : last), 0)
 })
+const failed = computed(() => steps.value.some((s) => s.state === 'failed'))
+const reached = computed(() => `calc(100% * ${reachedIndex.value + 0.5} / ${steps.value.length})`)
 const reduced = useReducedMotion()
 const trailStyle = computed(() => ({
-  width: `calc(100% * ${reachedIndex.value} / ${steps.value.length})`,
+  width: reached.value,
   ...(reduced.value ? {} : { animation: 'vn-rail-fill 1400ms var(--vn-ease) 100ms both' }),
 }))
 
-const DOT = {
-  done: 'border-2 border-evidence bg-evidence text-on-solid',
-  current: 'border-[3px] border-evidence bg-surface text-evidence ring-6 ring-primary-soft',
-  failed: 'border-2 border-danger bg-surface text-danger',
-  pending: 'border-2 border-dashed border-border-input bg-field text-text-muted',
-}
 const TEXT = {
   done: 'text-text',
   current: 'font-semibold text-text',
@@ -43,7 +40,7 @@ const TEXT = {
 }
 const STATE_TEXT = {
   done: 'text-text-muted',
-  current: 'font-bold text-evidence',
+  current: 'font-bold text-text',
   failed: 'font-bold text-danger',
   pending: 'text-text-muted',
 }
@@ -51,25 +48,44 @@ const STATE_LABEL = { done: '완료', current: '진행 중', failed: '실패', p
 </script>
 
 <template>
-  <div class="relative" data-role="progress-path">
-    <!-- 7단계 길: 회색 바탕 선(첫 역 ~ 끝 역)과 지나온 파란 선. 640 미만은 세로로 쌓여 선을 숨긴다 -->
-    <span
-      class="absolute inset-x-[calc(100%/14)] top-[19px] hidden h-0.5 bg-border sm:block"
-      aria-hidden="true"
-    />
-    <span
-      class="absolute top-[19px] left-[calc(100%/14)] hidden h-0.5 origin-left bg-evidence transition-[width] duration-400 motion-reduce:transition-none sm:block"
-      aria-hidden="true"
-      data-role="progress-trail"
-      :style="trailStyle"
-    />
+  <div class="flex flex-col gap-4" data-role="progress-path">
+    <div class="relative h-44" aria-hidden="true">
+      <span
+        class="absolute right-0 bottom-1.5 left-0 h-9 bg-[repeating-linear-gradient(90deg,var(--road-next-edge)_0_5px,transparent_5px_16px)]"
+      />
+      <span
+        class="absolute bottom-0 left-0 h-12 origin-left overflow-hidden rounded-e-[20px] border-b-6 border-(--road-dark) bg-(--road) transition-[width] duration-400 motion-reduce:transition-none"
+        aria-hidden="true"
+        data-role="progress-trail"
+        :style="trailStyle"
+      >
+        <span
+          class="absolute inset-x-0 top-[18px] h-1.5 bg-[linear-gradient(90deg,var(--road-line)_55%,transparent_0)] bg-size-[34px_6px]"
+        />
+      </span>
+      <!-- 길 바깥(왼쪽)까지 이어진다. 넘친 부분은 셸이 자른다 -->
+      <span
+        class="absolute right-full bottom-0 h-12 w-[50vw] border-b-6 border-(--road-dark) bg-(--road)"
+      />
+      <span
+        class="absolute bottom-5 -translate-x-1/2 transition-[left] duration-400 motion-reduce:transition-none"
+        :style="{ left: reached }"
+      >
+        <WayBuddy
+          :size="140"
+          prop="helmet"
+          :pose="failed ? 'droop' : 'q'"
+          :mood="failed ? 'sad' : 'focus'"
+        />
+      </span>
+    </div>
     <ol
-      class="relative z-[1] m-0 flex list-none flex-col gap-3 p-0 sm:grid sm:grid-cols-7 sm:gap-2"
+      class="m-0 grid list-none grid-cols-2 gap-x-4 gap-y-2 p-0 sm:grid-cols-7 sm:gap-2"
       aria-label="분석 단계"
       data-section="progress-steps"
     >
       <li
-        v-for="(step, i) in steps"
+        v-for="step in steps"
         :key="step.key"
         class="flex items-center gap-3 sm:flex-col sm:gap-1.5 sm:text-center"
         :data-step="step.key"
@@ -77,13 +93,13 @@ const STATE_LABEL = { done: '완료', current: '진행 중', failed: '실패', p
         :aria-current="step.state === 'current' ? 'step' : undefined"
       >
         <span
-          class="flex size-10 shrink-0 items-center justify-center rounded-full font-num text-sm font-bold"
-          :class="DOT[step.state]"
+          class="flex size-7 shrink-0 items-center justify-center font-num text-sm font-bold"
           aria-hidden="true"
         >
-          <Check v-if="step.state === 'done'" :size="18" />
-          <X v-else-if="step.state === 'failed'" :size="18" />
-          <span v-else>{{ i + 1 }}</span>
+          <Check v-if="step.state === 'done'" class="size-6 text-success" stroke-width="3" />
+          <X v-else-if="step.state === 'failed'" class="size-6 text-danger" stroke-width="3" />
+          <Hammer v-else-if="step.state === 'current'" class="size-6" />
+          <span v-else class="text-text-muted">·</span>
         </span>
         <span class="flex flex-col sm:items-center">
           <span :class="TEXT[step.state]">{{ step.label }}</span>

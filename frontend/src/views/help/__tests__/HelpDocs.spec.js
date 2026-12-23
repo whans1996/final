@@ -51,8 +51,10 @@ describe('도움말 문서 세 편 (UX-7 AC79)', () => {
     const { wrapper } = await mountDoc(HelpStartView, '/help/start')
 
     const map = wrapper.get('[data-role="way-feature-map"]')
-    expect(map.findAll('[data-station]')).toHaveLength(5)
-    expect(map.get('[data-station="read"]').attributes('href')).toBe('/try')
+    const stops = map.findAll('[data-role="road-stop"] a')
+    expect(stops).toHaveLength(5)
+    expect(stops[1].text()).toBe('따라 읽기')
+    expect(stops[1].attributes('href')).toBe('/try')
   })
 
   it('UX-7 AC79 처음 시작하기: 왜이코드 소개, 학습 길 4단계, 분석 요청, 지금 할 일 위치를 알린다', async () => {
@@ -120,6 +122,34 @@ describe('도움말 문서 세 편 (UX-7 AC79)', () => {
       expect(url.pathname).toBe('/concepts')
       expect(url.searchParams.get('keyword')).toBe(entry.keyword)
     })
+  })
+
+  it('UX18 AC12 코드 지도 읽는 법: 지도 방 "보는 법"과 같은 그림을 보이고, 분석이 없으니 안내 단추는 없다', async () => {
+    const { wrapper } = await mountDoc(HelpMapView, '/help/map')
+
+    const guide = wrapper.get('[data-section="city-guide"]')
+    expect(guide.text()).toContain('주황색 건물')
+    expect(guide.text()).not.toContain('안내 보기')
+    expect(wrapper.findAll('[data-tab] b').map((b) => b.text())).toEqual([
+      '지도',
+      '파일 연결',
+      '파일',
+      '실행 흐름',
+      '보는 법',
+    ])
+  })
+
+  it('UX18 AC4 용어 사전: 낱말을 찾으면 용어·뜻에 든 것만 남고, 없으면 개념 카드 검색으로 잇는다', async () => {
+    const { wrapper } = await mountDoc(HelpGlossaryView, '/help/glossary')
+    const search = wrapper.get('[data-field="glossary-search"]')
+
+    await search.setValue('jwt')
+    expect(wrapper.findAll('[data-term]').map((r) => r.attributes('data-term'))).toContain('JWT')
+    expect(wrapper.findAll('[data-term]').length).toBeLessThan(GLOSSARY.length)
+    await search.setValue('없는낱말')
+    expect(wrapper.findAll('[data-term]')).toHaveLength(0)
+    const href = wrapper.get('[data-state="glossary-empty"] a').attributes('href')
+    expect(new URL(href, 'http://x').searchParams.get('keyword')).toBe('없는낱말')
   })
 
   it('UX-7 AC79 세 문서 모두 도움말 첫 화면으로 돌아가는 링크가 있다', async () => {

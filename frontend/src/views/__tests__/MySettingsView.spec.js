@@ -652,20 +652,15 @@ describe('MySettingsView 목차 (NU-1h AC-H3)', () => {
     }
   })
 
-  it('NU1h AC-H3 설정 카드는 다크에서도 같은 값인 dark:bg-surface-raised 없이 bg-surface 하나만 쓴다 (reviewer)', async () => {
+  it('UX18 AC18 설정 절은 카드가 아니라 줄로 나눈다: 첫 절 말고는 위에 가는 줄이 있다', async () => {
     const { wrapper } = await mountSettings()
 
     const ids = toc(wrapper)
       .findAll('a')
       .map((a) => a.attributes('href').slice(1))
-    for (const id of ids) {
-      const card = document.getElementById(id)
-      expect({ id, raised: card.className.includes('dark:bg-surface-raised') }).toEqual({
-        id,
-        raised: false,
-      })
-      expect({ id, surface: card.classList.contains('bg-surface') }).toEqual({ id, surface: true })
-    }
+    expect(ids.map((id) => document.getElementById(id).classList.contains('border-t-2'))).toEqual(
+      ids.map((_, i) => i > 0),
+    )
   })
 
   it('NU1h AC-H3 동작 줄이기면 점이 미끄러지지 않고 바로 옮겨 간다', async () => {

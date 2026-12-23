@@ -66,7 +66,7 @@ const when = formatMonthDayTime
       <label class="sr-only" for="qa-thread-select">대화 고르기</label>
       <select
         id="qa-thread-select"
-        class="h-11 min-w-0 flex-1 rounded-sm border border-border bg-surface px-2 text-sm text-text"
+        class="h-11 min-w-0 flex-1 rounded-sm border-2 border-border-input bg-bg px-3 text-sm text-text"
         :value="selectValue"
         data-control="thread-select"
         @change="onSelectChange"
@@ -84,7 +84,7 @@ const when = formatMonthDayTime
       <button
         v-if="selectedId != null"
         type="button"
-        class="flex size-11 shrink-0 sm:size-9 items-center justify-center rounded-sm border border-border text-text-muted hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-text"
+        class="flex size-11 shrink-0 sm:size-9 items-center justify-center rounded-sm text-text-muted hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-text"
         aria-label="이 대화 지우기"
         data-action="delete-selected"
         @click="emit('delete', selectedId)"
@@ -157,7 +157,7 @@ const when = formatMonthDayTime
       <p class="m-0 text-sm text-danger">{{ error }}</p>
       <button
         type="button"
-        class="min-h-11 rounded-sm border border-border bg-surface px-3 text-sm font-semibold text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-text"
+        class="min-h-11 rounded-sm border-2 border-border bg-bg px-3 text-sm font-semibold text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-text"
         data-action="retry-threads"
         @click="emit('retry')"
       >

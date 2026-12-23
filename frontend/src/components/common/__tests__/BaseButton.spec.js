@@ -24,7 +24,7 @@ describe('BaseButton (F-29a AC7)', () => {
 
   it.each([
     ['primary', 'bg-way'],
-    ['secondary', 'bg-field'],
+    ['secondary', 'bg-surface'],
     ['ghost', 'bg-transparent'],
     ['danger', 'bg-danger'],
     ['danger-outline', 'bg-danger-soft'], // UX-1 (AU-1 AC54·AC63)
@@ -78,7 +78,7 @@ describe('BaseButton (F-29a AC7)', () => {
     const link = wrapper.findComponent(RouterLinkStub)
     expect(link.exists()).toBe(true)
     expect(link.props('to')).toBe('/concepts')
-    expect(link.classes()).toContain('bg-field')
+    expect(link.classes()).toContain('bg-surface')
     expect(wrapper.find('button').exists()).toBe(false)
   })
 

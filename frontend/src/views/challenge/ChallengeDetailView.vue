@@ -68,9 +68,8 @@ function applyParticipation({ participantCount, participation }) {
 </script>
 
 <template>
-  <!-- UX-17 시안 Challenge(상세): 큰 주황 판에 제목·기간·목표·진행 길·버튼, 아래 흰 판에 세는 기준과 설명.
-       연출은 진행 길 그리기 하나 (ChallengeProgressPath) -->
-  <section class="flex min-w-0 flex-col gap-4 pt-4 pb-8 sm:pt-5">
+  <!-- UX-18 AC18 (시안 challenge): 제목·기간·목표 아래 큰 길에 캐릭터가 지금 자리에 선다. 그 아래 세는 기준과 설명 -->
+  <section class="mx-auto w-full max-w-[56rem] flex min-w-0 flex-col gap-4 pt-4 pb-8 sm:pt-5">
     <!-- UC-5 U15: 목록으로 돌아가는 길, 오류면 다시 시도, 없으면 목록 링크 -->
     <BackLink class="-mb-3" :to="{ name: 'challenge-list' }" data-action="back-to-challenges"
       >챌린지</BackLink
@@ -94,18 +93,16 @@ function applyParticipation({ participantCount, participation }) {
     </div>
 
     <template v-else-if="challenge">
-      <div
-        class="flex min-w-0 flex-col gap-6 rounded-md p-5 sm:p-10"
-        :class="challenge.status === 'ENDED' ? 'bg-surface text-text' : 'bg-way text-on-way'"
-        data-section="challenge"
-      >
+      <div class="flex min-w-0 flex-col gap-6" data-section="challenge">
         <div class="flex min-w-0 gap-6 max-lg:flex-col-reverse lg:items-start">
           <header class="flex min-w-0 flex-1 flex-col items-start gap-3">
             <span class="flex flex-wrap items-center gap-x-3 gap-y-2">
               <span
                 class="inline-flex min-h-8 items-center rounded-full px-3.5 text-sm font-semibold whitespace-nowrap"
                 :class="
-                  challenge.status === 'ENDED' ? 'bg-ink text-bg' : 'bg-night text-night-text'
+                  challenge.status === 'ONGOING'
+                    ? 'bg-way-soft text-text'
+                    : 'bg-surface-2 text-text-muted'
                 "
                 data-field="status"
                 >{{ statusLabel(challenge.status) }}</span
@@ -124,10 +121,10 @@ function applyParticipation({ participantCount, participation }) {
                 {{ goalTypeLabel(challenge.goalType) }}
               </span>
             </span>
-            <h1 class="m-0 text-2xl leading-[1.15] font-black wrap-anywhere lg:text-3xl">
+            <h1 class="m-0 text-xl leading-tight font-extrabold wrap-anywhere sm:text-[2rem]">
               {{ challenge.title }}
             </h1>
-            <dl class="m-0 flex flex-wrap gap-x-7 gap-y-2 text-lg">
+            <dl class="m-0 flex flex-wrap gap-x-7 gap-y-2">
               <div>
                 <dt class="sr-only">기간</dt>
                 <dd class="m-0" data-field="period">
@@ -150,7 +147,7 @@ function applyParticipation({ participantCount, participation }) {
           </header>
           <img
             v-if="challenge.imageUrl"
-            class="block aspect-video w-full flex-none rounded-[22px] object-cover lg:w-80"
+            class="block aspect-video w-full flex-none rounded-sm object-cover lg:w-80"
             :src="challenge.imageUrl"
             alt=""
           />
@@ -161,7 +158,7 @@ function applyParticipation({ participantCount, participation }) {
 
       <div
         v-if="challenge.description || goalCriterion(challenge.goalType)"
-        class="flex flex-col gap-3 rounded-md bg-surface p-5 sm:p-7"
+        class="mt-2 flex flex-col gap-3 border-t-2 border-border pt-6"
       >
         <h2 class="m-0 text-lg font-bold">이렇게 세어요</h2>
         <p

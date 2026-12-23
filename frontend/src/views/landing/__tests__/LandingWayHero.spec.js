@@ -7,15 +7,16 @@ vi.mock('@/api/auth', () => ({ fetchSignupOptions: () => Promise.resolve(options
 vi.mock('@/composables/useReducedMotion', () => ({ useReducedMotion: () => ({ value: true }) }))
 
 const { default: LandingWayHero } = await import('../LandingWayHero.vue')
+const { default: LandingStops } = await import('../LandingStops.vue')
 const { INVITE_NOTE } = await import('../links')
 
-async function mountHero() {
+async function mountHero(component = LandingWayHero, props = {}) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [{ path: '/:any(.*)*', component: { template: '<div />' } }],
   })
   await router.push('/')
-  const w = mount(LandingWayHero, { props: { still: true }, global: { plugins: [router] } })
+  const w = mount(component, { props, global: { plugins: [router] } })
   await flushPromises()
   return w
 }
@@ -34,40 +35,77 @@ describe('LandingWayHero 초대제 안내 (AU-1 AC64, #573)', () => {
   })
 })
 
-describe('LandingWayHero 역마다 작은 실물 (UX-17 시안 Landing)', () => {
-  it('UX-17 "왜?"를 한 번 더 누르면 다음 물음이 이어지고, 다시 누르면 처음으로 돌아간다', async () => {
+describe('LandingWayHero 첫 "왜?" (UX-18 AC19)', () => {
+  const state = (w) => w.get('[data-role="way-hero"]').attributes('data-state')
+  const known = (w) => w.get('[data-role="hero-sign"] [data-way="sign"]').attributes('data-known')
+
+  it('UX18 AC19 물음과 갈림길 답 둘이 있고, 아직 답하지 않아 표지판은 "?"다', async () => {
     const w = await mountHero()
+    expect(w.get('h1').text()).toBe('AI가 쓴 코드,왜 이 코드일까?')
+    expect(w.get('h2').text()).toBe('비밀번호를 equals로 비교하면 안 되는 까닭은?')
+    const answers = w.findAll('[data-answer]')
+    expect(answers.map((b) => b.text())).toEqual(['equals가 더 느려서', 'DB에는 해시만 있어서'])
+    expect(answers.every((b) => b.element.tagName === 'BUTTON')).toBe(true)
+    expect(state(w)).toBe('ask')
+    expect(known(w)).toBe('false')
+    expect(w.get('[data-role="hero-say"]').attributes('role')).toBe('status')
+  })
+
+  it('UX18 AC19 틀리면 도움말을 말하고 다시 고를 수 있다', async () => {
+    const w = await mountHero()
+    await w.get('[data-answer="wrong"]').trigger('click')
+    await flushPromises()
+    expect(state(w)).toBe('miss')
+    expect(w.get('[data-role="hero-say"]').text()).toContain('DB에 무엇이 있을까요?')
+    expect(known(w)).toBe('false')
+    await w.get('[data-answer="right"]').trigger('click')
+    await vi.waitFor(() => expect(state(w)).toBe('hit'))
+  })
+
+  it('UX18 AC19 AC3 맞히면 표지판이 "!"로 바뀌고 까닭을 말하며, 다시 틀린 답으로 돌아가지 않는다', async () => {
+    const w = await mountHero()
+    await w.get('[data-answer="right"]').trigger('click')
+    await vi.waitFor(() => expect(state(w)).toBe('hit'))
+    expect(known(w)).toBe('true')
+    expect(w.get('[data-role="hero-say"]').text()).toContain('왜?에 처음 답했어요!')
+    await w.get('[data-answer="wrong"]').trigger('click')
+    await flushPromises()
+    expect(state(w)).toBe('hit')
+  })
+})
+
+describe('LandingStops 역마다 작은 실물 (UX-17 → UX-18)', () => {
+  it('UX-17 "왜?"를 누를 때마다 까닭이 이어지고, 끝까지 보면 처음으로 돌아간다', async () => {
+    const w = await mountHero(LandingStops)
     const stop = w.get('[data-stop="why"]')
+    const why = w.get('[data-action="hero-why"]')
+    expect(stop.findAll('li')).toHaveLength(0)
+    expect(stop.attributes('data-known')).toBe('false')
+    await why.trigger('click')
     expect(stop.findAll('li')).toHaveLength(1)
-    await w.get('[data-action="hero-why"]').trigger('click')
+    await why.trigger('click')
     expect(stop.findAll('li')).toHaveLength(2)
-    expect(stop.text()).toContain('왜 해시로 둬요?')
-    await w.get('[data-action="hero-why"]').trigger('click')
-    expect(stop.findAll('li')).toHaveLength(1)
+    expect(stop.attributes('data-known')).toBe('true')
+    await why.trigger('click')
+    expect(stop.findAll('li')).toHaveLength(0)
   })
 
-  it('UX-17 다음 파일을 고르면 맞았는지 바로 말한다', async () => {
-    const w = await mountHero()
+  it('UX-17 답을 고르면 맞았는지 바로 말한다', async () => {
+    const w = await mountHero(LandingStops)
     const note = w.get('[data-role="hero-guess"]')
-    expect(note.text()).toBe('다음은 어디로 갈까요?')
-    await w.get('[data-guess="StudyService"]').trigger('click')
-    expect(note.text()).toBe('한 번 더 볼까요?')
-    await w.get('[data-guess="AuthService"]').trigger('click')
-    expect(note.text()).toBe('맞아요. 이어졌어요')
-    expect(w.get('[data-guess="AuthService"]').attributes('aria-pressed')).toBe('true')
+    expect(note.text()).toBe('하나 골라 봐요')
+    await w.get('[data-guess="empty"]').trigger('click')
+    expect(note.text()).toContain('한 번 더 볼까요?')
+    await w.get('[data-guess="throw"]').trigger('click')
+    expect(note.text()).toContain('맞아요')
+    expect(w.get('[data-guess="throw"]').attributes('aria-pressed')).toBe('true')
   })
 
-  it('UX-17 층 지도를 누르면 펴지고 이름이 다음 동작을 말한다', async () => {
-    const w = await mountHero()
-    const map = w.get('[data-action="slabs-flip"]')
-    expect(map.attributes('aria-label')).toBe('코드 층을 지도로 펴 보기')
-    await map.trigger('click')
-    expect(map.attributes('aria-label')).toBe('코드 층으로 쌓아 보기')
-  })
-
-  it('UX-17 큰 물음표는 장식이라 보조 기술에 알리지 않고, 제목은 물음표까지 읽힌다', async () => {
-    const w = await mountHero()
-    expect(w.get('h1').text()).toBe('왜 이 코드?')
-    expect(w.get('[data-role="hero-mark"]').attributes('aria-hidden')).toBe('true')
+  it('UX18 AC19 지도 구역을 누르면 그 구역이 하는 일을 말한다', async () => {
+    const w = await mountHero(LandingStops)
+    const note = w.get('[data-role="stop-zone-note"]')
+    const before = note.text()
+    await w.findAll('[data-action="stop-zone"]')[2].trigger('click')
+    expect(note.text()).not.toBe(before)
   })
 })

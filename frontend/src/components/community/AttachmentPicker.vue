@@ -127,14 +127,14 @@ function clear() {
 </script>
 
 <template>
-  <!-- NU-1h AC-H1 (시안 Q-Social 글쓰기): 첨부 고르기는 알약 라디오, 입력은 1.5px 선. 연출 없음 -->
+  <!-- NU-1h AC-H1 (시안 Q-Social 글쓰기): 첨부 고르기는 테두리 칸 라디오. 연출 없음 -->
   <fieldset class="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
     <legend class="mb-3 p-0 text-lg font-bold">첨부 (선택)</legend>
-    <div class="flex flex-col gap-2">
+    <div class="grid gap-2 sm:grid-cols-3">
       <label
         v-for="option in MODES"
         :key="option.value"
-        class="flex min-h-13 cursor-pointer items-center gap-3 rounded-full bg-field px-5 font-semibold transition-colors hover:bg-primary-soft has-checked:ring-3 has-checked:ring-primary has-checked:ring-inset has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
+        class="flex min-h-13 cursor-pointer items-center gap-3 rounded-sm border-2 border-card-line bg-bg px-4 font-semibold transition-colors hover:border-rail has-checked:border-primary has-checked:bg-primary-soft has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
       >
         <input
           type="radio"
@@ -150,7 +150,7 @@ function clear() {
 
     <div
       v-if="modelValue"
-      class="mt-1 inline-flex max-w-full items-center gap-2 self-start rounded-full bg-primary-soft py-0.5 ps-5 pe-1 font-semibold text-primary"
+      class="mt-1 inline-flex max-w-full items-center gap-2 self-start rounded-sm bg-primary-soft py-0.5 ps-5 pe-1 font-semibold text-primary"
       data-role="attachment-chip"
     >
       <span class="truncate">{{ ATTACHMENT_ICONS[modelValue.type] }} {{ modelValue.label }}</span>
@@ -177,7 +177,7 @@ function clear() {
         v-else
         name="analysisId"
         aria-label="첨부할 분석"
-        class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 w-full max-w-full text-text"
+        class="rounded-sm border-2 border-border-input bg-bg px-4 py-2 min-h-13 w-full max-w-full text-text"
         @change="onAnalysisChange"
       >
         <option value="">분석을 고르세요</option>
@@ -202,7 +202,7 @@ function clear() {
           maxlength="50"
           placeholder="카드 이름으로 찾기"
           aria-label="개념 카드 검색어"
-          class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 min-w-0 flex-1 text-text placeholder:text-text-muted"
+          class="rounded-sm border-2 border-border-input bg-bg px-4 py-2 min-h-13 min-w-0 flex-1 text-text placeholder:text-text-muted"
           @keydown.enter.prevent="searchNow"
         />
         <BaseButton
@@ -225,7 +225,7 @@ function clear() {
           <!-- 이름과 분류를 한 칸에 담는 고르기 칩이라 BaseButton 대신 토큰 클래스로 둔다 (CD-1b AC8) -->
           <button
             type="button"
-            class="min-h-11 rounded-full border-0 bg-field px-5 py-2 cursor-pointer text-text hover:bg-primary-soft"
+            class="min-h-11 press rounded-sm border-0 bg-surface px-5 [--edge:var(--vn-edge)] [--line:var(--vn-edge)] py-2 cursor-pointer text-text hover:bg-primary-soft"
             :data-concept-option="concept.id"
             @click="chooseConcept(concept)"
           >

@@ -108,4 +108,18 @@ describe('FlowUnitHome (FR-1d AC41·AC48)', () => {
     expect(wrapper.emitted('tool')).toEqual([['features']])
     expect(mountHome([]).find('[data-section="more-flows"]').exists()).toBe(false)
   })
+
+  it('UX18 AC14 흐름이 큰 길의 정류장으로 서고, 많으면 지금 흐름 둘레 5개만 세운다', () => {
+    const explained = (id, no) => {
+      const u = unit(id, no, 'INTERVIEW')
+      return { ...u, progress: { ...u.progress, explained: true } }
+    }
+    const many = [1, 2, 3, 4].map((n) => explained(n, n))
+    many.push(...[5, 6, 7, 8].map((n) => unit(n, n, 'READ')))
+    many.forEach((u) => u.id < 5 && (u.nextStage = 'DONE'))
+    const road = mountHome(many).getComponent({ name: 'WayRoad' })
+    expect(road.props('stops').map((s) => s.label)).toEqual([3, 4, 5, 6, 7].map((n) => `흐름 ${n}`))
+    expect(road.props('stops').map((s) => s.known)).toEqual([true, true, false, false, false])
+    expect(road.props('at')).toBe(2)
+  })
 })

@@ -166,7 +166,7 @@ function showSubmitError(error) {
 <template>
   <section class="flex flex-col gap-4">
     <BackLink :to="{ name: 'admin-challenges' }">목록</BackLink>
-    <h1 class="m-0 text-xl font-black sm:text-2xl">
+    <h1 class="m-0 text-xl font-extrabold sm:text-[2rem]">
       {{ isNew ? '새 챌린지' : '챌린지 수정' }}
     </h1>
 

@@ -13,6 +13,15 @@ export const SIMPLE_GRADES = [
 import { isActivatable, useHotkeys } from '@/composables/useHotkeys'
 import { computed } from 'vue'
 import { GRADES, monthDayLabel } from '@/utils/reviewGrade'
+import WayBuddy from '@/components/way/WayBuddy.vue'
+
+// UX-18: 평가마다 캐릭터 표정 (장식. 뜻은 글자가 말한다)
+const FACES = {
+  AGAIN: { mood: 'sad', pose: 'droop' },
+  HARD: { mood: 'worry', pose: 'tilt' },
+  GOOD: { mood: 'happy', pose: 'q' },
+  EASY: { mood: 'happy', pose: 'ex' },
+}
 
 const props = defineProps({
   /** 평가별 다음 날짜 { AGAIN: 'YYYY-MM-DD', ... } */
@@ -58,16 +67,18 @@ if (props.hotkeys) {
   <div
     role="group"
     aria-label="복습 평가"
-    class="grid grid-cols-2 gap-2.5"
+    class="grid grid-cols-2 gap-3"
     :class="simple ? '' : 'sm:grid-cols-4'"
   >
     <button
       v-for="g in grades"
       :key="g.value"
       type="button"
-      class="flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-sm bg-surface px-2 py-1.5 transition-colors hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50"
+      class="press flex min-h-28 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-sm border-0 bg-surface px-4 py-2 hover:bg-code-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50"
       :class="
-        shownSuggested === g.value ? 'border-3 border-primary' : 'border-3 border-transparent'
+        shownSuggested === g.value
+          ? 'bg-primary-soft [--edge:var(--vn-primary)] [--line:var(--vn-primary)]'
+          : '[--edge:var(--vn-edge)] [--line:var(--vn-edge)]'
       "
       :disabled="disabled"
       :data-grade="g.value"
@@ -75,8 +86,9 @@ if (props.hotkeys) {
       :aria-keyshortcuts="hotkeys ? g.key : undefined"
       @click="press(g.value)"
     >
+      <WayBuddy v-bind="FACES[g.value]" :size="48" still />
       <span class="text-base font-bold text-text">
-        <span v-if="hotkeys" class="mr-1.5 font-mono text-xs text-text-muted" aria-hidden="true">{{
+        <span v-if="hotkeys" class="mr-1.5 font-mono text-sm text-text-muted" aria-hidden="true">{{
           g.key
         }}</span>{{ g.label }}
       </span>

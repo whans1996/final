@@ -13,6 +13,7 @@ import { errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import BaseButton from '@/components/common/BaseButton.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
+import BuddyFace from '@/components/way/BuddyFace.vue'
 import RowItem from '@/components/common/RowItem.vue'
 import RowList from '@/components/common/RowList.vue'
 import PeerQuestionForm from './PeerQuestionForm.vue'
@@ -170,23 +171,18 @@ async function confirmDelete() {
 </script>
 
 <template>
-  <section
-    class="flex min-w-0 flex-col gap-4 rounded-md bg-surface p-5 sm:p-7"
-    data-role="peer-questions"
-  >
+  <section class="flex min-w-0 flex-col gap-4" data-role="peer-questions">
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <div
-        class="flex w-max max-w-full gap-0.5 overflow-x-auto rounded-full bg-field p-1"
-        role="group"
-        aria-label="질문함"
-      >
+      <div class="flex flex-wrap gap-2" role="group" aria-label="질문함">
         <button
           v-for="b in BOXES"
           :key="b.value"
           type="button"
-          class="min-h-11 shrink-0 cursor-pointer rounded-full border-0 px-5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+          class="min-h-11 shrink-0 cursor-pointer rounded-full border-2 px-4.5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
           :class="
-            b.value === box ? 'bg-ink text-bg' : 'bg-transparent text-text hover:bg-primary-soft'
+            b.value === box
+              ? 'border-primary bg-primary-soft text-primary'
+              : 'border-card-line bg-bg text-text hover:border-rail'
           "
           :aria-pressed="b.value === box ? 'true' : 'false'"
           :data-box="b.value"
@@ -229,7 +225,11 @@ async function confirmDelete() {
       <RowItem v-for="item in items" :key="item.id" :data-question="item.id">
         <div class="flex flex-col gap-2">
           <p class="m-0 text-sm text-text-muted">
-            <template v-if="box === 'received'">{{ item.from.nickname }} 님이 물었어요</template>
+            <BuddyFace
+              class="me-2 inline-block! align-middle"
+              :name="box === 'received' ? item.from.nickname : item.to.nickname"
+              :size="40"
+            /><template v-if="box === 'received'">{{ item.from.nickname }} 님이 물었어요</template>
             <template v-else>{{ item.to.nickname }} 님에게 물었어요</template>
             · {{ formatDate(item.createdAt) }}
             <span
@@ -239,7 +239,11 @@ async function confirmDelete() {
               >{{ item.path }}/</span
             >
           </p>
-          <p class="m-0 whitespace-pre-wrap wrap-anywhere">{{ item.question }}</p>
+          <p
+            class="m-0 max-w-[86%] self-start rounded-md rounded-bl-[5px] bg-surface-2 px-4 py-3 whitespace-pre-wrap wrap-anywhere"
+          >
+            {{ item.question }}
+          </p>
 
           <template v-if="editingId === item.id">
             <textarea
@@ -247,7 +251,7 @@ async function confirmDelete() {
               name="answer"
               rows="4"
               aria-label="답"
-              class="rounded-[26px] border-0 bg-field px-5 py-4 text-text"
+              class="rounded-sm border-2 border-border-input bg-bg px-4 py-4 text-text"
             />
             <div class="flex flex-wrap items-center gap-3">
               <span
@@ -281,7 +285,7 @@ async function confirmDelete() {
           <template v-else>
             <p
               v-if="item.answer"
-              class="m-0 rounded-[22px] bg-field px-5 py-3 whitespace-pre-wrap wrap-anywhere"
+              class="m-0 max-w-[86%] self-end rounded-md rounded-br-[5px] bg-way-soft px-4 py-3 whitespace-pre-wrap wrap-anywhere"
               data-role="answer"
             >
               {{ item.answer }}

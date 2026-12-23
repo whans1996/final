@@ -38,10 +38,10 @@ describe('PersonRow (NU-1h AC-H1)', () => {
   })
   afterEach(restoreBrowserMocks)
 
-  it('NU1h AC-H1 머리 글자·닉네임·수준 칩·이유·팔로우 버튼을 보드 선택자로 보인다', () => {
+  it('NU1h AC-H1 UX18 AC18 캐릭터 얼굴·닉네임·수준 칩·이유·팔로우 버튼을 보드 선택자로 보인다', () => {
     const wrapper = mountRow()
     expect(wrapper.find('[data-person-id="31"]').exists()).toBe(true)
-    expect(wrapper.find('span[aria-hidden="true"]').text()).toBe('D')
+    expect(wrapper.find('[data-way="face"]').attributes('aria-hidden')).toBe('true')
     expect(wrapper.find('[data-role="reason"]').text()).toBe('팔로워가 많은 회원')
     expect(button(wrapper).text()).toBe('팔로우')
     expect(check(wrapper).exists()).toBe(false)

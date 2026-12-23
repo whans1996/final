@@ -1,11 +1,9 @@
 <script setup>
-// 챌린지 상세 "내 진행" 길 (NU-1h AC-H1, 시안 Q-Social 챌린지 상세). 달성도 바(ChallengeProgressBar)와 같은 progressbar 속성·"3 / 10회" 글을 두고,
-// 그림은 "?" 고리 → 지나온 선 → 5번마다 정거장(지난 곳 ●, 남은 곳 ○) → 지금 자리 표시다.
-// 연출(이 화면 하나): 화면에 들어오면 고리를 그리고 이어서 지나온 선을 한 번 그린다 (vn-draw). 동작 줄이기면 다 그린 채로 보인다.
+// 챌린지 상세 "내 진행" 길 (UX-18 AC18, 시안 challenge). 달성도 바(ChallengeProgressBar)와 같은 progressbar 속성·"3 / 10회" 글을 두고,
+// 그림은 큰 길(WayRoad)이다: 출발 → 중간 정류장 → 지금(캐릭터) → 끝의 도착 문. 이만큼 걸었다는 뜻이라 지금 자리도 정류장으로 넣는다.
 // 그림은 장식(aria-hidden)이고 읽을 글은 progressbar 속성과 아래 글줄이다. "n번 남았어요"는 목표 − 진행이 0보다 클 때만 보인다.
-import { computed, ref, watch } from 'vue'
-import { useInView } from '@/composables/useInView'
-import { useReducedMotion } from '@/composables/useReducedMotion'
+import { computed } from 'vue'
+import WayRoad from '@/components/way/WayRoad.vue'
 
 const props = defineProps({
   progress: { type: Number, required: true },
@@ -14,54 +12,48 @@ const props = defineProps({
   showRemaining: { type: Boolean, default: true },
 })
 
-// viewBox 940×160 위 좌표 (시안 그대로)
-const START = 64
-const END = 904
-const Y = 104
-const HOOK = 'M22 40a17 17 0 1 1 26 14c-5 3-7 7-7 12v14c0 14 9 24 23 24'
-
 const goal = computed(() => Math.max(1, props.goalValue))
 const done = computed(() => Math.min(Math.max(0, props.progress), goal.value))
-const xOf = (count) => START + ((END - START) * count) / goal.value
-const nowX = computed(() => xOf(done.value))
 
-// 5번마다 정거장. 정거장이 10개를 넘으면 5의 배수 간격으로 넓힌다. 끝(목표)은 늘 정거장이다
-const stops = computed(() => {
-  const step = Math.max(5, Math.ceil(goal.value / 10 / 5) * 5)
-  const list = []
-  for (let n = step; n < goal.value; n += step) list.push(n)
-  list.push(goal.value)
-  return list.map((n) => ({ n, x: xOf(n), on: n <= done.value }))
+// 출발·지금·중간 정류장(많아도 셋). 목표는 길 끝의 도착 문이라 정류장에서 뺀다
+const counts = computed(() => {
+  const step = Math.max(1, Math.ceil(goal.value / 4))
+  const list = new Set([0, done.value])
+  for (let n = step; n < goal.value; n += step) {
+    // 지금 자리와 너무 붙은 정류장은 뺀다 (이름이 겹친다)
+    if (Math.abs(n - done.value) * 8 >= goal.value) list.add(n)
+  }
+  if (done.value === goal.value) list.delete(done.value)
+  return [...list].sort((a, b) => a - b)
 })
+const at = computed(() => {
+  const i = counts.value.indexOf(done.value)
+  return i < 0 ? counts.value.length - 1 : i
+})
+const stops = computed(() =>
+  counts.value.map((n, i) => ({
+    key: n,
+    label: n === 0 ? '출발' : `${n.toLocaleString('ko-KR')}회`,
+    note: i === at.value ? '지금' : '',
+    known: n <= done.value,
+  })),
+)
 
 const text = computed(
   () => `${props.progress.toLocaleString('ko-KR')} / ${props.goalValue.toLocaleString('ko-KR')}회`,
 )
 const remaining = computed(() => props.goalValue - props.progress)
-
-const root = ref(null)
-const { inView } = useInView(root)
-const reduced = useReducedMotion()
-const started = ref(false)
-watch(inView, (value) => value && (started.value = true), { immediate: true })
-
-function drawStyle(ms, delay = 0) {
-  if (reduced.value) return { strokeDasharray: 1, strokeDashoffset: 0 }
-  if (!started.value) return { strokeDasharray: 1, strokeDashoffset: 1 }
-  return {
-    strokeDasharray: 1,
-    strokeDashoffset: 0,
-    animation: `vn-draw ${ms}ms var(--vn-ease) ${delay}ms both`,
-  }
-}
-const hookStyle = computed(() => drawStyle(600))
-const doneStyle = computed(() => drawStyle(1300, 550))
 </script>
 
 <template>
-  <div class="flex flex-col gap-1">
+  <div class="flex flex-col gap-3">
+    <p class="m-0 flex flex-wrap items-baseline gap-x-3">
+      <b v-if="showRemaining && remaining > 0" class="text-lg" data-role="remaining"
+        >{{ remaining }}번 남았어요.</b
+      >
+      <span class="font-num font-bold">{{ text }}</span>
+    </p>
     <div
-      ref="root"
       role="progressbar"
       aria-label="달성도"
       aria-valuemin="0"
@@ -70,72 +62,16 @@ const doneStyle = computed(() => drawStyle(1300, 550))
       :aria-valuetext="text"
       data-role="progress-path"
     >
-      <svg
-        viewBox="0 0 940 160"
-        class="block h-auto w-full overflow-visible"
-        fill="none"
-        aria-hidden="true"
-        focusable="false"
-      >
-        <path
-          data-role="path-hook"
-          :d="HOOK"
-          pathLength="1"
-          class="stroke-current"
-          stroke-width="4"
-          stroke-linecap="round"
-          :style="hookStyle"
+      <div aria-hidden="true">
+        <WayRoad
+          :stops="stops"
+          :at="at"
+          :complete="done >= goal"
+          :goal="`${goal.toLocaleString('ko-KR')}회`"
+          :buddy="96"
+          label="진행 길"
         />
-        <line
-          :x1="START"
-          :y1="Y"
-          :x2="END"
-          :y2="Y"
-          class="stroke-current opacity-25"
-          stroke-width="4"
-          stroke-linecap="round"
-        />
-        <line
-          v-if="done > 0"
-          data-role="path-done"
-          :x1="START"
-          :y1="Y"
-          :x2="nowX"
-          :y2="Y"
-          pathLength="1"
-          class="stroke-current"
-          stroke-width="4"
-          stroke-linecap="round"
-          :style="doneStyle"
-        />
-        <g v-for="stop in stops" :key="stop.n" data-role="path-stop" :data-on="stop.on">
-          <circle
-            :cx="stop.x"
-            :cy="Y"
-            r="9"
-            :class="stop.on ? 'fill-current' : 'fill-surface stroke-current'"
-            stroke-width="3"
-          />
-          <text
-            :x="stop.x"
-            :y="Y + 34"
-            text-anchor="middle"
-            class="hidden fill-current font-num text-sm sm:inline"
-          >
-            {{ stop.n }}
-          </text>
-        </g>
-        <g data-role="path-now">
-          <circle :cx="nowX" :cy="Y" r="20" class="stroke-current" stroke-width="3" opacity="0.5" />
-          <circle :cx="nowX" :cy="Y" r="12" class="fill-current" />
-        </g>
-      </svg>
+      </div>
     </div>
-    <p class="m-0 flex flex-wrap items-baseline gap-x-3">
-      <b v-if="showRemaining && remaining > 0" class="text-lg" data-role="remaining"
-        >{{ remaining }}번 남았어요.</b
-      >
-      <span class="font-num font-bold">{{ text }}</span>
-    </p>
   </div>
 </template>

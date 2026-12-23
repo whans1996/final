@@ -43,10 +43,7 @@ watch(() => props.userId, load, { immediate: true })
 </script>
 
 <template>
-  <section
-    class="flex min-w-0 flex-col gap-3 rounded-md bg-surface p-5 sm:p-7"
-    data-section="public-analyses"
-  >
+  <section class="flex min-w-0 flex-col gap-3" data-section="public-analyses">
     <h2 class="m-0 text-lg font-bold">공개 분석</h2>
     <RowList :loading="loading" :error="error" @retry="load">
       <PublicAnalysisRow

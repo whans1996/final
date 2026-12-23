@@ -1,6 +1,6 @@
 <script setup>
 // 챌린지 달성도 바 "3 / 10회" (F-25 AC12~AC15). progress는 서버가 goalValue를 넘지 않게 저장한다.
-// NU-1h AC-H1 (시안 Q-Social 챌린지 카드): 길 색 막대. shine 숫자가 바뀔 때(카드 포인터·포커스) 빛이 막대를 한 번 지나간다.
+// UX-18 AC18 (시안 challenges): 남은 길은 옅은 회색, 걸은 길은 아스팔트에 주황 점선인 길 막대. shine 숫자가 바뀔 때(카드 포인터·포커스) 빛이 막대를 한 번 지나간다.
 // 동작 줄이기면 빛이 지나가지 않는다(막대는 그대로). Web Animations가 없는 환경(jsdom)도 건너뛴다.
 import { computed, ref, watch } from 'vue'
 import { useReducedMotion } from '@/composables/useReducedMotion'
@@ -10,10 +10,6 @@ const props = defineProps({
   goalValue: { type: Number, required: true },
   // 늘어날 때마다 빛이 한 번 지나간다 (0이면 아무 일 없음)
   shine: { type: Number, default: 0 },
-  // 주황 판 위에 놓이면 잉크 막대로 그린다
-  onWay: { type: Boolean, default: false },
-  // 흰 카드 위에서 목표 횟수만큼 조각내 보일지
-  segmented: { type: Boolean, default: false },
 })
 
 const percent = computed(() =>
@@ -21,13 +17,6 @@ const percent = computed(() =>
 )
 const text = computed(
   () => `${props.progress.toLocaleString('ko-KR')} / ${props.goalValue.toLocaleString('ko-KR')}회`,
-)
-
-// 목표가 12번 이하면 한 번씩 셀 수 있게 막대를 조각낸다 (UX-17 시안 Challenge)
-const cuts = computed(() =>
-  props.segmented && props.goalValue > 1 && props.goalValue <= 12
-    ? Array.from({ length: props.goalValue - 1 }, (_, i) => ((i + 1) / props.goalValue) * 100)
-    : [],
 )
 
 const reduced = useReducedMotion()
@@ -50,8 +39,7 @@ watch(
   <!-- 진행 바는 공통 컴포넌트가 없어 토큰 클래스로 그린다 -->
   <div class="grid min-w-0 grid-cols-[1fr_auto] items-center gap-3">
     <div
-      class="relative h-3.5 overflow-hidden rounded-full"
-      :class="onWay ? 'bg-on-way/20' : 'bg-rail/50'"
+      class="relative h-5 overflow-hidden rounded-full bg-(--road-next) shadow-[inset_0_0_0_2px_var(--road-next-edge)]"
       role="progressbar"
       aria-label="달성도"
       aria-valuemin="0"
@@ -60,11 +48,14 @@ watch(
       :aria-valuetext="text"
     >
       <div
-        class="relative h-full overflow-hidden rounded-full"
-        :class="onWay ? 'bg-on-way' : 'bg-primary'"
+        class="relative h-full overflow-hidden rounded-full bg-(--road)"
         data-fill
-        :style="{ width: `${percent}%` }"
+        :style="{ width: `${percent}%`, minWidth: percent > 0 ? '20px' : 0 }"
       >
+        <span
+          class="absolute inset-x-2.5 top-1/2 h-1.5 -translate-y-1/2 bg-[linear-gradient(90deg,var(--road-line)_55%,transparent_0)] bg-size-[22px_6px]"
+          aria-hidden="true"
+        />
         <span
           ref="sweep"
           class="absolute inset-0 -translate-x-full bg-linear-to-r from-transparent via-path-glow to-transparent"
@@ -72,14 +63,6 @@ watch(
           aria-hidden="true"
         />
       </div>
-      <span
-        v-for="at in cuts"
-        :key="at"
-        class="absolute inset-y-0 w-1 -translate-x-1/2"
-        :class="onWay ? 'bg-way' : 'bg-surface'"
-        :style="{ left: `${at}%` }"
-        aria-hidden="true"
-      />
     </div>
     <span class="shrink-0 font-num text-base font-bold whitespace-nowrap">{{ text }}</span>
   </div>

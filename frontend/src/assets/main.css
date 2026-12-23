@@ -145,17 +145,18 @@
 /*
  * 칸 바탕(field): 입력 칸·고른 것이 아닌 칸. UX-18부터 흰 바탕과 카드 안이 같은 옅은 회색이고, 회색 칸 안에서는 흰색이다.
  */
+/* 회색 칸 자신이 아니라 그 안의 것부터 바뀐다. 안에 카드(.bg-surface)가 있으면 아래 규칙이 이긴다 */
+.bg-surface-2 > *,
+.bg-code-bg > *,
+.bg-field > * {
+  --vn-field: var(--vn-surface);
+}
+
 :root,
 .bg-bg,
 .bg-surface,
 .bg-surface-raised {
   --vn-field: var(--vn-code-bg);
-}
-
-.bg-surface-2,
-.bg-code-bg,
-.bg-field {
-  --vn-field: var(--vn-surface);
 }
 
 /* 옆으로 미는 상자 안의 sr-only(절대 위치) 글이 상자를 벗어나 화면을 옆으로 넘치게 하지 않게 기준 상자로 만든다 */

@@ -176,13 +176,13 @@ function fileTabLink(symbol) {
     <div class="flex items-start gap-2">
       <div class="min-w-0 flex-1">
         <h3 class="m-0 text-base wrap-anywhere">{{ file.name }}</h3>
-        <p class="m-0 truncate font-mono text-xs text-text-muted" :title="file.path">
+        <p class="m-0 truncate font-mono text-sm text-text-muted" :title="file.path">
           {{ file.path }}
         </p>
       </div>
       <button
         type="button"
-        class="inline-flex size-11 cursor-pointer items-center justify-center rounded-full bg-field hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
+        class="inline-flex size-11 cursor-pointer items-center justify-center rounded-sm hover:bg-code-bg focus-visible:outline-2 focus-visible:outline-primary"
         aria-label="패널 닫기"
         data-action="close-methods"
         @click="emit('close')"
@@ -232,7 +232,7 @@ function fileTabLink(symbol) {
               class="flex items-center gap-1"
               :data-connection="c.node.fileId"
             >
-              <span class="w-16 shrink-0 text-xs text-text-muted">{{
+              <span class="w-16 shrink-0 text-sm text-text-muted">{{
                 EDGE_TYPE_LABELS[c.edge.type] ?? c.edge.type
               }}</span>
               <button
@@ -246,7 +246,7 @@ function fileTabLink(symbol) {
               </button>
               <button
                 type="button"
-                class="rounded-sm px-1 text-xs text-primary underline"
+                class="rounded-sm px-1 text-sm text-primary underline"
                 data-action="why-connection"
                 @click="emit('why', c.edge)"
               >
@@ -265,7 +265,7 @@ function fileTabLink(symbol) {
               class="flex items-center gap-1"
               :data-connection="c.node.fileId"
             >
-              <span class="w-16 shrink-0 text-xs text-text-muted">{{
+              <span class="w-16 shrink-0 text-sm text-text-muted">{{
                 EDGE_TYPE_LABELS[c.edge.type] ?? c.edge.type
               }}</span>
               <button
@@ -279,7 +279,7 @@ function fileTabLink(symbol) {
               </button>
               <button
                 type="button"
-                class="rounded-sm px-1 text-xs text-primary underline"
+                class="rounded-sm px-1 text-sm text-primary underline"
                 data-action="why-connection"
                 @click="emit('why', c.edge)"
               >
@@ -309,7 +309,7 @@ function fileTabLink(symbol) {
                 @click="picked = symbol"
               >
                 <span class="font-mono text-sm">{{ symbol.name }}</span>
-                <span class="text-xs text-text-muted">
+                <span class="text-sm text-text-muted">
                   · {{ KIND_LABELS[symbol.kind] ?? symbol.kind }} · L{{ symbolLines(symbol) }}</span
                 >
               </button>
@@ -335,9 +335,9 @@ function fileTabLink(symbol) {
         <summary class="cursor-pointer text-sm font-bold">코드 보기</summary>
         <pre
           ref="previewEl"
-          class="m-0 mt-2 max-h-72 overflow-auto rounded-sm bg-night p-4 text-xs leading-5 text-night-text [--vn-highlight-line:var(--vn-highlight-night)]"
+          class="m-0 mt-2 max-h-72 overflow-auto rounded-sm bg-code-bg p-4 text-sm leading-6 text-code-text"
           data-role="code-preview"
-        ><code><span v-for="line in preview" :key="line.no" class="block" :class="line.hl ? 'bg-(--vn-highlight-line)' : ''" :data-hl="line.hl ? '' : undefined"><span class="me-2 inline-block w-8 text-right text-night-muted select-none">{{ line.no }}</span>{{ line.text }}</span></code></pre>
+        ><code><span v-for="line in preview" :key="line.no" class="block" :class="line.hl ? 'bg-(--vn-highlight-line)' : ''" :data-hl="line.hl ? '' : undefined"><span class="me-2 inline-block w-8 text-right text-text-muted select-none">{{ line.no }}</span>{{ line.text }}</span></code></pre>
       </details>
       <RouterLink :to="fileTabLink(picked)" class="self-start text-sm" data-action="open-file-tab">
         파일 탭에서 열기

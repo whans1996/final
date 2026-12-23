@@ -106,7 +106,7 @@ onBeforeUnmount(stopTimer)
 </script>
 
 <template>
-  <div ref="root" class="flex flex-col gap-3" data-feedback>
+  <div ref="root" class="flex flex-col gap-6" data-feedback>
     <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
       <p class="m-0 flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <RedPen
@@ -122,14 +122,14 @@ onBeforeUnmount(stopTimer)
             >{{ gradeLabel(feedback.grade) }}</span
           >
         </RedPen>
-        <span v-if="points.length" class="text-sm text-text-muted" data-role="point-count"
+        <span v-if="points.length" class="text-base text-text-muted" data-role="point-count"
           >짚은 것 {{ coveredCount }} · 빠진 것 {{ points.length - coveredCount }}</span
         >
       </p>
       <button
         v-if="!reduced"
         type="button"
-        class="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold text-text-muted transition-colors hover:bg-text/5 hover:text-text focus-visible:outline-2 focus-visible:outline-primary"
+        class="inline-flex min-h-11 cursor-pointer items-center rounded-sm border-0 bg-transparent px-3 text-sm font-semibold text-text-muted transition-colors hover:bg-text/5 hover:text-text focus-visible:outline-2 focus-visible:outline-primary"
         data-action="replay-grading"
         @click="startGrading"
       >
@@ -137,18 +137,25 @@ onBeforeUnmount(stopTimer)
       </button>
     </div>
 
-    <p v-if="summaryFirst && feedback.hint" class="wrap-anywhere text-sm" data-section="hint">
-      <span class="font-semibold">힌트</span> {{ feedback.hint }}
-    </p>
+    <!-- UX-18: 내 말과 내 코드를 견준 결과(AnswerMatch)를 등급 바로 아래에 둔다 -->
+    <slot name="match" />
+
+    <div
+      v-if="summaryFirst && feedback.hint"
+      class="flex flex-col gap-1 rounded-sm bg-way-soft p-4"
+      data-section="hint"
+    >
+      <span class="text-base font-bold">힌트</span>
+      <p class="m-0 text-[17px] leading-relaxed wrap-anywhere">{{ feedback.hint }}</p>
+    </div>
 
     <div
       v-if="summaryFirst"
-      class="flex flex-wrap items-center gap-2"
+      class="flex flex-wrap items-center gap-3"
       data-section="feedback-actions"
     >
       <BaseButton
-        variant="secondary"
-        size="sm"
+        :variant="canFollowUp && feedback.followUp ? 'secondary' : 'primary'"
         data-action="answer-again"
         @click="emit('answer-again')"
       >
@@ -156,8 +163,6 @@ onBeforeUnmount(stopTimer)
       </BaseButton>
       <BaseButton
         v-if="canFollowUp && feedback.followUp"
-        variant="secondary"
-        size="sm"
         data-action="follow-up"
         @click="emit('follow-up', feedback.followUp)"
       >
@@ -165,7 +170,6 @@ onBeforeUnmount(stopTimer)
       </BaseButton>
       <BaseButton
         variant="ghost"
-        size="sm"
         :aria-expanded="expanded ? 'true' : 'false'"
         data-action="toggle-feedback"
         @click="expanded = !expanded"
@@ -179,7 +183,7 @@ onBeforeUnmount(stopTimer)
       <p v-if="!points.length" class="text-sm text-text-muted" data-message="no-points">
         이 꼬리 질문에는 핵심 포인트가 없어 바로잡을 부분으로만 평가했어요.
       </p>
-      <ul v-else class="flex flex-col gap-1" data-section="points">
+      <ul v-else class="m-0 flex list-none flex-col gap-2 p-0" data-section="points">
         <li
           v-for="(point, index) in points"
           :key="index"
@@ -208,7 +212,7 @@ onBeforeUnmount(stopTimer)
       </ul>
 
       <div v-if="feedback.conceptErrors.length" class="flex flex-col gap-2" data-section="errors">
-        <h5 class="text-sm font-semibold">바로잡을 부분</h5>
+        <h5 class="text-base font-bold">바로잡을 부분</h5>
         <div
           v-for="(error, index) in feedback.conceptErrors"
           :key="index"
@@ -232,11 +236,11 @@ onBeforeUnmount(stopTimer)
               >‘{{ error.quote }}’</RedPen
             >
           </p>
-          <p class="wrap-anywhere text-sm">→ {{ error.correction }}</p>
+          <p class="m-0 text-[15px] wrap-anywhere">→ {{ error.correction }}</p>
           <RouterLink
             v-if="error.concept"
             :to="{ name: 'concept-detail', params: { id: error.concept.id } }"
-            class="inline-flex min-h-11 items-center self-start rounded-full bg-surface px-4 text-sm font-semibold text-primary no-underline transition-colors hover:bg-primary hover:text-on-solid focus-visible:outline-2 focus-visible:outline-primary"
+            class="inline-flex min-h-11 items-center self-start rounded-sm bg-surface px-4 text-sm font-semibold text-primary no-underline transition-colors hover:bg-primary hover:text-on-solid focus-visible:outline-2 focus-visible:outline-primary"
             :data-concept="error.concept.id"
           >
             {{ error.concept.name }}
@@ -246,7 +250,7 @@ onBeforeUnmount(stopTimer)
 
       <!-- AU-1 AC44: 답에 들어갈 3요소 (옛 피드백은 elements가 없어 감춘다). 표시는 ○·／ 글자와 "들어감·빠짐"을 함께 -->
       <div v-if="feedback.elements" class="flex flex-col gap-1" data-section="elements">
-        <h5 class="text-sm font-semibold">답에 들어갈 3요소</h5>
+        <h5 class="text-base font-bold">답에 들어갈 3요소</h5>
         <p
           v-if="feedback.conclusionFirst === false"
           class="text-sm wrap-anywhere"
@@ -255,7 +259,7 @@ onBeforeUnmount(stopTimer)
           <span class="font-semibold">결론 먼저</span> 첫 문장에 답의 결론을 말하고 근거를 이어
           보세요.
         </p>
-        <ul class="flex flex-col gap-1 text-sm">
+        <ul class="m-0 flex list-none flex-col gap-2 p-0 text-[15px]">
           <li
             v-for="item in ELEMENTS"
             :key="item.key"
@@ -283,11 +287,15 @@ onBeforeUnmount(stopTimer)
       </div>
 
       <div class="flex flex-col gap-1" data-section="advice">
-        <h5 class="text-sm font-semibold">보완 방향</h5>
-        <p class="wrap-anywhere text-sm">{{ feedback.advice }}</p>
+        <h5 class="text-base font-bold">보완 방향</h5>
+        <p class="m-0 leading-relaxed wrap-anywhere">{{ feedback.advice }}</p>
       </div>
 
-      <ul v-if="feedback.review.length" class="flex flex-col gap-1 text-sm" data-section="review">
+      <ul
+        v-if="feedback.review.length"
+        class="m-0 flex list-none flex-col gap-1 p-0 text-[15px]"
+        data-section="review"
+      >
         <li v-for="item in feedback.review" :key="item.conceptId" :data-review="item.action">
           <span class="font-semibold">{{ item.conceptName ?? '카드' }}</span>
           <span class="text-text-muted"> · {{ reviewLabel(item) }}</span>
@@ -295,7 +303,7 @@ onBeforeUnmount(stopTimer)
       </ul>
     </template>
 
-    <p class="text-xs text-text-muted" data-message="ai-may-be-wrong">
+    <p class="m-0 text-sm text-text-muted" data-message="ai-may-be-wrong">
       AI 피드백은 틀릴 수 있어요. 근거 코드로 확인하세요.
     </p>
   </div>

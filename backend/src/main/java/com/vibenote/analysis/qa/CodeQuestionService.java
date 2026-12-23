@@ -193,6 +193,8 @@ public class CodeQuestionService {
         params.put(QaChat.CARDS, ConceptCardRetriever.cardsPrompt(knowledge));
         params.put(QaChat.RECORD, ConceptCardRetriever.recordPrompt(knowledge));
         if (quiz != null) params.put(QaChat.COACH, quiz);
+        else if (q.getContext() != null && Boolean.TRUE.equals(q.getContext().hint()))
+            params.put(QaChat.HINT, true);
         if (!pinned.isEmpty()) params.put(QaChat.PINNED, List.copyOf(pinned));
         try {
             return chatClient

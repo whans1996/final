@@ -59,7 +59,7 @@ function keyPointsOf(answer) {
     : props.question.keyPoints
 }
 
-const emit = defineEmits(['change', 'state'])
+const emit = defineEmits(['change', 'state', 'composing', 'sent'])
 
 const answers = ref([...(props.question.answers ?? [])])
 // UC-5 P1: 보내지 않은 답은 질문별로 sessionStorage에 두어 새로고침·다시 열기에도 남긴다 (탭을 닫으면 사라진다, interviewDraft.js)
@@ -179,6 +179,8 @@ const canSend = computed(
 const composing = ref(
   latestAnswer.value?.status !== 'DONE' || draft.value.trim().length > 0 || followUp.value != null,
 )
+
+watch(composing, (now) => emit('composing', now), { immediate: true })
 
 const latest = useLatestRequest()
 
@@ -319,6 +321,9 @@ async function send() {
       draft.value = ''
       voice.value = null
       transcriptNote.value = ''
+      // UX-18: 보낸 뒤에는 빈 답 칸을 접고 결과만 크게 보인다. 보내지 못한 녹음이 있으면 그대로 둔다
+      if (!recording.value) composing.value = false
+      emit('sent')
     }
     refreshUsage()
     // 방금 받은 응답이 최신이므로 다음 조회는 한 주기 뒤에 한다
@@ -387,7 +392,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="flex min-w-0 flex-col gap-4" data-section="answer">
+  <div class="flex min-w-0 flex-col gap-5" data-section="answer">
     <template v-if="readonly">
       <p v-if="!latestAnswer" class="text-sm text-text-muted" data-message="no-answer">
         이 질문에는 답을 쓰지 않았어요.
@@ -396,9 +401,8 @@ onMounted(() => {
       <slot name="points" />
     </template>
     <BaseButton
-      v-if="!readonly && !composing && !latestAnswer?.feedback"
+      v-if="!readonly && !composing && !pending && !latestAnswer?.feedback"
       variant="secondary"
-      size="sm"
       class="self-start"
       data-action="open-composer"
       @click="answerAgain"
@@ -408,11 +412,11 @@ onMounted(() => {
     <div v-if="!readonly" v-show="composing" class="flex flex-col gap-3">
       <div
         v-if="followUp"
-        class="motion-drop flex flex-col items-start gap-1 rounded-sm bg-primary-soft px-5 py-4"
+        class="motion-drop flex flex-col items-start gap-1 rounded-sm bg-way-soft px-5 py-4"
         data-section="follow-up-question"
       >
-        <span class="text-sm text-text-muted">꼬리 질문</span>
-        <p class="wrap-anywhere font-bold">{{ followUp.question }}</p>
+        <span class="text-sm font-bold text-text-muted">꼬리 질문</span>
+        <p class="m-0 text-lg leading-snug font-bold wrap-anywhere">{{ followUp.question }}</p>
         <BaseButton
           variant="ghost"
           size="sm"
@@ -424,13 +428,17 @@ onMounted(() => {
         </BaseButton>
       </div>
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <label :for="inputId" class="text-lg font-bold">{{
+        <label :for="inputId" class="text-base font-bold">{{
           followUp ? '꼬리 질문에 답하기' : '내 답 쓰기'
         }}</label>
         <div class="flex items-center gap-2 text-sm text-text-muted">
-          <span v-if="timerLimit && startedAt != null && remaining > 0" role="timer" data-timer>{{
-            remainingLabel
-          }}</span>
+          <span
+            v-if="timerLimit && startedAt != null && remaining > 0"
+            class="font-num"
+            role="timer"
+            data-timer
+            >{{ remainingLabel }}</span
+          >
           <span
             v-else-if="timerLimit && startedAt != null"
             class="font-semibold text-warning"
@@ -442,7 +450,7 @@ onMounted(() => {
           <select
             :id="`${inputId}-timer`"
             v-model.number="timerLimit"
-            class="min-h-11 rounded-full border-0 bg-field px-3 text-sm font-semibold text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            class="min-h-11 rounded-sm border-2 border-border bg-bg px-2.5 text-sm font-semibold text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             data-input="timer"
           >
             <option v-for="o in TIMER_OPTIONS" :key="o.value" :value="o.value">
@@ -459,23 +467,26 @@ onMounted(() => {
       >
         {{ transcriptNote }}
       </p>
+      <!-- 말하는 동안에는 빈 답 칸 자리에 녹음 상태를 크게 보인다 (쓰던 글이 있으면 그대로 둔다) -->
       <textarea
+        v-show="!speaking || draft.trim()"
         :id="inputId"
         ref="textarea"
         v-model="draft"
-        rows="6"
+        rows="4"
         :maxlength="ANSWER_MAX + 200"
-        class="block w-full resize-y rounded-sm border-0 bg-field px-5 py-4 text-base leading-relaxed text-text placeholder:text-text-muted focus-visible:outline-3 focus-visible:outline-primary"
+        class="field-sizing-content block max-h-96 min-h-32 w-full resize-y rounded-sm border-2 border-border-input bg-bg px-4.5 py-3.5 text-lg leading-relaxed text-text placeholder:text-base placeholder:text-text-muted focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-primary"
         placeholder="면접관에게 말하듯 답을 써 보세요. 근거 코드의 클래스·메서드 이름을 넣으면 좋아요."
         :aria-invalid="length > ANSWER_MAX ? 'true' : undefined"
         data-input="answer"
       />
       <CodeNameChips v-if="transcriptNote" v-model="draft" :names="names" :input="textarea" />
-      <div class="flex flex-wrap items-center gap-2">
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
         <VoiceAnswerRecorder
           :question-id="question.id"
           :disabled="sending || pending"
           :active="active"
+          :prominent="!draft.trim()"
           @started="onRecordStarted"
           @transcribed="onTranscribed"
           @busy="recording = $event"
@@ -491,7 +502,6 @@ onMounted(() => {
           >
           <AiRemainingNote v-if="!noteId" :id="remainingId" kind="INTERVIEW_FEEDBACK" />
           <BaseButton
-            size="sm"
             :loading="sending"
             :disabled="!canSend"
             :aria-describedby="remainingId"
@@ -510,35 +520,49 @@ onMounted(() => {
 
     <div
       v-if="latestAnswer"
-      class="flex flex-col gap-3 border-t border-border pt-5"
+      class="flex flex-col gap-5"
+      :class="composing || readonly ? 'border-t-2 border-border pt-5' : ''"
       data-latest
       :data-status="latestAnswer.status"
     >
-      <p class="flex flex-wrap gap-2 text-sm text-text-muted" data-answer-meta>
-        <span class="font-semibold" data-version>{{
-          isOriginalAnswer(latestAnswer)
-            ? `버전 ${latestAnswer.version}`
-            : `꼬리 답 버전 ${latestAnswer.version}`
-        }}</span>
-        <span v-if="latestAnswer.elapsedSeconds != null" data-elapsed>{{
-          elapsedLabel(latestAnswer.elapsedSeconds)
-        }}</span>
-      </p>
-      <p
-        v-if="latestAnswer.followUpQuestion"
-        class="wrap-anywhere text-sm text-text-muted"
-        data-follow-up-of
-      >
-        꼬리 질문: {{ latestAnswer.followUpQuestion }}
-      </p>
-      <p class="wrap-anywhere rounded-sm bg-surface-2 px-5 py-4 leading-relaxed" data-my-answer>
-        {{ latestAnswer.answer }}
-      </p>
+      <div class="flex flex-col gap-1.5 rounded-sm bg-primary-soft px-5 py-4">
+        <p class="m-0 flex flex-wrap gap-2 text-sm text-text-muted" data-answer-meta>
+          <span class="font-bold">내 답</span>
+          <span data-version>{{
+            isOriginalAnswer(latestAnswer)
+              ? `버전 ${latestAnswer.version}`
+              : `꼬리 답 버전 ${latestAnswer.version}`
+          }}</span>
+          <span v-if="latestAnswer.elapsedSeconds != null" data-elapsed>{{
+            elapsedLabel(latestAnswer.elapsedSeconds)
+          }}</span>
+        </p>
+        <p
+          v-if="latestAnswer.followUpQuestion"
+          class="m-0 text-sm text-text-muted wrap-anywhere"
+          data-follow-up-of
+        >
+          꼬리 질문: {{ latestAnswer.followUpQuestion }}
+        </p>
+        <p class="m-0 text-[17px] leading-relaxed wrap-anywhere" data-my-answer>
+          {{ latestAnswer.answer }}
+        </p>
+      </div>
       <template v-if="latestAnswer.status === 'PENDING'">
-        <p role="status" class="text-sm text-text-muted">피드백을 만드는 중이에요…</p>
+        <!-- UX-18: 기다리는 동안은 조용하게. 질문 옆 캐릭터가 생각하는 자세로 바뀐다 (InterviewQuestionCard) -->
+        <div class="flex flex-col gap-1 py-4 text-center">
+          <p role="status" class="m-0 text-xl font-bold">피드백을 만드는 중이에요…</p>
+          <p class="m-0 text-text-muted">내 답을 내 코드와 한 줄씩 견주고 있어요.</p>
+        </div>
         <template v-if="timedOut">
           <p class="text-sm text-warning" data-message="timeout">예상보다 오래 걸리고 있어요.</p>
-          <BaseButton variant="secondary" size="sm" data-action="recheck" @click="startPolling()">
+          <BaseButton
+            variant="secondary"
+            size="sm"
+            class="self-start"
+            data-action="recheck"
+            @click="startPolling()"
+          >
             상태 다시 확인
           </BaseButton>
         </template>
@@ -547,6 +571,7 @@ onMounted(() => {
           <BaseButton
             variant="secondary"
             size="sm"
+            class="self-start"
             data-action="retry-poll"
             @click="startPolling()"
           >
@@ -554,29 +579,30 @@ onMounted(() => {
           </BaseButton>
         </template>
       </template>
-      <template v-else-if="latestAnswer.status === 'DONE' && latestAnswer.feedback">
-        <InterviewFeedback
-          :feedback="latestAnswer.feedback"
-          :key-points="keyPointsOf(latestAnswer)"
-          :summary-first="!readonly"
-          :can-follow-up="!readonly && isOriginalAnswer(latestAnswer)"
-          @answer-again="answerAgain"
-          @follow-up="startFollowUp"
-        />
+      <InterviewFeedback
+        v-else-if="latestAnswer.status === 'DONE' && latestAnswer.feedback"
+        :feedback="latestAnswer.feedback"
+        :key-points="keyPointsOf(latestAnswer)"
+        :summary-first="!readonly"
+        :can-follow-up="!readonly && isOriginalAnswer(latestAnswer)"
+        @answer-again="answerAgain"
+        @follow-up="startFollowUp"
+      >
         <!-- FR-1e AC54·AC56·AC57·AC64: 내 말 ↔ 내 코드 대조와 항목 점수 -->
-        <AnswerMatch
-          :answer="latestAnswer"
-          :question="question"
-          :analysis-id="analysisId"
-          :readonly="readonly"
-        />
-      </template>
-      <div v-else-if="latestAnswer.status === 'FAILED'" class="flex flex-col items-start gap-2">
-        <p class="text-sm text-danger" data-error="failed">{{ latestAnswer.errorMessage }}</p>
+        <template #match>
+          <AnswerMatch
+            :answer="latestAnswer"
+            :question="question"
+            :analysis-id="analysisId"
+            :readonly="readonly"
+          />
+        </template>
+      </InterviewFeedback>
+      <div v-else-if="latestAnswer.status === 'FAILED'" class="flex flex-col items-start gap-3">
+        <p class="m-0 text-danger" data-error="failed">{{ latestAnswer.errorMessage }}</p>
         <BaseButton
           v-if="!readonly"
           variant="secondary"
-          size="sm"
           :loading="sending"
           :disabled="exhausted"
           :aria-describedby="remainingId"

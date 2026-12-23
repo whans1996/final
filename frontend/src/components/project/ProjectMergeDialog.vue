@@ -108,7 +108,7 @@ async function onConfirm() {
         id="merge-target"
         v-model="targetId"
         name="targetProjectId"
-        class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 text-text"
+        class="rounded-sm border-2 border-border-input bg-bg px-4.5 py-2 min-h-13 text-text"
       >
         <option value="" disabled>프로젝트를 고르세요</option>
         <option v-for="choice in choices" :key="choice.id" :value="String(choice.id)">

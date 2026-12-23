@@ -24,11 +24,11 @@ function percent(c) {
   return Math.round((c.understood * 100) / c.total)
 }
 
-// 비율 구간: 70 이상 진한 파랑 · 40 이상 연한 파랑 · 그 아래 연한 주황 · 0은 잉크 (시안 TeamProject). 글자(%)가 상태를 말하고 바탕은 훑어보기용
+// 비율 구간: 70 이상 진한 파랑 · 40 이상 연한 파랑 · 그 아래 연한 주황 · 0은 연한 빨강. 글자(%)가 상태를 말하고 바탕은 훑어보기용
 function tone(c) {
   const p = percent(c)
   if (p >= 70) return 'bg-primary/30'
-  if (p === 0) return 'bg-ink text-bg'
+  if (p === 0) return 'bg-danger-soft text-danger'
   if (p >= 40) return 'bg-primary-soft'
   return 'bg-way-soft'
 }
@@ -36,18 +36,10 @@ function tone(c) {
 
 <template>
   <div class="flex flex-col gap-2" data-component="team-heatmap">
-    <p
-      v-if="heatmap.hidden"
-      class="m-0 rounded-[22px] bg-field px-5 py-4 text-text-muted"
-      data-role="heatmap-hidden"
-    >
+    <p v-if="heatmap.hidden" class="m-0 text-text-muted" data-role="heatmap-hidden">
       합계로 한 사람의 결과를 알 수 있어 아직 보여 주지 않아요. 팀원이 더 풀면 보여요.
     </p>
-    <p
-      v-else-if="modules.length === 0"
-      class="m-0 rounded-[22px] bg-field px-5 py-4 text-text-muted"
-      data-role="heatmap-empty"
-    >
+    <p v-else-if="modules.length === 0" class="m-0 text-text-muted" data-role="heatmap-empty">
       아직 팀 합계에 들어간 풀이·설명이 없어요. 각자 분석을 연결하고 퀴즈를 풀거나 흐름을 설명하면
       칸이 채워져요.
     </p>
@@ -82,7 +74,7 @@ function tone(c) {
             <td
               v-for="area in areas"
               :key="area"
-              class="rounded-[18px] px-2 py-2.5 text-center font-num whitespace-nowrap"
+              class="rounded-sm px-2 py-2.5 text-center font-num whitespace-nowrap"
               :class="cell(module, area) ? tone(cell(module, area)) : ''"
               :data-cell="`${module}|${area}`"
             >

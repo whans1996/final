@@ -33,7 +33,7 @@ function put(name) {
       <li v-for="name in left" :key="name">
         <button
           type="button"
-          class="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-primary-soft px-4 font-mono text-sm font-semibold text-primary hover:bg-primary hover:text-on-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          class="inline-flex min-h-11 cursor-pointer items-center rounded-sm bg-primary-soft px-4 font-mono text-sm font-semibold text-primary hover:bg-primary hover:text-on-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           :data-code-name="name"
           @mousedown.prevent
           @click="put(name)"

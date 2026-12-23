@@ -26,7 +26,7 @@ const emit = defineEmits(['change'])
 
 // UX-17 시안 Cards: 고르는 칸은 알약 모양. 이름은 화면 낭독기에만 읽어 주고, 칸에는 지금 값("모든 카테고리")이 보인다
 const FIELD =
-  'h-12 w-full min-w-0 cursor-pointer rounded-full border-0 bg-field px-5 text-base font-semibold text-text hover:bg-primary-soft focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary sm:w-auto'
+  'h-12 w-full min-w-0 cursor-pointer rounded-sm border-2 border-border bg-bg px-3.5 text-base font-semibold text-text hover:bg-code-bg focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary sm:w-auto'
 const LABEL = 'min-w-0 flex-[1_1_9rem] sm:flex-none'
 
 const BASE_SORTS = [
@@ -103,7 +103,7 @@ const { searchNow } = useDebouncedSearch(() => form.keyword, apply, {
     <span class="hidden basis-full sm:block" aria-hidden="true" />
     <button
       type="button"
-      class="inline-flex min-h-11 cursor-pointer items-center rounded-full border-0 bg-field px-5 text-sm font-semibold text-text hover:bg-primary-soft sm:hidden"
+      class="inline-flex min-h-11 cursor-pointer items-center rounded-sm border-2 border-border bg-bg px-4 text-[15px] font-semibold text-text hover:bg-primary-soft sm:hidden"
       :aria-expanded="moreOpen ? 'true' : 'false'"
       :aria-controls="moreIds"
       data-action="toggle-filters"

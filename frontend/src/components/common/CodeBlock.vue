@@ -108,7 +108,7 @@ onBeforeUnmount(() => clearTimeout(timer))
   color: var(--shiki-light);
 }
 
-:global(.dark) .code-token {
+:global(.dark .code-token) {
   color: var(--shiki-dark);
 }
 </style>

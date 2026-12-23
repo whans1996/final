@@ -78,11 +78,7 @@ async function onDelete(item) {
 
     <p v-else-if="items === null" class="text-sm text-text-muted">불러오는 중…</p>
 
-    <p
-      v-else-if="items.length === 0"
-      class="m-0 rounded-[22px] bg-field px-5 py-4 text-text-muted"
-      data-role="empty"
-    >
+    <p v-else-if="items.length === 0" class="m-0 text-text-muted" data-role="empty">
       {{
         isOwner
           ? '아직 팀 목표가 없어요. 공유 분석의 이해도 화면에서 목표를 만들 수 있어요.'

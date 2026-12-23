@@ -88,18 +88,18 @@ watch(
     class="flex w-full min-w-0 flex-col gap-3"
     data-section="attempt-history"
   >
-    <h3 class="text-base">풀이 기록</h3>
+    <h3 class="m-0 text-lg">풀이 기록</h3>
     <AsyncState :loading="loading" :error="loadError" @retry="load">
-      <ol class="m-0 flex list-none flex-col gap-2 p-0">
+      <ol class="m-0 flex list-none flex-col p-0">
         <li
           v-for="item in attempts"
           :key="item.attemptId"
-          class="min-w-0 rounded-sm bg-field"
+          class="min-w-0 border-t-2 border-border first:border-t-0"
           :data-attempt="item.attemptId"
         >
           <button
             type="button"
-            class="flex w-full items-center justify-between min-h-12 cursor-pointer gap-3 rounded-sm border-0 bg-transparent px-5 py-2 text-start text-text transition-colors hover:bg-primary-soft"
+            class="flex w-full items-center justify-between min-h-13 cursor-pointer gap-3 rounded-sm border-0 bg-transparent px-2 py-2 text-start text-text transition-colors hover:bg-primary-soft"
             :aria-expanded="openId === item.attemptId ? 'true' : 'false'"
             data-action="toggle-attempt"
             @click="toggle(item.attemptId)"
@@ -110,7 +110,7 @@ watch(
 
           <div
             v-if="openId === item.attemptId"
-            class="motion-drop rounded-b-sm bg-surface p-5"
+            class="motion-drop px-2 pt-2 pb-6"
             data-part="detail"
           >
             <AsyncState

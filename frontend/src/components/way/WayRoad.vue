@@ -16,10 +16,10 @@ import { RouterLink } from 'vue-router'
 import { useReducedMotion } from '@/composables/useReducedMotion'
 import WayBuddy from './WayBuddy.vue'
 import WaySign from './WaySign.vue'
-import { roadLayout } from './road'
+import { VERTICAL_UNDER, roadLayout } from './road'
 
 const props = defineProps({
-  /** `[{ key?, label, note?, to?, known?, state? }]` known이 없으면 done보다 앞이면 알게 된 곳이다. state는 읽어 줄 글 */
+  /** `[{ key?, label, note?, to?, known?, state?, broken? }]` broken이면 그 자리의 길이 끊겨 있다. known이 없으면 done보다 앞이면 알게 된 곳이다. state는 읽어 줄 글 */
   stops: { type: Array, required: true },
   /** 캐릭터가 선 정류장 순서 (없으면 -1) */
   at: { type: Number, default: 0 },
@@ -58,12 +58,16 @@ onBeforeUnmount(() => {
 })
 let alive = true
 
+/** 세로 길에서는 앞 정류장 이름을 가리지 않게 캐릭터를 줄인다 */
+const buddySize = computed(() =>
+  width.value < VERTICAL_UNDER ? Math.min(props.buddy, 92) : props.buddy,
+)
 const geo = computed(() =>
   roadLayout({
     count: props.stops.length,
     width: width.value,
     goal: Boolean(props.goal),
-    buddy: props.buddy,
+    buddy: buddySize.value,
   }),
 )
 const stopAt = computed(() => Math.max(0, Math.min(props.stops.length - 1, props.at)))
@@ -89,7 +93,7 @@ watch(stopAt, async (to, from) => {
       if (alive) walking.value = a + (b - a) * k
     },
     Math.min(2600, 700 + (b - a) * 5),
-    ((b - a) * 270) / props.buddy,
+    ((b - a) * 270) / buddySize.value,
   )
   if (alive) walking.value = null
 })
@@ -98,11 +102,11 @@ const signs = computed(() =>
   geo.value.stops.map(([x, y], i) => {
     const here = i === stopAt.value && props.at >= 0
     if (!geo.value.vertical) {
-      const sx = x + (here ? props.buddy * 0.46 + 14 : 0)
+      const sx = x + (here ? buddySize.value * 0.46 + 14 : 0)
       return { x: sx, base: y - 23, y: y - 66 }
     }
     const side = i % 2 ? 1 : -1
-    return { x: x + side * (here ? props.buddy * 0.36 + 34 : 56), base: y + 18, y: y - 22 }
+    return { x: x + side * (here ? buddySize.value * 0.36 + 34 : 56), base: y + 18, y: y - 22 }
   }),
 )
 const known = (stop, i) => stop.known ?? (props.complete || i < doneCount.value)
@@ -112,7 +116,7 @@ function labelStyle(i) {
   const [x, y] = g.stops[i]
   if (g.vertical) {
     const right = i % 2 === 0
-    const gap = i === stopAt.value && props.at >= 0 ? props.buddy * 0.36 + 10 : 32
+    const gap = i === stopAt.value && props.at >= 0 ? buddySize.value * 0.36 + 10 : 32
     return right
       ? { left: `${x + gap}px`, right: '0', top: `${y}px`, transform: 'translateY(-50%)' }
       : {
@@ -272,6 +276,22 @@ defineExpose({
           stroke-linecap="round"
         />
       </template>
+      <!-- 끊어진 곳: 바탕색으로 길을 자르고 양쪽 끝에 빨간 막음줄을 세운다 (퀴즈에서 틀린 문항) -->
+      <template v-for="(s, i) in stops" :key="`b${i}`">
+        <g
+          v-if="s.broken"
+          :transform="`translate(${geo.stops[i][0]} ${geo.stops[i][1]})${geo.vertical ? ' rotate(90)' : ''}`"
+          data-way="gap"
+        >
+          <rect x="-14" y="-28" width="28" height="62" class="fill-bg" />
+          <path
+            d="M-15-24v50M15-24v50"
+            class="stroke-danger"
+            stroke-width="5"
+            stroke-linecap="round"
+          />
+        </g>
+      </template>
       <g v-if="geo.end" :transform="`translate(${geo.end[0]} ${geo.end[1] - 20})`">
         <path
           d="M-46 8v-86a46 46 0 0 1 92 0v86"
@@ -311,7 +331,7 @@ defineExpose({
         transform: 'translate(-50%, calc(-96.3% + 4px))',
       }"
     >
-      <WayBuddy ref="man" :size="buddy" :mood="mood" :pose="pose" />
+      <WayBuddy ref="man" :size="buddySize" :mood="mood" :pose="pose" />
     </span>
     <ol class="m-0 list-none p-0" :aria-label="label">
       <li

@@ -131,7 +131,7 @@ async function saveNote() {
       <li v-for="(citation, i) in code" :key="`code-${i}`">
         <button
           type="button"
-          class="min-h-11 rounded-sm bg-surface px-3 py-1 text-start font-mono text-sm wrap-anywhere text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
+          class="min-h-11 rounded-sm bg-surface-2 px-3 py-1 text-start font-mono text-sm wrap-anywhere text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
           data-action="open-citation"
           @click="emit('open-code', citation)"
         >
@@ -146,7 +146,7 @@ async function saveNote() {
       <li v-for="card in cards" :key="`card-${card.conceptId}`" data-kind="CARD">
         <RouterLink
           :to="`/concepts/${card.conceptId}`"
-          class="inline-flex min-h-11 items-center rounded-sm bg-surface px-3 text-sm text-text no-underline hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
+          class="inline-flex min-h-11 items-center rounded-sm bg-surface-2 px-3 text-sm text-text no-underline hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
         >
           개념 카드 · {{ card.ref }}
         </RouterLink>

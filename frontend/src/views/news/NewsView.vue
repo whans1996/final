@@ -2,7 +2,7 @@
 // SC-47 개발 뉴스 (FR-1f AC76, `/news`). GET /api/news: 내 분석 개념과 겹치는 글이 위, 그 안에서는 최신순.
 // 제목·출처·발췌만 보이고 누르면 원문이 새 창으로 열린다 (Hacker News·기업 기술블로그 RSS, 언론 기사 없음).
 // 글마다 이어지는 개념 칩이 있고, 내 코드에 나온 개념은 그 분석 방의 서랍 카드로 열린다.
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { errorMessage } from '@/api/http'
 import { fetchNews } from '@/api/news'
 import RowList from '@/components/common/RowList.vue'
@@ -32,29 +32,47 @@ async function load() {
   }
 }
 
+// UX-18 AC18 (시안 news): 내 분석 개념과 이어지는 글을 따로 묶는다. 한쪽만 있으면 제목 없이 하나로 보인다
+const groups = computed(() => {
+  const mine = items.value.filter((item) => item.related)
+  const rest = items.value.filter((item) => !item.related)
+  if (!mine.length || !rest.length) return [{ key: 'all', title: '', items: items.value }]
+  return [
+    { key: 'related', title: '내 프로젝트와 이어지는 글', items: mine },
+    { key: 'rest', title: '그 밖의 소식', items: rest },
+  ]
+})
+
 onMounted(load)
 </script>
 
 <template>
-  <section class="flex min-w-0 flex-col gap-4 pt-6 pb-8 sm:gap-5 sm:pt-7" data-view="news">
+  <section
+    class="mx-auto flex w-full max-w-[52rem] min-w-0 flex-col gap-4 pt-6 pb-8 sm:gap-5 sm:pt-7"
+    data-view="news"
+  >
     <header>
-      <h1 class="m-0 text-xl font-black sm:text-2xl">개발 뉴스</h1>
-      <p class="m-0 mt-1 max-w-[52em]">
+      <h1 class="m-0 text-xl font-extrabold sm:text-[2rem]">개발 뉴스</h1>
+      <p class="m-0 mt-1 text-text-muted">
         Hacker News와 기업 기술블로그의 새 글이에요. 내 프로젝트에 나온 개념과 이어지는 글을 위에
         모았어요. 제목을 누르면 원문이 새 창으로 열려요.
       </p>
     </header>
-    <div class="rounded-md bg-surface px-5 py-2 sm:px-7">
-      <RowList
-        :loading="loading"
-        :error="loadError"
-        :empty="items.length === 0"
-        empty-message="아직 모은 글이 없어요. 새 글은 3시간마다 들어와요."
-        class="[&>li:first-child]:border-t-0"
-        @retry="load"
-      >
-        <NewsRow v-for="item in items" :key="item.id" :item="item" />
-      </RowList>
-    </div>
+    <RowList
+      v-if="loading || loadError || items.length === 0"
+      :loading="loading"
+      :error="loadError"
+      :empty="items.length === 0"
+      empty-message="아직 모은 글이 없어요. 새 글은 3시간마다 들어와요."
+      @retry="load"
+    />
+    <template v-else>
+      <section v-for="group in groups" :key="group.key" class="mt-2" :data-news-group="group.key">
+        <h2 v-if="group.title" class="m-0 mb-2 text-lg font-bold">{{ group.title }}</h2>
+        <ul class="m-0 list-none p-0">
+          <NewsRow v-for="item in group.items" :key="item.id" :item="item" />
+        </ul>
+      </section>
+    </template>
   </section>
 </template>

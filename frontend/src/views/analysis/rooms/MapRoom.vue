@@ -1,5 +1,6 @@
 <script setup>
-// FR-1a 지도 방 (/analyses/:id/map). 하위 보기 ?tab=features(기본, 기능 지도)·structure(파일 연결)·files(파일)·flows(실행 흐름).
+// FR-1a 지도 방 (/analyses/:id/map). 하위 보기 ?tab=features(기본, 동네 지도)·structure(파일 연결)·files(파일)·flows(실행 흐름)·guide(보는 법).
+// UX-18 AC9~AC13: 첫 보기는 동네 지도(TownMap)이고 노선도(FeatureMap)는 그 아래 접어 둔다. 지도를 그릴 수 없으면 노선도를 바로 보인다.
 // UX-17 AC29: 기능이 지나는 길과 파일끼리의 연결을 한 쪽에 쌓지 않고 보기를 나눈다. 기능 지도에 그릴 것이 없거나(API 없음),
 // 흐름 겹치기·바뀐 파일·둘러보기·팀 겹치기 주소로 왔으면 파일 연결이 기본이다.
 // 예전 분석 화면의 탭 세 개를 그대로 넣는다 (AC12: 탭 컴포넌트는 고치지 않는다):
@@ -25,17 +26,20 @@ import AnalysisFlowsTab from '@/components/analysis/AnalysisFlowsTab.vue'
 import CodeSearchBox from '@/components/analysis/CodeSearchBox.vue'
 import TeamMapOverlay from '@/components/team/TeamMapOverlay.vue'
 import JobFocusNote from '@/components/job/JobFocusNote.vue'
+import CityGuide from '@/components/analysis/map/CityGuide.vue'
 import FeatureMap from '@/components/analysis/map/FeatureMap.vue'
+import TownMap from '@/components/analysis/map/TownMap.vue'
 import FactBadge from '@/components/analysis/room/FactBadge.vue'
 import CustomUnitPicker from '@/components/analysis/flow/CustomUnitPicker.vue'
 import { keepRoomQuery, roomLink } from '@/utils/codeLink'
 import { markMapSeen } from '@/utils/firstJourney'
 
 const ALL_VIEWS = [
-  { name: 'features', label: '기능 지도' },
+  { name: 'features', label: '지도' },
   { name: 'structure', label: '파일 연결' },
   { name: 'files', label: '파일' },
   { name: 'flows', label: '실행 흐름' },
+  { name: 'guide', label: '보는 법' },
 ]
 const DATA_DEPENDENT = new Set(['files', 'flows'])
 
@@ -61,7 +65,10 @@ const hasFeatures = computed(
       ctx.flowPicking.value ||
       (analysis.value?.overview?.apis?.length ?? 0) > 0),
 )
-const VIEWS = computed(() => ALL_VIEWS.filter((v) => v.name !== 'features' || hasFeatures.value))
+// "보는 법"은 동네 지도를 설명하므로 지도가 있을 때만 둔다
+const VIEWS = computed(() =>
+  ALL_VIEWS.filter((v) => !['features', 'guide'].includes(v.name) || hasFeatures.value),
+)
 const defaultView = computed(() => {
   const q = route.query
   return hasFeatures.value && !(q.flow || q.team || q.changed || q.tour) ? 'features' : 'structure'
@@ -90,6 +97,15 @@ function selectView(name, { replace = false } = {}) {
   const to = { query: { ...route.query, tab: name } }
   if (replace) router.replace(to)
   else router.push(to)
+}
+
+// 동네 지도를 그렸나 ('loading' | 'ready' | 'none'). 못 그리면 노선도를 대신 편다
+const townState = ref('loading')
+const lineMapOpen = ref(false)
+const tourTick = ref(0)
+function startCityTour() {
+  tourTick.value++
+  selectView('features')
 }
 
 const visited = ref(new Set())
@@ -235,28 +251,56 @@ const {
           v-if="visited.has(view.name)"
           :key="`${view.name}:${epoch[view.name] ?? 0}`"
           :active="activeView === view.name"
-          class="flex min-w-0 flex-col gap-5 pt-3"
+          class="flex min-w-0 flex-col gap-5"
+          :class="view.name === 'features' ? '' : 'pt-3'"
           :data-panel="view.name"
         >
           <template v-if="view.name === 'features'">
-            <!-- data-coach: FR-1b AC22 이 방을 처음 열 때 한 번 뜨는 말풍선 자리 -->
-            <p
-              class="m-0 flex flex-wrap items-center gap-2 text-sm text-text-muted"
-              data-coach="map-room"
-            >
-              기능을 고르면 요청이 어느 파일을 지나는지 보여요. <FactBadge kind="code" />
-            </p>
-            <FeatureMap
+            <TownMap
               :analysis-id="analysis.id"
               :units="flowUnits"
               :mine="mine"
-              :run="ctx.flowFullRun.value"
+              :read-ids="ctx.journey.readIds.value"
               :picking="ctx.flowPicking.value"
+              :version="mapDataVersion"
+              :tour-tick="tourTick"
+              @state="townState = $event"
+              @make-fail="selectView('flows')"
               @select-file="selectFile"
-              @replay="selectView('flows')"
-              :waiting="ctx.flowListLoading.value"
-              @links="selectView('structure')"
             />
+            <p
+              v-if="townState === 'ready'"
+              class="m-0 flex flex-wrap items-center gap-2 text-sm text-text-muted"
+            >
+              건물·길 <FactBadge kind="code" /> 단계 설명 <FactBadge kind="ai" />
+            </p>
+            <component
+              :is="townState === 'none' || ctx.flowPicking.value ? 'div' : 'details'"
+              v-if="townState !== 'loading'"
+              class="min-w-0"
+              data-fold="line-map"
+              @toggle="lineMapOpen = $event.target.open"
+            >
+              <summary
+                v-if="townState === 'ready' && !ctx.flowPicking.value"
+                class="flex min-h-12 w-fit cursor-pointer items-center font-bold text-primary hover:underline"
+              >
+                노선도로 보기
+              </summary>
+              <FeatureMap
+                v-if="lineMapOpen || townState === 'none' || ctx.flowPicking.value"
+                class="mt-3"
+                :analysis-id="analysis.id"
+                :units="flowUnits"
+                :mine="mine"
+                :run="ctx.flowFullRun.value"
+                :picking="ctx.flowPicking.value"
+                :waiting="ctx.flowListLoading.value"
+                @select-file="selectFile"
+                @replay="selectView('flows')"
+                @links="selectView('structure')"
+              />
+            </component>
           </template>
           <template v-else-if="view.name === 'structure'">
             <TeamMapOverlay
@@ -265,9 +309,17 @@ const {
               :team-id="teamOverlay.teamId"
               :project-id="teamOverlay.projectId"
             />
+            <!-- data-coach: FR-1b AC22 이 방을 처음 열 때 한 번 뜨는 말풍선 자리. 동네 지도가 있으면 캐릭터 안내가 대신한다 -->
             <p
+              v-if="hasFeatures"
               class="m-0 flex flex-wrap items-center gap-2 text-sm text-text-muted"
-              :data-coach="hasFeatures ? null : 'map-room'"
+            >
+              층·API·연결 <FactBadge kind="code" /> 파일 설명 글 <FactBadge kind="ai" />
+            </p>
+            <p
+              v-else
+              class="m-0 flex flex-wrap items-center gap-2 text-sm text-text-muted"
+              data-coach="map-room"
             >
               층·API·연결 <FactBadge kind="code" /> 파일 설명 글 <FactBadge kind="ai" />
             </p>
@@ -363,6 +415,7 @@ const {
             @flow-deleted="onFlowDeleted"
             @flows-done="onFlowsDone"
           />
+          <CityGuide v-else-if="view.name === 'guide'" @tour="startCityTour" />
         </TabActiveScope>
       </template>
     </BaseTabs>

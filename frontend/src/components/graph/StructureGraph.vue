@@ -455,7 +455,7 @@ function minimapClass(node) {
 }
 
 const chipBase =
-  'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+  'inline-flex items-center gap-1.5 min-h-9 rounded-sm border-2 px-3 py-1 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
 // AU-1 AC24: 켜짐은 실선 테두리·채움, 꺼짐은 점선 테두리·취소선이라 색이 아니어도 구분된다
 function chipClass(on) {
   return [

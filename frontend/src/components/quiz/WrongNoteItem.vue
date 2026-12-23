@@ -64,12 +64,15 @@ watch(
       <!-- UX-8 AC35: 흐름 예측 문항은 머리 한 줄과 같은 코드 칸 -->
       <p
         v-if="item.type === 'PREDICT_NEXT'"
-        class="m-0 text-xs font-semibold text-text-muted"
+        class="m-0 text-sm font-semibold text-text-muted"
         data-part="predict-head"
       >
         흐름 예측
       </p>
-      <p class="m-0 text-xl font-extrabold whitespace-pre-wrap wrap-anywhere" data-part="question">
+      <p
+        class="m-0 text-lg leading-snug font-bold whitespace-pre-wrap wrap-anywhere"
+        data-part="question"
+      >
         <InlineCode :text="item.question" />
       </p>
     </div>
@@ -78,18 +81,18 @@ watch(
       :code="item.code"
       data-part="code"
     />
-    <!-- UX-17 (시안 Wrong): 정답은 연주황 칸, 내 답은 파란 테두리. 무엇인지는 글자가 말한다 -->
+    <!-- UX-18: 정답은 초록 칸, 내 답은 붉은 칸. 무엇인지는 글자가 말한다 -->
     <ol class="m-0 grid min-w-0 list-none grid-cols-1 gap-2.5 p-0 sm:grid-cols-2">
       <li
         v-for="(choice, index) in item.choices"
         :key="index"
-        class="relative flex min-h-14 min-w-0 flex-wrap items-center gap-x-2 rounded-sm border-3 px-5 py-2.5 break-words"
+        class="relative flex min-h-14 min-w-0 flex-wrap items-center gap-x-2 rounded-sm border-2 px-4 py-2.5 break-words"
         :class="
           index === item.answerIndex
-            ? 'border-way-soft bg-way-soft font-semibold'
+            ? 'border-success-soft bg-success-soft font-semibold'
             : index === item.selectedIndex
-              ? 'border-primary bg-bg font-semibold'
-              : 'border-bg bg-bg'
+              ? 'border-danger-soft bg-danger-soft font-semibold'
+              : 'border-border bg-bg'
         "
         :data-choice="index"
         :data-answer="index === item.answerIndex ? '' : undefined"
@@ -97,13 +100,13 @@ watch(
       >
         <span
           v-if="index === item.answerIndex"
-          class="inline-flex shrink-0 items-center gap-1 font-bold"
+          class="inline-flex shrink-0 items-center gap-1 font-bold text-success"
           data-role="answer-check"
           ><Check class="size-4" aria-hidden="true" stroke-width="3" />정답</span
         >
         <span
           v-if="index === item.selectedIndex"
-          class="shrink-0 font-bold text-primary"
+          class="shrink-0 font-bold text-danger"
           data-role="my-answer"
           >내 답 (오답)</span
         >

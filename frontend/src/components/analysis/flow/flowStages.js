@@ -9,6 +9,23 @@ export const FLOW_STAGES = [
   { key: 'interview', api: 'INTERVIEW', label: '면접' },
 ]
 
+/** 위쪽 진행 길에서 단계마다 차지하는 폭 (UX-18 AC14). 칸이 많은 읽기·확인이 길어야 한 칸 걷는 것이 보인다 */
+export const STAGE_SPANS = { read: 4, check: 3, explain: 2, interview: 2 }
+
+/**
+ * 진행 길에서 캐릭터가 선 자리 (0~1).
+ * @param {string} stage 지금 단계
+ * @param {number} within 그 단계 안에서 온 만큼 (0~1)
+ */
+export function wayProgress(stage, within = 0, { readOnly = false } = {}) {
+  if (readOnly) return within
+  const spans = Object.values(STAGE_SPANS)
+  const total = spans.reduce((a, b) => a + b, 0)
+  const i = Math.max(0, STAGE_KEYS.indexOf(stage))
+  const before = spans.slice(0, i).reduce((a, b) => a + b, 0)
+  return (before + spans[i] * Math.max(0, Math.min(1, within))) / total
+}
+
 const STAGE_KEYS = FLOW_STAGES.map((s) => s.key)
 
 /** 주소(?stage=)에서 받은 값이 화면 단계인지 */

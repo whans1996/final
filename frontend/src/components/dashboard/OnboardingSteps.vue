@@ -5,7 +5,7 @@
 import StateIcon from '@/components/common/StateIcon.vue'
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
-import { BookOpen, Map as MapIcon, MessageSquare, RotateCcw, Upload } from 'lucide-vue-next'
+import WayRoad from '@/components/way/WayRoad.vue'
 import { firstJourneySteps } from '@/utils/firstJourney'
 import { roomLink } from '@/utils/codeLink'
 import { useAuthStore } from '@/stores/auth'
@@ -15,16 +15,9 @@ const props = defineProps({
   onboarding: { type: Object, required: true },
   /** 지도·흐름으로 갈 분석 (대시보드의 최근 분석). 없으면 분석 목록으로 간다 */
   analysisId: { type: Number, default: null },
-  /** 새 회원의 첫 화면: 다섯 칸을 큰 동그라미 길로 보인다 (UX-17) */
+  /** 새 회원의 첫 화면: 다섯 칸을 큰 길로 보인다 (UX-18) */
   large: { type: Boolean, default: false },
 })
-const ICONS = {
-  analyze: Upload,
-  map: MapIcon,
-  'flow-read': BookOpen,
-  'flow-explained': MessageSquare,
-  review: RotateCcw,
-}
 
 const auth = useAuthStore()
 const steps = computed(() => {
@@ -43,42 +36,40 @@ const steps = computed(() => {
 })
 const doneCount = computed(() => steps.value.filter((s) => s.done).length)
 const currentKey = computed(() => steps.value.find((s) => !s.done)?.key ?? null)
+const currentAt = computed(() => steps.value.findIndex((s) => s.key === currentKey.value))
+const stops = computed(() =>
+  steps.value.map((s) => ({
+    key: s.key,
+    label: s.label,
+    to: s.done ? undefined : s.to,
+    known: s.done,
+    state: s.done ? '했어요' : s.key === currentKey.value ? '지금 할 일' : '아직',
+  })),
+)
 </script>
 
 <template>
-  <div class="min-w-0" :class="large ? '' : 'rounded-sm bg-bg px-4 py-3'" data-part="onboarding">
-    <h3 class="m-0 text-sm font-bold">
+  <div
+    class="min-w-0"
+    :class="large ? '' : 'rounded-sm bg-code-bg px-4 py-3'"
+    data-part="onboarding"
+  >
+    <h3 class="m-0 text-sm font-bold" :class="large ? 'sm:text-center' : ''">
       첫 여정 5칸
       <span class="font-num font-normal text-text-muted" data-field="journey-count"
         >{{ doneCount }}/5</span
       >
     </h3>
-    <ol
-      class="m-0 list-none p-0"
-      :class="large ? 'mt-3 grid gap-3 sm:grid-cols-5 sm:gap-0' : 'flex flex-wrap gap-x-4'"
-    >
+    <WayRoad v-if="large" :stops="stops" :at="currentAt" mood="curious" label="첫 여정" />
+    <ol v-else class="m-0 flex list-none flex-wrap gap-x-5 p-0">
       <li
         v-for="(step, i) in steps"
         :key="step.key"
-        class="relative flex min-w-0 items-center"
-        :class="large ? 'gap-4 sm:flex-col sm:gap-2 sm:text-center' : 'min-h-11 gap-1.5 text-sm'"
+        class="relative flex min-h-11 min-w-0 items-center gap-1.5 text-sm"
         :data-step="step.key"
         :data-done="step.done ? '' : undefined"
       >
-        <template v-if="large">
-          <span
-            v-if="i > 0"
-            class="absolute top-9 right-1/2 hidden h-2 w-full bg-rail sm:block"
-            aria-hidden="true"
-          />
-          <span
-            class="relative z-[1] grid size-14 shrink-0 place-items-center rounded-full border-[6px] bg-surface sm:size-20"
-            :class="step.key === currentKey || step.done ? 'border-ink' : 'border-rail'"
-            aria-hidden="true"
-            ><component :is="ICONS[step.key]" class="size-6 sm:size-7"
-          /></span>
-        </template>
-        <StateIcon v-else :state="step.done ? 'done' : 'todo'" />
+        <StateIcon :state="step.done ? 'done' : 'todo'" />
         <span class="min-w-0"
           ><span class="me-1 font-num text-text-muted">{{ i + 1 }}.</span>
           <span v-if="step.done" class="text-text-muted">{{ step.label }} (했어요)</span>

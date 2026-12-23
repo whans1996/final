@@ -121,7 +121,9 @@ watch(
 </script>
 
 <template>
-  <article class="flex min-w-0 flex-col gap-4 pt-4 pb-8 sm:gap-5 sm:pt-5">
+  <article
+    class="mx-auto flex w-full max-w-[47.5rem] min-w-0 flex-col gap-4 pt-4 pb-8 sm:gap-7 sm:pt-5"
+  >
     <BackLink v-if="notFound !== 'team'" :to="`/teams/${teamId}`" data-action="back-to-team"
       >팀으로</BackLink
     >
@@ -145,7 +147,7 @@ watch(
     <template v-else-if="data">
       <header class="flex flex-wrap items-center gap-x-5 gap-y-3">
         <div class="min-w-0 flex-[1_1_16rem]">
-          <h1 class="m-0 text-xl font-black sm:text-2xl wrap-anywhere">
+          <h1 class="m-0 text-xl font-extrabold sm:text-[2rem] wrap-anywhere">
             {{ data.title || data.projectName }}
           </h1>
           <p class="m-0 mt-1 text-text-muted">{{ data.sharedBy.nickname }} 님 공유</p>
@@ -162,10 +164,7 @@ watch(
         </BaseButton>
       </header>
 
-      <section
-        class="flex min-w-0 flex-col gap-3 rounded-md bg-surface p-5 sm:p-7"
-        data-section="team-challenge"
-      >
+      <section class="flex min-w-0 flex-col gap-3" data-section="team-challenge">
         <h2 class="m-0 text-lg font-bold">팀 목표</h2>
         <div v-if="challengeError" class="flex flex-wrap items-center gap-3">
           <p class="text-danger" role="alert" data-error="team-challenge">{{ challengeError }}</p>
@@ -199,7 +198,7 @@ watch(
         <ModuleUnderstandingBars :modules="data.modules" :totals-hidden="data.totalsHidden" />
       </section>
 
-      <section class="min-w-0 rounded-md bg-surface p-5 sm:p-7">
+      <section class="min-w-0">
         <h2 class="mt-0 mb-3 text-lg font-bold">멤버별</h2>
         <!-- 합계(solvedMemberCount)는 HIDDEN을 빼므로, HIDDEN인 본인만 풀었으면 0이어도 본인 행은 보인다 (WP-1 AC13) -->
         <p

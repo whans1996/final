@@ -9,6 +9,7 @@ import BaseBadge from '@/components/common/BaseBadge.vue'
 import RowItem from '@/components/common/RowItem.vue'
 import RowList from '@/components/common/RowList.vue'
 import { restrictedLabel, roleLabel } from './teamLabels'
+import BuddyFace from '@/components/way/BuddyFace.vue'
 
 const props = defineProps({
   /** @type {import('@/api/teams').TeamMemberStatus[]} */
@@ -66,11 +67,7 @@ function ownershipSentence(member) {
           data-role="member-line"
         >
           <span class="flex shrink-0 items-center gap-2">
-            <span
-              class="grid size-10 shrink-0 place-items-center rounded-full bg-primary-soft font-bold text-primary"
-              aria-hidden="true"
-              >{{ member.nickname.slice(0, 1) }}</span
-            >
+            <BuddyFace :name="member.nickname" :size="48" />
             <span class="font-semibold wrap-anywhere">{{ member.nickname }}</span>
             <BaseBadge v-if="member.me" tone="primary" data-role="me">나</BaseBadge>
             <span class="text-sm text-text-muted">{{ roleLabel(member.role) }}</span>
@@ -145,7 +142,7 @@ function ownershipSentence(member) {
           <button
             v-if="!restricted(member)"
             type="button"
-            class="mt-1 min-h-11 cursor-pointer self-start rounded-full border-0 bg-field px-4.5 text-sm font-semibold text-text hover:bg-primary-soft"
+            class="mt-1 min-h-11 cursor-pointer self-start press rounded-sm border-0 bg-surface px-4.5 [--edge:var(--vn-edge)] [--line:var(--vn-edge)] text-sm font-semibold text-text hover:bg-primary-soft"
             data-action="open-member"
             @click="emit('open', { userId: member.userId, nickname: member.nickname })"
           >

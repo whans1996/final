@@ -5,7 +5,6 @@
 // 알림 링크 #comment-{id}로 들어오면 받은 목록에서 그 댓글로 스크롤하고 잠깐 강조한다.
 // 같은 글을 보는 중 해시만 바뀌면(종 드롭다운의 같은 글 알림) 댓글을 다시 받아 그 댓글로 간다 (#408).
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
 import { createComment, fetchComments } from '@/api/posts'
 import { errorCode, errorDetails, errorMessage } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
@@ -224,13 +223,8 @@ function onEdit(id) {
 </script>
 
 <template>
-  <section
-    class="flex min-w-0 flex-col gap-4 rounded-md bg-surface-2 p-5 sm:p-7"
-    data-role="comments"
-  >
-    <h2 class="m-0 text-lg font-bold sm:text-[1.5rem]">
-      댓글{{ loading || loadError ? '' : ` ${total}` }}
-    </h2>
+  <section class="flex min-w-0 flex-col gap-4 border-t-2 border-border pt-6" data-role="comments">
+    <h2 class="m-0 text-lg font-bold">댓글{{ loading || loadError ? '' : ` ${total}` }}</h2>
 
     <div>
       <template v-if="auth.isLoggedIn">
@@ -250,14 +244,9 @@ function onEdit(id) {
           {{ formError }}
         </p>
       </template>
-      <RouterLink
-        v-else
-        :to="loginLink"
-        class="inline-flex min-h-13 items-center rounded-full bg-surface px-6 font-bold text-text no-underline hover:bg-primary-soft"
-        data-action="login-to-comment"
+      <BaseButton v-else variant="secondary" :to="loginLink" data-action="login-to-comment"
+        >로그인하고 댓글 남기기</BaseButton
       >
-        로그인하고 댓글 남기기
-      </RouterLink>
     </div>
 
     <p v-if="loading" class="text-text-muted">댓글을 불러오는 중…</p>
@@ -292,7 +281,7 @@ function onEdit(id) {
           />
           <li
             v-if="replyAfterId === comment.id"
-            class="motion-drop ms-6 rounded-[22px] bg-surface p-4"
+            class="motion-drop ps-6 sm:ps-14"
             data-role="reply-form"
           >
             <CommentForm

@@ -29,23 +29,25 @@ const WHAT_POINTS = [
   '면접 질문에 내 코드를 근거로 답해 봐요',
 ]
 
-const SECTION = 'mb-5 flex break-inside-avoid flex-col gap-3 rounded-md bg-surface p-5 sm:p-8'
+const SECTION = 'flex flex-col gap-3 border-t-2 border-border py-7'
 const TEXT = 'm-0 text-base leading-relaxed break-keep'
 </script>
 
 <template>
-  <section class="flex flex-col pt-6 pb-8 sm:pt-7" data-help-doc="start">
+  <section
+    class="mx-auto flex w-full max-w-[52rem] flex-col gap-6 pt-6 pb-10 sm:pt-8"
+    data-help-doc="start"
+  >
     <HelpHead
       title="처음 시작하기"
       lead="왜이코드를 처음 쓰는 분을 위한 안내예요. 5분이면 다 읽어요."
     />
 
-    <div class="mt-6">
-      <WayFeatureMap :guest="!auth.isLoggedIn" />
-      <!-- 넓으면 두 줄: 위에서 아래로 읽고 옆 줄로 넘어간다 -->
-      <div class="mt-5 lg:columns-2 lg:gap-5">
+    <div>
+      <WayFeatureMap :guest="!auth.isLoggedIn" title="왜?에 답할 때마다 길이 이어져요" />
+      <div class="mt-8">
         <section aria-labelledby="start-what" :class="SECTION">
-          <h2 id="start-what" class="m-0 text-xl">왜이코드는 무엇인가요?</h2>
+          <h2 id="start-what" class="m-0 text-lg font-bold">왜이코드는 무엇인가요?</h2>
           <!-- UX-8 AC46: 첫 문장은 서비스 한 줄 문구(utils/tagline.js). AC45: 한 줄 + 점 3개, 나머지는 더 보기 -->
           <MoreText :lead="WHAT_LEAD" :points="WHAT_POINTS" class="text-base leading-relaxed">
             <p class="m-0">
@@ -56,7 +58,7 @@ const TEXT = 'm-0 text-base leading-relaxed break-keep'
         </section>
 
         <section aria-labelledby="start-path" :class="SECTION">
-          <h2 id="start-path" class="m-0 text-xl">흐름 하나를 배우는 4단계</h2>
+          <h2 id="start-path" class="m-0 text-lg font-bold">흐름 하나를 배우는 4단계</h2>
           <p :class="TEXT">
             로그인, 글 등록처럼 기능 하나가 흐름 하나예요. 흐름마다 아래 순서로 배우고, 지금 단계는
             화면 위쪽 탭에 진하게 보여요.
@@ -66,9 +68,9 @@ const TEXT = 'm-0 text-base leading-relaxed break-keep'
               v-for="(step, i) in steps"
               :key="step.key"
               :data-step="step.key"
-              class="flex gap-4 border-t border-border py-3.5 first:border-t-0"
+              class="flex gap-4 border-t border-border py-4 first:border-t-0"
             >
-              <span class="font-num text-lg font-bold text-primary" aria-hidden="true">{{
+              <span class="font-num text-xl font-bold text-primary" aria-hidden="true">{{
                 i + 1
               }}</span>
               <span class="flex flex-col gap-1">
@@ -80,7 +82,7 @@ const TEXT = 'm-0 text-base leading-relaxed break-keep'
         </section>
 
         <section aria-labelledby="start-request" :class="SECTION">
-          <h2 id="start-request" class="m-0 text-xl">분석을 요청하는 법</h2>
+          <h2 id="start-request" class="m-0 text-lg font-bold">분석을 요청하는 법</h2>
           <ol class="m-0 flex flex-col gap-2 text-base leading-relaxed">
             <li>
               <RouterLink to="/analyses/new" data-action="go-request">분석 요청</RouterLink> 화면을
@@ -98,11 +100,11 @@ const TEXT = 'm-0 text-base leading-relaxed break-keep'
         </section>
 
         <section aria-labelledby="start-now" :class="SECTION" data-role="where-now">
-          <h2 id="start-now" class="m-0 text-xl">"지금 할 일"은 어디 있나요?</h2>
+          <h2 id="start-now" class="m-0 text-lg font-bold">"지금 할 일"은 어디 있나요?</h2>
           <ul class="m-0 flex flex-col gap-2 text-base leading-relaxed">
             <li>
-              <RouterLink to="/dashboard">대시보드</RouterLink>의 "이어서 하기" 카드 주 버튼이 지금
-              할 일이에요.
+              <RouterLink to="/dashboard">내 길</RouterLink>의 "이어서 하기" 카드 주 버튼이 지금 할
+              일이에요.
             </li>
             <li>
               분석 결과 화면에서는 위쪽의 주황 버튼이 다음 할 일이에요. 그 옆 탭(한눈에 · 지도 ·

@@ -120,7 +120,7 @@ function confirmReset() {
       <textarea
         v-model="draft"
         rows="8"
-        class="motion-drop block w-full resize-y rounded-sm border-0 bg-field px-5 py-4 text-base leading-relaxed focus-visible:outline-3 focus-visible:outline-primary"
+        class="motion-drop block w-full resize-y rounded-sm border-2 border-border-input bg-bg px-4.5 py-3.5 text-base leading-relaxed focus-visible:outline-3 focus-visible:outline-primary"
         :aria-label="`${title} 고치기`"
         data-input="script"
       />
@@ -145,7 +145,9 @@ function confirmReset() {
         </BaseButton>
       </div>
     </template>
-    <p v-else class="leading-relaxed whitespace-pre-line wrap-anywhere" data-script>{{ text }}</p>
+    <p v-else class="m-0 text-[17px] leading-[1.8] whitespace-pre-line wrap-anywhere" data-script>
+      {{ text }}
+    </p>
 
     <div v-if="!editing" class="mt-auto flex flex-wrap items-center gap-2 pt-1">
       <BaseButton

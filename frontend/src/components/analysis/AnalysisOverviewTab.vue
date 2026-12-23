@@ -167,7 +167,7 @@ function fileLink(fileId, line) {
       <!-- UX-7 AC9: 비유와 층별 역할은 "비유로 보기" 하나로 접는다 (첫 화면에 지도가 들어오게). 접혀도 DOM은 남는다 -->
       <details
         v-if="metaphor || layers.length"
-        class="mt-3 rounded-sm border border-border px-3 py-2"
+        class="mt-3 border-y-2 border-border py-3"
         data-fold="metaphor"
       >
         <summary class="cursor-pointer text-sm font-semibold">
@@ -176,7 +176,7 @@ function fileLink(fileId, line) {
         <div class="mt-2 flex flex-col gap-3">
           <blockquote
             v-if="metaphor"
-            class="border-l-4 border-primary bg-bg py-2 ps-4 pe-3"
+            class="m-0 rounded-sm bg-surface-2 px-4 py-3"
             data-section="metaphor"
           >
             <p class="font-semibold">이 프로젝트의 비유: {{ metaphor.theme }}</p>
@@ -219,7 +219,7 @@ function fileLink(fileId, line) {
       <!-- 긴 스택 요약이 390px에서 가로 스크롤을 만들지 않게 줄바꿈되는 칩 (NU-1e 화면 점검, BaseBadge는 줄바꿈 금지) -->
       <p v-if="stackSummary" class="m-0 text-sm text-text-muted" data-section="detected-stack">
         <span
-          class="inline-block max-w-full rounded-sm border border-border px-1.5 py-0.5 text-xs font-semibold wrap-anywhere"
+          class="inline-block max-w-full rounded-[0.6rem] bg-surface-2 px-2.5 py-1 text-xs font-semibold wrap-anywhere"
           data-chip="stack"
           >{{ stackSummary }}</span
         >
@@ -334,7 +334,7 @@ function fileLink(fileId, line) {
     </section>
 
     <!-- UX-7 AC10: API 목록은 접어 둔다 (입문자에게 첫 화면은 지도). 접혀도 DOM은 남는다 -->
-    <details data-section="apis" data-fold="apis" class="rounded-sm border border-border px-3 py-2">
+    <details data-section="apis" data-fold="apis" class="border-t-2 border-border py-3">
       <summary class="cursor-pointer text-base font-semibold">
         API 목록 <span class="font-num text-sm text-text-muted">{{ apis.length }}개</span>
       </summary>

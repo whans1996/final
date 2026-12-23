@@ -134,9 +134,9 @@ function goWrite() {
 </script>
 
 <template>
-  <!-- UX-17 시안 Explore: 게시판 알약·찾기·글쓰기가 한 줄, 아래 흰 판에 글 행 -->
+  <!-- UX-18 AC18 (시안 community): 게시판 고르기·찾기·글쓰기가 한 줄, 아래는 판 없이 줄로 나눈 글 -->
   <section class="flex min-w-0 flex-col gap-4 pt-6 pb-8 sm:pt-7">
-    <h1 class="sr-only">커뮤니티</h1>
+    <h1 class="m-0 text-xl font-extrabold sm:text-[2rem]">커뮤니티</h1>
 
     <!-- 검색 줄과 글 목록이 지금 게시판 탭의 패널이다 (WP-12b AC23) -->
     <BoardTabs :model-value="conditions.boardType" @change="onBoardChange">
@@ -161,7 +161,7 @@ function goWrite() {
 
       <div
         v-else-if="items.length === 0"
-        class="flex flex-col items-start gap-3 rounded-md bg-surface p-5 sm:p-7"
+        class="flex flex-col items-start gap-3 py-4"
         data-section="empty"
       >
         <p class="m-0 text-lg font-bold wrap-anywhere">
@@ -183,10 +183,8 @@ function goWrite() {
       </div>
 
       <div v-else>
-        <ul
-          class="m-0 list-none rounded-md bg-surface px-3 py-2 sm:px-4 [&>li:first-child]:border-t-0"
-        >
-          <li v-for="post in items" :key="post.id" class="border-t-2 border-border py-1">
+        <ul class="m-0 list-none border-t-2 border-border p-0">
+          <li v-for="post in items" :key="post.id" class="border-b-2 border-border">
             <PostRow :post="post" />
           </li>
         </ul>

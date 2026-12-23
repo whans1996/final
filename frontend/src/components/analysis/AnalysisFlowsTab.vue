@@ -158,6 +158,8 @@ function selectScenario(group, value) {
 }
 
 // 재생을 열면 기록에 남기고(push), 단계를 옮기거나 닫으면 지금 기록을 바꾼다(replace)
+// UX-18: 재생을 열면 길이 넓게 보이게 한 줄로 두고 API 고르기는 아래로 내린다
+const replaying = computed(() => props.flowId != null && props.step != null)
 function onReplay(flow, step) {
   const open = props.flowId === flow.id && props.step != null
   emit('select-flow', flow.id, { step, replace: open || step == null })
@@ -341,7 +343,7 @@ async function confirmDelete() {
     </div>
 
     <details
-      class="rounded-md bg-surface px-5 py-4"
+      class="border-b-2 border-border pb-2"
       data-section="all-routes"
       @toggle="onRoutesToggle"
     >
@@ -363,11 +365,16 @@ async function confirmDelete() {
     <div
       v-if="flows !== null"
       class="grid grid-cols-1 items-start gap-6"
-      :class="{ 'min-[769px]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]': !readonly }"
+      :class="{ 'min-[769px]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]': !readonly && !replaying }"
     >
       <section
         v-if="!readonly"
-        class="flex min-w-0 flex-col gap-3 rounded-md bg-surface p-5 min-[769px]:sticky min-[769px]:top-32 min-[769px]:max-h-[calc(100dvh-9rem)] min-[769px]:overflow-y-auto"
+        class="flex min-w-0 flex-col gap-3"
+        :class="
+          replaying
+            ? 'order-last border-t-2 border-border pt-5'
+            : 'min-[769px]:sticky min-[769px]:top-32 min-[769px]:max-h-[calc(100dvh-9rem)] min-[769px]:overflow-y-auto'
+        "
         aria-label="API 선택"
       >
         <h2 class="text-base">API 고르기</h2>
@@ -409,7 +416,7 @@ async function confirmDelete() {
                 v-for="api in recommended"
                 :key="apiKey(api)"
                 type="button"
-                class="min-h-11 rounded-full bg-field px-4 font-mono text-xs hover:bg-primary-soft aria-pressed:bg-ink aria-pressed:text-bg"
+                class="min-h-11 rounded-sm border-2 border-border bg-bg px-3 font-mono text-sm hover:bg-code-bg aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary"
                 :aria-pressed="selected.includes(key(api, 'NORMAL')) ? 'true' : 'false'"
                 :data-recommended="apiKey(api)"
                 @click="pickRecommended(api)"
@@ -423,7 +430,7 @@ async function confirmDelete() {
             <input
               v-model="apiQuery"
               type="search"
-              class="rounded-full border border-border-input bg-field px-3.5 py-1.5"
+              class="min-h-11 rounded-sm border-2 border-border-input bg-bg px-3.5"
               placeholder="예: login, studies, POST"
               data-role="api-search"
             />
@@ -444,7 +451,7 @@ async function confirmDelete() {
             >
               <p
                 v-if="group"
-                class="m-0 mt-1 border-b border-border pb-1 text-xs font-bold text-text-muted"
+                class="m-0 mt-1 border-b border-border pb-1 text-sm font-bold text-text-muted"
                 :data-api-group="group"
               >
                 {{ group }}

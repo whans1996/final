@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import InterviewQuestionCard from '@/components/interview/InterviewQuestionCard.vue'
 import { question } from './fixtures'
@@ -168,5 +168,19 @@ describe('InterviewQuestionCard 흐름 칩 (UX-8 AC37)', () => {
 
     const { wrapper: plain } = await mountCard(question({ flowUnitId: null }))
     expect(plain.find('[data-flow-chip]').exists()).toBe(false)
+  })
+
+  it('UX18 AC17 한 문제 보기는 캐릭터가 묻고, 근거 코드가 여럿이면 첫 코드만 두고 버튼으로 편다', async () => {
+    const evidence = [
+      { fileId: 1, path: 'a/A.java', startLine: 1, endLine: 2 },
+      { fileId: 2, path: 'b/B.java', startLine: 3, endLine: 4 },
+    ]
+    const { wrapper } = await mountCard(question({ evidence }), { forceOpen: true })
+    await flushPromises()
+    expect(wrapper.find('[data-buddy], svg').exists()).toBe(true)
+    expect(wrapper.text()).toContain('A.java:1–2')
+    expect(wrapper.text()).not.toContain('B.java:3–4')
+    await wrapper.get('[data-action="more-evidence"]').trigger('click')
+    expect(wrapper.text()).toContain('B.java:3–4')
   })
 })

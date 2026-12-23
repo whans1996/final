@@ -153,7 +153,7 @@ function evidenceTitle(e) {
 
 <template>
   <section
-    class="flex flex-col gap-4 rounded-md bg-surface p-5 sm:p-7"
+    class="flex flex-col gap-4 border-t-2 border-border pt-6"
     aria-labelledby="cover-letter-interview-title"
     data-section="cover-letter-interview"
     :data-question-status="status ?? 'NONE'"
@@ -171,7 +171,7 @@ function evidenceTitle(e) {
           {{ pollFailed ? '만드는 상태를 확인하지 못했어요.' : '아직 만드는 중이에요.' }}
           <button
             type="button"
-            class="ms-1 underline"
+            class="ms-1 min-h-11 cursor-pointer font-bold text-primary hover:underline"
             data-action="recheck-questions"
             @click="watchPending()"
           >
@@ -240,24 +240,24 @@ function evidenceTitle(e) {
             :data-row-sentence="s.no"
           >
             <td class="block sm:table-cell sm:py-2 sm:pe-3">
-              <span class="block text-xs text-text-muted sm:hidden">자소서 문장</span>
+              <span class="block text-sm text-text-muted sm:hidden">자소서 문장</span>
               <p class="m-0 wrap-anywhere">
                 <span class="me-1 font-num text-text-muted">{{ s.no }}</span>{{ s.text ?? s.claim }}
               </p>
               <EvidenceMark
-                class="text-xs"
+                class="text-sm"
                 :kind="labelDef(s.label).kind"
                 :label="labelDef(s.label).label"
               />
             </td>
             <td class="block sm:table-cell sm:py-2 sm:pe-3" data-cell="evidence">
-              <span class="block text-xs text-text-muted sm:hidden">코드 근거</span>
+              <span class="block text-sm text-text-muted sm:hidden">코드 근거</span>
               <ul v-if="s.evidence?.length" class="m-0 flex list-none flex-col gap-1 p-0">
                 <li v-for="(e, index) in s.evidence" :key="index">
                   <RouterLink
                     :to="codeLink(check.analysisId, e)"
                     :title="evidenceTitle(e)"
-                    class="font-mono text-xs wrap-anywhere"
+                    class="font-mono text-sm wrap-anywhere"
                     data-action="open-evidence"
                     >{{ fileLinesLabel(e.path, e.startLine, e.endLine) }}</RouterLink
                   >
@@ -266,7 +266,7 @@ function evidenceTitle(e) {
               <span v-else class="text-text-muted">근거 없음</span>
             </td>
             <td class="block sm:table-cell sm:py-2" data-cell="answers">
-              <span class="block text-xs text-text-muted sm:hidden">내 면접 답변</span>
+              <span class="block text-sm text-text-muted sm:hidden">내 면접 답변</span>
               <p v-if="status !== 'DONE'" class="m-0 text-text-muted" data-state="no-question">
                 질문을 만들면 여기에 내 답이 이어져요.
               </p>
@@ -277,7 +277,7 @@ function evidenceTitle(e) {
                 {{ answersError }}
                 <button
                   type="button"
-                  class="ms-1 underline"
+                  class="ms-1 min-h-11 cursor-pointer font-bold text-primary hover:underline"
                   data-action="retry-answers"
                   @click="loadQuestions"
                 >
@@ -304,7 +304,7 @@ function evidenceTitle(e) {
                       {{ latestAnswer(q).answer }}
                     </p>
                     <p
-                      class="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs"
+                      class="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm"
                       data-role="answer-result"
                     >
                       <span v-if="latestAnswer(q).status === 'PENDING'" class="text-text-muted"

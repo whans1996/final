@@ -117,21 +117,14 @@ describe('BaseTabs (F-29a AC11)', () => {
     expect(tabs().map((t) => t.text())).toEqual(['쉬움!', '보통!', '어려움!'])
   })
 
-  it('UX-17 알약 묶음: 지금 탭만 잉크 바탕이고 밑줄이 없으며 44px이다', () => {
+  it('UX18 AC5 지금 탭 밑에 주황 차선이 깔리고(lane-mark) 44px 이상이며 알약 바탕이 없다', () => {
     mountTabs('normal')
     for (const tab of tabs()) {
       expect(tab.classes()).toEqual(
-        expect.arrayContaining([
-          'min-h-11',
-          'rounded-full',
-          'data-[state=active]:bg-ink',
-          'data-[state=active]:text-bg',
-        ]),
+        expect.arrayContaining(['lane-mark', 'min-h-12', 'data-[state=active]:text-text']),
       )
-      expect(tab.classes()).not.toContain('border-b-2')
+      expect(tab.classes()).not.toContain('rounded-full')
     }
-    expect(wrapper.find('[role="tablist"]').classes()).toEqual(
-      expect.arrayContaining(['rounded-full', 'bg-field']),
-    )
+    expect(wrapper.find('[role="tablist"]').classes()).not.toContain('bg-field')
   })
 })

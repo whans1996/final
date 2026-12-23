@@ -49,22 +49,14 @@ describe('AppHeader (F-29b AC2·AC9·AC12, UX-17)', () => {
     )
   })
 
-  it('#tabs 슬롯은 로고와 찾기 사이에 그린다', async () => {
-    const wrapper = await mountHeader({ tabs: '<nav data-tabs>탭</nav>' })
+  it('UX18 AC5 #nav 슬롯(메뉴)은 로고와 찾기 사이에 그린다', async () => {
+    const wrapper = await mountHeader({ nav: '<nav data-tabs>메뉴</nav>' })
     const row = [...wrapper.get('header > div').element.children]
     const at = (selector) =>
       row.findIndex((el) => el.matches(selector) || el.querySelector(selector))
 
     expect(at('[data-logo]')).toBeLessThan(at('[data-tabs]'))
     expect(at('[data-tabs]')).toBeLessThan(at('[data-action="open-palette"]'))
-  })
-
-  it('compactSearch면 640 미만에서 찾기 단추를 접는다', async () => {
-    const compact = await mountHeader({}, { member: true, compactSearch: true })
-    const plain = await mountHeader({}, { member: true })
-
-    expect(compact.get('[data-action="open-palette"]').classes()).toContain('max-sm:hidden')
-    expect(plain.get('[data-action="open-palette"]').classes()).not.toContain('max-sm:hidden')
   })
 })
 
@@ -74,7 +66,7 @@ describe('AppHeader 로고 (NU-1c AC-C1, UX-17)', () => {
     const logo = wrapper.get('a[data-logo]')
 
     expect(logo.attributes('href')).toBe('/dashboard')
-    expect(logo.attributes('aria-label')).toBe('왜이코드 WayCode, 대시보드로')
+    expect(logo.attributes('aria-label')).toBe('왜이코드 WayCode, 내 길로')
     expect(logo.get('[data-wordmark="ko"]').text()).toBe('왜이코드')
     expect(logo.get('[data-wordmark="en"]').text()).toBe('WayCode')
   })

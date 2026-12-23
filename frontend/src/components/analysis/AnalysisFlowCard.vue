@@ -230,7 +230,7 @@ const noFailurePath = computed(
         </template>
         <li v-for="(step, i) in flow.steps ?? []" :key="step.no" class="flex gap-3" data-step>
           <span
-            class="size-[1.8em] flex-none rounded-full bg-primary text-center text-sm leading-[1.8em] font-bold text-on-solid"
+            class="size-[1.8em] flex-none rounded-[8px] bg-primary text-center text-sm leading-[1.8em] font-bold text-on-solid"
           >
             {{ step.no }}
           </span>

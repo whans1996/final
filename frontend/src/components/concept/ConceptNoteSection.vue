@@ -114,7 +114,7 @@ async function remove() {
         rows="5"
         :aria-invalid="length > MAX || undefined"
         aria-describedby="concept-note-count"
-        class="rounded-[26px] border-0 bg-field px-5 py-4 w-full text-text read-only:text-text-muted"
+        class="rounded-sm border-2 border-border-input bg-bg px-4.5 py-4 w-full text-text read-only:text-text-muted"
         @input="onInput"
       />
       <p

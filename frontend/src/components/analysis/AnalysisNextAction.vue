@@ -116,28 +116,27 @@ watch(
 </script>
 
 <template>
-  <!-- NU-1e AC-E1: 머리 오른쪽 "다음 할 일" 카드 (왼쪽 길 막대 + 큰 주 버튼). 탭 바 알약은 부모가 decided로 받아 그린다.
+  <!-- NU-1e AC-E1: 머리 오른쪽 "다음 할 일" 카드 (큰 주 버튼). 탭 바 알약은 부모가 decided로 받아 그린다.
        NU-2 AC1: 640 미만은 시안 Q-Mobile처럼 낮게 (덧붙인 링크는 숨김) 해 탭 줄이 하단 탭 바 위 첫 화면에 들어오게 한다 -->
   <section
     v-if="action && !headless"
-    class="relative overflow-hidden rounded-md border border-border bg-surface py-3 pr-4 pl-5 shadow-1 sm:py-5 sm:pr-5 sm:pl-6"
+    class="rounded-md bg-surface px-4 py-3 sm:px-5 sm:py-5"
     aria-labelledby="next-action-title"
     data-section="next-action"
   >
-    <span class="absolute inset-y-0 left-0 w-1 bg-primary" aria-hidden="true" />
     <h2 id="next-action-title" class="m-0 mb-1.5 text-xs font-semibold text-text-muted">
       다음 할 일
     </h2>
     <RouterLink
       :to="action.to"
-      class="flex min-h-11 items-center justify-between gap-3 rounded-sm bg-primary px-4 text-base font-bold sm:min-h-13 sm:text-lg text-on-solid no-underline hover:bg-primary-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      class="press flex min-h-11 items-center justify-between gap-3 rounded-sm bg-way px-5 sm:min-h-13 text-base font-bold text-on-way no-underline [--edge:var(--vn-way-edge)] hover:bg-way-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       :data-next="kind"
       data-e2e="next-action"
       >{{ action.label }}</RouterLink
     >
     <p
       v-if="extras.length"
-      class="m-0 mt-4 hidden flex-col gap-1 border-t border-dashed border-border pt-3 sm:flex"
+      class="m-0 mt-4 hidden flex-col gap-1 border-t-2 border-border pt-3 sm:flex"
       data-next-extra
     >
       <template v-for="extra in extras" :key="extra.key">

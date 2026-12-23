@@ -163,8 +163,8 @@ async function openMore(wrapper) {
 
 /** 화면 바로 아래 구역 (h1 제외) */
 const topSections = (wrapper) =>
-  [...wrapper.element.children]
-    .filter((el) => el.hasAttribute('data-section'))
+  [...wrapper.element.querySelectorAll('[data-section]')]
+    .filter((el) => !el.parentElement.closest('[data-section]'))
     .map((el) => `${el.tagName.toLowerCase()}:${el.getAttribute('data-section')}`)
 
 // resetAllMocks 뒤에도 기본 사용량을 돌려주게 구현을 vi.fn에 둔다 (Vitest는 reset 때 원래 구현으로 되돌린다)
@@ -248,7 +248,7 @@ describe('DashboardView (NU-3 C3 대시보드 3구역)', () => {
     const card = wrapper.get('[data-section="continue-card"] [data-role="continue-card"]')
     expect(card.attributes('data-kind')).toBe('journey')
     expect(card.text()).toContain('project1')
-    expect(card.get('[data-role="continue-what"]').text()).toContain('지금 단계: 말해 보기')
+    expect(card.get('[data-role="continue-what"]').text()).toBe('내 코드로 말해 볼 차례예요')
     const button = card.get('[data-action="continue"]')
     expect(button.text()).toBe('면접 질문에 답해 보기')
     expect(button.attributes('href')).toBe('/analyses/101/talk')
@@ -268,9 +268,10 @@ describe('DashboardView (NU-3 C3 대시보드 3구역)', () => {
     const { wrapper } = await mountView()
 
     const card = wrapper.get('[data-section="continue-card"] [data-role="continue-card"]')
-    expect(card.get('[data-role="continue-what"]').text()).toContain('지금 흐름: 로그인')
+    expect(card.get('[data-role="continue-what"]').text()).toBe('로그인 흐름, 확인할 차례예요')
+    // UX-18: 흐름 이름은 제목이 말하고 버튼은 할 일만 적는다
     const button = card.get('[data-action="continue"]')
-    expect(button.text()).toBe('로그인 흐름 · 확인 문제 풀기')
+    expect(button.text()).toBe('확인 문제 풀기')
     expect(button.attributes('href')).toBe('/analyses/101/learn/9')
   })
 
@@ -302,14 +303,14 @@ describe('DashboardView (NU-3 C3 대시보드 3구역)', () => {
     expect(card.get('[data-action="continue"]').attributes('href')).toBe('/analyses/41/quiz')
   })
 
-  it('FR-1g AC85 구역이 주 지표 → 연속 기록 → 이어서 하기 → 오늘의 길 → 내 프로젝트 → 기록 더 보기(기본 접힘)다', async () => {
+  it('FR-1g AC85 UX18 AC8 구역이 이어서 하기 → 이번 주 → 주 지표 → 오늘의 길 → 내 프로젝트 → 기록 더 보기(기본 접힘)다', async () => {
     const { wrapper } = await mountView()
 
-    expect(wrapper.find('h1').text()).toBe('대시보드')
+    expect(wrapper.find('h1').text()).toBe('내 길')
     expect(topSections(wrapper)).toEqual([
-      'section:explainable-flows',
-      'section:streak',
       'section:continue-card',
+      'section:streak',
+      'section:explainable-flows',
       'section:today-panel',
       'section:my-projects',
       'details:more-records',
@@ -400,7 +401,9 @@ describe('DashboardView (NU-3 C3 대시보드 3구역)', () => {
     expect(usersApi.fetchInterviewReadiness).toHaveBeenCalledTimes(1)
     expect(challengesApi.fetchMyChallenges).not.toHaveBeenCalled()
     expect(learningApi.fetchNcsProgress).not.toHaveBeenCalled()
-    expect(learningApi.fetchLearningCalendar).not.toHaveBeenCalled()
+    // UX-18: "이번 주" 일곱 칸이 이번 주가 걸친 달만 부른다. 달력 절은 펼칠 때
+    const weekCalls = learningApi.fetchLearningCalendar.mock.calls.length
+    expect(section(wrapper, 'calendar').exists()).toBe(false)
     expect(recommendationsApi.fetchRecommendations).not.toHaveBeenCalled()
     expect(jobsApi.fetchJobMap).not.toHaveBeenCalled()
     expect(section(wrapper, 'challenges').exists()).toBe(false)
@@ -423,7 +426,7 @@ describe('DashboardView (NU-3 C3 대시보드 3구역)', () => {
     expect(more.get('#job-map').attributes('data-section')).toBe('job-map-card')
     expect(challengesApi.fetchMyChallenges).toHaveBeenCalledTimes(1)
     expect(learningApi.fetchNcsProgress).toHaveBeenCalledTimes(1)
-    expect(learningApi.fetchLearningCalendar).toHaveBeenCalledTimes(1)
+    expect(learningApi.fetchLearningCalendar).toHaveBeenCalledTimes(weekCalls + 1)
     expect(recommendationsApi.fetchRecommendations).toHaveBeenCalledWith({ size: 5 })
     // 학습 현황은 오늘의 길과 같은 응답을 쓴다
     expect(learningApi.fetchLearningSummary).toHaveBeenCalledTimes(1)

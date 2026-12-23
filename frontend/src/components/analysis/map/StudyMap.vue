@@ -246,7 +246,7 @@ watch(box, () => {
       </p>
       <button
         type="button"
-        class="min-h-11 cursor-pointer rounded-full bg-surface px-4.5 text-sm font-semibold text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        class="min-h-11 cursor-pointer rounded-sm border-2 border-border bg-bg px-4 text-sm font-semibold text-text hover:bg-code-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         :aria-pressed="showAll ? 'true' : 'false'"
         data-action="toggle-all-lines"
         @click="showAll = !showAll"
@@ -275,7 +275,7 @@ watch(box, () => {
     <p v-if="overflowing" class="m-0 text-sm text-text-muted" data-role="study-scroll-hint">
       열이 많아 오른쪽이 가려져 있어요. 지도를 옆으로 밀면 나머지 층이 보여요 →
     </p>
-    <div ref="scroller" class="overflow-x-auto rounded-md bg-surface p-5" data-role="study-box">
+    <div ref="scroller" class="overflow-x-auto rounded-md bg-surface-2 p-5" data-role="study-box">
       <div
         ref="canvas"
         class="relative isolate mx-auto"
@@ -374,13 +374,13 @@ watch(box, () => {
           v-for="n in layout.nodes"
           :key="n.fileId"
           type="button"
-          class="absolute flex items-center gap-2 overflow-hidden rounded-full border-2 px-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          class="absolute flex items-center gap-2 overflow-hidden rounded-[10px] border-2 px-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           :class="[
             openFileId === n.fileId || tourStep?.fileId === n.fileId
               ? 'border-way bg-way text-on-way'
               : litId === n.fileId || linked.has(n.fileId)
-                ? 'border-way bg-surface text-text'
-                : 'border-transparent bg-surface text-text hover:border-way',
+                ? 'border-way bg-surface-raised text-text'
+                : 'border-border bg-surface-raised text-text hover:border-way',
             focusVisible && focusId !== n.fileId && !linked.has(n.fileId) ? 'opacity-40' : '',
           ]"
           :style="{
@@ -429,7 +429,7 @@ watch(box, () => {
     <!-- 파일 설명: 지도를 보는 자리에서 바로 읽는다 (자세한 코드는 눌러서 옆 패널) -->
     <div
       v-if="told && openFileId == null"
-      class="flex min-w-0 flex-col gap-3 rounded-md bg-surface px-6 py-5"
+      class="flex min-w-0 flex-col gap-3 py-2"
       data-section="study-told"
       :data-told="told.node.fileId"
     >
@@ -463,7 +463,7 @@ watch(box, () => {
               v-for="f in side.files"
               :key="f.fileId"
               type="button"
-              class="min-h-11 max-w-full cursor-pointer truncate rounded-full bg-field px-4 text-sm text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              class="min-h-11 max-w-full cursor-pointer truncate rounded-sm border-2 border-border bg-bg px-4 text-sm text-text hover:bg-code-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               :title="f.path"
               @click="emit('open', f)"
             >

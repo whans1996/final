@@ -21,13 +21,9 @@ const text = computed(() => webStepText(props.step.key, props.level))
 </script>
 
 <template>
-  <li
-    v-if="text"
-    class="flex gap-3 rounded-sm bg-surface-raised px-2 py-2"
-    :data-web-step="step.key"
-  >
+  <li v-if="text" class="flex gap-3 border-t-2 border-border py-3" :data-web-step="step.key">
     <span
-      class="flex size-[1.8em] flex-none items-center justify-center rounded-full border border-border text-text-muted"
+      class="flex size-[1.8em] flex-none items-center justify-center rounded-[0.6rem] bg-surface-2 text-text-muted"
       aria-hidden="true"
     >
       <Globe class="size-4" />
@@ -66,7 +62,7 @@ const text = computed(() => webStepText(props.step.key, props.level))
         <li v-for="c in step.concepts" :key="c.id">
           <RouterLink
             :to="`/concepts/${c.id}`"
-            class="inline-block rounded-sm border border-border px-2 py-0.5 text-sm text-primary hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            class="inline-flex min-h-9 items-center rounded-sm bg-primary-soft px-3 text-sm font-semibold text-primary no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             :data-concept="c.id"
           >
             {{ c.name }}

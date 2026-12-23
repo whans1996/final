@@ -175,7 +175,7 @@ const changePage = (page) => go({ page })
   <section class="flex flex-col gap-4 sm:gap-5">
     <!-- NU-1h AC-H3 시안 Q-Settings-Admin "개념 카드": 제목 + 동기화·새 카드, 상태 탭(연출: 밑줄 길), 거르기, 1px 선 표 -->
     <div class="flex flex-wrap items-center justify-between gap-4">
-      <h1 class="m-0 text-xl font-black sm:text-2xl">개념 카드</h1>
+      <h1 class="m-0 text-xl font-extrabold sm:text-[2rem]">개념 카드</h1>
       <div class="flex items-start gap-3">
         <!-- K-2a AC17 NCS 능력단위 동기화 -->
         <AdminNcsSyncButton />
@@ -183,11 +183,7 @@ const changePage = (page) => go({ page })
       </div>
     </div>
 
-    <p
-      v-if="notice"
-      class="m-0 rounded-[22px] bg-success-soft px-5 py-3 text-success"
-      role="status"
-    >
+    <p v-if="notice" class="m-0 rounded-sm bg-success-soft px-5 py-3 text-success" role="status">
       {{ notice }}
     </p>
 
@@ -202,7 +198,7 @@ const changePage = (page) => go({ page })
         v-model="form.source"
         name="source"
         aria-label="출처"
-        class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 w-full text-base text-text sm:w-44"
+        class="rounded-sm border-2 border-border-input bg-bg px-4 py-2 min-h-13 w-full text-base text-text sm:w-44"
         @change="applyFilters"
       >
         <option value="">전체 출처</option>
@@ -216,7 +212,7 @@ const changePage = (page) => go({ page })
           maxlength="50"
           placeholder="이름이나 요약으로 검색"
           aria-label="검색어"
-          class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 min-w-0 flex-1 text-base text-text"
+          class="rounded-sm border-2 border-border-input bg-bg px-4 py-2 min-h-13 min-w-0 flex-1 text-base text-text"
         />
         <BaseButton type="submit" variant="secondary">검색</BaseButton>
       </div>

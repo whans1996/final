@@ -211,18 +211,18 @@ watch(
 </script>
 
 <template>
-  <section class="flex min-w-0 flex-col gap-4 pt-4 pb-8 sm:pt-5">
+  <section class="mx-auto flex w-full max-w-[47.5rem] min-w-0 flex-col gap-4 pt-4 pb-8 sm:pt-5">
     <BackLink v-if="!notFound" class="-mb-3" :to="`/users/${userId}`" data-link="profile"
       >프로필로</BackLink
     >
 
-    <div v-if="notFound" class="flex flex-col items-start gap-4 rounded-md bg-surface p-5 sm:p-7">
+    <div v-if="notFound" class="flex flex-col items-start gap-4">
       <p class="m-0 text-lg font-bold">탈퇴했거나 없는 사용자예요.</p>
       <BaseButton variant="secondary" :to="PEOPLE" data-action="find-people">사람 찾기</BaseButton>
     </div>
     <template v-else>
       <div>
-        <h1 class="m-0 text-xl font-black sm:text-2xl wrap-anywhere">{{ title }}</h1>
+        <h1 class="m-0 text-xl font-extrabold sm:text-[2rem] wrap-anywhere">{{ title }}</h1>
         <p v-if="mine" class="m-0 mt-1 text-text-muted">
           팔로우를 취소하면 그 사람의 활동이 소식에 더 나오지 않아요.
         </p>
@@ -240,7 +240,7 @@ watch(
               ref="doneEl"
               tabindex="-1"
               role="status"
-              class="m-0 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-sm bg-surface px-5 py-3 outline-none"
+              class="m-0 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-sm bg-primary-soft px-5 py-3 outline-none"
               data-message="follow"
             >
               {{
@@ -268,7 +268,6 @@ watch(
 
             <RowList
               v-if="items.length || loading || errorText"
-              framed
               :loading="loading && !items.length"
               :error="items.length ? '' : errorText"
               @retry="retry"

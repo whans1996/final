@@ -12,7 +12,7 @@ const emit = defineEmits(['pick'])
     <li v-for="item in items" :key="item.key">
       <button
         type="button"
-        class="min-h-12 w-full rounded-sm border-0 bg-field px-4 py-2.5 text-start text-base text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
+        class="min-h-12 w-full cursor-pointer rounded-sm border-2 border-border bg-bg px-4 py-2 text-start text-sm font-semibold text-text hover:bg-field focus-visible:outline-2 focus-visible:outline-primary"
         :data-preset="item.key"
         @click="emit('pick', item)"
       >

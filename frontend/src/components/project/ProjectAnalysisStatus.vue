@@ -43,11 +43,11 @@ function versionText(analysis) {
         aria-valuemax="100"
         :aria-valuenow="percent"
         :aria-valuetext="`${statusLabel(latest.status)} ${percent}%`"
-        class="relative h-3 min-w-0 flex-1 overflow-hidden rounded-full bg-border"
+        class="relative h-3 min-w-0 flex-1 overflow-hidden rounded-full bg-(--road-next)"
       >
         <span
           class="absolute inset-y-0 left-0"
-          :class="failed ? 'bg-danger' : latest.status === 'DONE' ? 'bg-ink' : 'bg-way'"
+          :class="failed ? 'bg-danger' : latest.status === 'DONE' ? 'bg-text-muted' : 'bg-way'"
           data-role="progress-fill"
           :style="{ width: `${percent}%` }"
         />

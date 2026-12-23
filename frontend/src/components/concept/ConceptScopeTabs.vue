@@ -27,13 +27,13 @@ function onPick(value) {
   <TabsRoot v-if="enabled" :model-value="current" @update:model-value="onPick">
     <div class="flex flex-wrap items-center gap-3 sm:gap-x-4">
       <slot name="title" />
-      <TabsList aria-label="카드 범위" class="flex gap-0.5 rounded-full bg-field p-1">
+      <TabsList aria-label="카드 범위" class="flex gap-1">
         <TabsTrigger
           v-for="tab in tabs"
           :key="tab.value"
           :value="tab.value"
           v-bind="tab.attrs"
-          class="min-h-11 cursor-pointer rounded-full border-0 bg-transparent px-4 text-sm font-semibold text-text transition-colors hover:bg-primary-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none data-[state=active]:bg-ink data-[state=active]:text-bg sm:px-5"
+          class="lane-mark min-h-12 cursor-pointer rounded-sm border-0 bg-transparent px-3 text-base font-bold text-text-muted hover:text-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary data-[state=active]:text-text"
         >
           {{ tab.label }}
         </TabsTrigger>
