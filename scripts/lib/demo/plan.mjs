@@ -255,10 +255,12 @@ export function humanScenes(plan = HUMAN_PLAN) {
       const started = activeNow(ctx.controls); // 멈춘 시간은 예산·실제 시간에 넣지 않는다 (AC6)
       ctx.sceneDeadline = started + budgetMs + OVERRUN_MS;
       let skipped = false;
+      let bodyMs = null; // 머무는 시간을 뺀 동작 시간: 예산을 정할 때 본다
       try {
         await runInterruptible(ctx.controls, async (controls) => {
           const h = createHuman(page, { controls, ctx, pos: ctx.cursorPos, sleep: ctx.sleep });
           await s.body(h, page, ctx);
+          bodyMs = activeNow(ctx.controls) - started;
           const left = budgetMs - Math.min(ctx.lagMs ?? 0, CATCH_UP_MS) - (activeNow(ctx.controls) - started);
           if (left > 0) await h.dwell(left);
         });
@@ -269,7 +271,7 @@ export function humanScenes(plan = HUMAN_PLAN) {
         skipped = true;
         ctx.log(`     ⏭ 발표자 넘김`);
       } finally {
-        ctx.timing?.push({ no: s.no, name: s.name, budgetSec: s.budgetSec, sec: Math.round((activeNow(ctx.controls) - started) / 100) / 10, skipped });
+        ctx.timing?.push({ no: s.no, name: s.name, budgetSec: s.budgetSec, sec: Math.round((activeNow(ctx.controls) - started) / 100) / 10, bodySec: bodyMs == null ? null : Math.round(bodyMs / 100) / 10, skipped });
       }
     },
   }));
@@ -279,7 +281,7 @@ export function humanScenes(plan = HUMAN_PLAN) {
 export function timingSummary(timing) {
   const total = Math.round(timing.reduce((a, t) => a + t.sec, 0) * 10) / 10;
   const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
-  const lines = timing.map((t) => `   ${t.no} ${t.name} ${t.sec}s / 예산 ${t.budgetSec}s${t.skipped ? ' (넘김)' : ''}`);
+  const lines = timing.map((t) => `   ${t.no} ${t.name} ${t.sec}s / 예산 ${t.budgetSec}s${t.bodySec != null ? ` (동작 ${t.bodySec}s)` : ''}${t.skipped ? ' (넘김)' : ''}`);
   const within = total >= TOTAL_RANGE_SEC[0] && total <= TOTAL_RANGE_SEC[1];
   return { total, within, text: [...lines, `   합계 ${fmt(total)} (목표 ${fmt(TOTAL_TARGET_SEC)}, ${within ? '범위 안' : '범위 밖'})`].join('\n') };
 }

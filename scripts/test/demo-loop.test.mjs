@@ -47,6 +47,15 @@ test('UX18 AC21 채점은 실측(15.7초)보다 넉넉히 기다린 뒤 예전 �
   assert.ok(GRADE_LIMIT_MS >= 20_000 && GRADE_LIMIT_MS <= 30_000);
 });
 
+test('UX18 AC21 내 길이 프로젝트를 물으면 시연 저장소를 고르고, 채점 결과는 읽을 시간을 둔다', () => {
+  assert.match(SRC, /data-action=choose-project\]'\)\.filter\(\{ hasText: repo \}\)/);
+  assert.match(SRC, /data-section=continue-card/);
+  const interview = SRC.slice(SRC.indexOf('async function interview'), SRC.indexOf('async function finish'));
+  assert.match(interview, /scrollIntoViewIfNeeded\(\);\s+await h\.dwell\(4_000\)/);
+  assert.equal(interview.match(/h\.optional\(/g).length, 1);
+  assert.ok(LOOP_PLAN[6].budgetSec >= 65);
+});
+
 test('UX18 AC21 발표자 차례의 PageDown은 장면을 넘기지 않고 차례만 끝낸다', async () => {
   const c = createControls();
   const turn = c.presenterTurn(5_000);
