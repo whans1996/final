@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { ROOT } from '../lib/common.mjs';
 import { parseDemoArgs } from '../lib/demo/args.mjs';
 import { SceneSkipped, createControls } from '../lib/demo/gate.mjs';
-import { LOOP_PLAN } from '../lib/demo/plan-loop.mjs';
+import { GRADE_LIMIT_MS, LOOP_PLAN } from '../lib/demo/plan-loop.mjs';
 import { TOTAL_TARGET_SEC } from '../lib/demo/plan.mjs';
 
 const DEMO_OK = ['--demo', '--url', 'https://github.com/o/r', '--fallback', '12', '--auto', '--human'];
@@ -32,6 +32,19 @@ test('UX18 AC21 대본·답 방식 고르기: 기본은 학습 루프와 음성,
   assert.match(parseDemoArgs([...DEMO_OK, '--plan', 'classic', '--scene', '8']).error, /1~7/);
   assert.match(parseDemoArgs([...DEMO_OK, '--plan', 'x']).error, /loop·classic/);
   assert.match(parseDemoArgs(['--demo', '--url', 'https://github.com/o/r', '--fallback', '1', '--plan', 'loop']).error, /--human/);
+});
+
+test('UX18 AC21 확인 문제에서 고를 번호(--picks)는 1부터 쉼표로, --human에서만', () => {
+  assert.equal(parseDemoArgs(DEMO_OK).picks, null);
+  const o = parseDemoArgs([...DEMO_OK, '--picks', '2,1,1']);
+  assert.deepEqual([o.error, o.picks], [null, [2, 1, 1]]);
+  for (const bad of ['', '0,1', 'a', '1,,2']) assert.match(parseDemoArgs([...DEMO_OK, `--picks=${bad}`]).error, /--picks/);
+  assert.match(parseDemoArgs(['--demo', '--url', 'https://github.com/o/r', '--fallback', '1', '--picks', '1']).error, /--human/);
+  assert.match(SRC, /data-choice="\$\{\(ctx\.picks/);
+});
+
+test('UX18 AC21 채점은 실측(15.7초)보다 넉넉히 기다린 뒤 예전 결과로 넘어간다', () => {
+  assert.ok(GRADE_LIMIT_MS >= 20_000 && GRADE_LIMIT_MS <= 30_000);
 });
 
 test('UX18 AC21 발표자 차례의 PageDown은 장면을 넘기지 않고 차례만 끝낸다', async () => {
