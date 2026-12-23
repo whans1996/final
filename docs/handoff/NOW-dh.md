@@ -3,11 +3,11 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-24 00:19 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/REL-1-result-limit-slide
+갱신: 2026-12-24 00:22 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/REL-1-result-limit-slide
 
 ## 현재 기능
 
-**발표 자료에 "결과와 한계" 장 추가 (12-24 발표)** · 브랜치 `feature/REL-1-result-limit-slide` (develop e1a93b9e에서) · @dh-home
+**발표 자료에 "결과와 한계" 장 추가 (12-24 발표)** · 브랜치 `feature/REL-1-result-limit-slide` (develop a71dab0d 포함, PR #635) · @dh-home
 
 ## 진행
 
@@ -19,8 +19,8 @@
 
 ## 바로 다음 할 일
 
-1. PR의 CI와 `node scripts/codex-review.mjs <PR>` 결과 확인 → 지적 반영 → 사람이 머지
-2. 발표 전에 대본을 소리 내어 한 번 재 본다 (발표 화면에서 T). 시간은 글자 수 어림이라 실제와 다를 수 있다. 밀릴 때 줄일 곳은 대본 5절
+1. PR #635의 CI와 `node scripts/codex-review.mjs 635` 결과 확인 → 지적 반영 → 사람이 머지
+2. 발표 전에 대본을 소리 내어 한 번 재 본다 (발표 화면에서 T). 시간은 글자 수 어림이라 실제와 다를 수 있다. 밀릴 때 줄일 곳은 대본 5절. 시연 4분의 말은 `docs/산출물/발표/시연-대본.md`(PR #634, 김준섭과 함께 쓴 정본)을 그대로 쓴다
 3. PDF·PPT 다시 뽑기: 임시 폴더에 `npm i pptxgenjs pdf-lib jszip` → `node docs/산출물/발표/src/export.mjs <그 폴더>` (Python Pillow 필요, 약 1분)
 
 ## 막힌 점 · 주의

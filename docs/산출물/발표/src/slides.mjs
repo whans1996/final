@@ -125,7 +125,7 @@ ${[['올리기', '저장소 주소<br>또는 ZIP'], ['분석', 'AI가 읽고<br>
   {
     sky: 'day', cls: 'demo center', buddy: 'x=960 h=360 mood=happy act=right', title: 'DEMO',
     html: `<h2 class="r"><span class="o">D</span><span class="b">E</span><span class="o">M</span><span class="b">O</span></h2>`,
-    notes: '시연 약 4분. 장면마다 할 말은 대본(왜이코드-발표-대본.md)에 있습니다. 왜? 문제 → 로그인·분석 요청 → 지도 → 읽기 → 개념 카드 → 확인 → 면접 답을 말로 → 복습과 내 길.',
+    notes: '시연 약 4분. 장면마다 할 말은 시연 대본(시연-대본.md)에 있습니다. 왜? 문제 → 로그인·분석 요청 → 지도 → 읽기 → 개념 카드 → 확인 → 면접 답을 말로 → 복습과 내 길.',
   },
   {
     sky: 'day', buddy: 'x=1760 h=128 mood=smile', title: '여기까지 왔고, 갈 길이 남았습니다',
