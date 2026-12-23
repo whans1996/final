@@ -155,7 +155,7 @@ const penBox = computed(() =>
       :class="sideCode ? '@4xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]' : 'w-full max-w-[56rem]'"
     >
       <div v-if="sideCode" class="min-w-0" data-role="side-code">
-        <CodeBlock v-if="blankCode" :code="blankCode" data-part="code" />
+        <CodeBlock wrap v-if="blankCode" :code="blankCode" data-part="code" />
         <div
           v-else
           class="min-w-0 [&_[data-part=pre-evidence-code]]:-ms-5"
@@ -165,7 +165,7 @@ const penBox = computed(() =>
             <p class="m-0 mb-1.5 -ms-5 font-mono text-xs text-text-muted" :title="preEvidence.path">
               {{ preEvidence.where }}
             </p>
-            <CodeBlock :code="preEvidence.quote" data-part="pre-evidence-code" />
+            <CodeBlock wrap :code="preEvidence.quote" data-part="pre-evidence-code" />
           </BaseDisclosure>
         </div>
       </div>
@@ -227,13 +227,13 @@ const penBox = computed(() =>
           </div>
         </div>
         <template v-if="!sideCode">
-          <CodeBlock v-if="blankCode" :code="blankCode" data-part="code" />
+          <CodeBlock wrap v-if="blankCode" :code="blankCode" data-part="code" />
           <div v-else-if="!result && preEvidence" class="min-w-0" data-part="pre-evidence">
             <BaseDisclosure v-model:open="codeOpen" label="이 코드 보기">
               <p class="m-0 mb-1.5 font-mono text-xs text-text-muted" :title="preEvidence.path">
                 {{ preEvidence.where }}
               </p>
-              <CodeBlock :code="preEvidence.quote" data-part="pre-evidence-code" />
+              <CodeBlock wrap :code="preEvidence.quote" data-part="pre-evidence-code" />
             </BaseDisclosure>
           </div>
         </template>

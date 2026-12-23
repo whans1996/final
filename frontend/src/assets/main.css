@@ -262,7 +262,7 @@
     'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo',
     'Malgun Gothic', sans-serif;
   --font-num: 'Pretendard Variable', Pretendard, ui-sans-serif, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  --font-mono: 'JetBrains Mono', ui-monospace, Consolas, 'Pretendard Variable', monospace;
 
   --text-*: initial;
   --text-xs: 0.875rem;

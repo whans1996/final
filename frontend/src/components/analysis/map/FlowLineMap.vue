@@ -60,8 +60,9 @@ const nowId = computed(() =>
 )
 function stateOf(unit) {
   if (byApi.value) return unit.id === props.picked ? 'now' : 'todo'
-  if (props.mine && unit.progress?.explained) return 'done'
-  return unit.id === nowId.value ? 'now' : 'todo'
+  // 네 단계가 남은 첫 흐름이 지금 갈 길이다 (대시보드·내 프로젝트와 같은 규칙)
+  if (unit.id === nowId.value) return 'now'
+  return props.mine && unit.progress?.explained ? 'done' : 'todo'
 }
 const TONE = {
   done: { stroke: 'stroke-ink', border: 'border-ink', bar: 'bg-ink', text: '설명할 수 있어요' },
@@ -393,6 +394,35 @@ const next = computed(() => labels.value.find((l) => l.unit.id === nowId.value) 
       </ul>
     </div>
 
+    <!-- 다음 할 일. 설명을 가리지 않게 지도와 설명 사이에 둔다 -->
+    <div
+      v-if="!byApi"
+      class="flex flex-wrap items-center gap-3 rounded-md bg-surface py-2.5 ps-5 pe-3"
+      data-role="line-bar"
+    >
+      <p v-if="mine" class="m-0 flex items-end gap-2.5" data-field="line-progress">
+        <span class="font-num text-2xl leading-none">{{ explained }}/{{ units.length }}</span>
+        <span class="pb-0.5 font-bold">설명할 수 있는 흐름</span>
+      </p>
+      <div class="ms-auto flex flex-wrap items-center gap-2.5">
+        <button
+          type="button"
+          class="inline-flex min-h-13 cursor-pointer items-center gap-2 rounded-full bg-ink px-6 font-bold text-bg hover:bg-ink/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          data-action="line-replay"
+          @click="emit('replay')"
+        >
+          <Play class="size-4 fill-current" aria-hidden="true" /> 실행 흐름 보기
+        </button>
+        <BaseButton v-if="next" :to="next.to" data-action="line-continue">
+          <span class="inline-flex min-w-0 gap-1.5"
+            ><span class="max-w-56 truncate">{{ next.title }}</span
+            >{{ continueLabel(next.unit) }}</span
+          >
+          <ArrowRight class="size-5 shrink-0" aria-hidden="true" />
+        </BaseButton>
+      </div>
+    </div>
+
     <!-- 고른 길 설명: 어디를 지나며 무엇을 하는지 -->
     <section
       v-if="shown && !stacked"
@@ -436,32 +466,6 @@ const next = computed(() => labels.value.find((l) => l.unit.id === nowId.value) 
         </li>
       </ol>
     </section>
-
-    <!-- 지도가 화면보다 길어도 다음 할 일이 보이게 아래에 붙어 따라온다 -->
-    <div
-      v-if="!byApi"
-      class="z-10 flex flex-wrap items-center gap-3 rounded-md bg-surface py-2.5 ps-5 pe-3 sm:sticky sm:bottom-3"
-      data-role="line-bar"
-    >
-      <p v-if="mine" class="m-0 flex items-end gap-2.5" data-field="line-progress">
-        <span class="font-num text-2xl leading-none">{{ explained }}/{{ units.length }}</span>
-        <span class="pb-0.5 font-bold">설명할 수 있는 흐름</span>
-      </p>
-      <div class="ms-auto flex flex-wrap items-center gap-2.5">
-        <button
-          type="button"
-          class="inline-flex min-h-13 cursor-pointer items-center gap-2 rounded-full bg-ink px-6 font-bold text-bg hover:bg-ink/85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-          data-action="line-replay"
-          @click="emit('replay')"
-        >
-          <Play class="size-4 fill-current" aria-hidden="true" /> 실행 흐름 보기
-        </button>
-        <BaseButton v-if="next" :to="next.to" data-action="line-continue">
-          <span class="max-w-56 truncate">{{ next.title }}</span> {{ continueLabel(next.unit) }}
-          <ArrowRight class="size-5 shrink-0" aria-hidden="true" />
-        </BaseButton>
-      </div>
-    </div>
   </section>
 </template>
 

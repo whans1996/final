@@ -7,10 +7,11 @@
 // UX-17: 대시보드에서 하나뿐인 주황 판. 무엇을(흐름·단계) → 다음에 볼 코드 줄 → 네 단계 막대 → 버튼 하나 순서다.
 // 다음에 볼 줄은 흐름 하나(GET /flow-units/{unitId})의 첫 단계이고, 못 받으면 그 칸만 뺀다.
 import { computed, ref, watch } from 'vue'
-import { ArrowRight } from 'lucide-vue-next'
+import { ArrowRight, Check } from 'lucide-vue-next'
 import { fetchFlowUnit } from '@/api/analyses'
 import BaseButton from '@/components/common/BaseButton.vue'
 import { useLatestRequest } from '@/composables/useLatestRequest'
+import { stageOfNext, stagesDone } from '@/components/analysis/flow/flowStages'
 import { fileLinesLabel } from '@/utils/codeLink'
 import { JOURNEY_STEPS, journeyAction, journeyStep } from '@/utils/journeyNext'
 
@@ -38,7 +39,12 @@ const STATE_TEXT = { done: '끝냄', now: '지금', todo: '아직' }
 function flowSteps(stage) {
   const now = FLOW_STEPS.findIndex((s) => s.key === stage)
   if (now < 0) return []
-  return FLOW_STEPS.map((s, i) => ({ ...s, state: i < now ? 'done' : i === now ? 'now' : 'todo' }))
+  // 뒤 단계를 먼저 끝냈을 수 있어(내 말로 → 읽기) 흐름의 진행값을 받으면 그것을 따른다
+  const done = progress.value ? stagesDone(progress.value) : null
+  return FLOW_STEPS.map((s, i) => ({
+    ...s,
+    state: i === now ? 'now' : (done ? done[stageOfNext(s.key)] : i < now) ? 'done' : 'todo',
+  }))
 }
 function journeySteps(nowKey) {
   return JOURNEY_STEPS.map((s) => ({
@@ -49,17 +55,21 @@ function journeySteps(nowKey) {
 
 // 다음에 볼 코드 줄: 지금 흐름의 첫 단계
 const line = ref(null)
+const progress = ref(null)
 const lineRequest = useLatestRequest()
 watch(
   () => (props.journey?.next?.kind === 'FLOW_UNIT' ? props.journey.next.unitId : null),
   async (unitId) => {
     const req = lineRequest.begin()
     line.value = null
+    progress.value = null
     if (unitId == null || props.analysisId == null) return
     try {
       const unit = await fetchFlowUnit(props.analysisId, unitId, { signal: req.signal })
       const first = unit?.steps?.find((s) => s.path)
-      if (!req.isCurrent() || !first) return
+      if (!req.isCurrent()) return
+      progress.value = unit?.progress ?? null
+      if (!first) return
       line.value = {
         where: fileLinesLabel(first.path, first.startLine, first.endLine),
         path: first.path,
@@ -158,7 +168,10 @@ const left = computed(() => (item.value?.steps ?? []).filter((s) => s.state !== 
       :title="line.path"
     >
       <span class="text-xs wrap-anywhere text-night-muted"
-        ><span class="font-sans">다음에 볼 줄</span> · {{ line.where }}</span
+        ><span class="font-sans">{{
+          journey?.next?.stage === 'READ' ? '다음에 볼 줄' : '이 흐름이 시작하는 줄'
+        }}</span>
+        · {{ line.where }}</span
       >
       <span class="line-clamp-2 wrap-anywhere">{{ line.text }}</span>
     </p>
@@ -172,11 +185,18 @@ const left = computed(() => (item.value?.steps ?? []).filter((s) => s.state !== 
         v-for="s in item.steps"
         :key="s.key"
         class="border-t-8 pt-1.5"
-        :class="s.state === 'todo' ? 'border-night/25' : 'border-night font-bold'"
+        :class="[
+          s.state === 'done' ? 'border-night' : 'border-night/25',
+          s.state === 'now' ? 'font-black underline decoration-4 underline-offset-6' : '',
+        ]"
         :data-state="s.state"
         :aria-current="s.state === 'now' ? 'step' : undefined"
       >
-        {{ s.label }}<span class="sr-only"> ({{ STATE_TEXT[s.state] }})</span>
+        <Check
+          v-if="s.state === 'done'"
+          class="me-0.5 inline size-4 align-[-0.15em]"
+          aria-hidden="true"
+        />{{ s.label }}<span class="sr-only"> ({{ STATE_TEXT[s.state] }})</span>
       </li>
     </ol>
     <div class="mt-auto pt-1">

@@ -7,6 +7,7 @@ import { computed, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { ArrowRight } from 'lucide-vue-next'
 import { useAnalysisRoomContext } from '@/composables/useAnalysisRoom'
+import { uniqueTech } from '@/utils/techStack'
 import { comparePrediction } from '@/utils/analysisPrediction'
 import { keepRoomQuery, roomLink } from '@/utils/codeLink'
 import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
@@ -35,7 +36,7 @@ const oneLine = computed(() => {
 // AC9: 설정 파일에서 찾은 스택(stackSummary)은 코드 사실. overview.techStack은 찾은 것과 AI가 덧붙인 것을 합친 값이라 AI 표시
 const stack = computed(() => {
   if (analysis.value.stackSummary) return [analysis.value.stackSummary]
-  return overview.value?.techStack ?? []
+  return uniqueTech(overview.value?.techStack)
 })
 const stackKind = computed(() => (analysis.value.stackSummary ? 'code' : 'ai'))
 const apiCount = computed(() => overview.value?.apis?.length ?? 0)
@@ -51,8 +52,8 @@ const nowUnit = computed(() =>
     : null,
 )
 function flowState(unit) {
-  if (mine.value && unit.progress?.explained) return 'done'
-  return unit.id === nowUnit.value?.id ? 'now' : 'todo'
+  if (unit.id === nowUnit.value?.id) return 'now'
+  return mine.value && unit.progress?.explained ? 'done' : 'todo'
 }
 const unitTo = (unit) => roomLink(analysis.value.id, 'LEARN', { ...keep.value, unitId: unit.id })
 const chips = computed(() =>

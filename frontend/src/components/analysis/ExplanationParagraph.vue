@@ -54,7 +54,9 @@ watch(text, (now) => emit('shown-text', now ?? ''), { immediate: true })
 // 용어로 먼저 나누고, 용어가 아닌 조각 안에서 코드 이름을 찾는다 (이름은 문단에서 처음 한 번만)
 const pieces = computed(() => {
   const seen = new Set()
-  return splitGlossary(text.value ?? '').flatMap((piece) =>
+  // 목록 줄의 "- "는 글머리표로 보인다 (저장된 글은 그대로)
+  const shown = (text.value ?? '').replace(/^[-*] /gm, '• ')
+  return splitGlossary(shown).flatMap((piece) =>
     piece.entry ? [piece] : splitSymbols(piece.text, props.symbols, seen),
   )
 })

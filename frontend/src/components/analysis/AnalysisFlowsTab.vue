@@ -342,7 +342,7 @@ async function confirmDelete() {
       data-section="all-routes"
       @toggle="onRoutesToggle"
     >
-      <summary class="cursor-pointer text-base font-semibold">모든 요청 경로</summary>
+      <summary class="cursor-pointer py-2 text-base font-semibold">모든 요청 경로</summary>
       <p class="mt-1 mb-3 text-sm text-text-muted">
         찾은 API마다 화면 호출 → 컨트롤러 → 서비스 → 매퍼까지 코드로 이은 길이에요. 줄 번호를 누르면
         그 코드로 가요.

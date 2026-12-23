@@ -65,7 +65,10 @@ watch(
   { immediate: true },
 )
 
-const nowId = computed(() => units.value.find((u) => !u.progress?.explained)?.id ?? null)
+// 대시보드(journey.next)·지도와 같은 규칙: 네 단계를 다 끝내지 않은 첫 흐름
+const nowId = computed(
+  () => units.value.find((u) => u.nextStage !== 'DONE' && u.status !== 'PENDING')?.id ?? null,
+)
 const TONE = {
   done: { line: 'bg-ink', dot: 'border-ink' },
   now: { line: 'bg-way', dot: 'border-way' },
@@ -73,7 +76,7 @@ const TONE = {
 }
 const rows = computed(() =>
   units.value.map((unit) => {
-    const state = unit.progress?.explained ? 'done' : unit.id === nowId.value ? 'now' : 'todo'
+    const state = unit.id === nowId.value ? 'now' : unit.progress?.explained ? 'done' : 'todo'
     return {
       unit,
       state,

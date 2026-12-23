@@ -14,7 +14,9 @@ const props = defineProps({
 const items = computed(() => {
   const done = stagesDone(props.progress)
   const stages = props.readOnly ? FLOW_STAGES.slice(0, 1) : FLOW_STAGES
-  return stages.map((s) => ({ ...s, done: done[s.key] }))
+  // 지금 할 역은 아직 안 끝난 첫 단계 하나뿐이다 (나중 단계를 먼저 끝냈어도)
+  const first = stages.find((s) => !done[s.key])?.key
+  return stages.map((s) => ({ ...s, done: done[s.key], here: props.now && s.key === first }))
 })
 const summary = computed(
   () => items.value.map((s) => `${s.label} ${s.done ? '끝남' : '남음'}`).join(', ') || '',
@@ -34,7 +36,7 @@ const summary = computed(
       <span
         v-if="i > 0"
         class="absolute top-2 right-1/2 h-2 w-full"
-        :class="s.done ? (now ? 'bg-way' : 'bg-ink') : 'bg-rail'"
+        :class="s.done && items[i - 1].done ? (now ? 'bg-way' : 'bg-ink') : 'bg-rail'"
       />
       <span
         class="relative z-1 size-6 rounded-full border-[5px]"
@@ -43,12 +45,12 @@ const summary = computed(
             ? now
               ? 'border-way bg-way'
               : 'border-ink bg-ink'
-            : now && (i === 0 || items[i - 1].done)
+            : s.here
               ? 'border-way bg-surface'
               : 'border-rail bg-surface'
         "
       />
-      {{ s.label }}
+      <span :class="s.here ? 'font-bold text-text' : ''">{{ s.label }}</span>
     </span>
   </span>
 </template>

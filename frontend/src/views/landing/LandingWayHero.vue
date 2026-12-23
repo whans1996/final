@@ -404,7 +404,7 @@ onBeforeUnmount(() => {
       <div
         class="rise absolute flex flex-col gap-3.5"
         :class="at.narrow ? 'justify-start' : 'justify-end'"
-        :style="{ ...s.box, animationDelay: `${at.narrow ? 0.4 : 1.2 + i * 0.32}s` }"
+        :style="{ ...s.box, animationDelay: `${at.narrow ? 0.1 : 0.1 + i * 0.12}s` }"
       >
         <div v-if="s.key === 'map'" class="min-h-0 flex-1">
           <LandingSlabs :still="frozen" />

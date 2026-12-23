@@ -440,14 +440,14 @@ describe('AnalysisListView 물음길 (NU-1e AC-E6)', () => {
 describe('AnalysisListView 흐름 길 (UX-17 시안 Projects)', () => {
   beforeEach(() => vi.resetAllMocks())
 
-  it('끝난 분석 중 맨 위 하나만 흐름 길을 펼치고, 흐름을 누르면 배우기 방 단원으로 간다', async () => {
+  it('AC25 끝난 분석 중 맨 위 하나만 흐름 길을 펼치고, 흐름을 누르면 배우기 방 단원으로 간다', async () => {
     analysesApi.fetchAnalyses.mockResolvedValue(
       page([item({ id: 43, status: 'QUIZ', progress: 90 }), item({ id: 42 }), item({ id: 41 })]),
     )
     analysesApi.fetchFlowUnits.mockResolvedValue({
       summary: { total: 2, explained: 1 },
       units: [
-        { id: 5, title: '로그인', progress: { explained: true }, nextStage: 'INTERVIEW' },
+        { id: 5, title: '로그인', progress: { explained: true }, nextStage: 'DONE' },
         { id: 6, title: '회원가입', progress: {}, nextStage: 'READ' },
       ],
     })
@@ -469,6 +469,25 @@ describe('AnalysisListView 흐름 길 (UX-17 시안 Projects)', () => {
     expect(rows[1].text()).toContain('시작하기')
     expect(rows[1].attributes('href')).toBe('/analyses/42/learn/6')
     expect(rows[0].text().replaceAll('\u200b', '')).toContain('AuthService')
+  })
+
+  it('AC25 설명은 통과했어도 네 단계가 남았으면 대시보드처럼 그 흐름이 지금 흐름이다', async () => {
+    analysesApi.fetchAnalyses.mockResolvedValue(page([item({ id: 42 })]))
+    analysesApi.fetchFlowUnits.mockResolvedValue({
+      summary: { total: 2, explained: 1 },
+      units: [
+        { id: 5, title: '로그인', progress: { explained: true }, nextStage: 'READ' },
+        { id: 6, title: '회원가입', progress: {}, nextStage: 'READ' },
+      ],
+    })
+    analysesApi.fetchFlowUnit.mockResolvedValue({ steps: [] })
+
+    const { wrapper } = await mountList()
+    await flushPromises()
+
+    const rows = wrapper.findAll('[data-flow-route]')
+    expect(rows.map((r) => r.attributes('data-state'))).toEqual(['now', 'todo'])
+    expect(rows[0].text()).toContain('이어서 · 읽기')
   })
 
   it('흐름을 못 불러와도 목록은 그대로다', async () => {
