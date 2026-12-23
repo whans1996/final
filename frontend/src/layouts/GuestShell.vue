@@ -84,8 +84,8 @@ const drawerOpen = ref(false)
       </div>
     </template>
   </AppHeader>
-  <main id="main" tabindex="-1" class="px-4 pb-8 outline-none sm:px-6">
-    <div :class="['mx-auto w-full', wide ? 'max-w-[105rem]' : 'max-w-[75rem]']">
+  <main id="main" tabindex="-1" class="px-4 pb-8 overflow-x-clip outline-none sm:px-6">
+    <div :class="['mx-auto w-full', wide ? 'max-w-[75rem]' : 'max-w-[65rem]']">
       <slot />
     </div>
   </main>

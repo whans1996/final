@@ -62,7 +62,7 @@ export default [
       // UX-1 (AU-1 AC58): 화면 이름은 묶음 탭과 같은 "소식"
       title: '소식',
       requiresAuth: true,
-      nav: { label: '소식', order: 52, show: 'user', group: 'explore', icon: 'Rss' },
+      nav: { label: '소식', order: 48, show: 'user', group: 'explore', icon: 'Rss' },
       navSection: 'community',
       tabs: { people: '사람 찾기' },
     },

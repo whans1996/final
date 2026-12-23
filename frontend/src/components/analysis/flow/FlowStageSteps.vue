@@ -36,15 +36,15 @@ watch(() => props.current, showCurrent)
 
 <template>
   <!-- UX-17: 회원 셸에서는 헤더 가운데 알약 탭 자리에 온다 (FlowUnitView의 Teleport) -->
-  <nav aria-label="흐름 단계" class="mx-auto min-w-0" data-role="flow-stage-steps">
+  <nav aria-label="흐름 단계" class="min-w-0" data-role="flow-stage-steps">
     <ol
       ref="row"
-      class="relative m-0 flex list-none gap-0.5 overflow-x-auto rounded-full bg-field p-1 [scrollbar-width:none]"
+      class="relative m-0 flex list-none gap-1 overflow-x-auto p-0 [scrollbar-width:none]"
     >
       <li v-for="step in steps" :key="step.key" class="shrink-0">
         <button
           type="button"
-          class="flex min-h-11 cursor-pointer items-center gap-1 rounded-full px-[clamp(6px,2.1vw,12px)] text-sm font-semibold whitespace-nowrap text-text hover:bg-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary aria-[current=step]:bg-ink aria-[current=step]:text-bg sm:gap-1.5 sm:px-[clamp(12px,1.5vw,22px)] sm:text-base"
+          class="lane-mark flex min-h-12 cursor-pointer items-center gap-1 rounded-sm border-0 bg-transparent px-[clamp(8px,2.4vw,16px)] text-[15px] font-bold whitespace-nowrap text-text-muted hover:text-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary aria-[current=step]:text-text sm:text-base"
           :aria-current="step.current ? 'step' : undefined"
           :data-flow-stage="step.key"
           :data-done="step.done ? 'true' : 'false'"

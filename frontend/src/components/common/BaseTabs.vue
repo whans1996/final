@@ -1,6 +1,6 @@
 <script setup>
 // 공통 탭 (F-29a AC11). Reka UI Tabs를 감싸 역할·aria·←/→ 키를 맡긴다.
-// UX-17 시안 알약 묶음: 한 칸 바탕(field) 안에서 지금 탭만 잉크 바탕이다 (FilterTabs·ShellTabs·SectionTabs와 같은 모양).
+// UX-18: 지금 탭 밑에 주황 차선이 깔린다 (way.css .lane-mark) (FilterTabs·ShellTabs·SectionTabs와 같은 모양).
 // 탭 내용은 item.value 이름의 슬롯으로 넣는다: <BaseTabs v-model="level" :items="..."><template #easy>…</template></BaseTabs>
 // 탭 이름 칸을 바꾸려면 #trigger="{ item }" 슬롯을 쓴다 (없으면 item.label, CD-1a "내 수준" 배지)
 // item.attrs는 탭 버튼에 그대로 붙는다 (예: { 'data-board': 'QNA' }, WP-12b AC23)
@@ -68,7 +68,7 @@ watch(() => props.items.length, updateFade, { flush: 'post' })
         <TabsList
           ref="listRef"
           :aria-label="label"
-          class="relative flex w-max max-w-full gap-0.5 overflow-x-auto overflow-y-hidden rounded-full bg-field p-1 [scrollbar-width:none]"
+          class="relative flex w-max max-w-full gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none]"
           @scroll.passive="updateFade"
         >
           <TabsTrigger
@@ -76,7 +76,7 @@ watch(() => props.items.length, updateFade, { flush: 'post' })
             :key="item.value"
             :value="item.value"
             v-bind="item.attrs"
-            class="min-h-11 shrink-0 rounded-full border-0 px-4 text-sm font-semibold text-text transition-colors hover:bg-primary-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary data-[state=active]:bg-ink data-[state=active]:text-bg sm:px-5"
+            class="lane-mark min-h-12 shrink-0 cursor-pointer rounded-sm border-0 bg-transparent px-3 text-[15px] font-bold whitespace-nowrap text-text-muted hover:text-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:px-4 sm:text-base data-[state=active]:text-text"
           >
             <slot name="trigger" :item="item">{{ item.label }}</slot>
           </TabsTrigger>
@@ -85,13 +85,13 @@ watch(() => props.items.length, updateFade, { flush: 'post' })
         <span
           v-if="fadeStart"
           aria-hidden="true"
-          class="pointer-events-none absolute inset-y-0 left-0 w-8 rounded-l-full bg-linear-to-r from-field to-transparent"
+          class="pointer-events-none absolute inset-y-0 left-0 w-8 bg-linear-to-r from-bg to-transparent"
           data-tabs-fade="start"
         />
         <span
           v-if="fadeEnd"
           aria-hidden="true"
-          class="pointer-events-none absolute inset-y-0 right-0 w-8 rounded-r-full bg-linear-to-l from-field to-transparent"
+          class="pointer-events-none absolute inset-y-0 right-0 w-8 bg-linear-to-l from-bg to-transparent"
           data-tabs-fade="end"
         />
       </div>

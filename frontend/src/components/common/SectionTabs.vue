@@ -19,13 +19,13 @@ const tabs = computed(() => SECTION_TABS[props.section] ?? null)
 <template>
   <nav v-if="tabs" :aria-label="`${tabs.label} 화면`" :data-section-tabs="section" class="pt-6">
     <ul
-      class="m-0 flex w-max max-w-full list-none gap-0.5 overflow-x-auto rounded-full bg-field p-1 [scrollbar-width:none]"
+      class="m-0 flex w-max max-w-full list-none gap-1 overflow-x-auto p-0 [scrollbar-width:none]"
     >
       <li v-for="item in tabs.items" :key="item.to" class="shrink-0">
         <RouterLink
           :to="item.to"
           :aria-current="item.to === route.path ? 'page' : undefined"
-          class="flex min-h-11 items-center rounded-full px-4 text-sm font-semibold whitespace-nowrap text-text no-underline hover:bg-primary-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary aria-[current=page]:bg-ink aria-[current=page]:text-bg sm:px-5"
+          class="flex items-center no-underline lane-mark min-h-12 shrink-0 rounded-sm px-3 text-[15px] font-bold whitespace-nowrap text-text-muted hover:text-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:px-4 sm:text-base aria-[current=page]:text-text"
         >
           {{ item.label }}
         </RouterLink>

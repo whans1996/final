@@ -1,8 +1,8 @@
 /*
- * 디자인 토큰·기반 스타일 (F-29a 구조, 12-23 UX-17 "물음표를 펴면 길이 된다" 값). 토큰 값의 정본은 이 파일이다.
- * - 회녹 바탕(bg)·흰 판(surface)·잉크 글자(text). 색은 뜻이 있을 때만 쓴다: 주황(way) = 지금 하는 일·길·주 버튼,
- *   파랑(primary = evidence) = 링크·왜?·물음표·AI 설명, 잉크(ink) = 끝낸 것, 회색(rail) = 아직 가지 않은 길.
- *   danger(= pen)는 오답·되돌릴 수 없는 일, success(= ok)는 맞음. 카드는 테두리·그림자 없이 바탕색 차이로 나눈다
+ * 디자인 토큰·기반 스타일 (F-29a 구조, 12-23 UX-18 "왜?를 따라 걷는 길" 값). 토큰 값의 정본은 이 파일이고, 캐릭터·길·지도 색은 way.css다.
+ * - 흰 바탕(bg)·흰 판(surface, 아래가 두꺼운 테두리)·잉크 글자(text). 색은 뜻이 있을 때만 쓴다: 주황(way) = 지금 하는 일·걸은 길·주 버튼,
+ *   파랑(primary = evidence) = 링크·왜?·고른 것, 회색(rail) = 아직 가지 않은 길.
+ *   danger(= pen)는 오답·되돌릴 수 없는 일, success(= ok)는 맞음
  * - path-glow·border·border-input·rail·way는 글자에 쓰지 않는다. 주황 위 글자는 늘 잉크(on-way)다
  * - 팔레트는 --vn-* 변수로 :root(라이트)와 .dark(다크)에서 바꾸고, @theme inline으로 Tailwind 색 이름에 연결한다
  *   (bg-primary, text-danger, bg-success-soft …). 다크는 <html class="dark"> (useTheme.js, index.html 인라인 스크립트)
@@ -15,6 +15,7 @@
 @import '@fontsource/jetbrains-mono/400.css';
 @import '@fontsource/jetbrains-mono/700.css';
 @import 'tailwindcss';
+@import './way.css';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -23,35 +24,34 @@
 
   --vn-primary: #1f46f0;
   --vn-primary-pressed: #14308f;
-  --vn-primary-soft: #e6ebff;
-  --vn-accent: #ff5c1a;
-  --vn-path-glow: #ff8a57;
+  --vn-primary-soft: #eef2ff;
+  --vn-accent: #ff6a2b;
+  --vn-path-glow: #ffb08a;
   /* UX-1 (AU-1 AC51): 형광펜을 연하게. 꽉 찬 노랑이 화면마다 튀어 종이 바탕 위 노랑 35% 섞은 색으로 둔다 (글자는 그대로 잉크) */
-  --vn-highlight: #ffd9c7;
+  --vn-highlight: #ffe8dc;
   --vn-on-highlight: #10262e;
   /* 코드 줄 강조는 그대로 진한 노랑 (코드 바탕 위에서 연한 노랑은 거의 구분되지 않는다, UX-1 리뷰) */
-  --vn-highlight-line: #ffd9c7;
-  /* UX-9: 바탕을 한 단계 어둡게 해 흰 카드·목록 틀과 구분되게 (팀 의견 "블록 구분이 안 돼 읽기 어렵다") */
-  /* UX-17 AC33 (12-23 사용자 의견 "각 칸이 구별이 어렵다"): 바탕을 더 진하게 하고 칸마다 가는 선(card-line)을 둔다 */
-  --vn-bg: #e4ecea;
-  --vn-card-line: #bccbca;
+  --vn-highlight-line: #ffe8dc;
+  /* UX-18: 흰 바탕. 칸은 바탕색이 아니라 아래가 두꺼운 테두리(card-line)로 나눈다 */
+  --vn-bg: #ffffff;
+  --vn-card-line: #dbe3e6;
   --vn-surface: #ffffff;
   --vn-surface-raised: #ffffff;
   --vn-text: #10262e;
-  --vn-text-muted: #4c6470;
-  --vn-border: #e0e8e7;
-  --vn-border-input: #7f969f;
-  --vn-code-bg: #dbe5e3;
+  --vn-text-muted: #4c616a;
+  --vn-border: #e3e9eb;
+  --vn-border-input: #7f929a;
+  --vn-code-bg: #f3f6f7;
   --vn-code-text: #10262e;
   --vn-on-solid: #ffffff;
   --vn-success: #17664c;
-  --vn-success-soft: #dcece6;
-  --vn-warning: #8a3a00;
-  --vn-warning-soft: #ffe8dc;
-  --vn-info: #14308f;
-  --vn-info-soft: #dce4ff;
+  --vn-success-soft: #dff3e9;
+  --vn-warning: #6b4a00;
+  --vn-warning-soft: #fff3cf;
+  --vn-info: #1c3fd0;
+  --vn-info-soft: #e3e9ff;
   --vn-danger: #a32b00;
-  --vn-danger-soft: #ffe3d8;
+  --vn-danger-soft: #ffe9de;
 
   /* 그림자는 라이트만 한 단계 (잉크 #14161b). 카드 shadow-1, 팝오버·대화상자 shadow-2 */
   --vn-shadow-1: 0 0 #0000;
@@ -60,7 +60,7 @@
 
   /* UX-9 왜이코드 길(Way): 잉크·길 주황·파스텔 6색(카드 바탕·아바타·트랙). 글자 색으로 쓰지 않는다 */
   --vn-ink: #10262e;
-  --vn-way: #ff5c1a;
+  --vn-way: #ff6a2b;
   --vn-lav: #dce4ff;
   --vn-peach: #ffd9c7;
   --vn-mint: #d3e4df;
@@ -68,56 +68,60 @@
   --vn-pink: #ffe3d8;
   /* 노랑 위 글자는 모드와 상관없이 잉크 (다크에서 ink가 밝아져도 노랑 버튼 글자는 어둡게) */
   --vn-on-way: #10262e;
-  /* UX-9 밤 구역(랜딩 히어로·숫자 띠·터널·마지막 입자, 코드 창). 모드와 상관없이 같은 값 */
-  --vn-night: #10262e;
-  --vn-night-2: #1b343d;
-  --vn-night-line: #2f4a54;
-  --vn-night-text: #edf2f1;
-  --vn-night-muted: #a9bcc2;
+  /* 코드 창 (이름은 UX-9의 밤 창에서 왔다). UX-18부터 라이트는 옅은 회색, 다크는 어두운 색이다 */
+  --vn-night: #f3f6f7;
+  --vn-night-2: #e6ecee;
+  --vn-night-line: #dbe3e6;
+  --vn-night-text: #10262e;
+  --vn-night-muted: #566a73;
   /* 밤 코드 창의 근거 줄 강조 (구문이 읽히는 투명 노랑) */
-  --vn-highlight-night: rgb(255 92 26 / 0.14);
+  --vn-highlight-night: #ffe8dc;
 
   /* 움직임: 들어올 때 1.2–2.4초(enter), 상호작용 0.3–0.6초(ui), 근거선 그리기(draw) */
   --vn-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --vn-dur-enter: 1.2s;
   --vn-dur-ui: 0.35s;
   --vn-dur-draw: 0.42s;
-  --vn-way-soft: #ffd9c7;
-  --vn-way-pressed: #f5500f;
-  --vn-rail: #c0cdcf;
+  --vn-way-soft: #ffe1d1;
+  --vn-way-pressed: #ff7d45;
+  --vn-rail: #c3ced3;
+  /* UX-18 눌리는 버튼의 아래 두께 */
+  --vn-way-edge: #c94309;
+  --vn-edge: #cfd9dd;
+  --vn-danger-edge: #6f1d00;
 }
 
 .dark {
   color-scheme: dark;
 
-  --vn-primary: #a9baff;
-  --vn-primary-pressed: #c9d4ff;
-  --vn-primary-soft: #1c2c55;
-  --vn-accent: #ff7a42;
+  --vn-primary: #9db2ff;
+  --vn-primary-pressed: #c2cfff;
+  --vn-primary-soft: #1d2f66;
+  --vn-accent: #ff7d45;
   --vn-path-glow: #ffb08a;
   /* UX-1 (AU-1 AC51): 다크는 밤 바탕에 노랑 16% 섞은 어두운 노랑 + 밝은 노랑 글자 (꽉 찬 노랑 띠가 눈부셨다) */
-  --vn-highlight: #4a2a1c;
+  --vn-highlight: #47281b;
   --vn-on-highlight: #ffd9c7;
-  --vn-highlight-line: rgb(255 92 26 / 0.3);
-  --vn-bg: #0b1a20;
-  --vn-card-line: #35525d;
-  --vn-surface: #12262e;
-  --vn-surface-raised: #19323b;
-  --vn-text: #edf2f1;
-  --vn-text-muted: #a9bcc2;
-  --vn-border: #27414b;
-  --vn-border-input: #5f7b86;
-  --vn-code-bg: #1b343d;
-  --vn-code-text: #edf2f1;
+  --vn-highlight-line: #47281b;
+  --vn-bg: #101d23;
+  --vn-card-line: #314751;
+  --vn-surface: #18292f;
+  --vn-surface-raised: #1b2d34;
+  --vn-text: #eaf1f3;
+  --vn-text-muted: #a9bac1;
+  --vn-border: #263a43;
+  --vn-border-input: #6d828b;
+  --vn-code-bg: #22363e;
+  --vn-code-text: #eaf1f3;
   --vn-on-solid: #10262e;
-  --vn-success: #7fd8b6;
-  --vn-success-soft: #123a33;
-  --vn-warning: #ffb38f;
-  --vn-warning-soft: #432719;
-  --vn-info: #b9c6ff;
-  --vn-info-soft: #1c2c55;
-  --vn-danger: #ff9d7a;
-  --vn-danger-soft: #47211a;
+  --vn-success: #7fd8b0;
+  --vn-success-soft: #173d30;
+  --vn-warning: #ffd98a;
+  --vn-warning-soft: #453811;
+  --vn-info: #a9bbff;
+  --vn-info-soft: #24377a;
+  --vn-danger: #ff9b78;
+  --vn-danger-soft: #4d2115;
 
   /* 다크는 그림자 대신 테두리로 층을 나눈다. Tailwind가 box-shadow를 여러 겹 목록으로 합쳐 none을 쓰면
      선언 전체가 무효가 되므로 shadow-none과 같은 투명 그림자를 쓴다 */
@@ -126,23 +130,32 @@
 
   --vn-ink: #edf2f1;
   /* 파스텔(lav·peach·mint·sky·pink)은 다크에서도 밝게 둔다: 그 위 글자는 늘 잉크(on-yel)라 어둡게 바꾸면 읽히지 않는다 (Codex #572) */
-  --vn-way-soft: #5a3019;
-  --vn-rail: #3f5a64;
+  --vn-way-soft: #5a2c17;
+  --vn-rail: #4a5e67;
+  --vn-edge: #3f5660;
+  --vn-danger-edge: #a3492a;
+  --vn-night: #1b2d34;
+  --vn-night-2: #2b414a;
+  --vn-night-line: #314751;
+  --vn-night-text: #eaf1f3;
+  --vn-night-muted: #a9bac1;
+  --vn-highlight-night: #47281b;
 }
 
 /*
- * UX-17 칸 바탕(field): 입력 칸·보조 버튼은 놓인 곳과 반대 바탕을 쓴다 (캔버스 `.w .in`: 흰 카드 안은 회녹, 바탕 위는 흰색).
- * bg-surface를 쓴 요소 안에서는 자동으로 bg 색이 된다. 값만 정하는 규칙이라 클래스끼리 다투지 않는다
+ * 칸 바탕(field): 입력 칸·고른 것이 아닌 칸. UX-18부터 흰 바탕과 카드 안이 같은 옅은 회색이고, 회색 칸 안에서는 흰색이다.
  */
 :root,
 .bg-bg,
-.bg-surface-2 {
-  --vn-field: var(--vn-surface);
-}
-
 .bg-surface,
 .bg-surface-raised {
-  --vn-field: var(--vn-bg);
+  --vn-field: var(--vn-code-bg);
+}
+
+.bg-surface-2,
+.bg-code-bg,
+.bg-field {
+  --vn-field: var(--vn-surface);
 }
 
 /* 옆으로 미는 상자 안의 sr-only(절대 위치) 글이 상자를 벗어나 화면을 옆으로 넘치게 하지 않게 기준 상자로 만든다 */
@@ -152,20 +165,13 @@
   }
 
   /*
-   * UX-17 AC33 칸 구분: 판(surface)과 그 안의 칸(field·surface-2)은 바탕 차이에 더해 가는 선으로 나눈다.
-   * box-shadow라 크기가 바뀌지 않고, 떠 있는 판(shadow-2)·고른 칸(ring-*)·테두리가 있는 칸(border)은 자기 모양이 이긴다
+   * UX-18 칸 구분: 판(surface)은 2px 테두리에 아래가 두껍다. box-shadow라 크기가 바뀌지 않고, 떠 있는 판(shadow-2)·
+   * 고른 칸(ring-*)·테두리가 있는 칸(border)은 자기 모양이 이긴다. 옅은 회색 칸(field·surface-2)은 테두리 없이 바탕으로만 나눈다
    */
-  :is(.bg-surface, .bg-field, .bg-surface-2):is(.rounded-sm, .rounded-md, .rounded-\[22px\]):not(
-      .border,
-      code
-    ) {
-    box-shadow: 0 0 0 1px var(--vn-card-line);
-  }
-}
-
-@media (width >= 64rem) {
-  .lg\:bg-surface {
-    --vn-field: var(--vn-bg);
+  .bg-surface:is(.rounded-sm, .rounded-md, .rounded-\[22px\]):not(.border, code) {
+    box-shadow:
+      inset 0 0 0 2px var(--vn-card-line),
+      inset 0 -5px 0 var(--vn-card-line);
   }
 }
 
@@ -259,6 +265,8 @@
   --color-way: var(--vn-way);
   --color-way-soft: var(--vn-way-soft);
   --color-way-pressed: var(--vn-way-pressed);
+  --color-way-edge: var(--vn-way-edge);
+  --color-edge: var(--vn-edge);
   --color-on-way: var(--vn-on-way);
   --color-rail: var(--vn-rail);
   --color-field: var(--vn-field);
@@ -310,7 +318,7 @@
 
   --radius-*: initial;
   --radius-sm: 16px;
-  --radius-md: 28px;
+  --radius-md: 18px;
   --radius-full: 999px;
 
   --shadow-*: initial;

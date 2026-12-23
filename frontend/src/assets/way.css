@@ -1,0 +1,283 @@
+/*
+ * UX-18 캐릭터·길·동네 지도의 색과 모양. 화면은 components/way/*와 CityMap.vue를 쓰고, 이 값은 다른 곳에서 직접 쓰지 않는다.
+ * 어두운 화면은 .dark에서 값만 바꾼다. 가로등·별(.way-night)은 큰 길에만 있고 어두운 화면에서만 보인다.
+ */
+:root {
+  /* 캐릭터 */
+  --buddy-main: #ff6a2b;
+  --buddy-dark: #cf4a12;
+  --buddy-light: #ffb08a;
+  --buddy-dot: #2f55f2;
+  --buddy-dot-dark: #1b36b0;
+  --buddy-blush: #ffc0a3;
+  --buddy-ink: #10262e;
+  --buddy-white: #ffffff;
+  --buddy-mouth: #7a1f12;
+  --buddy-tongue: #ff8f8f;
+  --buddy-stem: #2f7d4a;
+  --buddy-leaf: #58b368;
+  --buddy-leaf-2: #7bcb7f;
+  --buddy-yellow: #ffc933;
+  --buddy-yellow-2: #ffe084;
+  --buddy-yellow-3: #e6a700;
+  --buddy-scarf: #22a387;
+  --buddy-scarf-2: #17806a;
+  --buddy-bag: #8a5a33;
+  --buddy-bag-2: #a8733f;
+  --buddy-bag-3: #ffd9a8;
+  --buddy-dust: #b9c6cb;
+  --buddy-face-orange: #ffe4d6;
+  --buddy-face-blue: #dfe6ff;
+  --buddy-face-peach: #fff0e2;
+
+  /* 길: 걸은 길은 아스팔트, 남은 길은 옅은 회색 */
+  --road: #4a5b64;
+  --road-dark: #2b3a42;
+  --road-line: #ff7d45;
+  --road-edge: #e9eef0;
+  --road-next: #e8eef0;
+  --road-next-edge: #c3ced3;
+  --road-next-line: #a6b5bb;
+  --road-post: #8d9aa0;
+  --sign-why: #1f46f0;
+  --sign-why-dark: #1b36b0;
+  --sign-know: #ff6a2b;
+  --sign-know-dark: #cf4a12;
+  --lamp: #7d929c;
+  --lamp-light: #ffd98a;
+
+  /* 동네 지도 */
+  --city-ground: #e9edee;
+  --city-road: #ffffff;
+  --city-road-edge: #c9d3d7;
+  --city-road-line: #c3ced3;
+  --city-tree: #a5d3b5;
+  --city-tree-dark: #7fb594;
+  --zone-1: #ffe9dd;
+  --zone-2: #fff3cf;
+  --zone-3: #e4eaff;
+  --zone-4: #dff1e6;
+  --zone-5: #f1e6f6;
+  --zone-6: #e2f1f5;
+  --zone-text-1: #a33b0b;
+  --zone-text-2: #6b4a00;
+  --zone-text-3: #1c3fd0;
+  --zone-text-4: #17664c;
+  --zone-text-5: #6d3a86;
+  --zone-text-6: #1f5a6b;
+  --bldg: #ffffff;
+  --bldg-edge: #b9c6cb;
+  --bldg-in: #e8edef;
+  --bldg-on: #ff8a5a;
+  --bldg-on-edge: #cf4a12;
+  --bldg-on-in: #ffb793;
+  --flag: #1f46f0;
+}
+
+.dark {
+  --buddy-face-orange: #5a3526;
+  --buddy-face-blue: #2b3b73;
+  --buddy-face-peach: #5a4534;
+  --road-next: #1c2d35;
+  --road-next-edge: #3f5661;
+  --road-next-line: #587080;
+  --city-ground: #1f3037;
+  --city-road: #3a505a;
+  --city-road-edge: #0d181d;
+  --city-road-line: #6d8591;
+  --city-tree: #35755a;
+  --city-tree-dark: #1f4c37;
+  --zone-1: #3a2219;
+  --zone-2: #352c12;
+  --zone-3: #1c2850;
+  --zone-4: #15332a;
+  --zone-5: #35213f;
+  --zone-6: #17323b;
+  --zone-text-1: #ffa578;
+  --zone-text-2: #ffd98a;
+  --zone-text-3: #a9bbff;
+  --zone-text-4: #7fd8b0;
+  --zone-text-5: #dcb3ef;
+  --zone-text-6: #9fd6e6;
+  --bldg: #22363e;
+  --bldg-edge: #5a6d76;
+  --bldg-in: #314751;
+  --flag: #3f63ff;
+}
+
+.way-night {
+  display: none;
+}
+
+.dark .way-night {
+  display: inline;
+}
+
+@keyframes way-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+@keyframes way-zoom {
+  from {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+}
+
+@keyframes way-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@layer components {
+  /* 눌리는 버튼·칸: 아래 두께만큼 내려간다. --edge가 두께 색, --line이 테두리 색(없으면 투명) */
+  .press {
+    box-shadow:
+      inset 0 0 0 2px var(--line, transparent),
+      0 5px 0 var(--edge, var(--vn-edge));
+    margin-bottom: 5px;
+    transition:
+      transform 0.09s,
+      box-shadow 0.09s;
+  }
+  .press:active:not(:disabled) {
+    transform: translateY(5px);
+    box-shadow:
+      inset 0 0 0 2px var(--line, transparent),
+      0 0 0 var(--edge, var(--vn-edge));
+  }
+
+  /* 지금 있는 메뉴·탭 밑의 차선 */
+  .lane-mark {
+    position: relative;
+  }
+  .lane-mark::after {
+    content: '';
+    position: absolute;
+    right: 8px;
+    bottom: 0;
+    left: 14px;
+    height: 5px;
+    background: linear-gradient(90deg, var(--vn-way) 66.7%, transparent 0) 0 0/18px 100% round;
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path 0.28s ease-out;
+  }
+  .lane-mark:is(
+      :hover,
+      [aria-current='page'],
+      [aria-current='step'],
+      [aria-selected='true'],
+      [data-state='active']
+    )::after {
+    clip-path: inset(0);
+  }
+
+  .way-pop {
+    animation: way-pop 0.28s cubic-bezier(0.35, 1.7, 0.35, 0.85);
+    transform-origin: 0 100%;
+  }
+  .way-zoom {
+    animation: way-zoom 0.32s cubic-bezier(0.3, 1.3, 0.5, 1);
+  }
+  .way-up {
+    animation: way-up 0.36s cubic-bezier(0.2, 0.8, 0.3, 1);
+  }
+
+  /* 갈림길 답: 줄마다 샛길이 붙는다 */
+  .way-fork {
+    position: relative;
+    display: grid;
+    gap: 14px;
+    padding-left: 72px;
+  }
+  .way-fork > * {
+    position: relative;
+  }
+  .way-fork > *::before {
+    content: '';
+    position: absolute;
+    top: calc(50% - 10px);
+    right: calc(100% + 7px);
+    width: 52px;
+    height: 20px;
+    border-radius: 0 10px 10px 0;
+    background: linear-gradient(90deg, var(--road-next-line) 55%, transparent 0) 24px 50%/15px 3px
+      repeat-x var(--road-next-edge);
+    background-clip: padding-box;
+  }
+  .way-fork > *::after {
+    content: '';
+    position: absolute;
+    top: -16px;
+    right: calc(100% + 39px);
+    bottom: -8px;
+    width: 20px;
+    background: var(--road-next-edge);
+  }
+  .way-fork > *:first-child::after {
+    top: calc(50% - 10px);
+    border-radius: 10px 0 0 0;
+  }
+  .way-fork > *:last-child::after {
+    bottom: calc(50% - 10px);
+    border-radius: 0 0 0 10px;
+  }
+  .way-fork
+    > :is(
+      [aria-checked='true'],
+      [aria-pressed='true'],
+      [data-picked='true'],
+      :has(input:checked)
+    )::before {
+    z-index: 1;
+    background-color: var(--vn-way);
+    background-image: linear-gradient(90deg, var(--buddy-white) 55%, transparent 0);
+  }
+  @media (width < 40rem) {
+    .way-fork {
+      padding-left: 46px;
+    }
+    .way-fork > *::before {
+      width: 30px;
+      background-position: 16px 50%;
+    }
+    .way-fork > *::after {
+      right: calc(100% + 17px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .press,
+    .lane-mark::after {
+      transition: none;
+    }
+    .way-pop,
+    .way-zoom,
+    .way-up {
+      animation: none;
+    }
+  }
+}
+
+/* 얼굴 색 (BuddyFace) */
+.buddy-blue {
+  --buddy-main: #3b63f7;
+  --buddy-dark: #2140bd;
+  --buddy-light: #9bb1ff;
+  --buddy-dot: #ff6a2b;
+  --buddy-dot-dark: #cf4a12;
+  --buddy-blush: #ff9fb4;
+}
+
+.buddy-peach {
+  --buddy-main: #ffc3a0;
+  --buddy-dark: #e88f60;
+  --buddy-light: #fff0e6;
+  --buddy-dot: #ff6a2b;
+  --buddy-dot-dark: #cf4a12;
+  --buddy-blush: #ff8d6b;
+}

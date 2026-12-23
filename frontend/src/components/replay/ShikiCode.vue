@@ -6,7 +6,7 @@ let warned = false
 <script setup>
 // 문법 색이 칠해진 코드 상자 (U-1a AC5·AC6). 줄 구조는 analysis/CodeViewer와 같다 (data-line, 줄 번호 aria-hidden,
 // 범위 줄 data-highlighted + bg-highlight-line). 토큰은 span으로 그리고 v-html을 쓰지 않는다.
-// 코드 창은 테마와 상관없이 밤 바탕이라(UX-17) 색은 늘 Shiki 토큰의 --shiki-dark를 쓴다 (아래 scoped 스타일).
+// 코드 창 바탕이 모드를 따라가므로(UX-18) 색도 Shiki 토큰의 --shiki-light·--shiki-dark를 모드에 맞춰 쓴다 (아래 scoped 스타일).
 // Shiki를 아직 못 불러왔거나 실패하면 같은 구조의 평문으로 그리고, 형광펜·스크롤은 그대로 한다.
 // CodeViewer와 달리 상자 안에서 세로로도 스크롤하고(max-h), 범위 첫 줄을 상자 가운데로 옮긴다.
 // animate가 true면 형광펜을 0.3초 동안 왼쪽에서 오른쪽으로 칠하고 smooth로 스크롤한다 (reduced-motion이면 부르는 쪽이 false).
@@ -182,6 +182,10 @@ watch(
 <style scoped>
 /* 코드 하이라이트·애니메이션은 토큰으로 안 되어 scoped 예외 (frontend/CLAUDE.md) */
 .shiki-token {
+  color: var(--shiki-light);
+}
+
+:global(.dark) .shiki-token {
   color: var(--shiki-dark);
 }
 

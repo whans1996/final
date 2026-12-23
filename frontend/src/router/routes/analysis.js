@@ -12,7 +12,7 @@ export default [
       title: '내 프로젝트',
       requiresAuth: true,
       // UX-8 AC41: 내 프로젝트 묶음 = 내 프로젝트 · 분석 요청 · 팀 · 개념 카드
-      nav: { label: '내 프로젝트', order: 20, show: 'user', group: 'project', icon: 'FolderGit2' },
+      nav: { label: '내 프로젝트', order: 20, show: 'user', group: 'home', icon: 'FolderGit2' },
       navSection: 'projects',
       wide: true,
     },
@@ -26,7 +26,7 @@ export default [
       requiresAuth: true,
       wide: true,
       // UX-8 AC41: 옆 메뉴 내 프로젝트 묶음으로 돌아왔다 (NU-3 AC7에서는 명령창에만 있었다)
-      nav: { label: '분석 요청', order: 21, show: 'user', group: 'project', icon: 'FilePlus2' },
+      nav: { label: '분석 요청', order: 21, show: 'user', group: 'home', icon: 'FilePlus2' },
       navSection: 'projects',
     },
   },
@@ -61,7 +61,7 @@ export default [
         path: 'learn/:unitId(\\d+)',
         name: 'analysis-learn-unit',
         component: () => import('@/views/analysis/rooms/LearnRoom.vue'),
-        meta: { room: 'LEARN', title: '배우기' },
+        meta: { focus: true, room: 'LEARN', title: '배우기' },
       },
       {
         path: 'talk',

@@ -103,8 +103,12 @@ onBeforeUnmount(() => clearTimeout(timer))
 
 <style scoped>
 /* 코드 하이라이트는 토큰으로 안 되어 scoped 예외 (frontend/CLAUDE.md).
-   UX-9: 코드 상자 바탕이 모드와 상관없이 밤 색이라 구문 색도 늘 Shiki 어두운 테마를 쓴다 (Codex #572) */
+   UX-18: 코드 상자 바탕이 모드를 따라가므로 구문 색도 모드에 맞춘다 */
 .code-token {
+  color: var(--shiki-light);
+}
+
+:global(.dark) .code-token {
   color: var(--shiki-dark);
 }
 </style>

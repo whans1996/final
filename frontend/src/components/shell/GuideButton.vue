@@ -13,7 +13,7 @@ const { start, preparing } = useGuideTour()
     aria-label="도움말: 사용법 따라가기"
     title="도움말: 사용법 따라가기"
     :disabled="preparing"
-    class="flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-full bg-field text-base font-semibold text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:w-auto lg:px-4"
+    class="flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-full text-base font-semibold text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:w-auto lg:px-4"
     @click="start"
   >
     <CircleHelp class="size-5" :stroke-width="2.4" aria-hidden="true" /><span class="max-lg:hidden"
