@@ -7,6 +7,7 @@ import { computed, inject, nextTick, provide, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ArrowRight } from 'lucide-vue-next'
 import { nextActionTo } from './nextActionTo'
+import { useMediaQuery } from '@/composables/useMediaQuery'
 import { useRoomDrawer } from '@/composables/useRoomDrawer'
 import { keepRoomQuery, roomLink } from '@/utils/codeLink'
 import CodeQaPanel from '@/components/analysis/CodeQaPanel.vue'
@@ -72,16 +73,21 @@ function clearAttach() {
   }
   attachDismissed.value = drawer.context.value.fileId
 }
-// 답의 출처 줄을 누르면 지도 방 파일 보기로 (서랍은 열린 채)
-function selectFile(fileId, lines = null) {
-  router.push(
+// 답의 출처 줄을 누르면 지도 방 파일 보기로. 640px 이상은 서랍을 연 채, 미만은 아래 시트가 그 줄을 덮으므로 닫고 보인다
+// (한 번만 이동해 뒤로 가기가 보던 답으로 돌아온다. UX-17 AC36)
+const narrow = useMediaQuery('(max-width: 639px)')
+async function selectFile(fileId, lines = null) {
+  const closing = narrow.value
+  const query = closing ? drawer.closedQuery() : route.query
+  await router.push(
     roomLink(props.analysisId, 'MAP', {
-      ...keepRoomQuery(route.query),
+      ...keepRoomQuery(query),
       tab: 'files',
       file: fileId,
       lines,
     }),
   )
+  if (closing) focusOpener({ preventScroll: true })
 }
 
 // 닫으면 서랍을 연 자리(누른 개념 링크, 없으면 길잡이 버튼)로 포커스를 돌린다 (서랍이 숨으면 포커스가 body로 빠지지 않게)
@@ -101,12 +107,15 @@ provide('askInRoom', {
 defineExpose({ open: openFromButton })
 async function closeDrawer() {
   await drawer.close()
+  focusOpener()
+}
+async function focusOpener(options) {
   await nextTick()
   const target = opener?.isConnected
     ? opener
     : document.querySelector('[data-action="open-drawer"]')
   opener = null
-  target?.focus?.()
+  target?.focus?.(options)
 }
 
 function onMainClick(event) {
@@ -138,7 +147,8 @@ function onMainClick(event) {
       :to="nextTo"
       class="flex min-h-12 items-center justify-between gap-3 rounded-full bg-way-soft px-5 font-bold text-text no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary min-[68.75rem]:hidden"
       data-action="room-next"
-      ><span class="truncate"><span class="sr-only">다음 할 일: </span>{{ nextAction.label }}</span
+      ><span class="truncate"
+        ><span class="sr-only">다음 할 일: </span>{{ nextAction.label.replace(/\s*→$/, '') }}</span
       ><ArrowRight class="size-5 shrink-0" aria-hidden="true"
     /></RouterLink>
     <div

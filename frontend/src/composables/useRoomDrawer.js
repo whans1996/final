@@ -74,13 +74,18 @@ export function useRoomDrawer() {
     if (next === 'ask') openAsk()
     else if (next === 'card') openCard(null)
   }
-  function close() {
+  /** 서랍을 닫은 쿼리. 보던 대화는 기억해 두어 다시 열 때 이어 간다 */
+  function closedQuery() {
     const query = { ...route.query }
     if (query.conversation != null) remember(query.conversation)
     delete query.drawer
     delete query.card
     delete query.conversation
-    return push(query)
+    return query
+  }
+  function close() {
+    // 바꿔 쓴다: 쌓으면 뒤로 갈 때 닫은 서랍이 다시 열린다 (UX-17 AC39)
+    return push(closedQuery(), true)
   }
   function selectConversation(id) {
     const query = { ...route.query }
@@ -101,6 +106,7 @@ export function useRoomDrawer() {
     openCard,
     setTab,
     close,
+    closedQuery,
     selectConversation,
   }
 }

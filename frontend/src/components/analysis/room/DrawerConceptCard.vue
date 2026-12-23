@@ -121,7 +121,7 @@ const appearances = computed(() => {
           <li v-for="a in appearances" :key="`${a.fileId}:${a.startLine}:${a.endLine}`">
             <RouterLink
               :to="lineLink(a)"
-              class="font-mono text-sm"
+              class="inline-flex min-h-11 items-center font-mono text-sm wrap-anywhere"
               :title="a.filePath ?? undefined"
               data-action="drawer-card-line"
               >{{ fileLinesLabel(a.filePath, a.startLine, a.endLine) }}</RouterLink
@@ -132,7 +132,7 @@ const appearances = computed(() => {
       </section>
       <RouterLink
         :to="`/concepts/${concept.id}`"
-        class="self-start text-sm font-semibold"
+        class="inline-flex min-h-11 items-center self-start text-sm font-semibold"
         data-action="drawer-card-open"
         data-no-drawer
         >카드 화면으로 →</RouterLink

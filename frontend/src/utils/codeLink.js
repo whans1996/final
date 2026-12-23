@@ -78,6 +78,7 @@ export function fileLinesLabel(path, startLine, endLine) {
 
 // ── 옛 주소 별칭 (FR-1 0.1절 표) ──
 const MAP_TABS = {
+  features: 'features',
   structure: 'structure',
   map: 'structure',
   changes: 'structure',
