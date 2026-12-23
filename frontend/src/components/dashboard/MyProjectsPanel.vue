@@ -78,7 +78,8 @@ const journeyLines = computed(() => {
     const journey = journeys[p.analysisId]
     if (!journey) continue
     lines[p.projectId] = {
-      step: journeyStep(journey),
+      // 다음 할 일이 흐름이면 그 단계가 버튼 글에 있다. 분석 전체 단계(읽기·정리하기…)를 함께 적으면 서로 어긋나 보인다 (UX-8 AC48)
+      step: journey.next?.kind === 'FLOW_UNIT' ? null : journeyStep(journey),
       action: journeyAction(p.analysisId, journey.next, p.projectId),
     }
   }
@@ -167,7 +168,10 @@ const percent = (part, total) => (total > 0 ? Math.round((Math.min(part, total) 
             class="m-0 flex flex-wrap items-center gap-x-3 text-sm"
             data-role="journey-line"
           >
-            <span class="text-text-muted" data-role="journey-step"
+            <span
+              v-if="journeyLines[p.projectId].step"
+              class="text-text-muted"
+              data-role="journey-step"
               >지금 단계:
               <strong class="text-text">{{ journeyLines[p.projectId].step.label }}</strong></span
             >

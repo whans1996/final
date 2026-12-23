@@ -3,8 +3,9 @@
 // 채점 뒤 틀린 문항마다 "N단계 다시 보기"가 그 단계(stepOrder) 읽기 화면으로 간다 (go-step). 모두 맞으면 내 말로 단계로 가는 버튼.
 // 문항이 0개면 "확인 문제 없음"과 바로 다음. 이미 모두 맞힌 흐름이면 결과 한 줄과 다음, "다시 풀기"를 둔다.
 import { computed, ref, watch } from 'vue'
-import { ArrowRight } from 'lucide-vue-next'
+import { ArrowRight, Check } from 'lucide-vue-next'
 import BaseButton from '@/components/common/BaseButton.vue'
+import InlineCode from '@/components/common/InlineCode.vue'
 import QuizOneByOne from '@/components/analysis/QuizOneByOne.vue'
 import { isGroundedQuestion } from '@/utils/quizGrounding'
 import { QUIZ_RELOADED } from '@/utils/quizDraft'
@@ -74,13 +75,31 @@ function onSubmitted({ attempt: result }) {
       <template v-if="questions.length === 0">
         <p class="m-0 text-lg font-semibold" data-message="no-checks">확인 문제 없음</p>
       </template>
-      <p
-        v-else-if="!solving"
-        class="m-0 text-2xl font-bold tracking-tight"
-        data-message="checks-passed"
-      >
-        확인 문제 {{ questions.length }}개를 모두 맞혔어요.
-      </p>
+      <template v-else-if="!solving">
+        <p class="m-0 text-center text-2xl font-bold tracking-tight" data-message="checks-passed">
+          확인 문제 {{ questions.length }}개를 모두 맞혔어요.
+        </p>
+        <!-- 무엇을 맞혔는지 다시 훑는다 -->
+        <ol
+          class="mx-auto m-0 flex w-full max-w-3xl list-none flex-col gap-2.5 p-0"
+          data-role="checks-solved"
+        >
+          <li
+            v-for="q in questions"
+            :key="q.id"
+            class="flex min-w-0 items-start gap-3 rounded-sm bg-surface px-5 py-4"
+          >
+            <Check
+              class="mt-0.5 size-5 shrink-0 text-success"
+              aria-hidden="true"
+              stroke-width="3"
+            />
+            <span class="min-w-0 wrap-anywhere"
+              ><span class="sr-only">맞힘: </span><InlineCode :text="q.question"
+            /></span>
+          </li>
+        </ol>
+      </template>
       <template v-else>
         <QuizOneByOne
           :key="round"

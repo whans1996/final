@@ -10,8 +10,10 @@ const props = defineProps({
   title: { type: String, default: '' },
 })
 
+// 다음 할 일이 흐름이면 "지금"은 이어서 하기 카드가 말한다. 여기는 프로젝트 전체에서 끝낸 활동만 보인다
+const byFlow = computed(() => props.journey?.next?.kind === 'FLOW_UNIT')
 const stations = computed(() => {
-  const now = journeyStep(props.journey)?.key
+  const now = byFlow.value ? null : journeyStep(props.journey)?.key
   const list = [{ key: 'analysis', label: '분석', state: 'done' }]
   for (const s of JOURNEY_STEPS) {
     const done = !!props.journey?.[s.key]?.done
@@ -37,7 +39,8 @@ const STATE_TEXT = { done: '끝남', now: '지금', todo: '남음' }
         >{{ title ? `${title}의 길` : 'MY WAY' }}</span
       >
       <h2 id="way-route-title" class="m-0 mt-2 text-xl font-black">
-        <template v-if="left">면접까지 {{ left }} 정거장 남았어요</template>
+        <template v-if="left && byFlow">프로젝트 전체에서 {{ left }}가지가 남았어요</template>
+        <template v-else-if="left">면접까지 {{ left }} 정거장 남았어요</template>
         <template v-else>모든 정거장을 지났어요</template>
       </h2>
     </div>

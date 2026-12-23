@@ -46,7 +46,12 @@ export function login({ email, password }) {
 
 /** refresh_token 쿠키로 새 Access 토큰을 받는다. 응답 형식은 login과 같다. */
 export function refresh() {
-  return http.post('/auth/refresh').then((res) => res.data)
+  const call = () => http.post('/auth/refresh').then((res) => res.data)
+  // 재발급마다 쿠키가 바뀌어, 여러 탭이 함께 열리면 늦은 탭이 옛 쿠키를 보내 로그아웃됐다. 탭끼리 한 번에 하나씩 부른다.
+  // 앞 탭이 멈춰도 요청 제한 시간(15초)이나 탭을 닫을 때 풀린다. 이 기능이 없는 브라우저는 그대로 부른다
+  return globalThis.navigator?.locks?.request
+    ? navigator.locks.request('vibenote.refresh', call)
+    : call()
 }
 
 export function logout() {

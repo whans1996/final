@@ -112,10 +112,10 @@ watch(
           class="min-w-0 wrap-anywhere"
           variant="strike"
           :play="played"
-          ><InlineCode :text="choice"
+          ><InlineCode :raw="item.type === 'CODE_BLANK'" :text="choice"
         /></RedPen>
         <span v-else class="min-w-0 wrap-anywhere" data-part="choice-text"
-          ><InlineCode :text="choice"
+          ><InlineCode :raw="item.type === 'CODE_BLANK'" :text="choice"
         /></span>
       </li>
     </ol>

@@ -213,7 +213,7 @@ watch(
             rows="7"
             :maxlength="MAX + 50"
             class="rounded-md border border-border-input bg-surface p-5 text-lg leading-relaxed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            placeholder="예: 화면의 addTodo가 POST /api/todos로 보내면 컨트롤러가 @Valid로 검사하고, 서비스가 사용자 id를 붙여 매퍼로 저장해요."
+            placeholder="예: 버튼을 누르면 화면이 어떤 주소로 무엇을 보내고, 컨트롤러는 무엇을 검사하고, 서비스는 무엇을 확인한 뒤 DB에서 무엇을 읽거나 저장하는지 차례로 써 보세요."
             data-field="flow-explain-text"
           />
           <div class="flex flex-wrap items-center justify-between gap-2">

@@ -343,7 +343,7 @@ onBeforeUnmount(() => {
       <!-- 이름의 두 뜻: 왜 이 코드? + 코드의 길(way) -->
       <p
         v-if="!at.low"
-        class="m-0 font-num text-sm text-text-muted max-[360px]:hidden"
+        class="m-0 font-num text-lg text-text-muted max-[360px]:hidden"
         data-role="hero-way"
       >
         <b class="font-black text-text">Way</b>Code, 코드가 지나가는 길

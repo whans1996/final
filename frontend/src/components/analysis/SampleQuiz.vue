@@ -142,7 +142,7 @@ watch(() => props.analysisId, load, { immediate: true })
                   @change="choose(q.id, ci)"
                 />
                 <span class="wrap-anywhere">
-                  <InlineCode :text="choice" />
+                  <InlineCode :raw="q.type === 'CODE_BLANK'" :text="choice" />
                   <template v-if="graded && ci === q.answerIndex"> · 정답</template>
                   <template v-else-if="graded && answers[q.id] === ci"> · 내 답</template>
                 </span>

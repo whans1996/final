@@ -162,7 +162,7 @@ function onAnswersChange(value) {
       <span class="sr-only">Q{{ number ?? question.no }}. </span
       ><InlineCode :text="question.question" />
     </h2>
-    <h4 v-else class="flex gap-2 text-lg font-bold">
+    <h4 v-else class="flex gap-2 text-xl leading-snug font-bold">
       <span class="shrink-0 text-primary">Q{{ number ?? question.no }}.</span>
       <span class="min-w-0 wrap-anywhere"><InlineCode :text="question.question" /></span>
     </h4>

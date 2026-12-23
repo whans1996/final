@@ -384,7 +384,7 @@ watch(box, () => {
               middleEllipsis(shortName(n), 22)
             }}</span>
             <span
-              class="line-clamp-2 text-xs leading-tight wrap-anywhere opacity-75"
+              class="line-clamp-1 text-xs leading-tight wrap-anywhere opacity-75"
               data-field="node-dir"
               >{{ n.role || middleEllipsis(n.path.split('/').slice(0, -1).join('/'), 24) }}</span
             >

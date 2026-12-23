@@ -47,7 +47,7 @@ function linkLine(links) {
       class="rounded-md bg-surface px-5 py-4"
       :data-list-layer="group.layer"
     >
-      <summary class="cursor-pointer font-semibold">
+      <summary class="cursor-pointer py-2.5 font-semibold">
         {{ group.label }} <span class="text-sm text-text-muted">{{ group.files.length }}개</span>
       </summary>
       <ul class="m-0 mt-2 flex list-none flex-col gap-2 ps-0">

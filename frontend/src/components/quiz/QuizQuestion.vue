@@ -259,7 +259,7 @@ const penBox = computed(() =>
                 @change="emit('update:modelValue', choice.index)"
               />
               <span class="min-w-0 wrap-anywhere" data-part="choice-text"
-                ><InlineCode :text="choice.text"
+                ><InlineCode :raw="question.type === 'CODE_BLANK'" :text="choice.text"
               /></span>
             </label>
           </div>
@@ -302,10 +302,10 @@ const penBox = computed(() =>
                 class="min-w-0 wrap-anywhere"
                 variant="strike"
                 :play="strikeOn"
-                ><InlineCode :text="choice.text"
+                ><InlineCode :raw="question.type === 'CODE_BLANK'" :text="choice.text"
               /></RedPen>
               <span v-else class="min-w-0 wrap-anywhere" data-part="choice-text"
-                ><InlineCode :text="choice.text"
+                ><InlineCode :raw="question.type === 'CODE_BLANK'" :text="choice.text"
               /></span>
               <span class="ms-auto flex shrink-0 gap-2 text-sm font-bold">
                 <span v-if="choice.index === result.answerIndex">정답</span>
