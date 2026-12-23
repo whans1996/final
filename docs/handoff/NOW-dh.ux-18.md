@@ -2,7 +2,7 @@
 
 > 레인 `ux-18`(worktree `.claude/worktrees/ux-18`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-23 22:55 · 작업자: whans1996 · PC: dh-ssafy · 브랜치: feature/UX-18-way-map-ui
+갱신: 2026-12-23 23:25 · 작업자: whans1996 · PC: dh-ssafy · 브랜치: feature/UX-18-way-map-ui
 
 ## 현재 기능
 UX-18 새 UI "왜?를 따라 걷는 길" 앱 전체 적용 (`docs/specs/UX-18-way-map-ui.md`, 브랜치 `feature/UX-18-way-map-ui`)
@@ -15,8 +15,8 @@ UX-18 새 UI "왜?를 따라 걷는 길" 앱 전체 적용 (`docs/specs/UX-18-wa
 
 ## 바로 다음 할 일
 
-1. PR의 CI와 Codex COMPLETE까지 반영 (`node scripts/codex-review.mjs <PR> --request --wait`), 완료 커밋에서 로드맵·WBS·간트 UX-18 행에 PR 번호
-2. 사람: 머지 → 새 태그로 재배포 (`deploy/README.md` 9절)
+1. PR #633: Codex ✅ 945acb9 지적 없음, 완료 표시까지 올림. CI 초록이면 사람이 머지
+2. 사람: 새 태그로 재배포 (`deploy/README.md` 9절)
 3. 재배포 뒤 배포 사이트에서 새 화면·실제 AI 결과·시연 8장면 확인 (비밀번호는 사람이 넣는다), 화면 설계서 그림을 실제 결과로 다시 찍기
 4. 발표 PC에서 `scripts/demo-setup.cmd` 한 번, "시연 녹화"로 예비 영상
 
