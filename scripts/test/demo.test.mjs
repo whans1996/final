@@ -50,6 +50,8 @@ test('AC15 인자: --ci·--scene·--base·--api, 기본 주소는 작업 트리 
     auto: false,
     // DM-1: 자동 시연(--human) 값
     human: false,
+    plan: 'loop',
+    answer: 'voice',
     progressSec: 10,
   });
   const o = parseDemoArgs(['--ci', '--scene', '3', '--base=http://x:1/', '--api', 'http://y:2'], ports);

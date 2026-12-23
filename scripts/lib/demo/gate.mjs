@@ -100,6 +100,7 @@ export async function runInterruptible(controls, body) {
     get pausedMs() {
       return controls.pausedMs;
     },
+    presenterTurn: (ms) => (ended ? Promise.reject(new SceneSkipped()) : controls.presenterTurn(ms)),
     checkpoint() {
       if (ended) throw new SceneSkipped();
       controls.checkpoint();
@@ -138,6 +139,7 @@ export function createControls() {
   let pausedTotal = 0;
   let stopped = false;
   let skip = false;
+  let turn = null; // 발표자 차례를 끝내는 함수 (기다리는 중일 때만)
   return {
     get paused() {
       return paused;
@@ -158,8 +160,25 @@ export function createControls() {
     requestSkip() {
       skip = true;
     },
-    /** PageDown: 장면 사이 기다림이 있으면 그것을 풀고, 아니면 지금 장면을 넘긴다 */
+    /**
+     * 발표자 차례 (UX-18 장면 7: 답을 말로). PageDown이면 'done', ms가 지나면 'timeout'. 멈춘 동안은 시간이 흐르지 않는다.
+     * 이 동안의 PageDown은 장면을 넘기지 않고 차례만 끝낸다
+     */
+    presenterTurn(ms) {
+      return new Promise((resolve) => {
+        const until = activeNow(this) + ms;
+        const finish = (how) => {
+          clearInterval(timer);
+          turn = null;
+          resolve(how);
+        };
+        const timer = setInterval(() => (stopped || activeNow(this) >= until) && finish('timeout'), 100);
+        turn = () => finish('done');
+      });
+    },
+    /** PageDown: 발표자 차례면 그것을 끝내고, 장면 사이 기다림이 있으면 그것을 풀고, 아니면 지금 장면을 넘긴다 */
     next(gate) {
+      if (turn) return turn();
       if (gate?.waiting) gate.signal();
       else skip = true;
     },

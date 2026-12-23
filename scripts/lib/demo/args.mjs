@@ -13,15 +13,18 @@
 //   --record                     화면을 .harness/demo/<시각>/에 webm으로 녹화
 //   --auto                       장면 사이 PageDown을 기다리지 않는다 (백업 영상·점검용)
 //   --human                      실제 사용처럼: 커서 이동·한 자씩 입력·메뉴로 이동·장면별 시간 예산 (DM-1). --wait는 분석 진행 화면을 보이는 초(기본 10), --slow 기본 0
+//   --plan loop|classic          --human 대본. loop(기본) = 학습 루프 8장면(UX-18 새 화면), classic = UX-17 화면의 원래 6장면
+//   --answer voice|text          loop 장면 7의 답. voice(기본) = 발표자가 말하고 PageDown, text = 준비한 글로 (리허설·마이크가 없을 때)
 // 시연 계정은 환경변수 DEMO_EMAIL·DEMO_PASSWORD (비밀번호를 셸 기록에 남기지 않는다)
 
-const DEMO_ONLY = ['--url', '--fallback', '--finale', '--wait', '--slow', '--record', '--auto', '--human'];
+const DEMO_ONLY = ['--url', '--fallback', '--finale', '--wait', '--slow', '--record', '--auto', '--human', '--plan', '--answer'];
+const CHOICES = { '--plan': ['loop', 'classic'], '--answer': ['voice', 'text'] };
 const GITHUB_REPO = /^https?:\/\/(www\.)?github\.com\/[^/\s]+\/[^/\s]+/;
 const positiveInt = (v) => (/^\d+$/.test(String(v ?? '')) && Number(v) > 0 ? Number(v) : null);
 
 /**
  * @returns {{ mode: 'ci'|'demo'|null, scene: number|null, base: string, api: string, help: boolean, error: string|null,
- *   url: string|null, fallback: number|null, finale: number|null, waitSec: number, slowMo: number, record: boolean, auto: boolean, human: boolean, progressSec: number }}
+ *   url: string|null, fallback: number|null, finale: number|null, waitSec: number, slowMo: number, record: boolean, auto: boolean, human: boolean, plan: 'loop'|'classic', answer: 'voice'|'text', progressSec: number }}
  */
 export function parseDemoArgs(argv, ports = { fe: 5173, be: 8080 }) {
   const out = {
@@ -39,6 +42,8 @@ export function parseDemoArgs(argv, ports = { fe: 5173, be: 8080 }) {
     record: false,
     auto: false,
     human: false,
+    plan: 'loop',
+    answer: 'voice',
     progressSec: 10,
   };
   const fail = (msg) => {
@@ -76,6 +81,10 @@ export function parseDemoArgs(argv, ports = { fe: 5173, be: 8080 }) {
       const n = Number(value());
       if (!Number.isInteger(n) || n < 0 || n > 2000) fail('--slow는 0~2000ms입니다');
       else out.slowMo = n;
+    } else if (CHOICES[flag]) {
+      const v = value();
+      if (!CHOICES[flag].includes(v)) fail(`${flag}은 ${CHOICES[flag].join('·')} 가운데 하나입니다`);
+      else out[flag.slice(2)] = v;
     } else if (flag === '--record' || flag === '--auto' || flag === '--human') {
       out[flag.slice(2)] = true;
     } else if (flag === '--help' || flag === '-h') {
@@ -84,12 +93,13 @@ export function parseDemoArgs(argv, ports = { fe: 5173, be: 8080 }) {
       fail(`알 수 없는 인자: ${argv[i]}`);
     }
   }
-  const maxScene = out.mode === 'demo' ? 7 : 6;
+  const maxScene = out.mode === 'demo' ? (out.human && out.plan === 'loop' ? 8 : 7) : 6;
   if (sceneRaw != null) {
     const n = Number(sceneRaw);
     if (!Number.isInteger(n) || n < 1 || n > maxScene) fail(`--scene은 1~${maxScene}입니다`);
     else out.scene = n;
   }
+  if (!out.human && demoFlags.some((f) => CHOICES[f])) fail('--plan·--answer는 --human(자동 시연)에서만 씁니다');
   if (out.mode === 'ci' && demoFlags.length) fail(`${demoFlags[0]}는 --demo(시연)에서만 씁니다`);
   // DM-1: 사람 동작이 속도를 정하므로 늦춤 기본은 0, --wait는 진행 화면을 보이는 초
   if (out.human) {
@@ -122,4 +132,5 @@ export const USAGE = `사용법: node scripts/demo.mjs --ci [--scene <1~6>] [--b
                              [--wait <초>] [--slow <ms>] [--record] [--auto] [--scene <1~7>] [--base …] [--api …]
   --ci   사전 조건: BE를 local,demo 프로필(mock LLM, demo 전용 DB)로, FE dev 서버를 띄운다 (docs/환경설정.md "E2E 스모크")
   --demo 시연 계정은 환경변수 DEMO_EMAIL·DEMO_PASSWORD. 장면마다 브라우저 PageDown(또는 터미널 Enter)으로 시작한다
-         장면 2는 --url을 현장 분석하고 --wait초(기본 90) 안에 끝나지 않으면 --fallback 사전 분석으로 넘어간다`;
+         장면 2는 --url을 현장 분석하고 --wait초(기본 90) 안에 끝나지 않으면 --fallback 사전 분석으로 넘어간다
+         --human을 붙이면 사람처럼 누른다. --plan loop(기본, 학습 루프 8장면)|classic(원래 장면), --answer voice(기본, 말로)|text(준비한 글)`;

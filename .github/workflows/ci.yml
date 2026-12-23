@@ -126,6 +126,7 @@ jobs:
               - 'scripts/lib/demo/gate.mjs'
               - 'scripts/lib/demo/human.mjs'
               - 'scripts/lib/demo/plan.mjs'
+              - 'scripts/lib/demo/plan-loop.mjs'
               - 'scripts/lib/demo/runner.mjs'
               - 'scripts/lib/demo/scenes.mjs'
               - 'scripts/lib/demo/cover-letter.txt'

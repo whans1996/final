@@ -178,10 +178,10 @@ export function createHuman(page, { controls, ctx, pos = { x: 200, y: 200 }, ran
     await page.waitForLoadState();
   }
 
-  /** 마우스 휠로 천천히 내린다 */
+  /** 마우스 휠로 천천히 내린다 (음수면 올린다) */
   async function scroll(total = 600, { stepPx = 120, gap = 160 } = {}) {
-    for (let done = 0; done < total; done += stepPx) {
-      await act(() => page.mouse.wheel(0, stepPx));
+    for (let done = 0; done < Math.abs(total); done += stepPx) {
+      await act(() => page.mouse.wheel(0, Math.sign(total) * stepPx));
       await sleep(gap);
     }
   }
@@ -224,5 +224,8 @@ export function createHuman(page, { controls, ctx, pos = { x: 200, y: 200 }, ran
     await fn();
   }
 
-  return { checkpoint, dwell, click, type, paste, select, scroll, goto, nav, optional, moveTo, pos };
+  /** 발표자가 말하는 차례. PageDown을 누르거나 ms가 지나면 이어 간다 */
+  const presenterTurn = (ms) => controls.presenterTurn(ms);
+
+  return { checkpoint, dwell, presenterTurn, click, type, paste, select, scroll, goto, nav, optional, moveTo, pos };
 }
