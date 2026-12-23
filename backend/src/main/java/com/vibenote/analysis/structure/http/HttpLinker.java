@@ -725,7 +725,9 @@ public final class HttpLinker {
         }
         List<JsToken> args = t.subList(i + 8, close);
         budget.spend(args.size());
-        boolean inline = false;
+        if (!inlineFunction(firstArg(args))) {
+            return false;
+        }
         // 첫 함수의 매개변수 이름: 본문이 시작하기 전에 나온 이름들
         Set<String> params = new HashSet<>();
         for (JsToken token : args) {
@@ -743,9 +745,6 @@ public final class HttpLinker {
                             .flatMap(List::stream)
                             .anyMatch(p -> ASSIGN_OPS.contains(p.text()))) {
                 return false;
-            }
-            if (token.is("=>") || token.is("function")) {
-                inline = true;
             }
             boolean called = k + 1 < args.size() && args.get(k + 1).is("(");
             if (token.is("assign") || token.is("delete") || token.is("eval")) {
@@ -800,7 +799,29 @@ public final class HttpLinker {
                 }
             }
         }
-        return inline;
+        return true;
+    }
+
+    /** 인자 하나가 그 자리에 쓴 함수인지: {@code function …}, {@code c => …}, {@code (c) => …} (앞에 async 가능). */
+    private static boolean inlineFunction(List<JsToken> arg) {
+        int start = is(arg, 0, "async") ? 1 : 0;
+        if (is(arg, start, "function")) {
+            return true;
+        }
+        if (is(arg, start + 1, "=>")) {
+            return true;
+        }
+        if (!is(arg, start, "(")) {
+            return false;
+        }
+        // 닫는 괄호와 => 사이에는 반환 타입만 올 수 있다 (`(c): Config => c`)
+        int close = closingParen(arg, start);
+        if (is(arg, close + 1, "=>")) {
+            return true;
+        }
+        return close > 0
+                && is(arg, close + 1, ":")
+                && arg.subList(close, arg.size()).stream().anyMatch(t -> t.is("=>"));
     }
 
     /**

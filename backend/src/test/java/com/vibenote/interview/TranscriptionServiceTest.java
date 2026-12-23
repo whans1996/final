@@ -208,6 +208,20 @@ class TranscriptionServiceTest {
     }
 
     @Test
+    void UX17_코드_이름이나_질문의_일부로_짧게_답한_말은_지우지_않는다() {
+        String hint =
+                "개발자 면접 질문에 한국어로 답하는 녹음입니다. 코드 이름은 영어로 적습니다.\n"
+                        + "질문: 토큰은 AuthController에서 만드나요?\n"
+                        + "나올 수 있는 이름: AuthController, JwtTokenProvider";
+
+        assertThat(TranscriptionHint.echoed(hint, "AuthController")).isFalse();
+        assertThat(TranscriptionHint.echoed(hint, "AuthController에서")).isFalse();
+        assertThat(TranscriptionHint.echoed(hint, "토큰은 AuthController에서 만드나요?")).isTrue();
+        assertThat(TranscriptionHint.echoed(hint, "AuthController, JwtTokenProvider")).isTrue();
+        assertThat(TranscriptionHint.echoed(hint, "개발자 면접 질문에 한국어로 답하는 녹음입니다.")).isTrue();
+    }
+
+    @Test
     void UX17_질문과_코드_이름을_도움_글로_보내고_도움_글을_그대로_돌려주면_빈_글로_본다() {
         InterviewQuestionRow question = new InterviewQuestionRow();
         question.setQuestion("로그인은 왜 AuthService에 두었나요?");

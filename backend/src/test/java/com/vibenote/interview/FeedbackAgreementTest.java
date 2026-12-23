@@ -31,6 +31,7 @@ class FeedbackAgreementTest {
         InterviewMatch result =
                 FeedbackAgreement.apply(
                         match(supported("품절이면 결제를 부르지 않고 주문을 끝낸다")),
+                        "품절이면 결제를 부르지 않고 바로 주문을 끝냅니다.",
                         List.of(error("품절이면 결제를 부르지 않고 바로 주문을 끝냅니다.")));
 
         AnswerClaim claim = result.claims().get(0);
@@ -49,6 +50,7 @@ class FeedbackAgreementTest {
                         match(
                                 supported("주문 저장과 재고 차감을 한 트랜잭션으로 묶는다"),
                                 supported("품절이면 결제를 부르지 않고 주문을 끝낸다")),
+                        "주문 저장과 재고 차감을 한 트랜잭션으로 묶습니다. 품절이면 결제를 부르지 않고 바로 주문을 끝냅니다.",
                         List.of(error("품절이면 결제를 부르지 않고 바로 주문을 끝냅니다.")));
 
         assertThat(result.claims())
@@ -59,10 +61,27 @@ class FeedbackAgreementTest {
     }
 
     @Test
+    void UX17_AC19_주어나_부정만_다른_맞는_문장은_틀린_문장과_섞이지_않는다() {
+        String wrong = "컨트롤러는 트랜잭션 경계를 관리합니다";
+        for (String right : List.of("서비스는 트랜잭션 경계를 관리합니다", "컨트롤러는 트랜잭션 경계를 관리하지 않습니다")) {
+            InterviewMatch result =
+                    FeedbackAgreement.apply(
+                            match(supported(right), supported(wrong)),
+                            right + ". " + wrong + ".",
+                            List.of(error(wrong + ".")));
+
+            assertThat(result.claims())
+                    .as(right)
+                    .extracting(AnswerClaim::verdict)
+                    .containsExactly(ClaimVerdict.SUPPORTED, ClaimVerdict.CONTRADICTED);
+        }
+    }
+
+    @Test
     void UX17_AC19_짚은_곳이_없거나_대조를_못_했으면_바꾸지_않는다() {
         InterviewMatch before = match(supported("품절이면 결제를 부르지 않는다"));
 
-        assertThat(FeedbackAgreement.apply(before, List.of())).isSameAs(before);
-        assertThat(FeedbackAgreement.apply(null, List.of(error("x")))).isNull();
+        assertThat(FeedbackAgreement.apply(before, "x", List.of())).isSameAs(before);
+        assertThat(FeedbackAgreement.apply(null, "x", List.of(error("x")))).isNull();
     }
 }

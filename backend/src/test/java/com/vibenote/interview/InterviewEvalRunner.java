@@ -211,6 +211,7 @@ class InterviewEvalRunner {
                         "match",
                         FeedbackAgreement.apply(
                                 match(llm, q, a, path, content),
+                                text,
                                 first == null ? List.of() : first.conceptErrors()));
         if (judge != null) {
             judge(judge, rows, input, text, round);

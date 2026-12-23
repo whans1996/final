@@ -102,6 +102,7 @@ public class InterviewFeedbackGenerator {
                                                 analysis.getLevel(),
                                                 coverLetterSentence(question.get()))
                                         .orElse(null),
+                                answer.getAnswer(),
                                 parsed.get().conceptErrors());
                 saveService.complete(answerId, analysisId, parsed.get(), attempt, match);
             } else {

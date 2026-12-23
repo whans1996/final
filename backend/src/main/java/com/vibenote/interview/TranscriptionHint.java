@@ -15,8 +15,8 @@ final class TranscriptionHint {
     private static final int MAX_NAMES = 40;
     private static final int MAX_QUESTION = 300;
 
-    /** 이보다 짧은 글은 우연히 겹칠 수 있어 되돌려준 글로 보지 않는다. */
-    private static final int MIN_ECHO = 10;
+    private static final String GUIDE = "개발자 면접 질문에 한국어로 답하는 녹음입니다.";
+    private static final String NAMES = "나올 수 있는 이름: ";
 
     private TranscriptionHint() {}
 
@@ -38,10 +38,10 @@ final class TranscriptionHint {
         if (asked.length() > MAX_QUESTION) {
             asked = asked.substring(0, MAX_QUESTION);
         }
-        StringBuilder hint = new StringBuilder("개발자 면접 질문에 한국어로 답하는 녹음입니다. 코드 이름은 영어로 적습니다.");
+        StringBuilder hint = new StringBuilder(GUIDE + " 코드 이름은 영어로 적습니다.");
         hint.append("\n질문: ").append(asked);
         if (!names.isEmpty()) {
-            hint.append("\n나올 수 있는 이름: ").append(String.join(", ", names));
+            hint.append("\n" + NAMES).append(String.join(", ", names));
         }
         return hint.toString();
     }
@@ -56,7 +56,19 @@ final class TranscriptionHint {
         }
     }
 
+    /**
+     * 도움 글을 되돌려준 글인지. 안내 문장이나 이름표가 들어 있거나, 질문·이름 목록 한 줄과 통째로 같을 때만 그렇게 본다. 코드 이름이나 질문의 일부와 겹치는 것은
+     * 짧게 답한 말일 수 있어 남긴다.
+     */
     static boolean echoed(String hint, String text) {
-        return hint != null && text.length() >= MIN_ECHO && hint.contains(text);
+        if (hint == null || text.isBlank()) {
+            return false;
+        }
+        String said = text.strip();
+        return said.contains(GUIDE)
+                || said.contains(NAMES.strip())
+                || hint.lines()
+                        .map(line -> line.substring(line.indexOf(": ") + 1).strip())
+                        .anyMatch(line -> line.contains(" ") && line.equals(said));
     }
 }

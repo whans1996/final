@@ -1318,11 +1318,14 @@ class StructureAnalyzerTest {
                         "async function (c) { c.headers['X-Id'] = share(c); return c }, (e) =>"
                                 + " Promise.reject(e)",
                         "c => ({ ...c, headers: { ...c.headers, A: 1 } })",
+                        "async (c) => { c.headers.A = 1; return c }",
                         "c => { if (c.url.includes('/auth')) return c; c.headers[NAME] = 1; return"
                                 + " c }");
         List<String> rewriting =
                 List.of(
                         "rewrite",
+                        "rewrite, error => Promise.reject(error)",
+                        "wrap(c => c)",
                         "c => { c.url = '/v2' + c.url; return c }",
                         "c => ({ ...c, baseURL })",
                         "c => rewrite(c)",
