@@ -78,8 +78,10 @@ export function useGuideTour() {
     // 처음 한 번만 저절로 뜨게 시작할 때 남긴다. 저장을 기다리지 않는다
     if (auth.isLoggedIn) coach.markSeen([...CORE_KEYS, ...GUIDED_KEYS])
     const example = await findExample(auth)
-    if (id !== attempt || who !== owner()) return
+    if (id !== attempt) return
     preparing.value = false
+    // 준비하는 사이 로그인·로그아웃으로 사람이 바뀌었다
+    if (who !== owner()) return
     tour.value = { owner: who, index: 0, ctx: { member: auth.isLoggedIn, ...example } }
     if (!steps.value.length) tour.value = null
     persist()

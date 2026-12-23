@@ -180,6 +180,7 @@ const summary = computed(() => {
   if (!s || studyRows.value.length < 2) return s
   return {
     ...s,
+    continueQuizzes: (s.continueQuizzes ?? []).filter((q) => q.analysisId === recentId.value),
     nextConcept: s.nextConcept?.analysisId === recentId.value ? s.nextConcept : ownNext.value,
   }
 })

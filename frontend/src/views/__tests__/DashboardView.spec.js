@@ -593,6 +593,23 @@ describe('DashboardView 공부할 프로젝트 고르기 (UX-17 AC35)', () => {
     expect(href(wrapper)).toBe('/analyses/101/talk')
   })
 
+  it('UX-17 AC35 고른 프로젝트의 학습 길을 못 불러와도 다른 프로젝트 퀴즈로 보내지 않고, 고르기 칸은 모르는 다음 할 일을 지어내지 않는다', async () => {
+    analysesApi.fetchJourney.mockRejectedValue(new Error('network'))
+    learningApi.fetchLearningSummary.mockResolvedValue(
+      learningSummary({
+        continueQuizzes: [
+          { quizId: 9, analysisId: 102, analysisTitle: 'project2', questionCount: 5 },
+        ],
+        nextConcept: null,
+      }),
+    )
+    const { wrapper } = await mountView()
+    expect(wrapper.get('[data-project="1"]').text()).toBe('project1')
+    await wrapper.get('[data-project="1"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[href="/analyses/102/quiz"]').exists()).toBe(false)
+  })
+
   it('UX-17 AC35 고른 프로젝트가 없어졌으면 다시 묻고, 하나뿐이면 묻지 않는다', async () => {
     const first = await mountView()
     await first.wrapper.get('[data-project="4"]').trigger('click')

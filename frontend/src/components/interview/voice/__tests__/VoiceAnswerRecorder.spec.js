@@ -354,6 +354,8 @@ describe('VoiceAnswerRecorder 다시 보내기·회원별 동의 (화면 점검 
     await wrapper.get('[data-action="voice-stop"]').trigger('click')
     await flushPromises()
     expect(busy()).toBe(true)
+    // 보내지 못한 녹음만 남았으면 일하는 중은 아니다 (UX-17 AC32: 글로 쓴 답을 막지 않는다)
+    expect(wrapper.emitted('working').at(-1)[0]).toBe(false)
     transcribeAnswer.mockResolvedValue({ text: '답', durationSeconds: 5 })
     await wrapper.get('[data-action="voice-resend"]').trigger('click')
     await flushPromises()

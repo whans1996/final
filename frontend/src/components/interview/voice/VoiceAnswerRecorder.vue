@@ -37,7 +37,7 @@ const props = defineProps({
 })
 
 // started: 녹음 버튼을 눌러 시작함(부모가 그때 답 칸을 기억해 받아쓰기 도착 때 그 사이 고친 글을 지킨다, Codex 리뷰)
-const emit = defineEmits(['started', 'transcribed', 'busy'])
+const emit = defineEmits(['started', 'transcribed', 'busy', 'working'])
 
 const auth = getActivePinia() ? useAuthStore() : null
 const memberConsentKey = () => consentKey(auth?.user?.id)
@@ -254,8 +254,11 @@ async function send(clip) {
   }
 }
 
-const busy = computed(() => ['recording', 'sending'].includes(state.value) || unsent.value !== null)
+const working = computed(() => ['recording', 'sending'].includes(state.value))
+const busy = computed(() => working.value || unsent.value !== null)
 watch(busy, (now) => emit('busy', now), { flush: 'sync' })
+// 보내지 못한 녹음만 남았을 때는 거짓이다: 글로 쓴 답까지 막지 않게 부모가 이 값을 본다
+watch(working, (now) => emit('working', now), { flush: 'sync' })
 
 // FR-1f Codex P2: 카드는 v-show로 숨겨질 뿐 언마운트되지 않는다. 숨겨진 질문의 마이크가 켜진 채 3분 뒤 전송되지 않게 버린다
 watch(
@@ -268,6 +271,7 @@ watch(
 )
 
 onBeforeUnmount(() => {
+  if (working.value) emit('working', false)
   if (busy.value) emit('busy', false)
   unmounted = true
   discarded = true

@@ -33,8 +33,7 @@ export const RESTORE_RETRY_DELAYS_MS = [2000, 5000, 10_000, 20_000, 30_000]
 
 /**
  * 이 브라우저에 로그인이 없다는 것을 서버가 확인해 준 기록 (UX-17, 토큰은 담지 않는다). 있으면 앱 시작 때 재발급을 묻지 않아
- * 비회원 화면마다 401이 남지 않는다. 로그인하던 브라우저는 바로 "없음"으로 적지 않고 한 번 더 물은 뒤에 적는다:
- * 여러 탭이 동시에 재발급하면 늦은 탭은 로그인이 살아 있어도 AUTH_002를 받는다 (WP-3 AC24).
+ * 비회원 화면마다 401이 남지 않는다.
  */
 export const SESSION_HINT_KEY = 'vibenote.session'
 const readHint = () => {
@@ -44,10 +43,20 @@ const readHint = () => {
     return null
   }
 }
+/**
+ * 로그인이 없다는 답(AUTH_002)을 적는다. 로그인하던 브라우저면 "확인 중"과 시각만 적고, 1분 뒤에도 같은 답이면 "없음"으로 적는다:
+ * 탭 여러 개를 한꺼번에 열면 재발급 하나만 성공하고 나머지는 로그인이 살아 있어도 같은 답을 받는다 (서버 회전 유예 30초).
+ */
+export const SESSION_DOUBT_MS = 60_000
+const noteNoSession = () => {
+  const hint = readHint()
+  if (hint === 'yes') writeHint(`doubt:${Date.now()}`)
+  else if (!(hint?.startsWith('doubt:') && Date.now() - Number(hint.slice(6)) < SESSION_DOUBT_MS))
+    writeHint('none')
+}
 const writeHint = (value) => {
   try {
-    if (value == null) localStorage.removeItem(SESSION_HINT_KEY)
-    else localStorage.setItem(SESSION_HINT_KEY, value)
+    localStorage.setItem(SESSION_HINT_KEY, value)
   } catch {
     // 저장할 수 없으면 예전처럼 매번 서버에 묻는다
   }
@@ -190,7 +199,7 @@ export const useAuthStore = defineStore('auth', () => {
       await refresh()
     } catch (error) {
       if (isTransientRefreshError(error)) restoreLater(error, sessionEpoch)
-      else if (isAuth002(error)) writeHint(readHint() === 'yes' ? null : 'none')
+      else if (isAuth002(error)) noteNoSession()
     }
   }
 

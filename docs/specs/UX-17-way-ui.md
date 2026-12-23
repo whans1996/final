@@ -78,7 +78,7 @@
 
 `POST /api/analyses/{id}/flow-units/{unitId}/transcriptions` (AC32, 새 API): 요청·응답·한도·오류는 면접 받아쓰기와 같다(multipart `audio`·`durationSeconds` → `{text, durationSeconds, sample}`). 남의 분석 404 `ANALYSIS_404`, 분석이 끝나지 않음 409 `ANALYSIS_033`, 없거나 다 만들지 못한 흐름 404 `ANALYSIS_037`.
 
-`GET /api/users/{id}/followers`·`/following` 항목에 `following`(내가 팔로우 중인지)을 더한다 (AC38).
+`GET /api/users/{id}/followers`·`/followings` 항목에 `following`(내가 팔로우 중인지)을 더한다 (AC38).
 
 ## 4. DB 변경
 

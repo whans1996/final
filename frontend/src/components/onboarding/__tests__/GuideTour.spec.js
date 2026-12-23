@@ -146,6 +146,32 @@ describe('GuideTour 따라가는 도움말 (UX-17 AC34)', () => {
     expect(sessionStorage.getItem('vibenote.guide')).toBeNull()
   })
 
+  it('UX-17 AC34 짚은 칸이 다른 칸으로 바뀌면(프로젝트 고르기 → 이어서 하기) 새 칸을 다시 짚는다', async () => {
+    await mountAt('/dashboard')
+    await click('open-guide')
+    const old = document.querySelector('[data-section="continue-card"]')
+    expect(old.hasAttribute('data-coach-active')).toBe(true)
+    const fresh = document.createElement('section')
+    fresh.dataset.section = 'continue-card'
+    old.replaceWith(fresh)
+    await settle()
+    expect(fresh.hasAttribute('data-coach-active')).toBe(true)
+    expect(bubble()).not.toBeNull()
+  })
+
+  it('UX-17 AC34 준비하는 사이 로그아웃되면 준비 중에 멈추지 않고 단추를 다시 쓸 수 있다', async () => {
+    await mountAt('/dashboard')
+    let answer
+    usersApi.fetchInterviewReadiness.mockReturnValueOnce(new Promise((r) => (answer = r)))
+    await click('open-guide')
+    expect(useGuideTour().preparing.value).toBe(true)
+    useAuthStore().clear()
+    answer({ projects: [] })
+    await settle()
+    expect(useGuideTour().preparing.value).toBe(false)
+    expect(bubble()).toBeNull()
+  })
+
   it('UX-17 AC34 "건너뛰기"를 누르면 그 자리에서 끝난다', async () => {
     const router = await mountAt('/other')
     await click('open-guide')

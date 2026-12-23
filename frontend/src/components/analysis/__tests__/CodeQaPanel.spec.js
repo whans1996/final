@@ -1118,6 +1118,19 @@ describe('CodeQaPanel 읽는 칸·쓰는 칸 (UX-17 AC36)', () => {
     expect(wrapper.find('[data-action="resend-question"]').exists()).toBe(false)
   })
 
+  it('UX-17 AC36 답을 기다리다 다른 대화로 옮겼으면 앞 대화의 실패에 "다시 보내기"를 붙이지 않는다', async () => {
+    const wrapper = await mountPanel({ conversationId: 70 })
+    let fail
+    analysesApi.askQuestion.mockReturnValueOnce(new Promise((_, reject) => (fail = reject)))
+    await type(wrapper, '질문')
+    await submit(wrapper)
+    await wrapper.setProps({ conversationId: 71 })
+    fail(apiError(502, { code: 'QA_502', message: 'x' }))
+    await flushPromises()
+    expect(wrapper.get('[data-error="ask"]').text()).toContain('앞 대화')
+    expect(wrapper.find('[data-action="resend-question"]').exists()).toBe(false)
+  })
+
   it('UX-17 AC36 답이 늦어 끊겼으면 다시 보내기 대신 답이 왔는지 다시 본다 (횟수를 두 번 쓰지 않게)', async () => {
     const wrapper = await mountPanel({ conversationId: 70 })
     analysesApi.askQuestion.mockRejectedValueOnce(new Error('timeout'))

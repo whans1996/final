@@ -94,7 +94,7 @@ AC11 종류별 문장 (SC-17):
 ```json
 {
   "items": [
-    { "id": 7, "nickname": "java러버", "level": "JUNIOR", "followedAt": "2026-11-20T15:02:11+09:00" }
+    { "id": 7, "nickname": "java러버", "level": "JUNIOR", "followedAt": "2026-11-20T15:02:11+09:00", "following": false }
   ],
   "page": 1, "size": 20, "total": 12
 }

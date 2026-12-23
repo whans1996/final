@@ -7,11 +7,13 @@ import { fetchFlowSelfExplanations, requestFlowSelfExplanation } from '@/api/ana
 import { transcribeFlowExplanation } from '@/api/interviews'
 import { errorMessage } from '@/api/http'
 import { usePolling } from '@/composables/usePolling'
+import { LEAVE_DIALOG, useLeaveGuard } from '@/composables/useLeaveGuard'
 import { useSessionDraft } from '@/composables/useSessionDraft'
 import { useAuthStore } from '@/stores/auth'
 import { ArrowRight, Check, Plus, X } from 'lucide-vue-next'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import RedPen from '@/components/motion/RedPen.vue'
 import VoiceAnswerRecorder from '@/components/interview/voice/VoiceAnswerRecorder.vue'
 import CodeNameChips from '@/components/interview/voice/CodeNameChips.vue'
@@ -56,6 +58,18 @@ let waitingId = null
 
 // UX-17 AC32: 말로 설명하면 받아쓴 글을 쓰던 글 아래에 붙인다 (쓰던 글은 지우지 않는다)
 const recording = ref(false)
+/** 녹음 중·받아쓰는 중. 보내지 못한 녹음만 남았으면 거짓이라 글로 쓴 설명은 보낼 수 있다 */
+const speaking = ref(false)
+const {
+  open: leaveOpen,
+  stay: leaveStay,
+  leave: leaveGo,
+} = useLeaveGuard(recording, { queryKeys: ['stage'] })
+const leaveDialog = {
+  ...LEAVE_DIALOG,
+  title: '녹음이 사라져요',
+  message: '아직 글로 받아쓰지 않은 녹음이 있어요. 떠나면 녹음은 되돌릴 수 없어요.',
+}
 const voiceNote = ref('')
 const textarea = ref(null)
 const names = computed(() => codeNames(props.paths))
@@ -72,7 +86,7 @@ function onTranscribed({ text: said, sample }) {
 
 const length = computed(() => [...text.value.trim()].length)
 const canSend = computed(
-  () => length.value >= MIN && length.value <= MAX && !sending.value && !recording.value,
+  () => length.value >= MIN && length.value <= MAX && !sending.value && !speaking.value,
 )
 const pending = computed(() => latest.value?.status === 'PENDING')
 const result = computed(() => (latest.value?.status === 'DONE' ? latest.value.result : null))
@@ -255,6 +269,7 @@ watch(
               @started="voiceNote = ''"
               @transcribed="onTranscribed"
               @busy="recording = $event"
+              @working="speaking = $event"
             />
             <p v-if="error" class="m-0 text-sm text-danger" role="alert" data-error="flow-explain">
               {{ error }}
@@ -389,5 +404,11 @@ watch(
         </BaseButton>
       </template>
     </FlowBar>
+    <ConfirmDialog
+      v-model:open="leaveOpen"
+      v-bind="leaveDialog"
+      @confirm="leaveGo"
+      @cancel="leaveStay"
+    />
   </div>
 </template>

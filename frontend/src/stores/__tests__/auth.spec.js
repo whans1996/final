@@ -5,6 +5,7 @@ import {
   REFRESH_RETRY_DELAY_MS,
   RESTORE_RETRY_DELAYS_MS,
   useAuthStore,
+  SESSION_DOUBT_MS,
 } from '@/stores/auth'
 import * as authApi from '@/api/auth'
 
@@ -128,13 +129,20 @@ describe('useAuthStore 로그인 흐름 (F-02 AC8)', () => {
     await auth.restore()
     expect(authApi.refresh).toHaveBeenCalledTimes(1)
 
-    // 로그인하던 브라우저는 다른 탭이 먼저 재발급했을 수 있어 한 번 더 묻는다
+    // 로그인하던 브라우저는 다른 탭이 먼저 재발급했을 수 있다: 탭을 여럿 한꺼번에 열어도 1분 안에는 "없음"으로 적지 않는다
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1_000_000)
     auth.setSession({ accessToken: 'a', user: { id: 1 } })
     auth.clear()
     await auth.restore()
     await auth.restore()
     await auth.restore()
-    expect(authApi.refresh).toHaveBeenCalledTimes(3)
+    expect(authApi.refresh).toHaveBeenCalledTimes(4)
+
+    now.mockReturnValue(1_000_000 + SESSION_DOUBT_MS)
+    await auth.restore()
+    await auth.restore()
+    expect(authApi.refresh).toHaveBeenCalledTimes(5)
+    now.mockRestore()
   })
 
   it('AC8 restore는 refresh가 실패해도 에러 없이 비로그인으로 시작한다', async () => {

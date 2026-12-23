@@ -70,6 +70,8 @@ const ERROR_TEXT = {
 const LATE_TEXT =
   '답이 늦어지고 있어요. 서버가 답을 만들면 대화에 보여요. 보이지 않으면 잠시 뒤 다시 보내 주세요.'
 const LONG_TEXT = '대화가 길어요. 위의 "새 대화"를 눌러 새로 시작해 주세요.'
+const OTHER_TEXT =
+  '앞 대화에서 보낸 질문은 답을 받지 못했어요. 그 대화를 다시 골라 한 번 더 물어보세요.'
 const GONE_TEXT = '이 대화가 지워졌어요. 새 대화로 시작해 주세요.'
 
 const usage = useAiUsageStore()
@@ -487,6 +489,12 @@ async function send() {
       sendError.value = LATE_TEXT
       recovery.value = 'check'
       reloadAll()
+      return
+    }
+    if (conversationId !== props.conversationId) {
+      // 보내는 사이 다른 대화로 옮겼다: 여기서 "다시 보내기"를 하면 앞 대화의 질문이 이 대화로 간다
+      sendError.value = OTHER_TEXT
+      usage.refresh()
       return
     }
     const code = errorCode(e)

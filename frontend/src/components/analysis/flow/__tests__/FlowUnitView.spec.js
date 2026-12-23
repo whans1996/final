@@ -525,6 +525,30 @@ describe('FlowUnitView 내 말로 (UX-8 AC31)', () => {
     expect(textarea.element.value).toBe('먼저 쓴 글\nTodoView가 보내요')
   })
 
+  it('UX-17 AC32 녹음 중에는 보내지 못하고, 보내지 못한 녹음만 남았으면 글로 쓴 설명은 보낼 수 있다', async () => {
+    analysesApi.fetchFlowSelfExplanations.mockResolvedValue({ items: [] })
+    const wrapper = await mountUnit({ stage: 'explain' })
+    await wrapper.get('[data-form="flow-explain"] textarea').setValue('가'.repeat(40))
+    const recorder = wrapper.getComponent(VoiceAnswerRecorder)
+    const send = () => wrapper.get('[data-action="send-flow-explain"]').attributes('disabled')
+    recorder.vm.$emit('busy', true)
+    recorder.vm.$emit('working', true)
+    await flushPromises()
+    expect(send()).toBeDefined()
+
+    recorder.vm.$emit('working', false) // 전송 실패: busy는 그대로 참이다
+    await flushPromises()
+    expect(send()).toBeUndefined()
+
+    // 그 녹음은 단계를 옮기면 사라지므로 먼저 묻는다
+    const router = wrapper.vm.$router
+    const { path } = router.currentRoute.value
+    router.push({ path, query: { stage: 'read' } })
+    await flushPromises()
+    expect(document.body.textContent).toContain('녹음이 사라져요')
+    expect(router.currentRoute.value.query.stage).not.toBe('read')
+  })
+
   it('AC31 첨삭을 기다리다 조회가 한 번 실패해도 다시 확인해 결과를 보인다 (Codex P2)', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
     analysesApi.fetchFlowSelfExplanations

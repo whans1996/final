@@ -26,11 +26,12 @@ const emit = defineEmits(['choose'])
         고르면 그 프로젝트의 다음 할 일이 바로 나와요.
       </p>
     </div>
-    <ul class="m-0 flex list-none flex-col gap-3 p-0">
-      <li v-for="p in projects" :key="p.projectId">
+    <!-- 옆 칸 높이에 맞춰 단추가 자라 빈칸이 남지 않는다 -->
+    <ul class="m-0 flex flex-1 list-none flex-col gap-3 p-0">
+      <li v-for="p in projects" :key="p.projectId" class="max-h-44 flex-1">
         <button
           type="button"
-          class="flex min-h-16 w-full items-center gap-4 rounded-sm bg-field px-5 py-3.5 text-left text-text hover:bg-way-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          class="flex h-full min-h-16 w-full items-center gap-4 rounded-sm bg-field px-5 py-3.5 text-left text-text hover:bg-way-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           data-action="choose-project"
           :data-project="p.projectId"
           @click="emit('choose', p.projectId)"
@@ -40,9 +41,8 @@ const emit = defineEmits(['choose'])
               <strong class="text-lg leading-snug wrap-anywhere">{{ p.projectName }}</strong>
               <BaseBadge v-if="newIds.includes(p.analysisId)" tone="primary">새 분석</BaseBadge>
             </span>
-            <span class="text-base text-text-muted wrap-anywhere">{{
-              p.next ?? '처음부터 시작해요'
-            }}</span>
+            <!-- 다음 할 일을 모르면(앞 5개 밖이거나 못 불러옴) 아무 말도 하지 않는다 -->
+            <span v-if="p.next" class="text-base text-text-muted wrap-anywhere">{{ p.next }}</span>
           </span>
           <ArrowRight class="size-6 shrink-0" aria-hidden="true" />
         </button>
