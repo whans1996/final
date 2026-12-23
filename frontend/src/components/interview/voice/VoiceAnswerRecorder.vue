@@ -24,8 +24,12 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import { countLongPauses, deliveryOf } from '@/components/interview/voice/delivery'
 
 const props = defineProps({
-  /** 면접 질문 id */
-  questionId: { type: Number, required: true },
+  /** 면접 질문 id. transcribe를 주면 쓰지 않는다 */
+  questionId: { type: Number, default: null },
+  /** 받아쓰기 호출 (blob, 초) => Promise. 없으면 면접 질문의 받아쓰기 (UX-17 AC32 흐름 "내 말로") */
+  transcribe: { type: Function, default: null },
+  /** 녹음 버튼 글자 */
+  label: { type: String, default: '음성으로 답하기' },
   /** 부모가 답을 보내는 중이거나 피드백을 기다리는 중이면 막는다 */
   disabled: { type: Boolean, default: false },
   /** 이 질문이 지금 보이는가. 한 문제씩 보기에서 다른 질문으로 넘어가 숨겨지면 녹음·동의 묻기를 취소한다 (FR-1f Codex P2) */
@@ -228,7 +232,9 @@ async function send(clip) {
   error.value = ''
   state.value = 'sending'
   try {
-    const result = await transcribeAnswer(props.questionId, blob, seconds)
+    const result = await (props.transcribe
+      ? props.transcribe(blob, seconds)
+      : transcribeAnswer(props.questionId, blob, seconds))
     unsent.value = null
     const duration = result.durationSeconds ?? seconds
     if (!result.text?.trim()) {
@@ -296,9 +302,7 @@ onBeforeUnmount(() => {
         data-action="voice-start"
         @click="begin"
       >
-        <Mic class="size-4.5" aria-hidden="true" />{{
-          unsent ? '새로 녹음하기' : '음성으로 답하기'
-        }}
+        <Mic class="size-4.5" aria-hidden="true" />{{ unsent ? '새로 녹음하기' : label }}
       </BaseButton>
     </div>
 
@@ -311,9 +315,9 @@ onBeforeUnmount(() => {
     >
       <p id="voice-consent-title" class="m-0 font-bold">녹음하기 전에 확인해 주세요</p>
       <p class="m-0 text-sm" data-role="consent-notice">
-        음성은 받아쓰기를 위해 OpenAI로 보내져요. 이름을 정확히 적도록 질문과 코드 이름도 함께
-        보내요. 왜이코드 서버에는 음성을 저장하지 않고 받아쓴 글만 답으로 남아요. OpenAI는 자체
-        정책에 따라 남용 감시를 위해 최대 30일 보관할 수 있어요.
+        음성은 받아쓰기를 위해 OpenAI로 보내져요. 이름을 정확히 적도록 코드 이름도 함께 보내요.
+        왜이코드 서버에는 음성을 저장하지 않고 받아쓴 글만 답으로 남아요. OpenAI는 자체 정책에 따라
+        남용 감시를 위해 최대 30일 보관할 수 있어요.
       </p>
       <div class="flex flex-wrap gap-2">
         <BaseButton size="sm" data-action="voice-consent-agree" @click="agree">

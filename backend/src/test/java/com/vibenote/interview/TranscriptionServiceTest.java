@@ -12,6 +12,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.vibenote.analysis.flow.unit.FlowUnitService;
 import com.vibenote.analysis.usage.AiLimitKind;
 import com.vibenote.analysis.usage.AiUsageService;
 import com.vibenote.common.exception.BusinessException;
@@ -53,7 +54,8 @@ class TranscriptionServiceTest {
                     aiUsageService,
                     client,
                     new SpeechProperties(
-                            "m", "ko", Duration.ofSeconds(5), 180, DataSize.ofMegabytes(10)));
+                            "m", "ko", Duration.ofSeconds(5), 180, DataSize.ofMegabytes(10)),
+                    mock(FlowUnitService.class));
 
     final MockMultipartFile audio =
             new MockMultipartFile("audio", "a.webm", "audio/webm", AudioSamples.webmOpus(4.2));
@@ -208,21 +210,7 @@ class TranscriptionServiceTest {
     }
 
     @Test
-    void UX17_코드_이름이나_질문의_일부로_짧게_답한_말은_지우지_않는다() {
-        String hint =
-                "개발자 면접 질문에 한국어로 답하는 녹음입니다. 코드 이름은 영어로 적습니다.\n"
-                        + "질문: 토큰은 AuthController에서 만드나요?\n"
-                        + "나올 수 있는 이름: AuthController, JwtTokenProvider";
-
-        assertThat(TranscriptionHint.echoed(hint, "AuthController")).isFalse();
-        assertThat(TranscriptionHint.echoed(hint, "AuthController에서")).isFalse();
-        assertThat(TranscriptionHint.echoed(hint, "토큰은 AuthController에서 만드나요?")).isTrue();
-        assertThat(TranscriptionHint.echoed(hint, "AuthController, JwtTokenProvider")).isTrue();
-        assertThat(TranscriptionHint.echoed(hint, "개발자 면접 질문에 한국어로 답하는 녹음입니다.")).isTrue();
-    }
-
-    @Test
-    void UX17_질문과_코드_이름을_도움_글로_보내고_도움_글을_그대로_돌려주면_빈_글로_본다() {
+    void UX17_AC31_질문이나_정답을_도움_글로_보내지_않고_화면에_보이는_이름만_보낸다() {
         InterviewQuestionRow question = new InterviewQuestionRow();
         question.setQuestion("로그인은 왜 AuthService에 두었나요?");
         question.setKeyPoints(new String[] {"BCrypt로 비밀번호를 비교한다"});
@@ -232,7 +220,7 @@ class TranscriptionServiceTest {
                 });
         when(mapper.findQuestion(5L)).thenReturn(Optional.of(question));
         when(client.transcribe(any(), any(), any(), anyLong()))
-                .thenReturn(new Transcription("로그인은 왜 AuthService에 두었나요?", null))
+                .thenReturn(new Transcription("AuthController, AuthService", null))
                 .thenReturn(new Transcription("책임을 나누려고요", null));
 
         assertThat(service.transcribe(3L, 5L, audio, 4.0).text()).isEmpty();
@@ -240,8 +228,18 @@ class TranscriptionServiceTest {
 
         ArgumentCaptor<String> hint = ArgumentCaptor.forClass(String.class);
         verify(client, times(2)).transcribe(any(), any(), hint.capture(), anyLong());
-        assertThat(hint.getValue())
-                .contains("AuthController, AuthService, BCrypt")
-                .doesNotContain("비밀번호를 비교");
+        assertThat(hint.getValue()).isEqualTo("AuthController, AuthService");
+    }
+
+    @Test
+    void UX17_AC31_알려_줄_이름이_없으면_도움_글_없이_받아쓰고_이름_하나로_답한_말은_남긴다() {
+        InterviewQuestionRow question = new InterviewQuestionRow();
+        question.setQuestion("왜 그렇게 했나요?");
+
+        assertThat(TranscriptionHint.of(question)).isNull();
+        assertThat(TranscriptionHint.echoed(null, "네")).isFalse();
+        assertThat(TranscriptionHint.echoed("AuthController", "AuthController")).isFalse();
+        assertThat(TranscriptionHint.echoed("AuthController, AuthService", "AuthService에서요"))
+                .isFalse();
     }
 }

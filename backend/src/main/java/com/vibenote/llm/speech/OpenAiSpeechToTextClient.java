@@ -19,7 +19,7 @@ import tools.jackson.databind.JsonNode;
 /**
  * OpenAI 받아쓰기 ({@code POST /audio/transcriptions}, FR-1e AC59). 키는 {@code Authorization: Bearer}
  * 헤더로만 보낸다. 파일 이름은 사용자 파일 이름 대신 {@code audio.<형식>}으로 보낸다(공급자가 확장자로 형식을 안다). 호출 1회마다 공급자 {@code
- * openai} 사용량 1행을 남기고, 응답의 토큰 수를 적어 서비스 하루 토큰 예산에 센다 (AC66). 정확도를 높이려고 질문·코드 이름을 {@code prompt}로, 긴
+ * openai} 사용량 1행을 남기고, 응답의 토큰 수를 적어 서비스 하루 토큰 예산에 센다 (AC66). 정확도를 높이려고 코드 이름을 {@code prompt}로, 긴
  * 녹음을 말이 쉬는 곳에서 나누라고 {@code chunking_strategy=auto}를 함께 보낸다. 모델이 이 둘을 받지 않아 400이면 빼고 한 번 더 부른다. 그
  * 밖의 실패는 재시도 없이 {@link LlmUnavailableException}이다. 키·음성·받아쓴 글을 로그에 남기지 않는다.
  */

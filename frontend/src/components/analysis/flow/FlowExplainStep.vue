@@ -4,6 +4,7 @@
 // FAILED면 "다시 시도"(오늘 횟수에 세지 않음), 429면 한도 문구(서버 메시지).
 import { computed, onMounted, ref, watch } from 'vue'
 import { fetchFlowSelfExplanations, requestFlowSelfExplanation } from '@/api/analyses'
+import { transcribeFlowExplanation } from '@/api/interviews'
 import { errorMessage } from '@/api/http'
 import { usePolling } from '@/composables/usePolling'
 import { useSessionDraft } from '@/composables/useSessionDraft'
@@ -12,6 +13,9 @@ import { ArrowRight, Check, Plus, X } from 'lucide-vue-next'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import RedPen from '@/components/motion/RedPen.vue'
+import VoiceAnswerRecorder from '@/components/interview/voice/VoiceAnswerRecorder.vue'
+import CodeNameChips from '@/components/interview/voice/CodeNameChips.vue'
+import { codeNames } from '@/utils/codeNames'
 import FlowBar from './FlowBar.vue'
 import FlowCelebration from './FlowCelebration.vue'
 import FactBadge from '@/components/analysis/room/FactBadge.vue'
@@ -20,6 +24,8 @@ import InlineCode from '@/components/common/InlineCode.vue'
 const props = defineProps({
   analysisId: { type: Number, required: true },
   unitId: { type: Number, required: true },
+  /** 이 흐름이 지나는 파일 경로. 받아쓴 코드 이름을 고칠 때 이름으로 보인다 */
+  paths: { type: Array, default: () => [] },
 })
 const emit = defineEmits(['next', 'go-step', 'explained'])
 
@@ -48,8 +54,26 @@ const loaded = ref(false)
 const rewriting = ref(text.value.trim() !== '')
 let waitingId = null
 
+// UX-17 AC32: 말로 설명하면 받아쓴 글을 쓰던 글 아래에 붙인다 (쓰던 글은 지우지 않는다)
+const recording = ref(false)
+const voiceNote = ref('')
+const textarea = ref(null)
+const names = computed(() => codeNames(props.paths))
+const transcribe = (blob, seconds) =>
+  transcribeFlowExplanation(props.analysisId, props.unitId, blob, seconds)
+function onTranscribed({ text: said, sample }) {
+  if (!said.trim()) return
+  const before = text.value.trim()
+  text.value = before ? `${before}\n${said.trim()}` : said.trim()
+  voiceNote.value = sample
+    ? '연습용 서버라 실제 목소리 대신 예시 글을 넣었어요. 배포된 사이트에서는 말한 내용을 받아써요.'
+    : '말한 대로 받아쓴 글이에요. 다르게 적힌 곳이 있으면 고친 뒤 첨삭을 받아 보세요.'
+}
+
 const length = computed(() => [...text.value.trim()].length)
-const canSend = computed(() => length.value >= MIN && length.value <= MAX && !sending.value)
+const canSend = computed(
+  () => length.value >= MIN && length.value <= MAX && !sending.value && !recording.value,
+)
 const pending = computed(() => latest.value?.status === 'PENDING')
 const result = computed(() => (latest.value?.status === 'DONE' ? latest.value.result : null))
 const passed = computed(() => latest.value?.status === 'DONE' && latest.value.passed === true)
@@ -205,10 +229,11 @@ watch(
             class="text-center text-xl leading-snug sm:text-2xl font-bold tracking-tight break-keep"
             :for="`flow-explain-${unitId}`"
           >
-            요청이 들어와서 돌아갈 때까지, 내 말로 써 보세요
+            요청이 들어와서 돌아갈 때까지, 내 말로 쓰거나 말해 보세요
           </label>
           <textarea
             :id="`flow-explain-${unitId}`"
+            ref="textarea"
             v-model="text"
             rows="7"
             :maxlength="MAX + 50"
@@ -216,7 +241,19 @@ watch(
             placeholder="예: 버튼을 누르면 화면이 어떤 주소로 무엇을 보내고, 컨트롤러는 무엇을 검사하고, 서비스는 무엇을 확인한 뒤 DB에서 무엇을 읽거나 저장하는지 차례로 써 보세요."
             data-field="flow-explain-text"
           />
-          <div class="flex flex-wrap items-center justify-between gap-2">
+          <p v-if="voiceNote" class="m-0 text-base" role="status" data-message="transcript">
+            {{ voiceNote }}
+          </p>
+          <CodeNameChips v-if="voiceNote" v-model="text" :names="names" :input="textarea" />
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <VoiceAnswerRecorder
+              :transcribe="transcribe"
+              label="말로 설명하기"
+              :disabled="sending"
+              @started="voiceNote = ''"
+              @transcribed="onTranscribed"
+              @busy="recording = $event"
+            />
             <p v-if="error" class="m-0 text-sm text-danger" role="alert" data-error="flow-explain">
               {{ error }}
             </p>

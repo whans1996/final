@@ -359,6 +359,31 @@ public class FlowUnitService {
         String text = validText(raw);
         // 회원 잠금을 첫 조회로 둔다 (카드·파일 단위와 같은 이유: 한도 셈이 앞 요청의 행을 보게)
         User user = userService.lockActiveMember(userId);
+        explainable(userId, analysisId, unitId);
+        aiUsageService.checkAvailable(user, AiLimitKind.SELF_EXPLANATION);
+        FlowSelfExplanation e =
+                FlowSelfExplanation.pending(
+                        userId, analysisId, unitId, user.getLevel(), text, now());
+        explanations.insert(e);
+        events.publishEvent(new FlowSelfExplanationRequestedEvent(e.getId()));
+        return new FlowSelfExplanationAcceptedResponse(e.getId(), e.getStatus().name());
+    }
+
+    /**
+     * 내 말로 설명할 수 있는 흐름의 파일 경로 (UX-17 AC32 받아쓰기 도움 이름).
+     *
+     * @throws BusinessException {@link #requestExplanation}과 같은 순서: ANALYSIS_404, ANALYSIS_033,
+     *     ANALYSIS_037
+     */
+    @Transactional(readOnly = true)
+    public List<String> explainablePaths(long userId, long analysisId, long unitId) {
+        return explainable(userId, analysisId, unitId).stepList().stream()
+                .map(FlowUnitStep::path)
+                .distinct()
+                .toList();
+    }
+
+    private FlowUnitRow explainable(long userId, long analysisId, long unitId) {
         Analysis analysis =
                 analysisService
                         .findOwned(userId, analysisId)
@@ -367,16 +392,9 @@ public class FlowUnitService {
             throw new BusinessException(ErrorCode.ANALYSIS_033);
         }
         // FR-1d: 만드는 중·실패한 선택 단원은 설명할 단계가 없다
-        mapper.findUnit(analysisId, unitId)
+        return mapper.findUnit(analysisId, unitId)
                 .filter(FlowUnitRow::done)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_037));
-        aiUsageService.checkAvailable(user, AiLimitKind.SELF_EXPLANATION);
-        FlowSelfExplanation e =
-                FlowSelfExplanation.pending(
-                        userId, analysisId, unitId, user.getLevel(), text, now());
-        explanations.insert(e);
-        events.publishEvent(new FlowSelfExplanationRequestedEvent(e.getId()));
-        return new FlowSelfExplanationAcceptedResponse(e.getId(), e.getStatus().name());
     }
 
     /** 그 흐름의 내 설명, 지운 것 빼고 최근 순 5개. 주인이 아니면 ANALYSIS_404, 없는 흐름은 ANALYSIS_037. */

@@ -24,6 +24,8 @@ import InterviewAnswerHistory from '@/components/interview/InterviewAnswerHistor
 import InterviewFeedback from '@/components/interview/InterviewFeedback.vue'
 import AnswerMatch from '@/components/interview/AnswerMatch.vue'
 import VoiceAnswerRecorder from '@/components/interview/voice/VoiceAnswerRecorder.vue'
+import CodeNameChips from '@/components/interview/voice/CodeNameChips.vue'
+import { codeNames } from '@/utils/codeNames'
 import { readInterviewDraft, writeInterviewDraft } from '@/components/interview/interviewDraft'
 import { answerStateKey } from '@/components/interview/answerState'
 import {
@@ -112,6 +114,13 @@ const leaveDialog = computed(() => ({
 // 녹음을 시작할 때의 답 칸. 받아쓰기가 오기 전에 답 칸을 고쳤으면 덮어쓰지 않는다 (Codex 리뷰: 기다리는 사이 쓴 글이 사라짐)
 let draftAtRecord = null
 const transcriptNote = ref('')
+/** 받아쓴 글에서 잘못 적힌 이름을 바로 고칠 때 보일 코드 이름 (UX-17 AC31) */
+const names = computed(() =>
+  codeNames(
+    (props.question.evidence ?? []).map((e) => e.path),
+    props.question.question,
+  ),
+)
 function onRecordStarted() {
   draftAtRecord = draft.value
   transcriptNote.value = ''
@@ -130,7 +139,8 @@ function onTranscribed({ text, delivery, sample }) {
     transcriptNote.value = '받아쓰는 동안 쓴 글은 그대로 두고, 받아쓴 글을 아래에 붙였어요.'
   } else {
     draft.value = text
-    transcriptNote.value = ''
+    transcriptNote.value =
+      '말한 대로 받아쓴 글이에요. 다르게 적힌 곳이 있으면 고친 뒤 피드백을 받아 보세요.'
   }
   if (sample)
     transcriptNote.value =
@@ -457,6 +467,7 @@ onMounted(() => {
         :aria-invalid="length > ANSWER_MAX ? 'true' : undefined"
         data-input="answer"
       />
+      <CodeNameChips v-if="transcriptNote" v-model="draft" :names="names" :input="textarea" />
       <div class="flex flex-wrap items-center gap-2">
         <VoiceAnswerRecorder
           :question-id="question.id"

@@ -11,6 +11,8 @@ import { flowUnit, guestFlowUnit } from './fixtures'
 import { setMotionPreference } from '@/composables/useReducedMotion'
 import { question as interviewQuestion } from '@/components/interview/__tests__/fixtures'
 
+import VoiceAnswerRecorder from '@/components/interview/voice/VoiceAnswerRecorder.vue'
+
 vi.mock('@/api/analyses')
 vi.mock('@/api/quizzes')
 vi.mock('@/api/interviews')
@@ -308,6 +310,49 @@ describe('FlowUnitView 선택 단원 만드는 중 (FR-1d AC46)', () => {
     expect(wrapper.find('[data-role="flow-stage-steps"], nav, ol').exists()).toBe(true)
   })
 
+  it('UX-17 AC39 만드는 중에 조회가 계속 실패하면 "만드는 중"에 머물지 않고 까닭과 다시 확인 버튼을 보인다', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const pending = { ...flowUnit({ id: 77 }), status: 'PENDING', steps: [] }
+    analysesApi.fetchFlowUnit
+      .mockResolvedValueOnce(pending)
+      .mockRejectedValue({ response: { status: 500, data: { message: '서버 오류' } } })
+    const wrapper = await mountUnit({ unitId: 77 })
+    await vi.advanceTimersByTimeAsync(2000 * 4)
+    expect(wrapper.find('[data-state="custom-pending"]').exists()).toBe(true)
+    await vi.advanceTimersByTimeAsync(2000 * 3)
+    await flushPromises()
+
+    const calls = analysesApi.fetchFlowUnit.mock.calls.length
+    expect(wrapper.find('[data-state="custom-pending"]').exists()).toBe(false)
+    expect(wrapper.get('[role="alert"]').text()).toContain('서버 오류')
+    await vi.advanceTimersByTimeAsync(10000)
+    expect(analysesApi.fetchFlowUnit).toHaveBeenCalledTimes(calls)
+
+    // 다시 확인하면 만드는 중을 이어 지켜본다
+    analysesApi.fetchFlowUnit
+      .mockResolvedValueOnce(pending)
+      .mockResolvedValue({ ...flowUnit({ id: 77 }), status: 'DONE' })
+    await wrapper.get('[data-action="flow-retry"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-state="custom-pending"]').exists()).toBe(true)
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+    expect(wrapper.find('[data-stage-panel]').exists()).toBe(true)
+  })
+
+  it('UX-17 AC39 만드는 중에 분석이 지워지면(404) 바로 멈추고 찾을 수 없다고 알린다', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    analysesApi.fetchFlowUnit
+      .mockResolvedValueOnce({ ...flowUnit({ id: 77 }), status: 'PENDING', steps: [] })
+      .mockRejectedValue({ response: { status: 404, data: { code: 'ANALYSIS_404' } } })
+    const wrapper = await mountUnit({ unitId: 77 })
+    await vi.advanceTimersByTimeAsync(2000)
+    await flushPromises()
+    expect(wrapper.find('[data-message="flow-not-found"]').exists()).toBe(true)
+    await vi.advanceTimersByTimeAsync(10000)
+    expect(analysesApi.fetchFlowUnit).toHaveBeenCalledTimes(2)
+  })
+
   it('AC46 만들기에 실패한(FAILED) 선택 단원은 실패 문구를 보인다', async () => {
     analysesApi.fetchFlowUnit.mockResolvedValue({ ...flowUnit({ id: 77 }), status: 'FAILED' })
     const wrapper = await mountUnit({ unitId: 77 })
@@ -378,7 +423,9 @@ describe('FlowUnitView 내 말로 (UX-8 AC31)', () => {
     const wrapper = await mountUnit({ stage: 'explain' })
 
     const form = wrapper.get('[data-form="flow-explain"]')
-    expect(form.get('label').text()).toBe('요청이 들어와서 돌아갈 때까지, 내 말로 써 보세요')
+    expect(form.get('label').text()).toBe(
+      '요청이 들어와서 돌아갈 때까지, 내 말로 쓰거나 말해 보세요',
+    )
     await form.get('textarea').setValue(doneItem(true).text)
     await form.trigger('submit')
     await flushPromises()
@@ -446,6 +493,35 @@ describe('FlowUnitView 내 말로 (UX-8 AC31)', () => {
     expect(Object.keys(sessionStorage).some((k) => k.startsWith('vibenote.flowExplain.'))).toBe(
       false,
     )
+  })
+
+  it('UX-17 AC32 말로 설명하면 받아쓴 글을 쓰던 글 아래에 붙이고 보내지 않으며, 틀린 코드 이름을 눌러 고친다', async () => {
+    analysesApi.fetchFlowSelfExplanations.mockResolvedValue({ items: [] })
+    interviewsApi.transcribeFlowExplanation.mockResolvedValue({ text: '투두 뷰가 보내요' })
+    const wrapper = await mountUnit({ stage: 'explain' })
+    const textarea = wrapper.get('[data-form="flow-explain"] textarea')
+    await textarea.setValue('먼저 쓴 글')
+    const recorder = wrapper.getComponent(VoiceAnswerRecorder)
+    expect(recorder.props('label')).toBe('말로 설명하기')
+
+    const blob = new Blob(['소리'])
+    const said = await recorder.props('transcribe')(blob, 4)
+    recorder.vm.$emit('transcribed', said)
+    await flushPromises()
+
+    expect(interviewsApi.transcribeFlowExplanation).toHaveBeenCalledWith(
+      wrapper.props('analysisId'),
+      wrapper.props('unitId'),
+      blob,
+      4,
+    )
+    expect(textarea.element.value).toBe('먼저 쓴 글\n투두 뷰가 보내요')
+    expect(wrapper.get('[data-message="transcript"]').text()).toContain('고친 뒤')
+    expect(analysesApi.requestFlowSelfExplanation).not.toHaveBeenCalled()
+
+    textarea.element.setSelectionRange(7, 11)
+    await wrapper.get('[data-code-name="TodoView"]').trigger('click')
+    expect(textarea.element.value).toBe('먼저 쓴 글\nTodoView가 보내요')
   })
 
   it('AC31 첨삭을 기다리다 조회가 한 번 실패해도 다시 확인해 결과를 보인다 (Codex P2)', async () => {
