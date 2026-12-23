@@ -382,6 +382,39 @@ body.calm .grad,body.calm .dots i,body.calm .flow{animation:none!important}
 .path span.o{border-color:var(--o)}
 .path i{font-style:normal;color:#66666c}
 </style>
+<style>
+.kick{font-size:34px;font-weight:800;letter-spacing:.32em;color:var(--o);margin-bottom:18px}
+.pd-h{font-size:86px}
+.pd{display:flex;gap:28px;perspective:1600px}
+.pdc{width:420px;height:400px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+.pdc em{font-style:normal;font-size:28px;font-weight:800;color:var(--g);letter-spacing:.08em}
+.pdc>b{font-size:112px;font-weight:900;letter-spacing:-.05em;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pdc i{font-style:normal}
+.pdc p{font-size:34px;font-weight:700;line-height:1.42}
+.pdc small{font-size:24px;color:var(--g)}
+.pdq{display:flex;align-items:center;gap:36px;margin-top:44px}
+.pdq .tagq{font-size:28px;font-weight:800;color:var(--o);border:1px solid var(--line);border-radius:99px;padding:14px 26px;white-space:nowrap}
+.pdq p{font-size:44px;font-weight:800;text-align:left;white-space:nowrap}
+.pdq small{display:block;font-size:24px;font-weight:500;color:var(--g);margin-top:8px}
+.pd-src{font-size:22px}
+.nk{display:flex;gap:36px}
+.nkp{width:800px;height:450px;border:1px solid var(--line);border-radius:32px;background:rgba(255,255,255,.04);padding:36px 44px;display:flex;flex-direction:column;align-items:center;justify-content:space-between}
+.nkp em{font-style:normal;font-size:32px;font-weight:800;color:var(--g)}
+.nkp>p{font-size:36px;font-weight:700}
+.bars.mini{height:290px;gap:80px}
+.bars.mini .bar{width:260px;gap:10px}
+.bars.mini .bar b{font-size:64px}
+.bars.mini .bar u{width:180px}
+.bars.mini .bar span{font-size:28px}
+.rank{list-style:none;width:100%;margin:0;padding:0;flex:1;display:flex;flex-direction:column;justify-content:center;gap:20px}
+.rank li{display:grid;grid-template-columns:220px 1fr 110px;align-items:center;gap:22px;font-size:34px;font-weight:700;text-align:left}
+.rank u{height:18px;border-radius:99px;text-decoration:none;background:linear-gradient(90deg,#8a8a90,#f5f5f7) no-repeat left/var(--p) 100%}
+.rank li:first-child u{background-image:linear-gradient(90deg,#8a2c08,var(--o))}
+.rank b{font-size:44px;font-weight:900;text-align:right}
+.path.areas{margin-top:34px}
+.path.areas span{font-size:38px;min-width:160px;padding:14px 30px;text-align:center}
+.path.areas span.b{color:var(--b)}.path.areas span.o{color:var(--o)}
+</style>
 </head>
 <body>
 <div id="stage">
@@ -404,84 +437,58 @@ body.calm .grad,body.calm .dots i,body.calm .flow{animation:none!important}
     <h1 class="split" style="--d:.9s">왜이코드</h1>
     <span class="reveal" style="--d:1.6s"><b>Way</b>Code</span>
   </div>
-  <p class="sub mt2 reveal" style="--d:2s">AI가 만든 내 프로젝트, 면접에서 설명할 수 있게</p>
+  <p class="sub mt2 reveal" style="--d:2s">AI로 만든 프로젝트를, 설명할 수 있는 나의 지식으로</p>
   <p class="names reveal" style="--d:2.4s">김동환<i></i>김준섭</p>
 </section>
 
 <section class="slide">
-  <h2 class="split">회사도, 개인도 AI를 씁니다.</h2>
-  <div class="cards mt3">
-    <article class="tilt stat wide reveal" style="--d:.5s"><b class="b"><i data-count="90.5" data-dec="1">90.5</i>%</b><p>SW 기업의<br>에이전틱 AI 활용률</p><small>SW 공급기업 137곳 · 수요기업 50곳은 90.0%</small></article>
-    <article class="tilt stat wide reveal" style="--d:.75s"><b class="o"><i data-count="84">84</i>%</b><p>AI를 쓰고 있거나<br>쓸 계획인 개발자</p><small>33,662명 응답 · 현업 개발자 50.6%는 매일</small></article>
-  </div>
-  <p class="src">SW정책연구소(SPRi) 「AI토큰 경제가 촉발하는 SW산업의 변화」 2026.12 · Stack Overflow Developer Survey 2025</p>
-</section>
-
-<section class="slide">
-  <p class="sub reveal">저도 AI를 씁니다.</p>
+  <p class="sub reveal">AI와 함께 개발하는 시대</p>
   <h2 class="split mt2" style="--d:.7s">내 프로젝트,</h2>
-  <h2 class="xl split grad-c" style="--d:1.1s">설명할 수 있나요?</h2>
+  <h2 class="xl split grad-c" style="--d:1.1s">설명할 수 있는가</h2>
 </section>
 
 <section class="slide" data-fx="quiet">
-  <h2 class="split">저는, 답하지 못했습니다.</h2>
+  <h2 class="split">답하지 못한 한 줄의 코드</h2>
   <div class="code one mt2 reveal" style="--d:.6s"><div><i>1</i><span class="a">&lt;insert id="insertIgnoringDuplicate"&gt;</span></div><div><i>2</i>  <span class="k">INSERT IGNORE INTO</span> review_plans</div><div><i>3</i>    (user_id, concept_id, plan_date, status, reason, created_at)</div><div><i>4</i>  <span class="k">VALUES</span></div><div><i>5</i>    (#{userId}, #{conceptId}, #{planDate}, 'TODO', #{reason}, #{createdAt})</div><div><i>6</i><span class="a">&lt;/insert&gt;</span></div></div>
-  <div class="type mt2" data-type="“왜, 이 코드지?”"></div>
-  <p class="src">우리 서비스의 코드 · 퀴즈를 틀리면 복습 계획을 저장하는 부분</p>
+  <div class="type mt2" data-type="“왜 이 코드인가?”"></div>
+  <p class="src">자사 서비스 코드 · 퀴즈 오답 시 복습 계획 저장</p>
 </section>
 
 <section class="slide">
-  <h2 class="split">저만 그런 게 아니었습니다.</h2>
-  <div class="cards mt3">
-    <article class="tilt stat wide reveal" style="--d:.5s"><b class="b"><i data-count="26">26</i>%</b><p>AI 코드를 충분히 이해한다고<br>확신한 개발자</p><small>개발자·리더 377명 설문</small></article>
-    <article class="tilt stat wide reveal" style="--d:.75s"><b class="o"><i data-count="43.2" data-dec="1">43.2</i>%</b><p>AI를 못 쓰게 하자<br>신입 지원자 10명 중 4명이 0점</p><small>한 패션 기업의 개발자 채용 시험 · 1,300여 명</small></article>
+  <p class="kick reveal">문제 정의</p>
+  <h2 class="reveal pd-h" style="--d:.15s">만들 수는 있으나, <span class="o">설명하지 못하는</span> 개발</h2>
+  <div class="pd mt2">
+    <article class="tilt pdc reveal" style="--d:.45s"><em>AI 확산</em><b class="b"><i data-count="90.5" data-dec="1">90.5</i>%</b><p>SW 기업의<br>에이전틱 AI 활용률</p><small>AI를 쓰거나 쓸 계획인 개발자 84%</small></article>
+    <article class="tilt pdc reveal" style="--d:.65s"><em>코드 이해</em><b><i data-count="26">26</i>%</b><p>AI 코드를 충분히<br>이해한다고 확신</p><small>개발자·리더 377명 설문</small></article>
+    <article class="tilt pdc reveal" style="--d:.85s"><em>채용 평가</em><b><i data-count="43.2" data-dec="1">43.2</i>%</b><p>AI 없이 치른<br>신입 시험의 0점 비율</p><small>패션 기업 지원자 1,300여 명</small></article>
+    <article class="tilt pdc reveal" style="--d:1.05s"><em>코드 수정</em><b class="o"><i data-count="77">77</i>%</b><p>AI에 맡긴 그룹의<br>수정 실패율</p><small>코드를 설명하게 한 그룹은 39%</small></article>
   </div>
-  <p class="src">LeadDev AI Code Review Report 2026 (CodeRabbit 후원) · 서울신문 2026.12.6</p>
-</section>
-
-<section class="slide">
-  <h2 class="split">이해하지 못하면, 고치지 못합니다.</h2>
-  <p class="sub mt1 reveal" style="--d:.5s">AI 없이 고치게 하자, 실패한 비율</p>
-  <div class="bars short mt1">
-    <div class="bar ai"><b><i data-count="77">77</i>%</b><u style="--h:255px"></u><span>AI에 맡긴 그룹</span></div>
-    <div class="bar"><b><i data-count="39">39</i>%</b><u style="--h:129px"></u><span>설명하게 한 그룹</span></div>
+  <div class="pdq reveal" style="--d:1.35s">
+    <span class="tagq">면접의 질문</span>
+    <p>“이 코드는 어떤 기능을 하고, <span class="o">왜 이렇게</span> 구현했나요?”<small>넥슨 기술 면접 담당 오윤호 실장 · NDC 26</small></p>
   </div>
-  <div class="step mt1"><p class="sub" style="color:var(--w)">코드를 설명하게 했더니, 실패가 <span class="o">절반</span>으로 줄었습니다</p></div>
-  <p class="src">Sankaranarayanan, arXiv 2602.20206 (2026, 동료 심사 전) · 초보 개발자 78명, 30분 수정 과제</p>
-</section>
-
-<section class="slide">
-  <h2 class="split">면접관은 “왜”를 묻습니다.</h2>
-  <p class="asked mt3 reveal" style="--d:.6s">“이 코드는 어떤 기능을 하고, <span class="o">왜 이렇게</span> 구현했나요?”</p>
-  <p class="reply mt2 reveal" style="--d:1.1s">“복사해왔거나 <b>AI가 짜준 코드</b>는 답을 못하는 경우가 너무 많다”</p>
-  <p class="sub mt2 reveal" style="--d:1.4s;font-size:28px">넥슨에서 10년 넘게 기술 면접을 맡아온 오윤호 실장 · NDC 26</p>
-  <p class="src">천지일보 2026.6.17</p>
-</section>
-
-<section class="slide">
-  <h2 class="xl split" style="--d:.3s">만들 수는 있는데,</h2>
-  <h2 class="xl split o" style="--d:1.2s">설명하지 못합니다.</h2>
+  <p class="src pd-src">SPRi 2026.12 · Stack Overflow 2025 · LeadDev 2026 (CodeRabbit 후원) · 서울신문 2026.12.6 · arXiv 2602.20206 (심사 전) · 천지일보 2026.6.17</p>
 </section>
 
 <section class="slide" id="way" data-fx="quiet">
-  <div class="q-top"><h2 class="reveal">Why this code?</h2><p class="sub reveal" style="--d:.6s;font-size:36px">왜 이 코드일까? 왜이코드의 첫 질문입니다</p></div>
-  <div class="q-after"><h2><span class="b">Way</span> + <span class="o">Code</span></h2><p class="sub mt1">왜이코드 · 물음표를 펴면, 길이 됩니다</p></div>
+  <div class="q-top"><h2 class="reveal">Why this code?</h2><p class="sub reveal" style="--d:.6s;font-size:36px">“왜 이 코드인가” · 왜이코드의 출발점</p></div>
+  <div class="q-after"><h2><span class="b">Way</span> + <span class="o">Code</span></h2><p class="sub mt1">왜이코드 · 물음표에서 길로</p></div>
   <svg id="curl" viewBox="0 0 1920 1080" width="1920" height="1080" aria-label="물음표가 펴져 길이 되는 그림">
     <path id="c-why" stroke="#5B7BFF"/>
     <path id="c-way" stroke="#FF5C1A"/>
     <circle id="c-dot" fill="#FF5C1A" r="10"/>
   </svg>
   <div class="stations">
-    <div class="st" style="left:240px"><i></i><b>화면</b><small>버튼을 누르면</small></div>
-    <div class="st" style="left:720px"><i></i><b>API</b><small>요청이 들어와</small></div>
-    <div class="st" style="left:1200px"><i></i><b>업무 처리</b><small>규칙을 거쳐</small></div>
-    <div class="st" style="left:1680px"><i></i><b>DB</b><small>저장됩니다</small></div>
+    <div class="st" style="left:240px"><i></i><b>화면</b><small>버튼 클릭</small></div>
+    <div class="st" style="left:720px"><i></i><b>API</b><small>요청 수신</small></div>
+    <div class="st" style="left:1200px"><i></i><b>업무 처리</b><small>규칙 적용</small></div>
+    <div class="st" style="left:1680px"><i></i><b>DB</b><small>데이터 저장</small></div>
   </div>
   <span class="step" data-step="unfold" hidden></span>
 </section>
 
 <section class="slide">
-  <h2 class="split" style="font-size:86px">다른 서비스와 뭐가 다를까요?</h2>
+  <h2 class="split" style="font-size:86px">유사 서비스와의 차별점</h2>
   <div class="cmp mt2">
     <div class="cr head reveal" style="--d:.45s"><b></b>
       <span>코드 위키 · AI 채팅<small>DeepWiki · Copilot</small></span>
@@ -499,75 +506,77 @@ body.calm .grad,body.calm .dots i,body.calm .flow{animation:none!important}
 </section>
 
 <section class="slide" data-fx="quiet">
-  <h2 class="split">내 코드로 읽고, 풀고, 설명합니다.</h2>
+  <h2 class="split">내 코드 기반의 읽기 · 풀이 · 설명</h2>
   <div class="flow2 reveal" style="--d:.6s">
     <div class="rail"><i></i></div>
     <div class="stop" style="--n:0"><i></i><b>올리기</b><span>저장소 주소<br>또는 ZIP</span></div>
-    <div class="stop" style="--n:1"><i></i><b>분석</b><span>AI가 읽고<br>코드로 확인</span></div>
+    <div class="stop" style="--n:1"><i></i><b>분석</b><span>AI 분석<br>코드 검증</span></div>
     <div class="stop" style="--n:2"><i></i><b>한눈에·지도</b><span>구조와 흐름<br>파악</span></div>
-    <div class="stop" style="--n:3"><i></i><b>배우기</b><span>흐름 따라 읽고<br>퀴즈</span></div>
-    <div class="stop" style="--n:4"><i></i><b>복습</b><span>틀린 개념은<br>내일 다시</span></div>
+    <div class="stop" style="--n:3"><i></i><b>배우기</b><span>흐름별 학습<br>퀴즈</span></div>
+    <div class="stop" style="--n:4"><i></i><b>복습</b><span>오답 개념<br>다음 날 복습</span></div>
     <div class="stop" style="--n:5"><i></i><b>말하기</b><span>면접 답을<br>코드와 대조</span></div>
   </div>
-  <p class="sub reveal" style="--d:1.2s">설명은 <span style="color:var(--w)">입문 · 주니어 · 숙련</span>, 내 수준에 맞춰</p>
+  <p class="sub reveal" style="--d:1.2s"><span style="color:var(--w)">입문 · 주니어 · 숙련</span> 수준별 설명</p>
 </section>
 
 <section class="slide" data-fx="text:DEMO" aria-label="DEMO"></section>
 
 <section class="slide">
-  <h2 class="split">우리는 AI를 이렇게 썼습니다.</h2>
+  <h2 class="split">AI 활용 내역</h2>
   <div class="ai2 short mt3">
-    <article class="tilt side reveal" style="--d:0.45s"><em class="b">서비스 안에서</em><ul><li><b>설명</b><span>내 수준에 맞게</span></li><li><b>퀴즈</b><span>내 코드로 출제</span></li><li><b>코드 질문</b><span>근거 있는 답만</span></li><li><b>면접</b><span>답을 코드와 대조</span></li></ul></article>
-    <article class="tilt side reveal" style="--d:0.65s"><em class="o">만들 때</em><ul><li><b>구현</b><span>Claude Code</span></li><li><b>리뷰</b><span>에이전트 + Codex</span></li><li><b>개념 카드</b><span>공식 문서와 대조</span></li><li><b>안전장치</b><span>명령 가드</span></li></ul></article>
+    <article class="tilt side reveal" style="--d:0.45s"><em class="b">서비스 기능</em><ul><li><b>설명</b><span>수준별 제공</span></li><li><b>퀴즈</b><span>내 코드 기반 출제</span></li><li><b>코드 질문</b><span>근거 기반 답변</span></li><li><b>면접</b><span>코드 대조 평가</span></li></ul></article>
+    <article class="tilt side reveal" style="--d:0.65s"><em class="o">개발 과정</em><ul><li><b>구현</b><span>Claude Code</span></li><li><b>리뷰</b><span>에이전트 + Codex</span></li><li><b>개념 카드</b><span>공식 문서 대조</span></li><li><b>안전장치</b><span>명령 가드</span></li></ul></article>
   </div>
 </section>
 
 <section class="slide">
-  <h2 class="split">AI 관련 트러블슈팅이 있었습니다.</h2>
+  <h2 class="split">AI 관련 트러블슈팅</h2>
   <div class="trs mt2">
     <div class="tr head reveal" style="--d:.4s"><em>문제</em><em>원인</em><em class="o">해결</em></div>
-    <div class="tr reveal" style="--d:.7s"><p><b>퀴즈 정답이 틀림</b><small>코드는 200, 해설은 201</small></p><p>AI가 코드 대신 짐작으로 씀</p><p class="to">근거 줄 인용 필수<br>+ 2차 검수</p></div>
-    <div class="tr reveal" style="--d:1s"><p><b>문제가 한곳에 몰림</b><small>개념·퀴즈가 컨트롤러에 집중</small></p><p>모델이 아니라 넣는 순서<br>글자 한도에서 뒤가 잘림</p><p class="to">계층별로 돌아가며 넣기<br>(라운드로빈)</p></div>
-    <div class="tr reveal" style="--d:1.3s"><p><b>동시 요청에 데이터가 어긋남</b><small>AI와 짠 코드 · 탈퇴 중 생긴 팀을 못 봄</small></p><p>DB가 잠금 전의<br>옛 화면(스냅샷)을 읽음</p><p class="to">행을 먼저 잠그고 읽기<br>(FOR UPDATE)</p></div>
+    <div class="tr reveal" style="--d:.7s"><p><b>퀴즈 정답 오류</b><small>코드는 200, 해설은 201</small></p><p>코드 확인 없는<br>AI의 추측</p><p class="to">근거 줄 인용 필수<br>+ 2차 검수</p></div>
+    <div class="tr reveal" style="--d:1s"><p><b>출제의 특정 계층 편중</b><small>개념·퀴즈가 컨트롤러에 집중</small></p><p>모델이 아닌 입력 순서<br>글자 한도 초과분 누락</p><p class="to">계층별 순환 배치<br>(라운드로빈)</p></div>
+    <div class="tr reveal" style="--d:1.3s"><p><b>동시 요청 시 데이터 불일치</b><small>AI와 작성한 코드 · 탈퇴 중 생성된 팀 누락</small></p><p>잠금 이전의<br>스냅샷 조회</p><p class="to">행 잠금 후 조회<br>(FOR UPDATE)</p></div>
   </div>
   <p class="src">왜이코드 개발 기록 (작업로그 · 생성형 AI 활용 문서, 2026.12)</p>
 </section>
 
 <section class="slide">
-  <h2 class="split" style="font-size:88px">AI를 잘 쓰는 데도, 기본기가 필요합니다.</h2>
-  <p class="sub mt1 reveal" style="--d:.5s">AI 코딩 점수 차이 가운데, 그것만으로 설명되는 몫</p>
-  <div class="bars short mt1">
-    <div class="bar ai"><b><i data-count="12.5" data-dec="1">12.5</i>%</b><u style="--h:260px"></u><span>전공 지식 (CS)</span></div>
-    <div class="bar"><b><i data-count="5.9" data-dec="1">5.9</i>%</b><u style="--h:123px"></u><span>글쓰기</span></div>
+  <h2 class="split">결국, 필요한 것은 지식</h2>
+  <div class="nk mt2">
+    <article class="nkp reveal" style="--d:.45s">
+      <em>AI 코딩 점수 차이의 설명력</em>
+      <div class="bars mini">
+        <div class="bar ai"><b><i data-count="12.5" data-dec="1">12.5</i>%</b><u style="--h:170px"></u><span>전공 지식 (CS)</span></div>
+        <div class="bar"><b><i data-count="5.9" data-dec="1">5.9</i>%</b><u style="--h:80px"></u><span>글쓰기</span></div>
+      </div>
+      <p>전공 지식의 영향, 글쓰기의 <span class="o">약 2배</span></p>
+    </article>
+    <article class="nkp reveal" style="--d:.7s">
+      <em>AI 시대에 가장 중요해질 역량</em>
+      <ul class="rank">
+        <li style="--p:100%"><span>AI 코드 검증</span><u></u><b class="o">47%</b></li>
+        <li style="--p:89%"><span>프롬프트</span><u></u><b>42%</b></li>
+        <li style="--p:57%"><span>도메인 지식</span><u></u><b>27%</b></li>
+        <li style="--p:53%"><span>설계</span><u></u><b>25%</b></li>
+        <li style="--p:51%"><span>보안</span><u></u><b>24%</b></li>
+      </ul>
+    </article>
   </div>
-  <p class="sub mt1 reveal" style="--d:1.1s;color:var(--w)">전공 지식의 몫이 글쓰기의 <span class="o">약 2배</span>였습니다</p>
-  <p class="src">ETH Zürich, CHI 2026 (arXiv 2603.14133) · 대학생 100명, AI에게 말로만 시켜 만드는 과제 · 상관 연구</p>
+  <div class="path areas mt2 reveal" style="--d:1.1s"><span class="b">CS</span><span>AI</span><span class="o">검증</span><span>보안</span><span class="b">설계</span></div>
+  <p class="src">ETH Zürich, CHI 2026 (대학생 100명, 상관 연구) · Sonar State of Code 2026 (개발자 1,149명, 복수 선택)</p>
 </section>
 
 <section class="slide">
-  <h2 class="split">결국 필요한 건, 지식입니다.</h2>
-  <div class="know mt2">
-    <article class="tilt kn reveal" style="--d:0.40s"><h3 class="b">CS</h3><p>DB · 네트워크<br>알고리즘</p></article>
-    <article class="tilt kn reveal" style="--d:0.56s"><h3 class="">AI</h3><p>프롬프트 · 환각<br>입력 한도</p></article>
-    <article class="tilt kn reveal" style="--d:0.72s"><h3 class="o">검증</h3><p>테스트<br>코드 리뷰</p></article>
-    <article class="tilt kn reveal" style="--d:0.88s"><h3 class="">보안</h3><p>인코딩 · 권한<br>비밀값</p></article>
-    <article class="tilt kn reveal" style="--d:1.04s"><h3 class="b">설계</h3><p>요구사항 · 도메인<br>시스템 구조</p></article>
-  </div>
-  <div class="poll mt2 reveal" style="--d:1.4s"><small>AI 시대에 가장 중요해질 역량 · 개발자 1,149명</small><span>AI 코드 검증 <b class="o">47%</b></span><span>프롬프트 <b>42%</b></span><span>도메인 지식 <b>27%</b></span><span>설계 <b>25%</b></span><span>보안 <b>24%</b></span></div>
-  <p class="src">Sonar, State of Code Developer Survey 2026 (2025년 10월 조사, 복수 선택)</p>
-</section>
-
-<section class="slide">
-  <h2 class="xl split" style="--d:.3s;font-size:112px">그래서, 왜이코드가</h2>
-  <h2 class="xl split o" style="--d:.9s;font-size:112px">필요합니다.</h2>
-  <div class="path mt3 reveal" style="--d:1.4s"><span>AI와 짠 내 코드</span><i>→</i><span>필요한 지식</span><i>→</i><span>설명 · 퀴즈 · 복습</span><i>→</i><span class="o">내가 고치고 설명</span></div>
+  <h2 class="xl split" style="--d:.3s;font-size:112px">왜이코드가</h2>
+  <h2 class="xl split o" style="--d:.9s;font-size:112px">필요한 이유</h2>
+  <div class="path mt3 reveal" style="--d:1.4s"><span>AI와 작성한 코드</span><i>→</i><span>필요한 지식</span><i>→</i><span>설명 · 퀴즈 · 복습</span><i>→</i><span class="o">직접 수정·설명</span></div>
   <p class="sub mt2 reveal" style="--d:1.8s">개념 카드 350장 · CS · DB · 웹 · 보안 · 언어와 프레임워크 · 도구</p>
 </section>
 
 <section class="slide">
-  <h2 class="xl split" style="--d:.3s;font-size:112px">코드는 AI가 써도,</h2>
-  <h2 class="xl split" style="--d:1s">설명은 내가 합니다.</h2>
-  <p class="sub mt2 reveal" style="--d:2s">“왜, 이 코드인가요?”</p>
+  <h2 class="xl split" style="--d:.3s;font-size:112px">코드는 AI가,</h2>
+  <h2 class="xl split" style="--d:1s">설명은 개발자가</h2>
+  <p class="sub mt2 reveal" style="--d:2s">“왜 이 코드인가”</p>
 </section>
 
 <section class="slide" data-fx="burst">
@@ -608,7 +617,7 @@ body.calm .grad,body.calm .dots i,body.calm .flow{animation:none!important}
 
 <section id="x1" class="slide backup">
   <p class="tag">예비 1 / 4 · Q 질의응답</p>
-  <h2 class="split">이렇게 만들었습니다.</h2>
+  <h2 class="split">기술 구성</h2>
   <div class="cards mt3">
     <article class="tilt stack reveal" style="--d:0.45s"><em>화면</em><div><svg class="ic" viewBox="0 0 24 24" fill="#4FC08D" aria-hidden="true"><path d="M24,1.61H14.06L12,5.16,9.94,1.61H0L12,22.39ZM12,14.08,5.16,2.23H9.59L12,6.41l2.41-4.18h4.43Z"/></svg><b>Vue 3</b></div><div><svg class="ic" viewBox="0 0 24 24" fill="#FFD859" aria-hidden="true"><path d="M13.277.002c-.079-.01-.193.024-.31.09a2.346 2.346 0 0 0-.415.311c-.301.274-.65.68-.985 1.176-.672.99-1.31 2.356-1.485 3.785-.12.977-.154 1.849-.074 2.578a5.878 5.878 0 0 1 1.956-.338c.922 0 1.804.218 2.618.613.197-.637.34-1.395.445-2.246.175-1.429-.1-2.907-.499-4.028a6.695 6.695 0 0 0-.653-1.378 2.296 2.296 0 0 0-.321-.401c-.097-.092-.199-.153-.277-.162zm-6.81 2.965a.603.603 0 0 0-.288.117l-.013.011a.863.863 0 0 0-.177.327c-.051.15-.094.344-.126.565a8.205 8.205 0 0 0-.044 1.637c.08 1.222.397 2.665 1.079 3.769.093.15.193.296.294.442.726-.776 1.567-1.385 2.488-1.768-.1-.79-.06-1.714.066-2.744.038-.31.1-.616.176-.916a6.45 6.45 0 0 0-1.692-1.08 4.575 4.575 0 0 0-1.29-.366 1.805 1.805 0 0 0-.474.006zm11.751 1.789c-.21.003-.442.022-.687.06a5.974 5.974 0 0 0-2.132.76c-.009.146-.019.291-.036.437-.11.888-.258 1.684-.475 2.364.848.468 1.614 1.13 2.267 1.94.823-.85 1.43-2.05 1.787-3.13.187-.57.304-1.1.35-1.514.022-.207.027-.38.017-.51-.01-.133-.042-.206-.04-.202a.35.35 0 0 0-.114-.072 1.516 1.516 0 0 0-.375-.1 3.42 3.42 0 0 0-.562-.033zm-6.254 3.139c-2.014 0-3.83 1.087-5.147 2.834-1.316 1.748-2.131 4.16-2.131 6.807 0 2.65.806 4.258 2.131 5.218C8.132 23.707 9.96 24 11.964 24c2.004 0 3.831-.293 5.147-1.246 1.326-.96 2.133-2.568 2.133-5.218 0-2.647-.816-5.059-2.133-6.806-1.317-1.748-3.134-2.835-5.147-2.835Zm-3.297 5.209a1.282 1.282 0 0 1 .292 2.518c.115.094.177.201.164.307-.032.265-.521.424-1.09.354-.571-.07-1.007-.342-.974-.607.024-.198.302-.336.678-.364a1.282 1.282 0 0 1 .93-2.208zm6.284.22a1.282 1.282 0 0 1 .726 2.303c.437.058.757.244.757.466 0 .267-.466.483-1.04.483-.574 0-1.04-.216-1.04-.483 0-.098.063-.189.17-.265a1.282 1.282 0 0 1 .427-2.505zm-6.318.215a.822.822 0 1 0 .028 1.645.822.822 0 0 0-.028-1.645zm6.284.22a.822.822 0 1 0 .027 1.644.822.822 0 0 0-.027-1.644zm-6.543.109a.338.338 0 1 1-.023.677.338.338 0 0 1 .023-.677zm6.284.22a.339.339 0 1 1-.018 0h.018zm-3.91 1.179c.17.252.432.404.808.447.372.043.694-.05.976-.28a.145.145 0 1 1 .183.226c-.344.28-.745.394-1.192.343-.445-.051-.79-.24-1.016-.574a.145.145 0 1 1 .24-.162z"/></svg><b>Pinia</b></div><div><svg class="ic" viewBox="0 0 24 24" fill="#9B87FF" aria-hidden="true"><path d="m8.286 10.578.512-8.657a.306.306 0 0 1 .247-.282L17.377.006a.306.306 0 0 1 .353.385l-1.558 5.403a.306.306 0 0 0 .352.385l2.388-.46a.306.306 0 0 1 .332.438l-6.79 13.55-.123.19a.294.294 0 0 1-.252.14c-.177 0-.35-.152-.305-.369l1.095-5.301a.306.306 0 0 0-.388-.355l-1.433.435a.306.306 0 0 1-.389-.354l.69-3.375a.306.306 0 0 0-.37-.36l-2.32.536a.306.306 0 0 1-.374-.316zm14.976-7.926L17.284 3.74l-.544 1.887 2.077-.4a.8.8 0 0 1 .84.369.8.8 0 0 1 .034.783L12.9 19.93l-.013.025-.015.023-.122.19a.801.801 0 0 1-.672.37.826.826 0 0 1-.634-.302.8.8 0 0 1-.16-.67l1.029-4.981-1.12.34a.81.81 0 0 1-.86-.262.802.802 0 0 1-.165-.67l.63-3.08-2.027.468a.808.808 0 0 1-.768-.233.81.81 0 0 1-.217-.6l.389-6.57-7.44-1.33a.612.612 0 0 0-.64.906L11.58 23.691a.612.612 0 0 0 1.066-.004l11.26-20.135a.612.612 0 0 0-.644-.9z"/></svg><b>Vite</b></div><div><svg class="ic" viewBox="0 0 24 24" fill="#22C3E6" aria-hidden="true"><path d="M12.001,4.8c-3.2,0-5.2,1.6-6,4.8c1.2-1.6,2.6-2.2,4.2-1.8c0.913,0.228,1.565,0.89,2.288,1.624 C13.666,10.618,15.027,12,18.001,12c3.2,0,5.2-1.6,6-4.8c-1.2,1.6-2.6,2.2-4.2,1.8c-0.913-0.228-1.565-0.89-2.288-1.624 C16.337,6.182,14.976,4.8,12.001,4.8z M6.001,12c-3.2,0-5.2,1.6-6,4.8c1.2-1.6,2.6-2.2,4.2-1.8c0.913,0.228,1.565,0.89,2.288,1.624 c1.177,1.194,2.538,2.576,5.512,2.576c3.2,0,5.2-1.6,6-4.8c-1.2,1.6-2.6,2.2-4.2,1.8c-0.913-0.228-1.565-0.89-2.288-1.624 C10.337,13.382,8.976,12,6.001,12z"/></svg><b>Tailwind CSS</b></div></article>
     <article class="tilt stack reveal" style="--d:0.57s"><em>서버</em><div><svg class="ic" viewBox="0 0 24 24" fill="#F89820" aria-hidden="true"><path d="M11.915 0 11.7.215C9.515 2.4 7.47 6.39 6.046 10.483c-1.064 1.024-3.633 2.81-3.711 3.551-.093.87 1.746 2.611 1.55 3.235-.198.625-1.304 1.408-1.014 1.939.1.188.823.011 1.277-.491a13.389 13.389 0 0 0-.017 2.14c.076.906.27 1.668.643 2.232.372.563.956.911 1.667.911.397 0 .727-.114 1.024-.264.298-.149.571-.33.91-.5.68-.34 1.634-.666 3.53-.604 1.903.062 2.872.39 3.559.704.687.314 1.15.664 1.925.664.767 0 1.395-.336 1.807-.9.412-.563.631-1.33.72-2.24.06-.623.055-1.32 0-2.066.454.45 1.117.604 1.213.424.29-.53-.816-1.314-1.013-1.937-.198-.624 1.642-2.366 1.549-3.236-.08-.748-2.707-2.568-3.748-3.586C16.428 6.374 14.308 2.394 12.13.215zm.175 6.038a2.95 2.95 0 0 1 2.943 2.942 2.95 2.95 0 0 1-2.943 2.943A2.95 2.95 0 0 1 9.148 8.98a2.95 2.95 0 0 1 2.942-2.942zM8.685 7.983a3.515 3.515 0 0 0-.145.997c0 1.951 1.6 3.55 3.55 3.55 1.95 0 3.55-1.598 3.55-3.55 0-.329-.046-.648-.132-.951.334.095.64.208.915.336a42.699 42.699 0 0 1 2.042 5.829c.678 2.545 1.01 4.92.846 6.607-.082.844-.29 1.51-.606 1.94-.315.431-.713.651-1.315.651-.593 0-.932-.27-1.673-.61-.741-.338-1.825-.694-3.792-.758-1.974-.064-3.073.293-3.821.669-.375.188-.659.373-.911.5s-.466.2-.752.2c-.53 0-.876-.209-1.16-.64-.285-.43-.474-1.101-.545-1.948-.141-1.693.176-4.069.823-6.614a43.155 43.155 0 0 1 1.934-5.783c.348-.167.749-.31 1.192-.425zm-3.382 4.362a.216.216 0 0 1 .13.031c-.166.56-.323 1.116-.463 1.665a33.849 33.849 0 0 0-.547 2.555 3.9 3.9 0 0 0-.2-.39c-.58-1.012-.914-1.642-1.16-2.08.315-.24 1.679-1.755 2.24-1.781zm13.394.01c.562.027 1.926 1.543 2.24 1.783-.246.438-.58 1.068-1.16 2.08a4.428 4.428 0 0 0-.163.309 32.354 32.354 0 0 0-.562-2.49 40.579 40.579 0 0 0-.482-1.652.216.216 0 0 1 .127-.03z"/></svg><b>Java 21</b></div><div><svg class="ic" viewBox="0 0 24 24" fill="#6DB33F" aria-hidden="true"><path d="m23.693 10.7058-4.73-8.1844c-.4094-.7106-1.4166-1.2942-2.2402-1.2942H7.2725c-.819 0-1.8308.5836-2.2402 1.2942L.307 10.7058c-.4095.7106-.4095 1.873 0 2.5837l4.7252 8.189c.4094.7107 1.4166 1.2943 2.2402 1.2943h9.455c.819 0 1.826-.5836 2.2402-1.2942l4.7252-8.189c.4095-.7107.4095-1.8732 0-2.5838zM10.9763 5.7547c0-.5365.4377-.9742.9742-.9742s.9742.4377.9742.9742v5.8217c0 .5366-.4377.9742-.9742.9742s-.9742-.4376-.9742-.9742zm.9742 12.4294c-3.6427 0-6.6077-2.965-6.6077-6.6077.0047-2.0896.993-4.0521 2.6685-5.304a.8657.8657 0 0 1 1.2142.1788.8657.8657 0 0 1-.1788 1.2143c-2.1602 1.6048-2.612 4.6592-1.0072 6.8194 1.6049 2.1603 4.6593 2.612 6.8195 1.0072 1.2378-.9177 1.9673-2.372 1.9673-3.9157a4.8972 4.8972 0 0 0-1.9861-3.925c-.386-.2824-.466-.8284-.1836-1.2143.2824-.386.8283-.466 1.2143-.1835 1.6895 1.2471 2.6826 3.2238 2.6873 5.3228 0 3.6474-2.965 6.6077-6.6077 6.6077z"/></svg><b>Spring Boot 4</b></div><div><span class="ic badge" style="color:#E5484D">Mb</span><b>MyBatis</b></div><div><svg class="ic" viewBox="0 0 24 24" fill="#5B9BD5" aria-hidden="true"><path d="M16.405 5.501c-.115 0-.193.014-.274.033v.013h.014c.054.104.146.18.214.273.054.107.1.214.154.32l.014-.015c.094-.066.14-.172.14-.333-.04-.047-.046-.094-.08-.14-.04-.067-.126-.1-.18-.153zM5.77 18.695h-.927a50.854 50.854 0 00-.27-4.41h-.008l-1.41 4.41H2.45l-1.4-4.41h-.01a72.892 72.892 0 00-.195 4.41H0c.055-1.966.192-3.81.41-5.53h1.15l1.335 4.064h.008l1.347-4.064h1.095c.242 2.015.384 3.86.428 5.53zm4.017-4.08c-.378 2.045-.876 3.533-1.492 4.46-.482.716-1.01 1.073-1.583 1.073-.153 0-.34-.046-.566-.138v-.494c.11.017.24.026.386.026.268 0 .483-.075.647-.222.197-.18.295-.382.295-.605 0-.155-.077-.47-.23-.944L6.23 14.615h.91l.727 2.36c.164.536.233.91.205 1.123.4-1.064.678-2.227.835-3.483zm12.325 4.08h-2.63v-5.53h.885v4.85h1.745zm-3.32.135l-1.016-.5c.09-.076.177-.158.255-.25.433-.506.648-1.258.648-2.253 0-1.83-.718-2.746-2.155-2.746-.704 0-1.254.232-1.65.697-.43.508-.646 1.256-.646 2.245 0 .972.19 1.686.574 2.14.35.41.877.615 1.583.615.264 0 .506-.033.725-.098l1.325.772.36-.622zM15.5 17.588c-.225-.36-.337-.94-.337-1.736 0-1.393.424-2.09 1.27-2.09.443 0 .77.167.977.5.224.362.336.936.336 1.723 0 1.404-.424 2.108-1.27 2.108-.445 0-.77-.167-.978-.5zm-1.658-.425c0 .47-.172.856-.516 1.156-.344.3-.803.45-1.384.45-.543 0-1.064-.172-1.573-.515l.237-.476c.438.22.833.328 1.19.328.332 0 .593-.073.783-.22a.754.754 0 00.3-.615c0-.33-.23-.61-.648-.845-.388-.213-1.163-.657-1.163-.657-.422-.307-.632-.636-.632-1.177 0-.45.157-.81.47-1.085.315-.278.72-.415 1.22-.415.512 0 .98.136 1.4.41l-.213.476a2.726 2.726 0 00-1.064-.23c-.283 0-.502.068-.654.206a.685.685 0 00-.248.524c0 .328.234.61.666.85.393.215 1.187.67 1.187.67.433.305.648.63.648 1.168zm9.382-5.852c-.535-.014-.95.04-1.297.188-.1.04-.26.04-.274.167.055.053.063.14.11.214.08.134.218.313.346.407.14.11.28.216.427.31.26.16.555.255.81.416.145.094.293.213.44.313.073.05.12.14.214.172v-.02c-.046-.06-.06-.147-.105-.214-.067-.067-.134-.127-.2-.193a3.223 3.223 0 00-.695-.675c-.214-.146-.682-.35-.77-.595l-.013-.014c.146-.013.32-.066.46-.106.227-.06.435-.047.67-.106.106-.027.213-.06.32-.094v-.06c-.12-.12-.21-.283-.334-.395a8.867 8.867 0 00-1.104-.823c-.21-.134-.476-.22-.697-.334-.08-.04-.214-.06-.26-.127-.12-.146-.19-.34-.275-.514a17.69 17.69 0 01-.547-1.163c-.12-.262-.193-.523-.34-.763-.69-1.137-1.437-1.826-2.586-2.5-.247-.14-.543-.2-.856-.274-.167-.008-.334-.02-.5-.027-.11-.047-.216-.174-.31-.235-.38-.24-1.364-.76-1.644-.072-.18.434.267.862.422 1.082.115.153.26.328.34.5.047.116.06.235.107.356.106.294.207.622.347.897.073.14.153.287.247.413.054.073.146.107.167.227-.094.136-.1.334-.154.5-.24.757-.146 1.693.194 2.25.107.166.362.534.703.393.3-.12.234-.5.32-.835.02-.08.007-.133.048-.187v.015c.094.188.188.367.274.555.206.328.566.668.867.895.16.12.287.328.487.402v-.02h-.015c-.043-.058-.1-.086-.154-.133a3.445 3.445 0 01-.35-.4 8.76 8.76 0 01-.747-1.218c-.11-.21-.202-.436-.29-.643-.04-.08-.04-.2-.107-.24-.1.146-.247.273-.32.453-.127.288-.14.642-.188 1.01-.027.007-.014 0-.027.014-.214-.052-.287-.274-.367-.46-.2-.475-.233-1.238-.06-1.785.047-.14.247-.582.167-.716-.042-.127-.174-.2-.247-.303a2.478 2.478 0 01-.24-.427c-.16-.374-.24-.788-.414-1.162-.08-.173-.22-.354-.334-.513-.127-.18-.267-.307-.368-.52-.033-.073-.08-.194-.027-.274.014-.054.042-.075.094-.09.088-.072.335.022.422.062.247.1.455.194.662.334.094.066.195.193.315.226h.14c.214.047.455.014.655.073.355.114.675.28.962.46a5.953 5.953 0 012.085 2.286c.08.154.115.295.188.455.14.33.313.663.455.982.14.315.275.636.476.897.1.14.502.213.682.286.133.06.34.115.46.188.23.14.454.3.67.454.11.076.443.243.463.378z"/></svg><b>MySQL 8</b></div></article>
@@ -620,12 +629,12 @@ body.calm .grad,body.calm .dots i,body.calm .flow{animation:none!important}
 
 <section id="x2" class="slide backup">
   <p class="tag">예비 2 / 4 · Q 질의응답</p>
-  <h2 class="split">설명에는 근거가 붙습니다.</h2>
+  <h2 class="split">근거 기반 설명</h2>
   <div class="ev mt3 reveal" style="--d:.6s">
     <div class="code" id="code"><div data-l="0"><i>12</i><span class="a">@Transactional</span></div><div data-l="0"><i>13</i><span class="k">public</span> Token login(LoginRequest req) {</div><div data-l="1"><i>14</i>  User user = users.findByEmail(req.email());</div><div data-l="1"><i>15</i>  passwords.verify(req.password(), user.hash());</div><div data-l="2"><i>16</i>  <span class="k">return</span> tokens.issue(user);</div><div data-l="0"><i>17</i>}</div></div>
     <div class="claims">
-      <article class="tilt claim" data-hl="f1"><strong class="b">코드에서 확인</strong><span>비밀번호를 확인합니다<br>AuthService.java:14-15</span></article>
-      <article class="tilt claim" data-hl="f2"><strong class="o">추정</strong><span>코드에 없는 이름을 말하면<br>AI의 해석이라고 표시합니다</span></article>
+      <article class="tilt claim" data-hl="f1"><strong class="b">코드에서 확인</strong><span>비밀번호 확인<br>AuthService.java:14-15</span></article>
+      <article class="tilt claim" data-hl="f2"><strong class="o">추정</strong><span>코드에 없는 이름 언급 시<br>‘AI의 해석’으로 표시</span></article>
     </div>
   </div>
   <p class="sub mt2 reveal" style="--d:1s;font-size:26px">예시 화면</p>
@@ -633,12 +642,12 @@ body.calm .grad,body.calm .dots i,body.calm .flow{animation:none!important}
 
 <section id="x3" class="slide backup">
   <p class="tag">예비 3 / 4 · Q 질의응답</p>
-  <h2 class="split">AI로 짜면, 덜 이해합니다.</h2>
+  <h2 class="split">AI 코딩과 이해도 저하</h2>
   <div class="bars mt2">
     <div class="bar"><b><i data-count="67">67</i>점</b><u style="--h:335px"></u><span>직접 코딩</span></div>
     <div class="bar ai"><b><i data-count="50">50</i>점</b><u style="--h:250px"></u><span>AI와 코딩</span></div>
   </div>
-  <div class="step mt2"><p class="sub" style="color:var(--w)">단, AI에게 <span class="o">되묻고 설명을 요청한</span> 사람은 더 잘 이해했습니다</p></div>
+  <div class="step mt2"><p class="sub" style="color:var(--w)">단, AI에게 <span class="o">되묻고 설명을 요청하면</span> 이해도 향상</p></div>
   <p class="src">Anthropic, 2026.1 · 주니어 중심 개발자 52명 무작위 실험, 과제 직후 퀴즈 평균 · 되묻기 효과는 소집단 관찰</p>
 </section>
 
