@@ -2,7 +2,7 @@
 
 > 레인 `way-ui`(worktree `.claude/worktrees/way-ui`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-23 16:50 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/REL-1-readme
+갱신: 2026-12-23 16:59 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/REL-1-readme
 
 ## 현재 기능
 
@@ -15,7 +15,7 @@
 - 코드 리뷰가 찾은 8개(받아쓰기 실패 뒤 보내기 막힘, 탭 여러 개의 로그인 풀림, 도움말 멈춤 등) 고침
 
 ## 바로 다음 할 일
-1. 실제 AI 확인(챗봇 근거 줄, 받아쓰기, 첨삭 구별)
+1. 챗봇 근거 누락·번호 중복은 고침(WP-15 1.2절 3). 남은 것: 학습 여정 점검
 2. 학습 여정 네 관점, 평가표 재채점
 3. 문서: API 명세 07(`node scripts/export-api-doc.mjs`), 보고서 테스트 수, 화면 그림, 작업로그
 4. PR(develop) → Codex COMPLETE → 사람이 머지 → 태그 `deploy-1223b` → 사람이 서버 전환 → 분석 다시 만들기

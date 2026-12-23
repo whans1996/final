@@ -4,8 +4,10 @@ import com.vibenote.analysis.explain.LlmJsonCall;
 import com.vibenote.analysis.explain.LlmJsonCall.InvalidResponseException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import tools.jackson.databind.JsonNode;
@@ -142,12 +144,15 @@ record QaAnswer(boolean found, String answer, List<RawCitation> citations, boole
                 m.appendReplacement(out, Matcher.quoteReplacement(m.group()));
                 continue;
             }
-            StringBuilder marks = new StringBuilder();
+            // 붙어 있는 묶음 안에서 같은 번호는 한 번만 ("[1][1]" 방지)
+            Set<Integer> seen = new LinkedHashSet<>();
             Matcher number = MARK_NUMBER.matcher(m.group(2));
             while (number.find()) {
                 Integer k = order.get(Integer.parseInt(number.group()));
-                if (k != null) marks.append('[').append(k).append(']');
+                if (k != null) seen.add(k);
             }
+            StringBuilder marks = new StringBuilder();
+            seen.forEach(k -> marks.append('[').append(k).append(']'));
             // 남은 번호가 없으면 앞 공백까지 지운다
             String space = !marks.isEmpty() && m.group().startsWith(" ") ? " " : "";
             m.appendReplacement(out, Matcher.quoteReplacement(space + marks));

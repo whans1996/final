@@ -55,6 +55,13 @@ class QaAnswerTest {
     }
 
     @Test
+    void UX17_AC36_붙어_있는_같은_출처_번호는_한_번만_쓴다() {
+        assertThat(answer("저장합니다 [2][2].", 2).resolve(PROMPTED).answer()).isEqualTo("저장합니다 [1].");
+        assertThat(answer("저장합니다[1][2][1].", 1, 2).resolve(PROMPTED).answer())
+                .isEqualTo("저장합니다[1][2].");
+    }
+
+    @Test
     void UX17_AC36_이차원_배열_인덱스는_붙어_있어도_출처로_보지_않는다() {
         assertThat(answer("board[2][1]을 봅니다 [2]", 2).resolve(PROMPTED).answer())
                 .isEqualTo("board[2][1]을 봅니다 [1]");
