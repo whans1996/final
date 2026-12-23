@@ -3,10 +3,12 @@ package com.vibenote.analysis;
 import com.vibenote.analysis.concept.ConceptRerunService;
 import com.vibenote.analysis.explain.FileExplainRequestService;
 import com.vibenote.analysis.flow.FlowService;
+import com.vibenote.analysis.flow.unit.FlowUnitCustomSaver;
 import com.vibenote.analysis.full.FullRunService;
 import com.vibenote.analysis.level.LevelRunService;
 import com.vibenote.analysis.qa.CodeQuestionSaveService;
 import com.vibenote.concept.selfexplain.SelfExplanationSaveService;
+import com.vibenote.coverletter.CoverLetterQuestionService;
 import com.vibenote.coverletter.CoverLetterSaveService;
 import com.vibenote.interview.InterviewFeedbackSaveService;
 import com.vibenote.interview.InterviewSaveService;
@@ -46,6 +48,8 @@ public class AnalysisRecovery implements SmartInitializingSingleton {
     private final ConceptRerunService conceptRerunService;
     private final CodeQuestionSaveService codeQuestionSaveService;
     private final FullRunService fullRunService;
+    private final CoverLetterQuestionService coverLetterQuestionService;
+    private final FlowUnitCustomSaver flowUnitCustomSaver;
 
     public AnalysisRecovery(
             AnalysisService analysisService,
@@ -60,7 +64,9 @@ public class AnalysisRecovery implements SmartInitializingSingleton {
             SelfExplanationSaveService selfExplanationSaveService,
             ConceptRerunService conceptRerunService,
             CodeQuestionSaveService codeQuestionSaveService,
-            FullRunService fullRunService) {
+            FullRunService fullRunService,
+            CoverLetterQuestionService coverLetterQuestionService,
+            FlowUnitCustomSaver flowUnitCustomSaver) {
         this.analysisService = analysisService;
         this.tempFiles = tempFiles;
         this.flowService = flowService;
@@ -74,6 +80,8 @@ public class AnalysisRecovery implements SmartInitializingSingleton {
         this.conceptRerunService = conceptRerunService;
         this.codeQuestionSaveService = codeQuestionSaveService;
         this.fullRunService = fullRunService;
+        this.coverLetterQuestionService = coverLetterQuestionService;
+        this.flowUnitCustomSaver = flowUnitCustomSaver;
     }
 
     @Override
@@ -110,6 +118,14 @@ public class AnalysisRecovery implements SmartInitializingSingleton {
         int pitches = pitchSaveService.failInterrupted();
         if (pitches > 0) {
             log.warn("재시작으로 중단된 소개 자료 {}개를 FAILED로 표시함", pitches);
+        }
+        int coverLetterQuestions = coverLetterQuestionService.failInterrupted();
+        if (coverLetterQuestions > 0) {
+            log.warn("재시작으로 중단된 자소서 면접 질문 {}개를 FAILED로 표시함", coverLetterQuestions);
+        }
+        int customUnits = flowUnitCustomSaver.failInterrupted();
+        if (customUnits > 0) {
+            log.warn("재시작으로 중단된 선택 단원 {}개를 FAILED로 표시함", customUnits);
         }
         int fileExplains = fileExplainRequestService.failInterrupted();
         if (fileExplains > 0) {

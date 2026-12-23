@@ -141,8 +141,9 @@
         SELECT id FROM quiz_questions WHERE quiz_id = #{quizId} AND invalidated_at IS NOT NULL
     </select>
 
+    <!-- 퀴즈당 상한은 처음 만든 문항과 "더 만들기" 문항만 센다. 전체 실행이 덧붙인 흐름·보강 문항까지 세면 더 만들기가 늘 막힌다 -->
     <select id="countAllQuestions" resultType="int">
-        SELECT COUNT(*) FROM quiz_questions WHERE quiz_id = #{quizId}
+        SELECT COUNT(*) FROM quiz_questions WHERE quiz_id = #{quizId} AND origin NOT IN ('FLOW', 'EXPANDED')
     </select>
 
     <select id="existsQuestion" resultType="boolean">

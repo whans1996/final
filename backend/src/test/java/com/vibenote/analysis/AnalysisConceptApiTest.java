@@ -1,5 +1,6 @@
 package com.vibenote.analysis;
 
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -93,6 +94,35 @@ class AnalysisConceptApiTest extends AnalysisTestSupport {
                 .andExpect(jsonPath("$.items[2].filePath").value(nullValue()))
                 .andExpect(jsonPath("$.items[2].contextNote").value("설정에서 씁니다."))
                 .andExpect(jsonPath("$.pendingCount").value(2));
+    }
+
+    @Test
+    void 자체점검_비주인에게는_선별_밖_파일의_경로와_메모를_주지_않는다() throws Exception {
+        long owner = createUser("scown", "JUNIOR");
+        long id = insertAnalysis(owner, "DONE", null, false, "todo-app");
+        jdbc.update("UPDATE analyses SET is_public = TRUE WHERE id = ?", id);
+        long picked = insertFile(id, "svc/Picked.java");
+        long outside = insertFile(id, "svc/Outside.java");
+        jdbc.update("UPDATE analysis_files SET selected = FALSE WHERE id = ?", outside);
+        long onPicked = insertConcept("f08-test-선별", "PUBLISHED");
+        long onOutside = insertConcept("f08-test-선별 밖", "PUBLISHED");
+        link(id, onPicked, picked, "L1", "선별 메모");
+        link(id, onOutside, outside, "L1", "선별 밖 메모");
+
+        String item = "$.items[?(@.concept.id == " + onOutside + ")]";
+        mockMvc.perform(get("/api/analyses/{id}/concepts", id))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items", hasSize(2)))
+                .andExpect(jsonPath("$.items[0].filePath").value("svc/Picked.java"))
+                .andExpect(jsonPath(item + ".filePath").value(contains(nullValue())))
+                .andExpect(jsonPath(item + ".fileId").value(contains(nullValue())))
+                .andExpect(jsonPath(item + ".contextNote").value(contains(nullValue())))
+                .andExpect(jsonPath(item + ".lineHint").value(contains(nullValue())));
+        mockMvc.perform(
+                        get("/api/analyses/{id}/concepts", id)
+                                .header(HttpHeaders.AUTHORIZATION, bearer(owner)))
+                .andExpect(jsonPath(item + ".filePath").value("svc/Outside.java"))
+                .andExpect(jsonPath(item + ".contextNote").value("선별 밖 메모"));
     }
 
     @Test

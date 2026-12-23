@@ -61,10 +61,21 @@ abstract class InterviewAnswerTestSupport extends InterviewTestSupport {
                 now,
                 now,
                 now);
-        return jdbc.queryForObject(
-                "SELECT MAX(id) FROM interview_answers WHERE question_id = ?",
-                Long.class,
-                questionId);
+        long id =
+                jdbc.queryForObject(
+                        "SELECT MAX(id) FROM interview_answers WHERE question_id = ?",
+                        Long.class,
+                        questionId);
+        // 실제 접수처럼 하루 한도 사용 기록도 남긴다 (V92, FAILED는 세지 않는다)
+        if (!status.equals("FAILED")) {
+            jdbc.update(
+                    "INSERT INTO interview_feedback_usages (user_id, answer_id, requested_at)"
+                            + " VALUES (?, ?, ?)",
+                    userId,
+                    id,
+                    now);
+        }
+        return id;
     }
 
     Map<String, Object> answerRow(long answerId) {

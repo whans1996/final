@@ -102,7 +102,8 @@ public class InterviewFeedbackSaveService {
         LocalDateTime now = now();
         List<StoredFeedback.ReviewItem> review =
                 addReviews(answer.getUserId(), analysisId, parsed.reviewConceptIds(), now);
-        boolean codeFollowUp = match != null && match.followUpQuestion() != null;
+        boolean codeFollowUp =
+                match != null && match.followUpQuestion() != null && !parsed.saidNothing();
         StoredFeedback feedback =
                 new StoredFeedback(
                         parsed.coveredPoints(),
@@ -181,6 +182,7 @@ public class InterviewFeedbackSaveService {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markFailed(long answerId, ErrorCode code, Integer attempt) {
         mapper.markAnswerFailed(answerId, code.name(), now(), attempt);
+        mapper.deleteFailedFeedbackUsages(answerId);
     }
 
     /** PENDING 답을 모두 FAILED·ANALYSIS_500으로 (서버 재시작, AC11). 바꾼 수를 돌려준다. */
@@ -192,7 +194,9 @@ public class InterviewFeedbackSaveService {
     /** 그 시각보다 오래 멈춘 것만 FAILED·ANALYSIS_500으로 (WP-2 AC25 감시). {@code null}이면 모두. */
     @Transactional
     public int failInterrupted(LocalDateTime before) {
-        return mapper.failAllPendingAnswers(ErrorCode.ANALYSIS_500.name(), now(), before);
+        int failed = mapper.failAllPendingAnswers(ErrorCode.ANALYSIS_500.name(), now(), before);
+        mapper.deleteFailedFeedbackUsages(null);
+        return failed;
     }
 
     private LocalDateTime now() {

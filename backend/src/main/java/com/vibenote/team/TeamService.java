@@ -3,6 +3,7 @@ package com.vibenote.team;
 import com.vibenote.common.config.ClockConfig;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
+import com.vibenote.common.web.RequestValidator;
 import com.vibenote.notification.NotificationType;
 import com.vibenote.team.domain.Team;
 import com.vibenote.team.domain.TeamMember;
@@ -15,17 +16,12 @@ import com.vibenote.team.dto.TeamDetailResponse;
 import com.vibenote.team.dto.TeamMemberResponse;
 import com.vibenote.team.dto.TeamRequest;
 import com.vibenote.user.UserService;
-import jakarta.validation.ConstraintViolation;
-import jakarta.validation.Validator;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Consumer;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
@@ -61,7 +57,7 @@ public class TeamService {
     private final TeamProjectMapper teamProjectMapper;
     private final UserService userService;
     private final InviteCodeGenerator inviteCodeGenerator;
-    private final Validator validator;
+    private final RequestValidator requestValidator;
     private final Clock clock;
     private final TeamNotifier notifier;
 
@@ -70,14 +66,14 @@ public class TeamService {
             TeamProjectMapper teamProjectMapper,
             UserService userService,
             InviteCodeGenerator inviteCodeGenerator,
-            Validator validator,
+            RequestValidator requestValidator,
             Clock clock,
             TeamNotifier notifier) {
         this.teamMapper = teamMapper;
         this.teamProjectMapper = teamProjectMapper;
         this.userService = userService;
         this.inviteCodeGenerator = inviteCodeGenerator;
-        this.validator = validator;
+        this.requestValidator = requestValidator;
         this.clock = clock;
         this.notifier = notifier;
     }
@@ -144,7 +140,7 @@ public class TeamService {
     public TeamDetailResponse update(long teamId, long userId, TeamRequest request) {
         userService.getActiveMember(userId);
         lockAsOwner(teamId, userId);
-        validate(request);
+        requestValidator.validate(request);
         teamMapper.updateInfo(teamId, request.name(), request.description());
         return detailOf(teamMapper.findById(teamId), TeamRole.OWNER, userId);
     }
@@ -385,17 +381,6 @@ public class TeamService {
         Long nextOwnerId =
                 myRole == TeamRole.OWNER ? teamMapper.findNextOwnerId(team.getId(), userId) : null;
         return TeamDetailResponse.of(team, myRole, mine, MAX_MEMBERS, members, nextOwnerId);
-    }
-
-    /** {@code @Valid}와 같은 제약을 직접 검증하고 같은 형식({@code COMMON_400}, 필드별 details)으로 던진다. */
-    private void validate(TeamRequest request) {
-        Set<ConstraintViolation<TeamRequest>> violations = validator.validate(request);
-        if (violations.isEmpty()) return;
-        Map<String, String> details = new LinkedHashMap<>();
-        violations.stream()
-                .sorted(Comparator.comparing(v -> v.getPropertyPath().toString()))
-                .forEach(v -> details.putIfAbsent(v.getPropertyPath().toString(), v.getMessage()));
-        throw new BusinessException(ErrorCode.COMMON_400, details);
     }
 
     private static OffsetDateTime offset(LocalDateTime time) {

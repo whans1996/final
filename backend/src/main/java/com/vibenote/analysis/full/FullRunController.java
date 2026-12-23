@@ -73,7 +73,13 @@ public class FullRunController {
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "409",
-            description = "분석이 DONE이 아님 (ANALYSIS_033) 또는 이미 진행 중 (ANALYSIS_034)",
+            description =
+                    "분석이 DONE이 아님 (ANALYSIS_033), 이미 진행 중 (ANALYSIS_034), 빠진 것 없이 끝남"
+                            + " (ANALYSIS_039)",
+            content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    @ApiResponse(
+            responseCode = "429",
+            description = "분석 하나를 실행할 수 있는 횟수(10번)를 다 씀 (ANALYSIS_040)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @ApiResponse(
             responseCode = "503",

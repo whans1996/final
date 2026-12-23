@@ -1,6 +1,6 @@
 # 왜이코드 BE 이미지 (docs/specs/WP-2-deploy-base.md AC1·AC8, A9).
 # 빌드는 GitHub Actions(.github/workflows/images.yml)나 개발 PC에서 하고, 4GB VM은 pull만 한다 (R15).
-# 실행: deploy/compose.yml. 비밀값은 이미지에 넣지 않고 compose의 env_file(deploy/.env)로만 받는다 (R26).
+# 실행: deploy/compose.yml. 비밀값은 이미지에 넣지 않고, compose backend environment에 적은 키만 deploy/.env에서 받는다 (R26).
 
 # ── 1단계: JDK 21로 bootJar ──
 FROM eclipse-temurin:21-jdk AS build

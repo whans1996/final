@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.vibenote.common.IntegrationTestBase;
 import com.vibenote.common.TestProjects;
 import com.vibenote.common.security.JwtTokenProvider;
+import com.vibenote.team.dto.AnswerPeerQuestionRequest;
 import com.vibenote.user.UserWithdrawalService;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -25,10 +26,12 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * NT-2 AC11~AC15: 팀 활동 알림 (docs/specs/NT-2-a-notifications.md). 알림은 커밋 뒤에 넣으므로 {@link
- * TeamTestSupport}(테스트 트랜잭션 롤백) 대신 커밋되는 요청으로 확인한다. 회원·팀은 이름이 겹치지 않게 만들고 지우지 않는다.
+ * NT-2 AC11~AC15 팀 활동 알림 (docs/specs/NT-2-a-notifications.md)과 WP-10 AC21·AC23 피어 질문 알림. 알림은 커밋 뒤에
+ * 넣으므로 {@link TeamTestSupport}(테스트 트랜잭션 롤백) 대신 커밋되는 요청으로 확인한다. 회원·팀은 이름이 겹치지 않게 만들고 지우지 않는다.
  */
 class TeamNotificationTest extends IntegrationTestBase {
 
@@ -41,6 +44,8 @@ class TeamNotificationTest extends IntegrationTestBase {
     @Autowired JwtTokenProvider tokenProvider;
     @Autowired PasswordEncoder passwordEncoder;
     @Autowired UserWithdrawalService withdrawalService;
+    @Autowired TeamPeerQuestionService peerQuestionService;
+    @Autowired PlatformTransactionManager txManager;
 
     // ── 데이터 준비 ──
 
@@ -354,5 +359,96 @@ class TeamNotificationTest extends IntegrationTestBase {
                 "회원님에게 팀장을 넘겼어요 · SSAFY 7반",
                 "/teams/" + t.id());
         assertThat(notifications(m2)).isEmpty();
+    }
+
+    // ── WP-10 AC21·AC23 피어 질문 ──
+
+    private long ask(long teamId, long from, long to) throws Exception {
+        String json =
+                perform(
+                                post("/api/teams/{id}/peer-questions", teamId),
+                                from,
+                                "{\"toUserId\":" + to + ",\"question\":\"왜?\"}")
+                        .andExpect(status().isCreated())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+        return objectMapper.readTree(json).get("id").asLong();
+    }
+
+    @Test
+    void WP10_AC21_질문을_보내면_받은_사람에게만_알리고_거절되면_알림이_없다() throws Exception {
+        long o = user("nt2o");
+        long u = user("nt2u");
+        long v = user("nt2v");
+        Team t = team("SSAFY 7반", o, u, v);
+
+        perform(
+                        post("/api/teams/{id}/peer-questions", t.id()),
+                        u,
+                        "{\"toUserId\":" + v + ",\"question\":\" \"}")
+                .andExpect(status().isBadRequest());
+        assertThat(notifications(v)).isEmpty();
+
+        ask(t.id(), u, v);
+
+        assertOne(
+                notifications(v),
+                "PEER_QUESTION",
+                u,
+                "질문을 보냈어요",
+                "/teams/" + t.id() + "/status?tab=questions");
+        assertThat(notifications(u)).isEmpty();
+        assertThat(notifications(o)).isEmpty();
+    }
+
+    @Test
+    void WP10_AC23_처음_답할_때만_질문한_사람에게_보낸_함_링크로_알린다() throws Exception {
+        long o = user("nt2o");
+        long u = user("nt2u");
+        long v = user("nt2v");
+        Team t = team("SSAFY 7반", o, u, v);
+        long q = ask(t.id(), u, v);
+
+        for (String answer : List.of("동시 가입 때문에", "고친 답")) {
+            perform(
+                            put("/api/teams/{id}/peer-questions/{qid}/answer", t.id(), q),
+                            v,
+                            "{\"answer\":\"" + answer + "\"}")
+                    .andExpect(status().isOk());
+        }
+
+        // 이슈422: 답을 받은 사람(질문한 사람)은 보낸 함을 본다
+        assertOne(
+                notifications(u),
+                "PEER_ANSWER",
+                v,
+                "질문에 답했어요",
+                "/teams/" + t.id() + "/status?tab=questions&box=sent");
+        assertThat(notifications(o)).isEmpty();
+    }
+
+    @Test
+    void WP10_AC23_답_알림은_커밋된_뒤에_들어가고_롤백되면_없다() throws Exception {
+        long u = user("nt2u");
+        long v = user("nt2v");
+        Team t = team("SSAFY 7반", u, v);
+        long q = ask(t.id(), u, v);
+        TransactionTemplate tx = new TransactionTemplate(txManager);
+
+        tx.executeWithoutResult(
+                s -> {
+                    peerQuestionService.answer(
+                            t.id(), v, q, new AnswerPeerQuestionRequest("롤백될 답"));
+                    s.setRollbackOnly();
+                });
+        assertThat(notifications(u)).isEmpty();
+
+        tx.executeWithoutResult(
+                s -> {
+                    peerQuestionService.answer(t.id(), v, q, new AnswerPeerQuestionRequest("답"));
+                    assertThat(notifications(u)).isEmpty(); // 같은 트랜잭션에서 봐도 아직 없다
+                });
+        assertThat(notifications(u)).hasSize(1);
     }
 }

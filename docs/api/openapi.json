@@ -897,6 +897,12 @@
             "example" : false,
             "type" : "boolean"
           },
+          "maxFlows" : {
+            "description" : "분석당 FAILED가 아닌 실행 흐름 상한 (analysis.flow.max-per-analysis)",
+            "example" : 6,
+            "format" : "int32",
+            "type" : "integer"
+          },
           "memo" : {
             "description" : "메모. 주인이 아니면(mine = false) 항상 null",
             "example" : "JWT 필터 순서 다시 보기",
@@ -1020,7 +1026,7 @@
             "description" : "붙은 버전 (P-1a). 저장소 분석이 아직 FETCHING이거나 받기 전에 실패했으면 null. 주인이 아니면(mine = false) null (커밋 sha·메시지, #468)"
           }
         },
-        "required" : [ "canCompare", "conceptRerunsLeft", "createdAt", "deployConfigs", "explainedFileCount", "fileCount", "id", "isPublic", "level", "liteMode", "mine", "owner", "progress", "quizRegenerationsLeft", "sourceType", "stackDepths", "status", "unsupportedFiles" ],
+        "required" : [ "canCompare", "conceptRerunsLeft", "createdAt", "deployConfigs", "explainedFileCount", "fileCount", "id", "isPublic", "level", "liteMode", "maxFlows", "mine", "owner", "progress", "quizRegenerationsLeft", "sourceType", "stackDepths", "status", "unsupportedFiles" ],
         "type" : "object"
       },
       "AnalysisEstimateResponse" : {
@@ -20072,7 +20078,17 @@
                 }
               }
             },
-            "description" : "분석이 DONE이 아님 (ANALYSIS_033) 또는 이미 진행 중 (ANALYSIS_034)"
+            "description" : "분석이 DONE이 아님 (ANALYSIS_033), 이미 진행 중 (ANALYSIS_034), 빠진 것 없이 끝남 (ANALYSIS_039)"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description" : "분석 하나를 실행할 수 있는 횟수(10번)를 다 씀 (ANALYSIS_040)"
           },
           "503" : {
             "content" : {
@@ -29755,7 +29771,7 @@
     },
     "/api/teams/{id}/projects/{projectId}/authors/sync" : {
       "post" : {
-        "description" : "핵심 파일마다 GitHub 커밋 작성자를 가져와 팀원 GitHub 아이디와 짝지은 초안을 채운다 (FR-1h AC92·AC94). 팀이 확정한 파일은 건드리지 않는다. 키 없이 부르므로 서버 전체 시간당 60회를 넘기면 부르지 않고 503이다.",
+        "description" : "핵심 파일마다 GitHub 커밋 작성자를 가져와 팀원 GitHub 아이디와 짝지은 초안을 채운다 (FR-1h AC92·AC94). 팀이 확정한 파일은 건드리지 않는다. 서버 전체 시간당 한도(GitHub 토큰이 있으면 2,000회, 없으면 60회)를 넘기면 부르지 않고 503이다.",
         "operationId" : "syncTeamAuthors",
         "parameters" : [ {
           "description" : "팀 ID",

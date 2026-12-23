@@ -25,6 +25,7 @@ import com.vibenote.analysis.explain.ExplanationNameChecker;
 import com.vibenote.analysis.explain.FileExplanation;
 import com.vibenote.analysis.fetch.RepositoryCommit;
 import com.vibenote.analysis.flow.FlowContextBuilder;
+import com.vibenote.analysis.flow.FlowProperties;
 import com.vibenote.analysis.level.LevelMapper;
 import com.vibenote.analysis.pipeline.ExcludedFiles;
 import com.vibenote.analysis.pipeline.SecretRedactor;
@@ -119,6 +120,7 @@ public class AnalysisService {
     private final LevelMapper levelMapper;
     private final ExplainProperties explainProperties;
     private final ConceptExtractProperties conceptProperties;
+    private final FlowProperties flowProperties;
     private final Clock clock;
     private final NotificationService notificationService;
     private final ExplanationNameChecker nameChecker;
@@ -139,6 +141,7 @@ public class AnalysisService {
             LevelMapper levelMapper,
             ExplainProperties explainProperties,
             ConceptExtractProperties conceptProperties,
+            FlowProperties flowProperties,
             Clock clock,
             NotificationService notificationService,
             ExplanationNameChecker nameChecker,
@@ -155,6 +158,7 @@ public class AnalysisService {
         this.levelMapper = levelMapper;
         this.explainProperties = explainProperties;
         this.conceptProperties = conceptProperties;
+        this.flowProperties = flowProperties;
         this.clock = clock;
         this.notificationService = notificationService;
         this.nameChecker = nameChecker;
@@ -706,7 +710,8 @@ public class AnalysisService {
                                                 : StackDepth.of(
                                                         analysisMapper.findStackReach(analysisId),
                                                         d.getUnsupportedExtensions()),
-                                        deployConfigs(d, viewer)))
+                                        deployConfigs(d, viewer),
+                                        flowProperties.maxPerAnalysis()))
                 .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_404));
     }
 

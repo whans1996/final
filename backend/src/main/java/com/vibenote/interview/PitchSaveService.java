@@ -12,8 +12,8 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 소개 자료 생성 결과 기록 (I-2 AC1·AC4·AC6·AC10·AC11). LLM 호출과 분리한 짧은 트랜잭션으로, 상태가 PENDING일 때만 바꾼다. FAILED는
- * 내용이 없다.
+ * 소개 자료 생성 결과 기록 (I-2 AC1·AC4·AC6·AC10·AC11). LLM 호출과 분리한 짧은 트랜잭션으로, 상태가 PENDING일 때만 바꾼다. 다시 만들기가
+ * 실패하면 이전 내용을 두고 DONE으로 되돌리고, 처음 만들기가 실패하면 내용 없는 FAILED다.
  */
 @Service
 public class PitchSaveService {
@@ -47,7 +47,7 @@ public class PitchSaveService {
         return mapper.complete(pitchId, content, now(), attempt) == 1;
     }
 
-    /** PENDING을 FAILED로 바꾸고 내용을 지운다. 커밋 이후 콜백(AFTER_COMMIT)에서도 불리므로 새 트랜잭션으로 쓴다. */
+    /** PENDING을 FAILED로, 이전 내용이 있으면 DONE으로 되돌린다. 커밋 이후 콜백(AFTER_COMMIT)에서도 불리므로 새 트랜잭션으로 쓴다. */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markFailed(long pitchId, ErrorCode code) {
         markFailed(pitchId, code, null);

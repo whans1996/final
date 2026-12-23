@@ -99,6 +99,15 @@ public final class InterviewFeedbackParser {
                     .forEach(ids::add);
             return ids;
         }
+
+        /** 코드에 대해 말한 것이 없는 답이라 꼬리 질문을 하지 않는다 (UX-17 AC19). */
+        boolean saidNothing() {
+            return InterviewFeedbackParser.saidNothing(
+                    coveredPoints.size(),
+                    coveredPoints.size() + missedPoints.size(),
+                    conceptErrors.size(),
+                    elements);
+        }
     }
 
     public static Parsed parse(JsonNode root, InterviewFeedbackPrompts.Input input) {
@@ -160,7 +169,11 @@ public final class InterviewFeedbackParser {
             }
         }
 
-        String followUp = optional(root, "followUp", MAX_FOLLOW_UP);
+        StoredFeedback.Elements elements = elements(root);
+        String followUp =
+                saidNothing(covered.size(), points, errors.size(), elements)
+                        ? null
+                        : optional(root, "followUp", MAX_FOLLOW_UP);
         return new Parsed(
                 List.copyOf(covered),
                 List.copyOf(missed),
@@ -171,9 +184,34 @@ public final class InterviewFeedbackParser {
                 optional(root, "hint", MAX_HINT),
                 followUp,
                 followUp == null ? List.of() : followUpKeyPoints(root),
-                elements(root),
-                bool(root, "conclusionFirst"),
-                elementTips(root, elements(root)));
+                elements,
+                conclusionFirst(root),
+                elementTips(root, elements));
+    }
+
+    /**
+     * 코드에 대해 말한 것이 없는 답인가 (UX-17 AC19): 짚은 포인트·오류·근거가 모두 없다. 파고들 말이 없으므로 꼬리 질문을 하지 않는다. 채점할 포인트가
+     * 없거나 3요소를 못 받았으면 판단하지 않는다(false).
+     */
+    private static boolean saidNothing(
+            int covered, int points, int errors, StoredFeedback.Elements elements) {
+        return points > 0
+                && covered == 0
+                && errors == 0
+                && elements != null
+                && !elements.evidence();
+    }
+
+    /**
+     * 결론부터 말했는지 (AU-1 AC44). 첫 문장의 종류를 받아 코드가 정한다 (UX-17): 틀린 내용이라도 물은 것에 바로 답했으면 결론부터 말한 것이다. 종류가
+     * 없는 응답(이전 형식)은 true/false 값을 그대로 쓴다.
+     */
+    private static Boolean conclusionFirst(JsonNode root) {
+        return switch (root.path("opening").asString("")) {
+            case "ANSWER", "WRONG_ANSWER" -> true;
+            case "BACKGROUND" -> false;
+            default -> bool(root, "conclusionFirst");
+        };
     }
 
     static final int MAX_ELEMENT_TIP = 150;

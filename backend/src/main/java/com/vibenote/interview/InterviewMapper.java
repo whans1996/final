@@ -115,6 +115,15 @@ public interface InterviewMapper {
      */
     long countFeedbackSince(@Param("userId") long userId, @Param("since") LocalDateTime since);
 
+    /** 하루 한도 사용 기록 (V92). 같은 답이면 시각만 바꾼다. */
+    void recordFeedbackUsage(
+            @Param("userId") long userId,
+            @Param("answerId") long answerId,
+            @Param("requestedAt") LocalDateTime requestedAt);
+
+    /** 실패한 답의 사용 기록을 지운다. answerId가 null이면 실패한 답 전부. */
+    int deleteFailedFeedbackUsages(@Param("answerId") Long answerId);
+
     /** 그 질문의 PENDING 답 수 (AC7). */
     int countPendingAnswersOfQuestion(long questionId);
 

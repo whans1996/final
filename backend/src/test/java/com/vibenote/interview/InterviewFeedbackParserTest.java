@@ -91,6 +91,53 @@ class InterviewFeedbackParserTest {
     }
 
     @Test
+    void UX17_AC19_코드에_대해_말한_것이_없는_답에는_꼬리_질문을_하지_않는다() {
+        String template =
+                """
+                {"coveredPoints":%s,"conceptErrors":%s,"advice":"a","followUp":"왜 그런가요?",
+                 "followUpKeyPoints":["롤백"],
+                 "elements":{"evidence":%s,"alternative":false,"result":false}}
+                """;
+        InterviewFeedbackParser.Parsed nothing =
+                InterviewFeedbackParser.parse(json(template.formatted("[]", "[]", false)), INPUT);
+        assertThat(nothing.saidNothing()).isTrue();
+        assertThat(nothing.followUp()).isNull();
+        assertThat(nothing.followUpKeyPoints()).isEmpty();
+
+        // 짚은 포인트·오류·근거 중 하나라도 있으면 이어서 묻는다
+        for (String said :
+                new String[] {
+                    template.formatted("[1]", "[]", false),
+                    template.formatted("[]", "[{\"correction\":\"c\"}]", false),
+                    template.formatted("[]", "[]", true)
+                }) {
+            InterviewFeedbackParser.Parsed p = InterviewFeedbackParser.parse(json(said), INPUT);
+            assertThat(p.saidNothing()).isFalse();
+            assertThat(p.followUp()).isEqualTo("왜 그런가요?");
+        }
+    }
+
+    @Test
+    void UX17_AC20_결론부터_말했는지는_첫_문장의_종류로_정한다() {
+        String template = "{\"advice\":\"a\",\"opening\":\"%s\"}";
+        // 틀린 내용이라도 물은 것에 바로 답했으면 결론부터 말한 것이다
+        for (String kind : new String[] {"ANSWER", "WRONG_ANSWER"}) {
+            assertThat(
+                            InterviewFeedbackParser.parse(json(template.formatted(kind)), INPUT)
+                                    .conclusionFirst())
+                    .isTrue();
+        }
+        assertThat(
+                        InterviewFeedbackParser.parse(json(template.formatted("BACKGROUND")), INPUT)
+                                .conclusionFirst())
+                .isFalse();
+        assertThat(
+                        InterviewFeedbackParser.parse(json(template.formatted("OTHER")), INPUT)
+                                .conclusionFirst())
+                .isNull();
+    }
+
+    @Test
     void AC3_보완_방향은_600자로_자른다() {
         String advice = "a".repeat(700);
         assertThat(

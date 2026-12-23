@@ -3,7 +3,7 @@ package com.vibenote.team;
 import com.vibenote.common.config.ClockConfig;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
-import com.vibenote.notification.NotificationService;
+import com.vibenote.common.web.RequestValidator;
 import com.vibenote.notification.NotificationType;
 import com.vibenote.team.TeamPeerQuestionMapper.NewPeerQuestion;
 import com.vibenote.team.domain.PeerQuestion;
@@ -12,16 +12,11 @@ import com.vibenote.team.dto.CreatePeerQuestionRequest;
 import com.vibenote.team.dto.PeerQuestionCreatedResponse;
 import com.vibenote.team.dto.PeerQuestionResponse;
 import com.vibenote.user.UserService;
-import jakarta.validation.ConstraintViolation;
-import jakarta.validation.Validator;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,8 +38,8 @@ public class TeamPeerQuestionService {
     private final TeamProjectMapper teamProjectMapper;
     private final TeamPeerQuestionMapper questionMapper;
     private final UserService userService;
-    private final NotificationService notificationService;
-    private final Validator validator;
+    private final TeamNotifier notifier;
+    private final RequestValidator requestValidator;
     private final Clock clock;
 
     public TeamPeerQuestionService(
@@ -52,21 +47,21 @@ public class TeamPeerQuestionService {
             TeamProjectMapper teamProjectMapper,
             TeamPeerQuestionMapper questionMapper,
             UserService userService,
-            NotificationService notificationService,
-            Validator validator,
+            TeamNotifier notifier,
+            RequestValidator requestValidator,
             Clock clock) {
         this.teamMapper = teamMapper;
         this.teamProjectMapper = teamProjectMapper;
         this.questionMapper = questionMapper;
         this.userService = userService;
-        this.notificationService = notificationService;
-        this.validator = validator;
+        this.notifier = notifier;
+        this.requestValidator = requestValidator;
         this.clock = clock;
     }
 
     /**
      * 질문을 보낸다 (AC21·AC22). 보낸 사람 행을 잠가 같은 사람의 동시 요청이 상한(답을 기다리는 질문 10개)을 함께 넘지 못하게 한다. 받은 사람에게
-     * PEER_QUESTION 알림.
+     * PEER_QUESTION 알림 (커밋 뒤).
      *
      * <p>잠금 순서 (#422): 잠그지 않고 검증(TEAM_404 → 400 → TEAM_005 → TEAM_016)한 뒤 보낸 사람·받는 사람 회원 행을 id 순으로
      * 잠그고 팀 행을 잠근 다음, 두 사람이 아직 멤버인지 다시 본다. INSERT가 받는 사람 행에 FK 공유 락을 잡으므로, 받는 사람의 떠나기(자기 회원 행 → 팀
@@ -81,7 +76,7 @@ public class TeamPeerQuestionService {
             long teamId, long userId, CreatePeerQuestionRequest request) {
         userService.getActiveMember(userId);
         requireMember(teamId, userId);
-        validate(request);
+        requestValidator.validate(request);
         long toUserId = request.toUserId();
         if (toUserId == userId) {
             throw new BusinessException(ErrorCode.COMMON_400, Map.of("toUserId", SELF_MESSAGE));
@@ -123,8 +118,7 @@ public class TeamPeerQuestionService {
                 new NewPeerQuestion(
                         teamId, userId, toUserId, projectId, path, request.question().strip(), now);
         questionMapper.insert(row);
-        notificationService.notify(
-                toUserId, NotificationType.PEER_QUESTION, userId, QUESTION_SENT, link(teamId));
+        notifier.to(toUserId, userId, NotificationType.PEER_QUESTION, QUESTION_SENT, link(teamId));
         return new PeerQuestionCreatedResponse(
                 row.getId(), now.atZone(ClockConfig.ZONE).toOffsetDateTime());
     }
@@ -147,25 +141,33 @@ public class TeamPeerQuestionService {
                 .toList();
     }
 
-    /** 받은 사람이 답한다. 다시 보내면 고쳐 쓰고, 처음 답할 때만 보낸 사람에게 PEER_ANSWER 알림 (AC23). */
+    /**
+     * 받은 사람이 답한다. 다시 보내면 고쳐 쓰고, 처음 답할 때만 보낸 사람에게 PEER_ANSWER 알림 (AC23).
+     *
+     * <p>알림은 {@link TeamNotifier}로 커밋 뒤에 넣는다. 질문 행을 잠근 채 넣으면 보낸 사람 회원 행을 기다려, 그 사람의 떠나기·탈퇴(회원 행 →
+     * 질문 행)와 교착이 난다.
+     */
     @Transactional
     public PeerQuestionResponse answer(
             long teamId, long userId, long questionId, AnswerPeerQuestionRequest request) {
         userService.getActiveMember(userId);
         requireMember(teamId, userId);
-        validate(request);
+        requestValidator.validate(request);
         PeerQuestion row = requireQuestion(teamId, questionId);
         if (row.getToUserId() != userId) {
             throw new BusinessException(ErrorCode.TEAM_020);
         }
         // 처음 답한 시각은 조건부 UPDATE 한 번으로 채운다: 동시에 두 번 보내도 1행만 바뀌어 알림은 한 번
         boolean first = questionMapper.markAnswered(questionId, now()) == 1;
-        questionMapper.updateAnswer(questionId, request.answer().strip());
+        // 잠금을 기다린 사이 질문한 사람이 떠나 지워졌으면 0행이다. 아래 조회는 옛 스냅샷이라 지워진 것을 못 본다
+        if (questionMapper.updateAnswer(questionId, request.answer().strip()) == 0) {
+            throw new BusinessException(ErrorCode.TEAM_021);
+        }
         if (first) {
-            notificationService.notify(
+            notifier.to(
                     row.getFromUserId(),
-                    NotificationType.PEER_ANSWER,
                     userId,
+                    NotificationType.PEER_ANSWER,
                     QUESTION_ANSWERED,
                     link(teamId) + "&box=sent");
         }
@@ -205,16 +207,5 @@ public class TeamPeerQuestionService {
 
     private LocalDateTime now() {
         return LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
-    }
-
-    /** {@code @Valid}와 같은 제약을 멤버 확인 뒤에 검증하고 같은 형식({@code COMMON_400}, 필드별 details)으로 던진다. */
-    private <T> void validate(T request) {
-        Set<ConstraintViolation<T>> violations = validator.validate(request);
-        if (violations.isEmpty()) return;
-        Map<String, String> details = new LinkedHashMap<>();
-        violations.stream()
-                .sorted(Comparator.comparing(v -> v.getPropertyPath().toString()))
-                .forEach(v -> details.putIfAbsent(v.getPropertyPath().toString(), v.getMessage()));
-        throw new BusinessException(ErrorCode.COMMON_400, details);
     }
 }

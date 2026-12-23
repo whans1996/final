@@ -2,11 +2,9 @@ package com.vibenote.quiz;
 
 import com.vibenote.analysis.AnalysisService;
 import com.vibenote.analysis.QuickExecutorConfig;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.vibenote.common.async.JobSubmitter;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.task.TaskExecutor;
-import org.springframework.core.task.TaskRejectedException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -17,8 +15,6 @@ import org.springframework.transaction.event.TransactionalEventListener;
  */
 @Component
 class QuizRegenerationLauncher {
-
-    private static final Logger log = LoggerFactory.getLogger(QuizRegenerationLauncher.class);
 
     private final QuizRegenerationRunner runner;
     private final AnalysisService analysisService;
@@ -35,21 +31,12 @@ class QuizRegenerationLauncher {
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     void launch(QuizRegenerationRequestedEvent event) {
-        long id = event.analysisId();
-        try {
-            executor.execute(
-                    () -> {
-                        try {
-                            analysisService.markQuizStarted(id);
-                        } catch (RuntimeException e) {
-                            // 시작 시각을 못 남겨도 생성은 한다. 실패는 생성기가 기록한다 (UC-1 리뷰)
-                            log.warn("작업 {} 시작 시각을 기록하지 못함", id, e);
-                        }
-                        runner.run(id, event.count(), event.difficulty());
-                    });
-        } catch (TaskRejectedException e) {
-            log.warn("짧은 작업 실행기가 가득 차 분석 {}의 퀴즈 재생성을 시작하지 못함", id);
-            analysisService.failQuizRegeneration(id);
-        }
+        JobSubmitter.submit(
+                executor,
+                "퀴즈 재생성",
+                event.analysisId(),
+                analysisService::markQuizStarted,
+                id -> runner.run(id, event.count(), event.difficulty()),
+                analysisService::failQuizRegeneration);
     }
 }

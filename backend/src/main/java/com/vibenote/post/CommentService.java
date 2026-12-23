@@ -2,6 +2,7 @@ package com.vibenote.post;
 
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
+import com.vibenote.common.web.RequestValidator;
 import com.vibenote.notification.NotificationService;
 import com.vibenote.notification.NotificationType;
 import com.vibenote.post.domain.Comment;
@@ -10,15 +11,10 @@ import com.vibenote.post.dto.CommentListResponse;
 import com.vibenote.post.dto.CommentRequest;
 import com.vibenote.post.dto.CommentResponse;
 import com.vibenote.user.UserService;
-import jakarta.validation.ConstraintViolation;
-import jakarta.validation.Validator;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,7 +34,7 @@ public class CommentService {
     private final CommunityReportMapper reportMapper;
     private final UserService userService;
     private final NotificationService notificationService;
-    private final Validator validator;
+    private final RequestValidator requestValidator;
     private final Clock clock;
 
     public CommentService(
@@ -46,13 +42,13 @@ public class CommentService {
             CommunityReportMapper reportMapper,
             UserService userService,
             NotificationService notificationService,
-            Validator validator,
+            RequestValidator requestValidator,
             Clock clock) {
         this.commentMapper = commentMapper;
         this.reportMapper = reportMapper;
         this.userService = userService;
         this.notificationService = notificationService;
-        this.validator = validator;
+        this.requestValidator = requestValidator;
         this.clock = clock;
     }
 
@@ -127,7 +123,7 @@ public class CommentService {
             long postId, long commentId, long userId, CommentRequest request) {
         userService.getActiveMember(userId);
         Comment comment = getOwnComment(postId, commentId, userId);
-        validate(request);
+        requestValidator.validate(request);
         if (!request.content().equals(comment.getContent())) {
             commentMapper.updateContent(commentId, request.content(), now());
         }
@@ -180,16 +176,6 @@ public class CommentService {
             throw new BusinessException(ErrorCode.POST_004);
         }
         return comment;
-    }
-
-    /** {@code @Valid}와 같은 제약을 직접 검증하고 같은 형식({@code COMMON_400}, 필드별 details)으로 던진다. */
-    private void validate(CommentRequest request) {
-        Set<ConstraintViolation<CommentRequest>> violations = validator.validate(request);
-        if (violations.isEmpty()) return;
-        Map<String, String> details = new LinkedHashMap<>();
-        violations.forEach(
-                v -> details.putIfAbsent(v.getPropertyPath().toString(), v.getMessage()));
-        throw new BusinessException(ErrorCode.COMMON_400, details);
     }
 
     private CommentResponse getResponse(long commentId) {

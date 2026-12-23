@@ -131,6 +131,9 @@ public interface FullRunMapper {
             @Param("path") String path,
             @Param("contentHash") String contentHash);
 
+    /** 전체 실행이 이 분석에서 자세히 해설한 선별 밖 파일 수 (분석당 상한에 쓴다). */
+    int countFullRunExplained(long analysisId);
+
     List<ModuleRow> findModules(long analysisId);
 
     Optional<ModuleRow> findCachedModule(

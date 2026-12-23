@@ -196,7 +196,7 @@ class PitchGeneratorTest extends PitchTestSupport {
     }
 
     @Test
-    void AC6_다시_만들기가_성공하면_내용을_바꾸고_실패하면_내용을_지우고_FAILED다() {
+    void AC6_다시_만들기가_성공하면_내용을_바꾸고_실패하면_이전_내용을_두고_DONE이다() {
         long userId = createUser("pgen7");
         long analysisId = analysis(userId, "DONE", "JUNIOR");
         long pitchId =
@@ -219,18 +219,34 @@ class PitchGeneratorTest extends PitchTestSupport {
         generator.generate(pitchId);
 
         Map<String, Object> row = pitchRow(analysisId);
-        assertThat(row.get("status")).isEqualTo("FAILED");
-        assertThat(row.get("content")).isNull();
+        assertThat(row.get("status")).isEqualTo("DONE");
+        assertThat(row.get("error_code")).isEqualTo("LLM_502");
+        assertThat(content(analysisId).get("shortScript").asString()).isEqualTo("새 30초");
+        // 형식 오류는 유료 호출이 끝난 실패라 횟수를 돌려주지 않는다
         assertThat(row.get("regenerations")).isEqualTo(1);
+
+        // 공급자 장애면 이전 내용을 두고 횟수도 돌려준다 (면접 질문 #473과 같음)
+        jdbc.update("UPDATE analysis_pitches SET status = 'PENDING' WHERE id = ?", pitchId);
+        doThrow(new BusinessException(ErrorCode.LLM_503)).when(llmClient).complete(any());
+
+        generator.generate(pitchId);
+
+        row = pitchRow(analysisId);
+        assertThat(row.get("status")).isEqualTo("DONE");
+        assertThat(row.get("error_code")).isEqualTo("LLM_503");
+        assertThat(content(analysisId).get("shortScript").asString()).isEqualTo("새 30초");
+        assertThat(row.get("regenerations")).isEqualTo(0);
     }
 
     @Test
-    void AC10_서버_재시작이면_PENDING을_모두_FAILED_ANALYSIS_500으로_바꾼다(
+    void AC10_서버_재시작이면_처음_만들던_것은_FAILED_다시_만들던_것은_이전_내용으로_돌아간다(
             @Autowired PitchSaveService saveService) {
         long userId = createUser("pgen8");
         long pending = analysis(userId, "DONE", "JUNIOR");
         long done = analysis(userId, "DONE", "JUNIOR");
-        insertPitch(pending, "PENDING", 1, null, contentJson(fileIds(pending).get(0), null));
+        long again = analysis(userId, "DONE", "JUNIOR");
+        insertPitch(pending, "PENDING", 0, null);
+        insertPitch(again, "PENDING", 1, null, contentJson(fileIds(again).get(0), null));
         insertPitch(done, "DONE", 0, null, contentJson(fileIds(done).get(0), null));
 
         assertThat(saveService.failInterrupted()).isGreaterThanOrEqualTo(1);
@@ -239,6 +255,11 @@ class PitchGeneratorTest extends PitchTestSupport {
         assertThat(row.get("status")).isEqualTo("FAILED");
         assertThat(row.get("error_code")).isEqualTo("ANALYSIS_500");
         assertThat(row.get("content")).isNull();
+        Map<String, Object> reverted = pitchRow(again);
+        assertThat(reverted.get("status")).isEqualTo("DONE");
+        assertThat(reverted.get("error_code")).isEqualTo("ANALYSIS_500");
+        assertThat(reverted.get("content")).isNotNull();
+        assertThat(reverted.get("regenerations")).isEqualTo(0);
         assertThat(pitchRow(done).get("status")).isEqualTo("DONE");
     }
 }

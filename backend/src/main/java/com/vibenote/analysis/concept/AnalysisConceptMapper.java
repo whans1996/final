@@ -91,11 +91,18 @@ public interface AnalysisConceptMapper {
             String filePath,
             String source,
             boolean hidden,
-            Integer lineCount) {
+            Integer lineCount,
+            boolean selected) {
+
+        /** 파일 위치와 코드 메모를 뺀 연결 (비주인에게 보일 선별 밖 파일). */
+        LinkRow withoutFile() {
+            return new LinkRow(
+                    conceptId, null, null, null, status, null, source, hidden, null, false);
+        }
 
         static LinkRow of(long conceptId, Long fileId, String lineHint, String contextNote) {
             return new LinkRow(
-                    conceptId, fileId, lineHint, contextNote, null, null, null, false, null);
+                    conceptId, fileId, lineHint, contextNote, null, null, null, false, null, false);
         }
     }
 }

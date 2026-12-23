@@ -2,6 +2,7 @@ package com.vibenote.llm;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
 import com.sun.net.httpserver.HttpServer;
 import com.vibenote.common.Level;
@@ -19,6 +20,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.JsonNode;
@@ -40,6 +42,7 @@ class SpringAiGmsLlmClientTest {
     volatile int status = 200;
     volatile String body;
     volatile long delayMillis;
+    volatile String retryAfter;
 
     record Recorded(String path, String authorization, JsonNode body) {}
 
@@ -64,6 +67,9 @@ class SpringAiGmsLlmClientTest {
                     }
                     byte[] out = body.getBytes(StandardCharsets.UTF_8);
                     exchange.getResponseHeaders().add("Content-Type", "application/json");
+                    if (retryAfter != null) {
+                        exchange.getResponseHeaders().add("Retry-After", retryAfter);
+                    }
                     try {
                         exchange.sendResponseHeaders(status, out.length);
                         try (OutputStream os = exchange.getResponseBody()) {
@@ -205,6 +211,28 @@ class SpringAiGmsLlmClientTest {
                 .isInstanceOf(LlmUnavailableException.class)
                 .hasMessage("GMS " + code)
                 .hasNoCause();
+        assertThat(requests).hasSize(1);
+    }
+
+    /** 강사 리뷰 18번: 공급자가 알려 준 대기 시간을 LlmCallGate까지 넘긴다 (AX-1 AC16). null 자리에는 헤더 없음을 뜻하는 빈 칸을 쓴다. */
+    @ParameterizedTest(name = "Retry-After=[{0}]")
+    @CsvSource({"7, 7", ", ", "'Wed, 23 Dec 2026 10:00:00 GMT', "})
+    void AX1_AC16_429의_Retry_After_초를_넘기고_없거나_날짜면_null이다(String header, Long seconds) {
+        status = 429;
+        retryAfter = header;
+        body = "{\"error\":{\"message\":\"rate limited\",\"type\":\"requests\"}}";
+
+        LlmUnavailableException e =
+                catchThrowableOfType(
+                        LlmUnavailableException.class,
+                        () ->
+                                client(Map.of())
+                                        .complete(
+                                                new LlmRequest(
+                                                        LlmStage.FILE, Level.JUNIOR, PROMPT)));
+
+        assertThat(e.isRateLimited()).isTrue();
+        assertThat(e.retryAfter()).isEqualTo(seconds == null ? null : Duration.ofSeconds(seconds));
         assertThat(requests).hasSize(1);
     }
 

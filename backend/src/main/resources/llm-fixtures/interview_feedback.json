@@ -1,4 +1,5 @@
 {
+  "opening": "BACKGROUND",
   "coveredPoints": [
     1
   ],
@@ -22,7 +23,6 @@
     "alternative": false,
     "result": false
   },
-  "conclusionFirst": false,
   "elementTips": {
     "evidence": null,
     "alternative": "다른 방법도 검토했지만 고르지 않은 이유를 한 문장으로 덧붙여 보세요.",

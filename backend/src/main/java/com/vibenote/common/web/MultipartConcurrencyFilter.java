@@ -26,7 +26,8 @@ import tools.jackson.databind.ObjectMapper;
  * app.multipart.max-concurrent}개로 묶고 넘치면 본문을 읽기 전에 429 {@code COMMON_429}와 {@code Retry-After}로
  * 돌려보낸다.
  *
- * <p>인증 필터(Spring Security) 뒤에 돌아 로그인하지 않은 요청은 자리를 차지하지 못한다. 자리는 요청이 끝날 때(예외 포함) 돌려준다.
+ * <p>인증 필터(Spring Security) 뒤에 돌고, 로그인하지 않은 요청은 공개 주소로 와도 401로 돌려보내 자리를 차지하지 못한다. 자리는 요청이 끝날 때(예외
+ * 포함) 돌려준다.
  */
 @Component
 public class MultipartConcurrencyFilter extends OncePerRequestFilter {
@@ -54,18 +55,17 @@ public class MultipartConcurrencyFilter extends OncePerRequestFilter {
     protected void doFilterInternal(
             HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
+        // 파일을 받는 API는 모두 로그인이 필요하다. 공개 주소(/uploads/** 등)로 보낸 업로드가 자리를 차지하지 못하게 한다
+        if (request.getUserPrincipal() == null) {
+            reject(response, ErrorCode.AUTH_401, ErrorCode.AUTH_401.message());
+            return;
+        }
         if (!permits.tryAcquire()) {
-            ErrorCode code = ErrorCode.COMMON_429;
-            response.setStatus(code.status().value());
             response.setHeader(HttpHeaders.RETRY_AFTER, RETRY_AFTER_SECONDS);
-            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-            objectMapper.writeValue(
-                    response.getWriter(),
-                    new ErrorResponse(
-                            code.name(),
-                            code.message().replace("{seconds}", RETRY_AFTER_SECONDS),
-                            null));
+            reject(
+                    response,
+                    ErrorCode.COMMON_429,
+                    ErrorCode.COMMON_429.message().replace("{seconds}", RETRY_AFTER_SECONDS));
             return;
         }
         try {
@@ -73,5 +73,14 @@ public class MultipartConcurrencyFilter extends OncePerRequestFilter {
         } finally {
             permits.release();
         }
+    }
+
+    private void reject(HttpServletResponse response, ErrorCode code, String message)
+            throws IOException {
+        response.setStatus(code.status().value());
+        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+        objectMapper.writeValue(
+                response.getWriter(), new ErrorResponse(code.name(), message, null));
     }
 }

@@ -100,4 +100,10 @@ public class FlowUnitCustomSaver {
     public void fail(long unitId) {
         mapper.failCustom(unitId);
     }
+
+    /** 서버 재시작: 만들던 선택 단원을 모두 FAILED로. 바꾼 수를 돌려준다. */
+    @Transactional
+    public int failInterrupted() {
+        return mapper.failInterruptedCustom();
+    }
 }

@@ -41,6 +41,7 @@ class AiUsageLimitTest extends InterviewAnswerTestSupport {
     @MockitoBean InterviewGenerator interviewGenerator;
 
     @Autowired InterviewAnswerService answerService;
+    @Autowired com.vibenote.analysis.AnalysisService analysisService;
 
     private ResultActions submit(long questionId, long userId) throws Exception {
         return mockMvc.perform(
@@ -71,6 +72,10 @@ class AiUsageLimitTest extends InterviewAnswerTestSupport {
             jdbc.update(
                     "UPDATE interview_answers SET created_at = ?, requested_at = ? WHERE id = ?",
                     yesterdayLastSecond(),
+                    yesterdayLastSecond(),
+                    id);
+            jdbc.update(
+                    "UPDATE interview_feedback_usages SET requested_at = ? WHERE answer_id = ?",
                     yesterdayLastSecond(),
                     id);
         }
@@ -389,5 +394,24 @@ class AiUsageLimitTest extends InterviewAnswerTestSupport {
                                 "f28aexempt@i1a.test", "vibe1234", "f28aexempt", "JUNIOR"));
         jdbc.update("UPDATE users SET id = ? WHERE id = ?", EXEMPT_USER_IDS[2], id);
         return EXEMPT_USER_IDS[2];
+    }
+
+    @Test
+    void 리뷰13_답이_달린_분석을_지워도_오늘_쓴_횟수는_되살아나지_않는다() throws Exception {
+        Fixture f = done("rv13");
+        long other = secondQuestion(f.userId());
+        answers(f, "DONE", 10);
+
+        analysisService.delete(f.userId(), f.analysisId());
+
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM interview_answers WHERE user_id = ?",
+                                Integer.class,
+                                f.userId()))
+                .isZero();
+        submit(other, f.userId())
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("INTERVIEW_002"));
     }
 }

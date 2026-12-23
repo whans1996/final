@@ -57,7 +57,7 @@
         SELECT ac.concept_id, MAX(a.id) AS analysis_id
         FROM analysis_concepts ac
         JOIN analyses a ON a.id = ac.analysis_id
-        WHERE a.user_id = #{userId} AND a.deleted_at IS NULL AND a.status = 'DONE'
+        WHERE a.user_id = #{userId} AND a.deleted_at IS NULL AND a.status = 'DONE' AND ac.hidden_at IS NULL
         GROUP BY ac.concept_id
     </select>
 </mapper>

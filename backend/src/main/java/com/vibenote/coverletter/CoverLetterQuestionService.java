@@ -120,4 +120,10 @@ public class CoverLetterQuestionService {
     private LocalDateTime now() {
         return LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
     }
+
+    /** 서버 재시작: 만들던 면접 질문을 모두 FAILED로. 바꾼 수를 돌려준다. */
+    @Transactional
+    public int failInterrupted() {
+        return mapper.failInterruptedQuestions();
+    }
 }

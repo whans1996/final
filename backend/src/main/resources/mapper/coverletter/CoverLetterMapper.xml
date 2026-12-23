@@ -136,4 +136,9 @@
     <delete id="deleteByAnalysis">
         DELETE FROM cover_letter_checks WHERE analysis_id = #{analysisId}
     </delete>
+
+    <!-- 서버 재시작: 이어 갈 스레드가 없는 면접 질문 만들기를 모두 실패로 둔다 (다시 받을 수 있다) -->
+    <update id="failInterruptedQuestions">
+        UPDATE cover_letter_checks SET question_status = 'FAILED' WHERE question_status = 'PENDING'
+    </update>
 </mapper>

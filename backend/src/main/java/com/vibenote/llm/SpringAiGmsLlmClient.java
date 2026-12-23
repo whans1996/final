@@ -2,6 +2,7 @@ package com.vibenote.llm;
 
 import com.openai.errors.OpenAIException;
 import com.openai.errors.OpenAIServiceException;
+import java.time.Duration;
 import java.util.Map;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.UserMessage;
@@ -73,7 +74,7 @@ public class SpringAiGmsLlmClient implements LlmClient {
             response = chatModel.call(new Prompt(new UserMessage(request.prompt()), options));
         } catch (OpenAIServiceException e) {
             if (e.statusCode() == 429) {
-                throw LlmUnavailableException.rateLimited(provider, null);
+                throw LlmUnavailableException.rateLimited(provider, retryAfter(e));
             }
             throw new LlmUnavailableException(provider + " " + e.statusCode());
         } catch (OpenAIException e) {
@@ -109,6 +110,14 @@ public class SpringAiGmsLlmClient implements LlmClient {
     /** 그 단계에 보낼 모델. {@code stage-models}에 없으면 기본 모델 (F-27 AC4). */
     String modelFor(LlmStage stage) {
         return stageModels.getOrDefault(stage.key(), defaults.getModel());
+    }
+
+    /** 429 응답의 Retry-After(초). 없거나 날짜 형식이면 null이라 부르는 쪽이 지수 백오프로 기다린다 (AX-1 AC16). */
+    private static Duration retryAfter(OpenAIServiceException e) {
+        return e.headers().values("Retry-After").stream()
+                .findFirst()
+                .map(LlmUnavailableException::parseRetryAfter)
+                .orElse(null);
     }
 
     private static int tokens(Integer value) {

@@ -3,10 +3,10 @@ package com.vibenote.team;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.vibenote.common.web.RequestValidator;
 import com.vibenote.team.dto.TeamCreatedResponse;
 import com.vibenote.team.dto.TeamRequest;
 import com.vibenote.user.UserService;
-import jakarta.validation.Validator;
 import java.time.Clock;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -24,7 +24,7 @@ class TeamServiceTest extends TeamTestSupport {
     @Autowired TeamMapper teamMapper;
     @Autowired TeamProjectMapper teamProjectMapper;
     @Autowired UserService userService;
-    @Autowired Validator validator;
+    @Autowired RequestValidator requestValidator;
     @Autowired Clock clock;
     @Autowired TeamNotifier notifier;
 
@@ -41,7 +41,13 @@ class TeamServiceTest extends TeamTestSupport {
                     }
                 };
         return new TeamService(
-                teamMapper, teamProjectMapper, userService, stub, validator, clock, notifier);
+                teamMapper,
+                teamProjectMapper,
+                userService,
+                stub,
+                requestValidator,
+                clock,
+                notifier);
     }
 
     @Test

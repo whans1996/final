@@ -209,6 +209,31 @@ tasks.register('promptEval', Test) {
     }
 }
 
+// 면접 채점 평가 (UX-17). 답과 정답을 정해 둔 묶음으로 피드백·점수를 재고 .harness/prompt-eval/interview-<이름>.json에 남긴다. 사람이 요청할 때만 (실제 LLM 요금)
+// LLM_PROVIDER=openai ./gradlew interviewEval -Pname=before [-Psplit=tune|holdout|all] [-Prepeat=2] [-Pjudge=gemini|none]
+tasks.register('interviewEval', Test) {
+    description = '면접 답변 피드백·점수를 정답이 있는 답안 묶음으로 잰다 (@Tag("prompt-eval")).'
+    group = 'verification'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'prompt-eval'
+    }
+    // -Pkind=speech: 합성 음성 답안을 받아쓰기에 넣어 본다 (SpeechEvalRunner)
+    filter { includeTestsMatching gradle.startParameter.projectProperties['kind'] == 'speech' ? '*.SpeechEvalRunner' : '*.InterviewEvalRunner' }
+    ['name', 'split', 'repeat', 'judge'].each { name ->
+        if (gradle.startParameter.projectProperties.containsKey(name)) {
+            systemProperty "interviewEval.${name}", gradle.startParameter.projectProperties[name]
+        }
+    }
+    outputs.upToDateWhen { false }
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        showStandardStreams = true
+        exceptionFormat 'full'
+    }
+}
+
 // 평가 보고서 채점 (E-1·E-2). 판정(D 수준 구분·기준표, E 정답 유일·기준표, B 금지 사실, v1/v2 쌍 비교)만 Gemini를 부르고 나머지는 기계 지표다. 사람이 요청할 때만 실행한다.
 // ./gradlew promptGrade -Preport=../.harness/prompt-eval/<파일|폴더> [-Plabels=<폴더>] [-Pjudge=gemini|none] [-Pseed=42] [-PpauseMs=4000] [-Pbaseline=<v1 파일|폴더>]
 // 결과: 보고서 옆 <보고서>-grade.json, 폴더면 summary.md (점수·개수만)

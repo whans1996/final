@@ -1,7 +1,9 @@
 package com.vibenote.common.exception;
 
 import com.vibenote.common.web.JsonBodyLimitFilter;
+import com.vibenote.common.web.RequestValidator;
 import jakarta.validation.ConstraintViolationException;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.slf4j.Logger;
@@ -66,10 +68,12 @@ public class GlobalExceptionHandler {
         return respond(ErrorCode.COMMON_400, details.isEmpty() ? null : details);
     }
 
+    /** Service가 권한 확인 뒤 {@link RequestValidator}로 검증한 실패. 위반은 순서 없는 Set으로 오므로 필드 이름순으로 담는다. */
     @ExceptionHandler(ConstraintViolationException.class)
     public ResponseEntity<ErrorResponse> handleConstraint(ConstraintViolationException e) {
         Map<String, String> details = new LinkedHashMap<>();
-        e.getConstraintViolations()
+        e.getConstraintViolations().stream()
+                .sorted(Comparator.comparing(v -> v.getPropertyPath().toString()))
                 .forEach(v -> details.putIfAbsent(v.getPropertyPath().toString(), v.getMessage()));
         return respond(ErrorCode.COMMON_400, details.isEmpty() ? null : details);
     }

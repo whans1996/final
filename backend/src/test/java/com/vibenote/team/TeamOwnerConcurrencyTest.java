@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -32,6 +33,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 class TeamOwnerConcurrencyTest extends TeamTestSupport {
 
     static final String LEAVE = "/api/teams/{id}/members/me";
+    static final String ANSWER = "/api/teams/{id}/peer-questions/{qid}/answer";
 
     @Autowired PlatformTransactionManager txManager;
     @Autowired TeamService teamService;
@@ -316,6 +318,56 @@ class TeamOwnerConcurrencyTest extends TeamTestSupport {
                                 Long.class,
                                 team))
                 .isZero();
+    }
+
+    @Test
+    void 리뷰17_질문한_사람이_떠나는_중에_답해도_교착_없이_둘_다_성공한다() throws Exception {
+        long u = insertUser("wp3cau");
+        long v = insertUser("wp3cav");
+        long team = insertTeam(v, "wp3c-답변", "WP3C0Q04", BASE);
+        addMember(team, u, BASE.plusMinutes(1));
+        insertPending(team, u, v);
+        long q = questionOf(team);
+
+        // T1: U의 떠나기가 자기 회원 행을 먼저 잠근 채, V의 답변이 질문 행을 잠글 때까지 기다린다.
+        // 답변이 질문 행을 쥔 채 알림을 넣으면 U 회원 행을 기다려, 질문을 지우려는 떠나기와 교착이 된다
+        runWhileWaitingThen(
+                s -> jdbc.queryForList("SELECT id FROM users WHERE id = ? FOR UPDATE", u),
+                s -> teamService.leave(team, u),
+                () ->
+                        perform(put(ANSWER, team, q), v, "{\"answer\":\"답\"}")
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.answer").value("답")));
+
+        assertThat(isMember(team, u)).isFalse();
+        assertThat(count("SELECT COUNT(*) FROM team_peer_questions WHERE team_id = ?", team))
+                .isZero();
+    }
+
+    @Test
+    void 리뷰17_떠나기가_질문을_먼저_지웠으면_기다린_답변은_TEAM_021이다() throws Exception {
+        long u = insertUser("wp3cbu");
+        long v = insertUser("wp3cbv");
+        long team = insertTeam(v, "wp3c-답변", "WP3C0Q05", BASE);
+        addMember(team, u, BASE.plusMinutes(1));
+        insertPending(team, u, v);
+        long q = questionOf(team);
+
+        // T1: U의 떠나기가 질문까지 지운 채, V의 답변이 질문 행 잠금을 기다릴 때까지 커밋을 미룬다
+        runWhileWaiting(
+                s -> teamService.leave(team, u),
+                () ->
+                        perform(put(ANSWER, team, q), v, "{\"answer\":\"답\"}")
+                                .andExpect(status().isNotFound())
+                                .andExpect(jsonPath("$.code").value("TEAM_021")));
+
+        assertThat(isMember(team, u)).isFalse();
+        assertThat(count("SELECT COUNT(*) FROM notifications WHERE recipient_id = ?", u)).isZero();
+    }
+
+    private long questionOf(long team) {
+        return jdbc.queryForObject(
+                "SELECT id FROM team_peer_questions WHERE team_id = ?", Long.class, team);
     }
 
     private void insertPending(long team, long from, long to) {

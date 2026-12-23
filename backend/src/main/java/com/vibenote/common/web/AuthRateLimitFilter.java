@@ -18,7 +18,7 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * 로그인·가입·토큰 재발급·로그아웃 무차별 대입 막기 (docs/specs/WP-2-deploy-base.md AC17·AC18, A4). {@code
- * /api/auth/<이름>}만 보고 그 밖의 경로는 제한하지 않는다 (결정 35: 분석은 하루 한도가 있고 가입은 초대제다).
+ * /api/auth/<이름>}만 보고 그 밖의 경로는 제한하지 않는다 (결정 35: 분석은 하루 한도가 있고 가입은 여기서 IP당 한도로 막는다).
  *
  * <p>IP는 {@code request.getRemoteAddr()}다. prod는 {@code server.forward-headers-strategy: native}라
  * Caddy가 붙인 {@code X-Forwarded-For}의 클라이언트 주소가 된다 (AC7). 넘으면 429 {@code COMMON_429}와 {@code
