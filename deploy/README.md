@@ -60,10 +60,10 @@ docker compose -f deploy/compose.yml logs -f backend   # "Started VibeNoteApplic
 
 ## 3-1. 첫 기동 순서 (12-10 결정, O-1a ①)
 
-**80·443을 처음부터 연 채로** 띄운다. Caddy가 Let's Encrypt 인증서를 받으려면 두 포트가 열려 있어야 하고, 가입은 초대 코드로만 되므로(4-2절) 남이 먼저 가입해 승격되는 일(R17)은 일어나지 않는다.
+**80·443을 처음부터 연 채로** 띄운다. Caddy가 Let's Encrypt 인증서를 받으려면 두 포트가 열려 있어야 하고, 승격은 웹이 아니라 VM에서 회원 ID로만 하므로(5절) 남이 먼저 가입해도 관리자가 되지 않는다(R17).
 
 1. `deploy/.env`를 채우고 `pull` → `up -d` → 세 컨테이너 healthy, `https://<SITE_ADDRESS>` 인증서 확인
-2. 운영자용 초대 코드 **1개(1회용)만** 만든다: `deploy/admin.sh invite create "운영자" 1 1`
+2. (초대제를 켠 서버만, 4-2절) 운영자용 초대 코드 **1개(1회용)만** 만든다: `deploy/admin.sh invite create "운영자" 1 1`
 3. 그 코드로 웹에서 운영자 계정 가입 → `deploy/admin.sh show <ID>` → `deploy/admin.sh promote <ID>` (5절)
 4. 참가자 코드는 그 뒤에 만든다 (웹 `/admin/signup-invites` 또는 `admin.sh invite create`). 12-10: 참가자용 1개 최대 5명·7일(12/17까지)
 5. 한도 면제 `AI_LIMITS_EXEMPT_USER_IDS`(데모 1번 + 운영자) → `up -d`
@@ -95,9 +95,11 @@ GMS 키가 아직 없으면 `LLM_PROVIDER=mock`·`ALLOW_MOCK_LLM=true`로 먼저
 
 분석·흐름 실행기 스레드는 `JOBS_EXECUTORS_ANALYSIS_THREADS`(기본 3)·`JOBS_EXECUTORS_FLOW_THREADS`(기본 4)로 바꾼다. 멈춘 작업 감시는 대기열에서 기다린 시간을 세지 않는다 (UC-1).
 
-## 4-2. 가입 초대 코드 (WP-3, 7.8절 34)
+## 4-2. 가입 (누구나, 초대 코드는 비상용)
 
-배포 서버는 초대 코드로만 가입받는다 (`SIGNUP_INVITE_REQUIRED=false`면 기동 거부). 코드는 원문을 만들 때 한 번만 보이고 DB에는 해시만 남는다. 첫 운영자도 회원이 없을 때 가입해야 하므로 VM에서 CLI로 만든다:
+12-23부터 **초대 코드 없이 누구나 가입한다** (`SIGNUP_INVITE_REQUIRED` 기본 `false`). 가입 남용이나 AI 비용이 걱정되면 `deploy/.env`에 `SIGNUP_INVITE_REQUIRED=true`를 넣고 `up -d` 하면 초대 코드가 있어야 가입할 수 있다. 비용은 회원마다 하루 분석 한도와 서버 전체 하루 토큰 예산(`LLM_DAILY_TOKEN_LIMIT`)이 막는다. 가입 속도 제한(4-1절 `AUTH_SIGNUP_LIMIT`)은 그대로라 발표장에서는 30 이상으로 올린다.
+
+아래는 초대제를 켰을 때만 쓴다. 코드는 원문을 만들 때 한 번만 보이고 DB에는 해시만 남는다:
 
 ```bash
 deploy/admin.sh invite create "운영자" 1 1          # 이름표, 최대 사용 수(1~500), 유효 일수(1~30). 원문 코드를 한 번 출력한다
@@ -109,7 +111,7 @@ deploy/admin.sh invite revoke 3                     # 초대 코드 3 취소
 
 ## 5. 관리자 승격·한도 면제 (R17·A10)
 
-배포 서버는 이메일로 승격하지 않는다 (`ADMIN_BOOTSTRAP_EMAIL`을 넣으면 기동 거부). 먼저 4-2의 초대 코드로 그 계정을 가입한 뒤 (첫 운영자는 3-1절 순서):
+배포 서버는 이메일로 승격하지 않는다 (`ADMIN_BOOTSTRAP_EMAIL`을 넣으면 기동 거부). 먼저 그 계정으로 가입한 뒤 (첫 운영자는 3-1절 순서):
 
 ```bash
 deploy/admin.sh show 3       # 회원 3의 id·닉네임·이메일·역할을 본다
@@ -267,6 +269,8 @@ ID 세 곳(`SAMPLE_ANALYSIS_IDS`, `--fallback`, `--finale`)은 PR② "최종 배
 장면 5는 그 분석의 프로젝트 자소서 탭에서 이전 **확인** 기록 맨 위를 연다 (쓸 거리 찾기·실패·확인 중은 빼고). 시연 계정으로 사전 분석 ① → 자소서 탭 → `scripts/lib/demo/cover-letter.txt`(팀이 쓴 시연용 글) 내용을 붙여 "확인" → DONE. `deploy/preflight.sh`의 자소서 항목이 ✅가 된다.
 
 ### ⑤ 청중 초대 코드·노출 코드 취소·비밀번호
+
+> 12-23부터 누구나 가입하므로 청중 코드는 만들지 않는다 (초대제를 다시 켰을 때만, 4-2절). 남은 코드 취소와 비밀번호 교체는 그대로 한다.
 
 ```bash
 deploy/admin.sh invite list                              # 남은 참가자 코드(12/17 만료)·취소 여부

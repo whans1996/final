@@ -424,7 +424,6 @@ const NOT_PASSED_TO_BACKEND = {
   GEMINI_EMBEDDING_MODEL: '임베딩 모델은 코드 기본값으로 고정한다',
   OLLAMA_BASE_URL: '배포 VM(4GB)에는 Ollama를 넣지 않는다 (#391)',
   OLLAMA_MODEL: '배포 VM(4GB)에는 Ollama를 넣지 않는다 (#391)',
-  SIGNUP_INVITE_REQUIRED: '배포는 초대 코드 가입만 연다 (결정 ㉞). .env로 끌 수 없게 기본값 true를 쓴다',
 };
 
 /** 설정 파일들의 `${KEY` 환경변수 이름. */
