@@ -13,6 +13,7 @@ import com.vibenote.analysis.flow.unit.dto.FlowUnitListResponse;
 import com.vibenote.analysis.flow.unit.dto.FlowUnitProgress;
 import com.vibenote.analysis.full.FullRunPhase;
 import com.vibenote.analysis.full.FullRunService;
+import com.vibenote.analysis.sample.SampleFlowFiles;
 import com.vibenote.analysis.usage.AiLimitKind;
 import com.vibenote.analysis.usage.AiUsageService;
 import com.vibenote.common.exception.BusinessException;
@@ -48,6 +49,7 @@ public class FlowUnitService {
     private final FlowSelfExplanationMapper explanations;
     private final AnalysisService analysisService;
     private final FullRunService fullRunService;
+    private final SampleFlowFiles sampleFlowFiles;
     private final UserService userService;
     private final AiUsageService aiUsageService;
     private final FlowUnitProperties properties;
@@ -59,6 +61,7 @@ public class FlowUnitService {
             FlowSelfExplanationMapper explanations,
             AnalysisService analysisService,
             FullRunService fullRunService,
+            SampleFlowFiles sampleFlowFiles,
             UserService userService,
             AiUsageService aiUsageService,
             FlowUnitProperties properties,
@@ -68,6 +71,7 @@ public class FlowUnitService {
         this.explanations = explanations;
         this.analysisService = analysisService;
         this.fullRunService = fullRunService;
+        this.sampleFlowFiles = sampleFlowFiles;
         this.userService = userService;
         this.aiUsageService = aiUsageService;
         this.properties = properties;
@@ -458,6 +462,8 @@ public class FlowUnitService {
             return done;
         }
         Set<Long> selected = fullRunService.selectedFileIds(analysis.getId());
+        // UX-17 AC42: 공식 샘플은 흐름이 지나는 선별 밖 파일도 보인다
+        selected.addAll(sampleFlowFiles.openFileIds(analysis.getId()));
         return done.stream()
                 .map(u -> u.withoutHiddenTail(selected))
                 .filter(u -> u.stepList().stream().allMatch(s -> selected.contains(s.fileId())))

@@ -32,6 +32,7 @@ import com.vibenote.analysis.pipeline.SecretRedactor;
 import com.vibenote.analysis.pipeline.SelectedFile;
 import com.vibenote.analysis.pipeline.UnsupportedFiles;
 import com.vibenote.analysis.project.ProjectService;
+import com.vibenote.analysis.sample.SampleFlowFiles;
 import com.vibenote.analysis.stack.StackDepth;
 import com.vibenote.analysis.usage.AiLimitKind;
 import com.vibenote.analysis.usage.AiUsageService;
@@ -124,6 +125,7 @@ public class AnalysisService {
     private final Clock clock;
     private final NotificationService notificationService;
     private final ExplanationNameChecker nameChecker;
+    private final SampleFlowFiles sampleFlowFiles;
 
     /** 중단된 분석을 한 건씩 실패 처리할 새 트랜잭션 (NT-2 AC4, 리뷰). */
     private final TransactionTemplate perAnalysis;
@@ -145,6 +147,7 @@ public class AnalysisService {
             Clock clock,
             NotificationService notificationService,
             ExplanationNameChecker nameChecker,
+            SampleFlowFiles sampleFlowFiles,
             PlatformTransactionManager txManager) {
         this.analysisMapper = analysisMapper;
         this.userService = userService;
@@ -162,6 +165,7 @@ public class AnalysisService {
         this.clock = clock;
         this.notificationService = notificationService;
         this.nameChecker = nameChecker;
+        this.sampleFlowFiles = sampleFlowFiles;
         this.perAnalysis = new TransactionTemplate(txManager);
         perAnalysis.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
@@ -758,7 +762,8 @@ public class AnalysisService {
 
     /**
      * 볼 수 있는 분석의 파일 하나 (F-06 AC11, 선별 밖 포함 F-28b AC2). 분석을 볼 수 없으면 ANALYSIS_404, 파일이 그 분석 것이 아니면
-     * ANALYSIS_001. 선별 밖 파일은 주인만 받고 남·비회원에게는 그 분석의 파일이 아닌 것과 같게 ANALYSIS_001이다 (WP-1 AC3, V2).
+     * ANALYSIS_001. 선별 밖 파일은 주인만 받고 남·비회원에게는 그 분석의 파일이 아닌 것과 같게 ANALYSIS_001이다 (WP-1 AC3, V2). 공식
+     * 샘플은 흐름이 지나는 파일까지 준다 (UX-17 AC42).
      */
     @Transactional(readOnly = true)
     public AnalysisFileResponse getFile(AnalysisViewer viewer, long analysisId, long fileId) {
@@ -774,7 +779,11 @@ public class AnalysisService {
         boolean owner = viewer.isOwnerOf(analysis.getUserId());
         return analysisMapper
                 .findFile(analysisId, fileId)
-                .filter(f -> owner || f.isSelected())
+                .filter(
+                        f ->
+                                owner
+                                        || f.isSelected()
+                                        || sampleFlowFiles.openFileIds(analysisId).contains(fileId))
                 .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_001));
     }
 

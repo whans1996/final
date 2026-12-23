@@ -12,6 +12,7 @@ import com.vibenote.analysis.explain.ApiDetector;
 import com.vibenote.analysis.explain.ApiEndpoint;
 import com.vibenote.analysis.explain.FileExplainer;
 import com.vibenote.analysis.explain.FileExplanation;
+import com.vibenote.analysis.explain.LlmJsonCall;
 import com.vibenote.analysis.explain.LlmJsonCall.InvalidResponseException;
 import com.vibenote.analysis.explain.OverviewExplainer;
 import com.vibenote.analysis.explain.PromptTemplates;
@@ -36,6 +37,11 @@ import com.vibenote.analysis.structure.StructureService;
 import com.vibenote.common.Level;
 import com.vibenote.concept.ConceptStatus;
 import com.vibenote.concept.domain.Concept;
+import com.vibenote.interview.InterviewGenerator;
+import com.vibenote.interview.InterviewPrompts;
+import com.vibenote.interview.InterviewResponseParser;
+import com.vibenote.llm.LlmRequest;
+import com.vibenote.llm.LlmStage;
 import com.vibenote.quiz.GeneratedQuestion;
 import com.vibenote.quiz.QuizGenerator;
 import com.vibenote.quiz.QuizPrompts;
@@ -84,6 +90,7 @@ final class EvalPipeline {
                     "flow",
                     "concept",
                     "quiz",
+                    "interview",
                     "all",
                     "digest",
                     "flow_unit",
@@ -103,6 +110,8 @@ final class EvalPipeline {
                     "flow", Set.of("overview", "flow"),
                     "concept", Set.of("concept"),
                     "quiz", Set.of("concept", "quiz"),
+                    // UX-17 AC43: 면접 질문. 개념 없이 개요와 코드로만 만든다 (all에 넣지 않는다: 채점 지표가 없다)
+                    "interview", Set.of("overview", "interview"),
                     "all", Set.of("overview", "file", "flow", "concept", "quiz"),
                     // AX-1 AC45: 모든 파일 요약. 수준이 없어 한 번만 돈다 (all에 넣지 않는다: 호출 수가 파일 수에 비례)
                     "digest", Set.of("digest"),
@@ -137,6 +146,7 @@ final class EvalPipeline {
     private final EvalSettings settings;
     private final List<Concept> catalog;
     private final String provider;
+    private final PromptTemplates templates;
     private final OverviewExplainer overviewExplainer;
     private final FileExplainer fileExplainer;
     private final FlowGenerator flowGenerator;
@@ -154,7 +164,7 @@ final class EvalPipeline {
         this.settings = settings;
         this.catalog = catalog;
         this.provider = provider;
-        PromptTemplates templates = new PromptTemplates();
+        this.templates = new PromptTemplates();
         this.overviewExplainer = new OverviewExplainer(llm, templates, settings.explain());
         this.fileExplainer = new FileExplainer(llm, templates, settings.explain());
         // 흐름 하나를 만드는 create()는 FlowService·AnalysisService를 쓰지 않는다
@@ -470,9 +480,44 @@ final class EvalPipeline {
             result.put("quizCheck", check);
         }
 
+        if (options.runs("interview")) {
+            if (overview == null) {
+                skipped.put("interview", "overview 실패");
+            } else {
+                InterviewPrompts.Input input =
+                        InterviewPrompts.input(overview, files, List.of(), settings.interview());
+                result.put(
+                        "interview",
+                        unit(
+                                        "interview",
+                                        level,
+                                        "interview",
+                                        () -> interviewQuestions(analysis, level, input),
+                                        q -> !q.isEmpty(),
+                                        errors)
+                                .orElse(List.of()));
+            }
+        }
+
         result.put("skipped", skipped);
         result.put("errors", errors);
         return result;
+    }
+
+    private List<com.vibenote.interview.GeneratedQuestion> interviewQuestions(
+            Analysis analysis, Level level, InterviewPrompts.Input input) {
+        LlmRequest request =
+                new LlmRequest(
+                        LlmStage.INTERVIEW,
+                        level,
+                        InterviewGenerator.prompt(templates, analysis, input, List.of()),
+                        analysis.getUserId(),
+                        analysis.getId());
+        return LlmJsonCall.call(
+                        llm,
+                        request,
+                        root -> InterviewResponseParser.parse(root, input, settings.interview()))
+                .orElse(List.of());
     }
 
     /**
@@ -649,6 +694,9 @@ final class EvalPipeline {
         }
         if (options.runs("quiz")) {
             perLevel += 2; // 생성 + 정답 유일 점검 (F-27b AC8)
+        }
+        if (options.runs("interview")) {
+            perLevel++;
         }
         return perLevel * options.levels().size();
     }
