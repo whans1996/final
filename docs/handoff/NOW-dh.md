@@ -3,29 +3,28 @@
 > 김동환(A 영역: AI·분석·학습 루프) 전용. 덮어쓰는 파일이다. 작업 단위(AC 통과, 파일 묶음 완성, 방향 결정, 막힘)가 끝날 때마다 갱신한다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs --now` 출력으로 쓴다. "바로 다음 할 일"은 다른 PC에서 맥락 없이 바로 시작할 수 있을 만큼 구체적으로 쓴다 (파일, 메서드, 테스트 이름).
 > 상대 파일(`NOW-js.md`)은 읽기만 한다.
-갱신: 2026-12-23 03:18 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/AS-1-jpa-flow
+갱신: 2026-12-24 00:19 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/REL-1-result-limit-slide
 
 ## 현재 기능
 
-**AS-1 AC4~AC6 (JPA 흐름·실행/배포 구성·Next.js 흐름) + #622·#623** · 브랜치 `feature/AS-1-jpa-flow` (develop 59a94f28 포함, PR #625) · @dh-home · spec `docs/specs/AS-1-analysis-depth.md`
+**발표 자료에 "결과와 한계" 장 추가 (12-24 발표)** · 브랜치 `feature/REL-1-result-limit-slide` (develop e1a93b9e에서) · @dh-home
 
 ## 진행
 
-- [x] AC4·AC5·AC6·#622·#623 BE·FE 구현, 관련 테스트 통과. BE·FE **전체 테스트는 아직** (pre-push가 돈다)
-- [x] 고치기 전후 비교(이 저장소): 고른 파일 30개·요청 경로·흐름 같음. 시연 6장면 통과. JPA·Docker·Next.js 예제를 화면에서 확인
-- [x] 독립 리뷰 지적 모두 확인·반영(테스트 추가), 시연 6장면·예제 화면 재확인, 테스트 수 다시 셈(7,514)
-- [x] PR #625 열림. Codex 1차 P1 3건(줄 이은 비밀값, 부르지 않은 안쪽 함수, 비주인 상세에 숨길 단계 노출) 반영·테스트 추가
-- [x] Codex 2차 P1 1건(YAML `>` 블록에서 다음 줄의 비밀값) 반영. CI 스모크는 통과
-- [ ] 3차 Codex 결과 → COMPLETE까지
+- [x] AS-1 PR #625는 12-22에 머지됨
+- [x] `docs/산출물/발표/src/slides.mjs` 13번째에 "여기까지 왔고, 갈 길이 남았습니다" 장 추가 (본문 21 + 예비 4). HTML·PDF(27쪽)·PPT(27장)를 다시 만들고 화면과 PPT 글을 확인
+- [x] 테스트 수를 7,780으로 통일 (사용자 결정, 보고서의 3,702 + 4,078과 같음): `docs/점검/2026-12-22-발표수치.md` 두 곳
+- [x] 대본 `docs/산출물/발표/왜이코드-발표-대본.md` 추가(어림 7분 45초), PPT 발표자 메모를 대본과 같게 맞춤. README에 대본 링크, 결정로그 12-24 행
+- [ ] PR CI·Codex → 사람이 머지
 
 ## 바로 다음 할 일
 
-1. `node scripts/codex-review.mjs 625`로 상태 확인 → 지적 반영·`--request --wait`를 COMPLETE까지 → 사람이 머지
-2. #618 요소 댓글은 남김. Codex 반영으로 테스트가 늘면 `python .harness/as1x/count.py`로 다시 세어 보고서 10(19행)·`docs/점검/2026-12-22-발표수치.md` 수정
-3. 김준섭 장면 계획(#618, 12/23 정오)이 오면 **먼저** `scripts/lib/demo/plan.mjs` `HUMAN_PLAN` 교체 → 2회 연속 완주(DM-1 AC8). 시간이 남으면 PS-1
+1. PR의 CI와 `node scripts/codex-review.mjs <PR>` 결과 확인 → 지적 반영 → 사람이 머지
+2. 발표 전에 대본을 소리 내어 한 번 재 본다 (발표 화면에서 T). 시간은 글자 수 어림이라 실제와 다를 수 있다. 밀릴 때 줄일 곳은 대본 5절
+3. PDF·PPT 다시 뽑기: 임시 폴더에 `npm i pptxgenjs pdf-lib jszip` → `node docs/산출물/발표/src/export.mjs <그 폴더>` (Python Pillow 필요, 약 1분)
 
 ## 막힌 점 · 주의
 
 - 막힌 점 없음. 머지·재배포·GitLab push는 사람
-- **재배포 때 사전 분석 ①은 새로 만들고 실행 흐름도 하나 만든다**(`deploy/README.md` 9절 ③): 옛 분석은 `/try`가 비고 실행·배포 구성도 안 보인다
-- 로컬 BE·FE는 꺼 둠. eval 저장소는 쓰지 않는다
+- 플로우 장의 끝 두 칸(복습 → 말하기)은 시연 순서(면접 → 복습)와 다르다. 고치지 않았다 (선택 사항)
+- 예전 NOW의 "테스트 7,514"는 AS-1 때 센 값이다. 발표와 보고서는 7,780을 쓴다

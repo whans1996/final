@@ -100,7 +100,7 @@ scripts/    검증 · 시연 자동 실행 · 문서 생성 도구
 | | 활용 데이터 셋 | [docs/산출물/09-데이터셋.md](docs/산출물/09-데이터셋.md) |
 | | REST API 명세 (Swagger) | [docs/산출물/07-REST-API-명세.md](docs/산출물/07-REST-API-명세.md) (openapi.json에서 생성, `node scripts/export-api-doc.mjs`) |
 | 결과 정리 자료 | 최종 보고서 | [docs/산출물/10-최종보고서.md](docs/산출물/10-최종보고서.md) |
-| | 발표 자료 (PPT/PDF/HTML) | [발표 화면 (HTML)](docs/산출물/발표/왜이코드-발표.html) · [PPT](docs/산출물/발표/왜이코드-발표.pptx) · [PDF](docs/산출물/발표/왜이코드-발표.pdf) (HTML은 내려받아 브라우저로 연다: →·클릭·화면 단추로 넘기고 F 전체 화면, Q 질의응답, 1~4 예비, H 조작 안내. PPT는 장마다 발표자 메모가 있고 글을 고칠 수 있으며, 예비 4장과 가운데 Q&A는 숨김. 글 원본은 [`발표/src/slides.mjs`](docs/산출물/발표/src/slides.mjs)) |
+| | 발표 자료 (PPT/PDF/HTML) | [발표 화면 (HTML)](docs/산출물/발표/왜이코드-발표.html) · [PPT](docs/산출물/발표/왜이코드-발표.pptx) · [PDF](docs/산출물/발표/왜이코드-발표.pdf) · [대본](docs/산출물/발표/왜이코드-발표-대본.md) (HTML은 내려받아 브라우저로 연다: →·클릭·화면 단추로 넘기고 F 전체 화면, Q 질의응답, 1~4 예비, H 조작 안내. PPT는 장마다 발표자 메모가 있고 글을 고칠 수 있으며, 예비 4장과 가운데 Q&A는 숨김. 글 원본은 [`발표/src/slides.mjs`](docs/산출물/발표/src/slides.mjs)) |
 | | 외부 API 및 생성형 AI 활용 | [docs/산출물/08-외부API-생성형AI-활용.md](docs/산출물/08-외부API-생성형AI-활용.md) |
 
 기획 전체(기능 명세, 아키텍처, 일정, 역할 분담)는 [docs/기획서.md](docs/기획서.md)에, 결정 기록은 [docs/결정로그.md](docs/결정로그.md)에 있다.
