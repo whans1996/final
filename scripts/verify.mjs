@@ -24,7 +24,7 @@ import { basename, join, relative } from 'node:path';
 import { ROOT, git, isWin } from './lib/common.mjs';
 import { REPORT_XML, minLineCoverage, oneLine, parseJacoco } from './lib/coverage.mjs';
 import { acquireLock } from './lib/lock.mjs';
-import { HARNESS_DATA_FILES, SEED_CATEGORIES, SEED_DATA_PATHS, SEED_EXAMPLE_PATHS, areasOf, isSeedData, frontendCodeFiles, relatedBackendTests, relatedHarnessTests } from './lib/related.mjs';
+import { HARNESS_DATA_FILES, SEED_CATEGORIES, SEED_DATA_PATHS, SEED_EXAMPLE_PATHS, areasOf, isSeedData, fitsCommandLine, frontendCodeFiles, relatedBackendTests, relatedHarnessTests } from './lib/related.mjs';
 import { logsToPrune, parseVerifyArgs, shouldRecord } from './lib/verify.mjs';
 
 const args = process.argv.slice(2);
@@ -222,6 +222,12 @@ function verifyFrontendStaged(dir) {
   if (!files.length) return seed ? undefined : skip('fe', '스테이징된 코드 파일 없음');
   const scriptFiles = files.filter((f) => /\.(js|mjs|vue|ts)$/.test(f)).map(quote);
   const srcFiles = files.filter((f) => f.startsWith('src/')).map(quote);
+  // 파일이 너무 많아 명령줄에 다 못 적으면 고르지 않고 전체를 검사한다 (줄이지 않는다)
+  if (!fitsCommandLine(files.map(quote))) {
+    run('fe', `lint:check (파일 ${files.length}개라 전체)`, 'npm run lint:check', dir);
+    run('fe', '단위 테스트 (전체)', 'npx vitest run', dir);
+    return;
+  }
   if (scriptFiles.length) {
     run('fe', 'oxlint', `node scripts/run-oxlint.mjs ${scriptFiles.join(' ')}`, dir);
     run('fe', 'eslint', `npx eslint --no-warn-ignored ${scriptFiles.join(' ')}`, dir);

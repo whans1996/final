@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { HARNESS_DATA_FILES, SEED_EXAMPLE_PATHS, areasOf, frontendCodeFiles, prePushPlan, protectedPushes, relatedBackendTests, workTreeMismatch, relatedHarnessTests } from '../lib/related.mjs';
+import { HARNESS_DATA_FILES, SEED_EXAMPLE_PATHS, areasOf, fitsCommandLine, frontendCodeFiles, prePushPlan, protectedPushes, relatedBackendTests, workTreeMismatch, relatedHarnessTests } from '../lib/related.mjs';
 
 const T = 'backend/src/test/java/com/vibenote/';
 const M = 'backend/src/main/java/com/vibenote/';
@@ -239,4 +239,9 @@ test('pre-push: 검증할 커밋이 HEAD가 아니거나 그 영역에 커밋 �
   // 다른 영역·문서의 미커밋 변경, 검증할 것이 없는 push는 상관없다
   assert.equal(workTreeMismatch({ head, dirtyFiles: ['frontend/src/A.vue', 'docs/handoff/NOW-dh.md'], pushes: [{ sha: head, targets: ['be'] }] }), null);
   assert.equal(workTreeMismatch({ head, dirtyFiles: ['backend/A.java'], pushes: [{ sha: 'o'.repeat(40), targets: [] }] }), null);
+});
+
+test('UX-17 파일이 너무 많으면 명령줄에 적지 않는다 (Windows cmd 8,191자)', () => {
+  assert.equal(fitsCommandLine(['src/A.vue', 'src/B.vue']), true);
+  assert.equal(fitsCommandLine(Array.from({ length: 436 }, (_, i) => `src/components/analysis/File${i}.vue`)), false);
 });

@@ -119,6 +119,11 @@ export function relatedBackendTests(files, testFiles) {
   return [...picked].sort();
 }
 
+/** 파일 이름을 명령줄에 다 적을 수 있나. Windows cmd는 8,191자까지다 (UX-17: 436개를 바꾼 커밋이 린트 전에 거부됐다) */
+export function fitsCommandLine(files, limit = 7000) {
+  return files.reduce((n, f) => n + f.length + 1, 0) <= limit;
+}
+
 /** 린트·관련 테스트 대상 FE 파일 (frontend/ 기준 상대 경로) */
 export function frontendCodeFiles(files) {
   return files.filter((f) => FE_CODE_RE.test(f)).map((f) => f.slice('frontend/'.length));
