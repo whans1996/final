@@ -25,9 +25,11 @@ $old = if (Test-Path $file) { Get-Content $file -TotalCount 1 } else { '' }
 function Old($name, $default) { if ($old -match "$name\s+(\S+)") { $Matches[1] } else { $default } }
 $site = Ask '왜이코드 주소' (Old '--base' 'https://waycode-app.duckdns.org')
 $url = Ask '시연에 넣을 GitHub 저장소 주소' (Old '--url' '')
-$id = Ask '시연 계정이 미리 분석해 둔 분석 번호 (주소 /analyses/ 뒤의 숫자)' (Old '--fallback' '')
+$id = Ask '시연 계정이 미리 분석해 둔 분석 번호 (주소 /analyses/ 뒤의 숫자)' (Old '--fallback' '8')
+$picks = Ask '확인 문제에서 고를 정답 번호 (1번 문제부터 쉼표로)' (Old '--picks' $(if ($id -eq '8') { '2,1,1' } else { '' }))
 if (-not $url -or $id -notmatch '^\d+$') { Write-Host '저장소 주소와 분석 번호가 있어야 합니다.' -ForegroundColor Yellow; exit 2 }
-[IO.File]::WriteAllText($file, "--url $url --fallback $id --base $site --api $site`r`n")
+if ($picks -and $picks -notmatch '^\d+(,\d+)*$') { Write-Host '정답 번호는 2,1,1처럼 적습니다.' -ForegroundColor Yellow; exit 2 }
+[IO.File]::WriteAllText($file, "--url $url --fallback $id $(if ($picks) { "--picks $picks " })--base $site --api $site`r`n")
 
 Say '3/4 시연 계정'
 $mail = Ask '이메일' ([Environment]::GetEnvironmentVariable('DEMO_EMAIL', 'User'))
