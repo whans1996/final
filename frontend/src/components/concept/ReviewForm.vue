@@ -47,7 +47,7 @@ function onSubmit() {
         rows="3"
         :maxlength="MAX_LENGTH"
         placeholder="이 카드가 이해에 도움이 됐나요?"
-        class="box-border w-full resize-y rounded-sm border border-border bg-surface p-2 text-text"
+        class="rounded-[26px] border-0 bg-field px-5 py-4 box-border w-full resize-y text-text"
       />
     </label>
     <div class="flex justify-between gap-2">

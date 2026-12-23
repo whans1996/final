@@ -1,6 +1,5 @@
 <script setup>
-// 상태·분류 배지 (F-29a AC10, UX-9 둥근 파스텔 이름표). 이전: v2 글자 배지 (WP-12a AC20): 알약·색 점·색 바탕 없이 rounded-sm(NU-1a부터 10px) 1px 선.
-// danger만 빨간 글자, highlight만 형광펜 바탕. success·warning·info는 잉크 선 + 글자로만 구분한다 (글자가 상태를 말한다).
+// 상태·분류 이름표 (F-29a AC10, UX-17 알약). highlight만 형광펜 바탕이다.
 import { computed } from 'vue'
 
 const props = defineProps({
@@ -12,15 +11,15 @@ const props = defineProps({
   },
 })
 
-// UX-9 왜이코드 길: 둥근 이름표(Jua). 상태는 파스텔 바탕 + 잉크 선 + 글자 (색만으로 말하지 않게 글자는 그대로)
+// UX-17 시안 `.t`: 테두리 없는 알약. 색만으로 말하지 않게 상태는 늘 글자가 말한다
 const TONES = {
-  neutral: 'text-text bg-primary-soft border-border',
-  primary: 'text-on-yel bg-yel border-ink',
-  success: 'text-on-yel bg-mint border-ink',
-  warning: 'text-on-yel bg-peach border-ink',
-  info: 'text-on-yel bg-sky border-ink',
-  danger: 'text-danger bg-danger-soft border-danger',
-  highlight: 'text-on-highlight bg-highlight border-ink',
+  neutral: 'text-text bg-field',
+  primary: 'text-text bg-way-soft',
+  success: 'text-success bg-success-soft',
+  warning: 'text-warning bg-warning-soft',
+  info: 'text-info bg-info-soft',
+  danger: 'text-danger bg-danger-soft',
+  highlight: 'text-on-highlight bg-highlight',
 }
 
 const toneClass = computed(() => TONES[props.tone])
@@ -29,7 +28,7 @@ const toneClass = computed(() => TONES[props.tone])
 <template>
   <span
     :data-tone="tone"
-    class="inline-flex items-center gap-1 rounded-full border-[1.5px] px-2.5 py-0.5 font-cute text-xs whitespace-nowrap"
+    class="inline-flex items-center min-h-7 gap-1 rounded-full px-3 py-0.5 text-xs font-semibold whitespace-nowrap"
     :class="toneClass"
   >
     <slot />

@@ -3,14 +3,24 @@ import { flushPromises } from '@vue/test-utils'
 import InterviewHomeView from '@/views/interview/InterviewHomeView.vue'
 import * as projectsApi from '@/api/projects'
 import * as usersApi from '@/api/users'
+import * as interviewsApi from '@/api/interviews'
+import * as pitchesApi from '@/api/pitches'
 import { useAuthStore } from '@/stores/auth'
 import { routes } from '@/router'
 import { navGroups } from '@/utils/navItems'
+import {
+  answer,
+  doneInterview,
+  feedback,
+  question,
+} from '@/components/interview/__tests__/fixtures'
 import { apiError, mountAt } from '@/views/__tests__/viewTestUtils'
 import { projectSummary } from '@/views/project/__tests__/fixtures'
 
 vi.mock('@/api/projects')
 vi.mock('@/api/users')
+vi.mock('@/api/interviews')
+vi.mock('@/api/pitches')
 
 function login() {
   useAuthStore().setSession({
@@ -175,5 +185,88 @@ describe('InterviewHomeView (I-1b AC16)', () => {
     const { wrapper: failed } = await mountHome()
     expect(failed.find('a[data-project-id="12"]').exists()).toBe(true)
     expect(failed.find('[data-role="readiness"]').exists()).toBe(false)
+  })
+
+  describe('UX-17 최근 프로젝트 펼침', () => {
+    const readiness = (over = {}) => ({
+      projectId: 12,
+      projectName: 'todo-app',
+      analysisId: 31,
+      analysisStatus: 'DONE',
+      questionCount: 5,
+      answeredCount: 1,
+      goodCount: 1,
+      ...over,
+    })
+    const five = [1, 2, 3, 4, 5].map((n) =>
+      question({
+        id: 300 + n,
+        no: n,
+        category: 'STRUCTURE',
+        question: `질문 ${n}`,
+        answers:
+          n === 1
+            ? [answer({ id: 900, questionId: 301, feedback: feedback({ grade: 'GOOD' }) })]
+            : [],
+      }),
+    )
+
+    beforeEach(() => {
+      projectsApi.fetchProjects.mockResolvedValue({
+        items: [projectSummary()],
+        page: 1,
+        size: 20,
+        total: 1,
+      })
+      usersApi.fetchInterviewReadiness.mockResolvedValue({ projects: [readiness()] })
+      interviewsApi.fetchInterview.mockResolvedValue(doneInterview({ questions: five }))
+      pitchesApi.fetchPitch.mockResolvedValue({
+        status: 'DONE',
+        content: { shortScript: '할 일을 관리하는 앱입니다.', longScript: '', techChoices: [] },
+      })
+    })
+
+    it('아직 답하지 않은 질문부터 4개를 보이고 답하기는 그 질문으로, 리허설·소개·자소서는 그 분석으로 간다', async () => {
+      const { wrapper } = await mountHome()
+      const featured = wrapper.get('[data-section="featured"]')
+
+      expect(wrapper.get('h1').text()).toBe('todo-app 면접 준비')
+      expect(
+        featured
+          .findAll('[data-featured-question]')
+          .map((q) => q.attributes('data-featured-question')),
+      ).toEqual(['302', '303', '304', '305'])
+      expect(featured.get('[data-action="answer-question"]').attributes('href')).toBe(
+        '/projects/12/interview?analysisId=31&question=302',
+      )
+      expect(featured.get('[data-action="all-questions"]').text()).toBe('질문 5개 모두 보기')
+      expect(featured.get('[data-action="open-pitch"]').text()).toContain(
+        '“할 일을 관리하는 앱입니다.”',
+      )
+      expect(featured.get('[data-action="start-rehearsal"]').attributes('href')).toBe(
+        '/projects/12/interview?analysisId=31&rehearsal=1',
+      )
+      // 프로젝트 고르기는 그대로 남는다
+      expect(wrapper.get('[data-project-id="12"]').attributes('href')).toBe(
+        '/projects/12/interview',
+      )
+    })
+
+    it('질문 조회가 실패하거나 질문이 없거나 ?tab=으로 오면 펼치지 않고 프로젝트 고르기만 보인다', async () => {
+      interviewsApi.fetchInterview.mockRejectedValue(apiError(500, { code: 'X', message: '오류' }))
+      const failed = await mountHome()
+      expect(failed.wrapper.find('[data-section="featured"]').exists()).toBe(false)
+      expect(failed.wrapper.get('h1').text()).toBe('면접 준비')
+      expect(failed.wrapper.find('[data-project-id="12"]').exists()).toBe(true)
+
+      interviewsApi.fetchInterview.mockClear()
+      await mountHome('/interview?tab=cover-letter')
+      expect(interviewsApi.fetchInterview).not.toHaveBeenCalled()
+      usersApi.fetchInterviewReadiness.mockResolvedValue({
+        projects: [readiness({ questionCount: 0 })],
+      })
+      await mountHome()
+      expect(interviewsApi.fetchInterview).not.toHaveBeenCalled()
+    })
   })
 })

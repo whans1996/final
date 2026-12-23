@@ -43,11 +43,11 @@ function versionText(analysis) {
         aria-valuemax="100"
         :aria-valuenow="percent"
         :aria-valuetext="`${statusLabel(latest.status)} ${percent}%`"
-        class="relative h-2 min-w-0 flex-1 overflow-hidden rounded-full border border-border-input bg-surface"
+        class="relative h-3 min-w-0 flex-1 overflow-hidden rounded-full bg-border"
       >
         <span
           class="absolute inset-y-0 left-0"
-          :class="failed ? 'bg-danger' : 'bg-primary'"
+          :class="failed ? 'bg-danger' : latest.status === 'DONE' ? 'bg-ink' : 'bg-way'"
           data-role="progress-fill"
           :style="{ width: `${percent}%` }"
         />
@@ -75,7 +75,7 @@ function versionText(analysis) {
       <RouterLink
         v-else
         :to="{ name: 'analysis-new', query: { source: 'ZIP' } }"
-        class="font-semibold"
+        class="flex min-h-11 items-center font-semibold"
         data-action="request-again"
         >ZIP을 다시 올려 분석하기</RouterLink
       >
@@ -93,11 +93,11 @@ function versionText(analysis) {
         </span>
         이전 분석 {{ older.length }}개
       </summary>
-      <ul class="m-0 flex list-none flex-col gap-1 ps-5">
+      <ul class="m-0 flex list-none flex-col gap-0 ps-5">
         <li v-for="analysis in older" :key="analysis.id" :data-older-analysis="analysis.id">
           <RouterLink
             :to="{ name: 'analysis-overview', params: { id: String(analysis.id) } }"
-            class="no-underline"
+            class="flex min-h-11 items-center gap-1 text-text no-underline hover:underline"
           >
             <span class="font-num">{{ versionText(analysis) }}</span> ·
             {{ levelLabel(analysis.level) }} · {{ statusLabel(analysis.status) }}

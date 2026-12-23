@@ -758,12 +758,14 @@ describe('DashboardView 기록 더 보기 안의 패널 (NU-3 AC14로 옮김)', 
 })
 
 describe('DashboardView 시작 안내 (FR-1b AC18·AC19, UX-7 AC84를 3질문으로 대체)', () => {
-  it('FR-1b AC18 3질문 전이고 목표가 없으면 맨 위에 3질문으로 가는 시작 안내가 뜨고, 목표가 있으면 뜨지 않는다', async () => {
+  it('FR-1b AC18 3질문 전이고 목표가 없으면 오늘의 길 바로 아래에 3질문으로 가는 시작 안내가 뜨고 (UX-17: 주황 버튼은 이어서 하기 하나), 목표가 있으면 뜨지 않는다', async () => {
     careerApi.fetchCareerGoal.mockResolvedValue({ set: false, jobRole: null })
     const { wrapper } = await mountView()
     const guide = wrapper.find('[data-section="start-guide"]')
     expect(guide.exists()).toBe(true)
-    expect(topSections(wrapper)[0]).toBe('section:start-guide')
+    const order = topSections(wrapper)
+    expect(order.indexOf('section:start-guide')).toBe(order.indexOf('section:today-panel') + 1)
+    expect(wrapper.findAll('[data-variant="primary"]')).toHaveLength(1)
     expect(guide.get('[data-action="start-guide-go"]').attributes('href')).toBe('/welcome')
 
     careerApi.fetchCareerGoal.mockResolvedValue({ set: true, jobRole: 'DATA' })

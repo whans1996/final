@@ -97,7 +97,7 @@ watch(() => [props.goalType, props.refreshKey], load, { immediate: true })
   <!-- BaseCard 대신 토큰 클래스: 다른 화면 안에 끼우는 얇은 안내 상자라 그림자 없는 테두리만 둔다 -->
   <section
     v-if="items.length > 0"
-    class="rounded-sm border border-border bg-surface px-4 py-3"
+    class="rounded-sm bg-surface px-4 py-3"
     data-section="challenge-progress"
     role="status"
     :aria-labelledby="headingId"

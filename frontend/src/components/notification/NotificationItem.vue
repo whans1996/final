@@ -55,17 +55,17 @@ watch(
     data-testid="notification-item"
     :data-read="notification.read ? 'true' : 'false'"
     :data-swept="swept ? 'true' : undefined"
-    class="relative flex min-h-17 w-full items-center gap-4 overflow-hidden rounded-sm px-2 py-2.5 text-left text-text hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+    class="relative flex min-h-17 w-full cursor-pointer items-center gap-4 overflow-hidden rounded-[22px] border-0 bg-transparent px-3 py-2.5 text-left text-text transition-colors hover:bg-field focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
     @click="emit('select', notification)"
   >
     <span
-      class="inline-grid size-11 shrink-0 place-items-center rounded-sm"
+      class="inline-grid size-11 shrink-0 place-items-center rounded-full"
       :class="notification.read ? 'bg-surface-2 text-text-muted' : 'bg-primary-soft text-primary'"
     >
       <component :is="icon" class="size-5" aria-hidden="true" />
     </span>
     <span class="flex min-w-0 flex-1 flex-col">
-      <span class="block break-words" :class="notification.read ? '' : 'font-bold'"
+      <span class="block text-lg break-words" :class="notification.read ? '' : 'font-bold'"
         ><strong v-if="notification.actor" class="font-bold">{{
           notification.actor.nickname
         }}</strong
@@ -76,9 +76,9 @@ watch(
     <span
       v-if="!notification.read"
       data-testid="unread-dot"
-      class="inline-flex shrink-0 items-center gap-1.5 text-xs font-bold text-primary"
+      class="inline-flex shrink-0 items-center gap-1.5 text-sm font-bold text-primary"
     >
-      <i class="size-2 rounded-full bg-primary" aria-hidden="true" />안 읽음
+      <i class="size-2.5 rounded-full bg-way" aria-hidden="true" />안 읽음
     </span>
     <span
       ref="sweep"
@@ -93,7 +93,7 @@ watch(
     data-testid="notification-item"
     :data-read="notification.read ? 'true' : 'false'"
     :class="[
-      'flex w-full items-start gap-3 rounded-sm px-3 py-2.5 text-left text-sm hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary',
+      'flex w-full cursor-pointer items-start gap-3 rounded-[18px] border-0 px-3 py-2.5 text-left text-sm hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary',
       notification.read ? 'text-text-muted' : 'bg-primary-soft/50 text-text',
     ]"
     @click="emit('select', notification)"

@@ -244,8 +244,8 @@ describe('AnalysisDetailView 진행 화면 (WP-4)', () => {
     )
     ;({ wrapper } = await mountDetail())
 
-    // AU-1 AC62: 되돌릴 수 없는 버튼은 빨간 외곽선
-    expect(wrapper.get('[data-action="cancel-analysis"]').classes()).toContain('border-danger')
+    // AU-1 AC62: 되돌릴 수 없는 버튼은 빨간 글자·연한 바탕 (UX-17)
+    expect(wrapper.get('[data-action="cancel-analysis"]').classes()).toContain('bg-danger-soft')
     await wrapper.find('[data-action="cancel-analysis"]').trigger('click')
     await flushPromises()
     expect(dialog().textContent).toContain('취소하면 되돌릴 수 없어요')

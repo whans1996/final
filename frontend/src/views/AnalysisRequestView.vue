@@ -11,9 +11,11 @@
 // 프로젝트의 최신 커밋을 이미 같은 수준으로 분석했으면 요청 전에 같은 커밋 안내(AC20)를 보인다.
 // NU-1e AC-E6 (Q-Home-Analyze 보드 "분석 요청"): 입력 방식·설명 수준은 고르는 카드형 라디오(고른 카드는 파란 선·밑줄),
 // 1024 이상은 오른쪽 열에 "요청 전에 확인"(빠진 것 목록)과 "분석할 수 있는 코드"를 두고, 그보다 좁으면 한 줄로 쌓는다.
+// UX-17 (시안 Analyze 보드): 왼쪽 흰 판에서 고르고, 오른쪽 짙은 판에서 확인·동의·요청까지 끝낸다 (1440x810 한 화면). 안내와 지원 코드는 아래 펼침.
 // NU-3 AC23: 팀이 없는 회원에게는 ZIP의 팀 연결 안내를 보이지 않는다 (불러오는 동안은 숨기고, 못 불러오면 보인다).
 // NU-3 AC25: 확인 목록은 코드 위치 · 설명 수준 · 동의 순서이고 모두 ■이면 "요청할 수 있어요". 좁은 화면에서는 목록이
 // 요청 버튼 바로 위에 오도록 폼이 격자 전체를 감싸고 칸 순서를 입력 → 확인 → 버튼 → 지원 코드로 둔다.
+import { ArrowRight } from 'lucide-vue-next'
 import StateIcon from '@/components/common/StateIcon.vue'
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -35,6 +37,7 @@ import {
   SUMMARY_ONLY,
   UNREAD_NOTE,
 } from '@/utils/supportedStacks'
+import { SWITCH_CLASS } from '@/utils/switchClass'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseDisclosure from '@/components/common/BaseDisclosure.vue'
 import MoreText from '@/components/common/MoreText.vue'
@@ -57,8 +60,8 @@ const route = useRoute()
 const router = useRouter()
 
 const SOURCES = [
-  { value: 'ZIP', label: 'ZIP 업로드' },
-  { value: 'URL', label: '저장소 주소' },
+  { value: 'ZIP', label: 'ZIP 업로드', hint: `${MAX_ZIP_MB}MB까지` },
+  { value: 'URL', label: '저장소 주소', hint: '공개 GitHub·GitLab' },
 ]
 
 const source = ref('ZIP')
@@ -98,6 +101,7 @@ const projectNotFound = ref(false)
 const hasProjectQuery = computed(() => route.query.projectId != null)
 const locked = computed(() => project.value !== null)
 const isUrl = computed(() => source.value === 'URL')
+const URL_FORMAT_ERROR = '저장소 주소 형식이 아니에요 (예: https://github.com/owner/repo)'
 const trimmedUrl = computed(() => sourceUrl.value.trim())
 const fileTooLarge = computed(() => !!file.value && file.value.size > MAX_FILE_BYTES)
 const fileError = computed(() => (fileTooLarge.value ? FILE_TOO_LARGE : fieldErrors.value.file))
@@ -162,7 +166,7 @@ const checklist = computed(() => {
         ? FILE_TOO_LARGE
         : 'ZIP 파일을 고르거나 저장소 주소를 입력하세요'
   } else if (!urlFormatOk.value) {
-    sourceText = '저장소 주소 형식이 아니에요 (예: https://github.com/owner/repo)'
+    sourceText = URL_FORMAT_ERROR
   }
   rows.push({ key: 'source', text: sourceText, done: hasSource.value && urlFormatOk.value })
   if (!scopeOk.value) {
@@ -358,6 +362,13 @@ function onUrlInput() {
   fieldErrors.value = { ...fieldErrors.value, sourceUrl: undefined }
 }
 
+/** 칸을 떠날 때 형식이 틀렸으면 바로 아래에도 알린다 (휴대폰에서는 "요청 전에 확인"이 멀다) */
+function onUrlBlur() {
+  if (hasSource.value && !urlFormatOk.value) {
+    fieldErrors.value = { ...fieldErrors.value, sourceUrl: URL_FORMAT_ERROR }
+  }
+}
+
 function onScopeInput(name) {
   fieldErrors.value = { ...fieldErrors.value, [name]: undefined }
 }
@@ -400,28 +411,22 @@ async function onSubmit() {
 }
 
 const inputClass =
-  'h-10 w-full rounded-sm border border-border bg-surface px-3 font-normal text-text aria-[invalid=true]:border-danger read-only:bg-bg read-only:text-text-muted focus-visible:outline-2 focus-visible:outline-primary'
+  'rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 w-full font-normal text-text aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-danger read-only:text-text-muted focus-visible:outline-2 focus-visible:outline-primary'
 // 고르는 카드 (보드 q-opt): 고르면 파란 선·연한 바탕·아래 3px 밑줄, 키보드 포커스는 카드 바깥 링
+// 고르는 카드 (UX-17 시안): 고르면 파란 테두리 4px·연파랑 바탕. 라디오는 카드 전체를 덮는 투명 칸이다 (누르기·키보드 그대로)
 const choiceClass =
-  'flex min-h-14 cursor-pointer items-start gap-2.5 rounded-md border-[1.5px] border-border bg-surface px-4 py-3.5 has-[:checked]:border-evidence has-[:checked]:bg-primary-soft has-[:checked]:shadow-[inset_0_-3px_0_var(--color-evidence)] has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50'
-const choiceInputClass = 'mt-1 size-[18px] shrink-0 accent-evidence'
+  'relative flex min-h-19 cursor-pointer flex-col justify-center rounded-[22px] border-4 border-transparent bg-field px-4 py-2.5 leading-snug transition-colors hover:bg-primary-soft has-[:checked]:border-evidence has-[:checked]:bg-primary-soft has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50'
+const choiceInputClass =
+  'absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed'
 </script>
 
 <template>
-  <section class="mx-auto flex max-w-[1080px] flex-col gap-6 py-8">
-    <div>
-      <h1>분석 요청</h1>
-      <!-- UX-8 AC45: 한 줄 + 점 3개 -->
-      <MoreText
-        class="mt-2"
-        lead="AI로 만든 프로젝트를 ZIP으로 올리거나 공개 저장소 주소를 입력하면 주요 파일을 골라 내 수준에 맞게 설명해 드려요."
-        :points="REQUEST_POINTS"
-      />
-    </div>
+  <section class="flex flex-col gap-5 pt-6 pb-8 sm:gap-6 sm:pt-7">
+    <h1 class="m-0 text-xl font-black sm:text-2xl">분석할 코드를 골라 주세요</h1>
 
     <div
       v-if="hasProjectQuery"
-      class="rounded-md border border-border bg-surface px-4 py-3 text-sm"
+      class="rounded-md bg-surface px-4 py-3 text-sm"
       data-section="project"
     >
       <p v-if="projectLoading" class="text-text-muted" role="status">프로젝트를 불러오는 중…</p>
@@ -466,24 +471,24 @@ const choiceInputClass = 'mt-1 size-[18px] shrink-0 accent-evidence'
       </p>
     </div>
 
-    <!-- 폼이 격자 전체를 감싼다: 좁으면 입력 → 요청 전에 확인 → 요청 버튼 → 지원 코드 순서로 쌓이고 (NU-3 AC25),
-         1024 이상은 왼쪽 열에 입력(1·2행)·버튼(3행), 오른쪽 열에 확인(1행)·지원 코드(2행). 2행을 1fr로 두어 입력 카드의 남는 높이가 2행으로 가고 지원 코드가 확인 바로 아래 붙는다 -->
+    <!-- 좁으면 고르기 → 요청 전에 확인(동의·빠진 것·버튼) → 안내 순서로 쌓인다 (NU-3 AC25) -->
     <form
-      class="grid grid-cols-1 items-start gap-x-7 gap-y-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:grid-rows-[auto_1fr_auto]"
+      class="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]"
       novalidate
       @submit.prevent="onSubmit"
     >
       <div
-        class="flex min-w-0 flex-col gap-5 rounded-md border border-border bg-surface p-6 shadow-1 lg:col-start-1 lg:row-span-2 lg:row-start-1 dark:bg-surface-raised"
+        class="flex min-w-0 flex-col gap-4.5 rounded-md bg-surface p-5 sm:px-7 sm:py-6"
+        data-section="request-input"
       >
-        <p v-if="formError" class="text-danger" role="alert">{{ formError }}</p>
+        <p v-if="formError" class="m-0 font-semibold text-danger" role="alert">{{ formError }}</p>
         <!-- projectId 오류(저장소 주소가 다름·방식 불일치)는 고정된 입력 칸 대신 폼 위에 보인다 (P-1a AC5) -->
-        <p v-if="fieldErrors.projectId" class="text-sm text-danger" data-error="projectId">
+        <p v-if="fieldErrors.projectId" class="m-0 text-sm text-danger" data-error="projectId">
           {{ fieldErrors.projectId }}
         </p>
 
         <fieldset class="m-0 min-w-0 border-0 p-0">
-          <legend class="mb-2 font-semibold">입력 방식</legend>
+          <legend class="sr-only">입력 방식</legend>
           <div class="grid grid-cols-2 gap-2.5">
             <label v-for="item in SOURCES" :key="item.value" :class="choiceClass">
               <input
@@ -494,108 +499,112 @@ const choiceInputClass = 'mt-1 size-[18px] shrink-0 accent-evidence'
                 :disabled="locked && source !== item.value"
                 :class="choiceInputClass"
               />
-              <b class="font-bold">{{ item.label }}</b>
+              <b class="text-lg font-bold">{{ item.label }}</b>
+              <small class="text-sm">{{ item.hint }}</small>
             </label>
           </div>
         </fieldset>
 
-        <label v-if="isUrl" class="flex flex-col gap-1 font-semibold">
-          <span>저장소 주소</span>
-          <input
-            v-model="sourceUrl"
-            name="sourceUrl"
-            type="url"
-            inputmode="url"
-            autocomplete="off"
-            maxlength="500"
-            placeholder="https://github.com/owner/repo"
-            :class="inputClass"
-            :readonly="locked"
-            :aria-invalid="!!fieldErrors.sourceUrl"
-            @input="onUrlInput"
-          />
-          <small
-            v-if="fieldErrors.sourceUrl"
-            class="text-sm font-normal text-danger"
-            data-error="sourceUrl"
+        <div v-if="isUrl" class="motion-drop flex flex-col gap-2">
+          <label class="flex flex-col gap-2 font-semibold">
+            <span>저장소 주소</span>
+            <input
+              v-model="sourceUrl"
+              name="sourceUrl"
+              type="url"
+              inputmode="url"
+              autocomplete="off"
+              maxlength="500"
+              placeholder="https://github.com/owner/repo"
+              :class="inputClass"
+              :readonly="locked"
+              :aria-invalid="!!fieldErrors.sourceUrl"
+              @input="onUrlInput"
+              @blur="onUrlBlur"
+            />
+            <small
+              v-if="fieldErrors.sourceUrl"
+              class="text-sm font-semibold text-danger"
+              data-error="sourceUrl"
+            >
+              {{ fieldErrors.sourceUrl }}
+            </small>
+            <small class="text-sm font-normal text-text-muted">
+              공개 GitHub·GitLab(gitlab.com) 저장소의 기본 브랜치를 분석해요 (다른 브랜치·폴더는
+              아래 고급 칸). 저장소 주소만 입력하세요.
+            </small>
+            <small class="text-sm font-normal text-text-muted">
+              저장소 아카이브 200MB 이하 · 큰 저장소는 중요한 파일 30개를 골라 설명해요
+            </small>
+          </label>
+          <BaseDisclosure
+            v-model:open="advancedOpen"
+            label="고급: 브랜치·하위 폴더"
+            data-section="advanced-scope"
           >
-            {{ fieldErrors.sourceUrl }}
-          </small>
-          <small class="text-sm font-normal text-text-muted">
-            공개 GitHub·GitLab(gitlab.com) 저장소의 기본 브랜치를 분석해요 (다른 브랜치·폴더는 아래
-            고급 칸). 저장소 주소만 입력하세요.
-          </small>
-          <small class="text-sm font-normal text-text-muted">
-            저장소 아카이브 200MB 이하 · 큰 저장소는 중요한 파일 30개를 골라 설명해요
-          </small>
-        </label>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <label class="flex flex-col gap-1 font-semibold">
+                <span>브랜치</span>
+                <input
+                  v-model="branch"
+                  name="branch"
+                  type="text"
+                  autocomplete="off"
+                  maxlength="100"
+                  placeholder="비우면 기본 브랜치"
+                  :class="inputClass"
+                  :readonly="locked"
+                  :aria-invalid="!!branchMessage"
+                  @input="onScopeInput('branch')"
+                />
+                <small
+                  v-if="branchMessage"
+                  class="text-sm font-normal text-danger"
+                  data-error="branch"
+                >
+                  {{ branchMessage }}
+                </small>
+              </label>
+              <label class="flex flex-col gap-1 font-semibold">
+                <span>하위 폴더</span>
+                <input
+                  v-model="subdir"
+                  name="subdir"
+                  type="text"
+                  autocomplete="off"
+                  maxlength="200"
+                  placeholder="비우면 저장소 전체 (예: backend)"
+                  :class="inputClass"
+                  :readonly="locked"
+                  :aria-invalid="!!subdirMessage"
+                  @input="onScopeInput('subdir')"
+                />
+                <small
+                  v-if="subdirMessage"
+                  class="text-sm font-normal text-danger"
+                  data-error="subdir"
+                >
+                  {{ subdirMessage }}
+                </small>
+              </label>
+              <p class="m-0 text-sm font-normal text-text-muted sm:col-span-2">
+                주소·브랜치·폴더 조합마다 프로젝트가 따로 생겨요. 팀 프로젝트에는 기본 브랜치·전체로
+                분석한 것만 연결돼요.
+              </p>
+            </div>
+          </BaseDisclosure>
+        </div>
 
-        <BaseDisclosure
-          v-if="isUrl"
-          v-model:open="advancedOpen"
-          label="고급: 브랜치·하위 폴더"
-          data-section="advanced-scope"
-        >
-          <div class="flex flex-col gap-3">
-            <label class="flex flex-col gap-1 font-semibold">
-              <span>브랜치</span>
-              <input
-                v-model="branch"
-                name="branch"
-                type="text"
-                autocomplete="off"
-                maxlength="100"
-                placeholder="비우면 기본 브랜치"
-                :class="inputClass"
-                :readonly="locked"
-                :aria-invalid="!!branchMessage"
-                @input="onScopeInput('branch')"
-              />
-              <small
-                v-if="branchMessage"
-                class="text-sm font-normal text-danger"
-                data-error="branch"
-              >
-                {{ branchMessage }}
-              </small>
-            </label>
-            <label class="flex flex-col gap-1 font-semibold">
-              <span>하위 폴더</span>
-              <input
-                v-model="subdir"
-                name="subdir"
-                type="text"
-                autocomplete="off"
-                maxlength="200"
-                placeholder="비우면 저장소 전체 (예: backend)"
-                :class="inputClass"
-                :readonly="locked"
-                :aria-invalid="!!subdirMessage"
-                @input="onScopeInput('subdir')"
-              />
-              <small
-                v-if="subdirMessage"
-                class="text-sm font-normal text-danger"
-                data-error="subdir"
-              >
-                {{ subdirMessage }}
-              </small>
-            </label>
-            <p class="m-0 text-sm font-normal text-text-muted">
-              주소·브랜치·폴더 조합마다 프로젝트가 따로 생겨요. 팀 프로젝트에는 기본 브랜치·전체로
-              분석한 것만 연결돼요.
-            </p>
-          </div>
-        </BaseDisclosure>
-
-        <label v-if="!isUrl" class="flex flex-col gap-1 font-semibold">
-          <span>프로젝트 ZIP 파일</span>
-          <!-- UX-5: 브라우저 기본 파일 칸은 "Choose File No file chosen"처럼 영어로 보였다 → 한국어 버튼 + 고른 파일 이름·크기.
-               실제 입력(name=file)은 버튼 위에 투명하게 겹쳐 두어 누르기·키보드·시연 E2E(setInputFiles)가 그대로 된다 -->
-          <span class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 font-normal">
+        <div v-if="!isUrl" class="flex flex-col gap-2">
+          <!-- UX-5·UX-17: 점선 칸 어디를 눌러도(끌어다 놓아도) 파일을 고른다. 실제 입력(name=file)이 칸 전체를 투명하게 덮어
+               누르기·키보드·시연 E2E(setInputFiles)가 그대로 된다 -->
+          <label
+            class="relative flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 rounded-[24px] border-[3px] border-dashed px-5 py-4 transition-colors hover:bg-primary-soft has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
+            :class="fileError ? 'border-danger' : file ? 'border-evidence' : 'border-border-input'"
+          >
+            <span class="sr-only">프로젝트 ZIP 파일</span>
             <span
-              class="relative inline-flex min-h-11 shrink-0 items-center rounded-sm border bg-surface px-4 font-semibold text-text has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary hover:bg-primary-soft"
-              :class="fileError ? 'border-danger' : 'border-border-input'"
+              class="inline-flex min-h-13 shrink-0 items-center rounded-full bg-field px-6 font-bold"
               data-role="file-button"
             >
               <!-- 보이는 글은 읽지 않는다: 입력의 이름은 "프로젝트 ZIP 파일", 고른 파일은 브라우저가 읽는다 -->
@@ -610,7 +619,7 @@ const choiceInputClass = 'mt-1 size-[18px] shrink-0 accent-evidence'
               />
             </span>
             <span
-              class="min-w-0 text-sm break-all"
+              class="min-w-0 flex-1 basis-32 font-semibold break-all"
               :class="file ? 'text-text' : 'text-text-muted'"
               data-field="file-name"
               aria-hidden="true"
@@ -618,27 +627,23 @@ const choiceInputClass = 'mt-1 size-[18px] shrink-0 accent-evidence'
                 file ? `${file.name} · ${formatBytes(file.size)}` : '아직 고른 파일이 없어요'
               }}</span
             >
-          </span>
-          <small v-if="fileError" class="text-sm font-normal text-danger" data-error="file">
+          </label>
+          <small v-if="fileError" class="text-sm font-semibold text-danger" data-error="file">
             {{ fileError }}
           </small>
-          <small v-else class="text-sm font-normal text-text-muted">
+          <small v-else class="text-sm text-text-muted">
             ZIP {{ MAX_ZIP_MB }}MB 이하 · 큰 프로젝트는 중요한 파일 30개를 골라 설명해요
           </small>
-          <small
-            v-if="showZipTeamNote"
-            class="text-sm font-normal text-text-muted"
-            data-message="zip-team"
+          <small v-if="showZipTeamNote" class="text-sm text-text-muted" data-message="zip-team"
             >ZIP 분석은 팀 프로젝트에 연결되지 않아요. 팀과 함께 보려면 저장소 주소로
             분석하세요.</small
           >
-        </label>
+        </div>
 
         <fieldset class="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
-          <legend class="mb-2 font-semibold">설명 수준</legend>
-          <!-- AU-1 AC49: 1024에서 글자가 세로로 쌓이지 않게 카드 최소 폭 200px(좁으면 세로), 한글은 단어 단위로 -->
+          <legend class="mb-2.5 text-lg font-bold">설명 수준</legend>
           <div
-            class="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-2.5 break-keep"
+            class="grid grid-cols-[repeat(auto-fit,minmax(min(180px,100%),1fr))] gap-2.5 break-keep"
             data-role="level-cards"
           >
             <label v-for="item in LEVELS" :key="item.value" :class="choiceClass">
@@ -649,83 +654,98 @@ const choiceInputClass = 'mt-1 size-[18px] shrink-0 accent-evidence'
                 :value="item.value"
                 :class="choiceInputClass"
               />
-              <span class="flex flex-col gap-0.5">
-                <b class="font-bold">{{ item.label }}</b>
-                <small class="text-sm leading-snug font-normal text-text-muted">{{
-                  item.description
-                }}</small>
-              </span>
+              <b class="text-lg font-bold">{{ item.label }}</b>
+              <small class="text-sm leading-snug">{{ item.description }}</small>
             </label>
           </div>
-          <small v-if="fieldErrors.level" class="text-sm text-danger" data-error="level">
+          <small
+            v-if="fieldErrors.level"
+            class="text-sm font-semibold text-danger"
+            data-error="level"
+          >
             {{ fieldErrors.level }}
           </small>
         </fieldset>
 
-        <!-- WP-5 AC32: 무엇을 중점으로 볼지 (선택, 200자) -->
-        <label class="flex flex-col gap-1 font-semibold">
-          <span>중점 (선택)</span>
-          <input
-            v-model="focus"
-            name="focus"
-            type="text"
-            autocomplete="off"
-            :maxlength="FOCUS_MAX"
-            placeholder="예: 로그인과 권한 처리 위주로"
-            :class="inputClass"
-            :aria-invalid="!!fieldErrors.focus"
-            :aria-describedby="`${focusId}-count`"
-            @input="onScopeInput('focus')"
-          />
-          <small
-            :id="`${focusId}-count`"
-            class="text-sm font-normal text-text-muted"
-            data-role="focus-count"
-          >
-            {{ focus.length }}/{{ FOCUS_MAX }}자 · 적으면 이 부분을 먼저 골라 설명해요
-          </small>
-          <small
-            v-if="fieldErrors.focus"
-            class="text-sm font-normal text-danger"
-            data-error="focus"
-          >
-            {{ fieldErrors.focus }}
-          </small>
-        </label>
-
-        <!-- AU-1 AC61: "모든 파일 해설"은 동의 박스 밖 분석 옵션이다 -->
-        <fieldset class="m-0 flex flex-col gap-2 border-0 p-0 text-sm" data-role="analysis-options">
-          <legend class="mb-1 font-semibold">분석 옵션</legend>
-          <label class="flex items-start gap-2">
+        <div class="mt-auto flex flex-wrap items-start gap-x-6 gap-y-4">
+          <!-- WP-5 AC32: 무엇을 중점으로 볼지 (선택, 200자) -->
+          <label class="flex min-w-0 flex-[1.3_1_260px] flex-col gap-2 font-semibold">
+            <span>중점 (선택)</span>
             <input
-              v-model="fullAnalysis"
-              type="checkbox"
-              role="switch"
-              name="fullAnalysis"
-              class="mt-1"
-              :aria-checked="fullAnalysis"
-              aria-describedby="full-analysis-hint"
+              v-model="focus"
+              name="focus"
+              type="text"
+              autocomplete="off"
+              :maxlength="FOCUS_MAX"
+              placeholder="예: 로그인과 권한 처리 위주로"
+              :class="inputClass"
+              :aria-invalid="!!fieldErrors.focus"
+              :aria-describedby="`${focusId}-count`"
+              @input="onScopeInput('focus')"
             />
-            <span class="flex flex-col">
-              <span class="font-semibold">모든 파일 해설</span>
-              <span id="full-analysis-hint" class="text-text-muted">
-                {{
-                  fullAnalysis
-                    ? '자세히 설명할 파일 말고 나머지 코드 파일에도 짧은 해설과 폴더별 요약을 붙여요. 분석이 끝난 뒤 이어서 채워요.'
-                    : '분석 때는 자세히 설명할 파일만 보내요. 나중에 결과 화면에서 켤 수 있어요.'
-                }}
-              </span>
-            </span>
+            <small
+              :id="`${focusId}-count`"
+              class="text-sm font-normal text-text-muted"
+              data-role="focus-count"
+            >
+              {{ focus.length }}/{{ FOCUS_MAX }}자 · 적으면 이 부분을 먼저 골라 설명해요
+            </small>
+            <small
+              v-if="fieldErrors.focus"
+              class="text-sm font-semibold text-danger"
+              data-error="focus"
+            >
+              {{ fieldErrors.focus }}
+            </small>
           </label>
-        </fieldset>
 
-        <div class="flex flex-col gap-2 rounded-sm bg-bg p-4 text-sm" data-role="consent-box">
+          <!-- AU-1 AC61: "모든 파일 해설"은 동의 박스 밖 분석 옵션이다 -->
+          <fieldset
+            class="m-0 min-w-0 flex-[1_1_260px] border-0 p-0 text-sm"
+            data-role="analysis-options"
+          >
+            <legend class="mb-2 text-base font-semibold">분석 옵션</legend>
+            <label class="flex min-h-13 cursor-pointer items-center gap-3 text-base">
+              <input
+                v-model="fullAnalysis"
+                type="checkbox"
+                role="switch"
+                name="fullAnalysis"
+                :class="SWITCH_CLASS"
+                :aria-checked="fullAnalysis"
+                aria-describedby="full-analysis-hint"
+              />
+              <span class="font-semibold">모든 파일 해설</span>
+            </label>
+            <p id="full-analysis-hint" class="m-0 text-text-muted">
+              {{
+                fullAnalysis
+                  ? '나머지 코드 파일에도 짧은 해설과 폴더별 요약을 붙여요. 분석이 끝난 뒤 이어서 채워요.'
+                  : '분석 때는 자세히 설명할 파일만 보내요. 나중에 결과 화면에서 켤 수 있어요.'
+              }}
+            </p>
+          </fieldset>
+        </div>
+      </div>
+
+      <aside
+        class="flex min-w-0 flex-col gap-4 rounded-md bg-surface-2 p-5 sm:p-7"
+        aria-labelledby="request-check-heading"
+      >
+        <h2 id="request-check-heading" class="m-0 text-lg font-bold sm:text-[1.5rem]">
+          요청 전에 확인
+        </h2>
+        <div class="flex flex-col gap-1" data-role="consent-box">
           <!-- AU-1 AC61: 동의 박스 제목은 한 문장 (AX-1 AC1 도식을 문장으로). 긴 안내는 "자세히" 안으로 -->
           <p class="m-0 font-semibold" data-role="transfer-flow">
             내 코드는 비밀값을 가린 뒤 OpenAI로 보내 설명을 만들어요
           </p>
-          <details data-role="transfer-detail">
-            <summary class="cursor-pointer font-semibold">자세히</summary>
+          <details class="text-sm" data-role="transfer-detail">
+            <summary
+              class="inline-flex min-h-11 cursor-pointer items-center font-semibold underline underline-offset-4"
+            >
+              자세히
+            </summary>
             <!-- WP-3 AC10: 사용자에게는 내부 이름(SSAFY GMS) 대신 "교육용 AI 게이트웨이"로 쓴다.
                O-1c AC9: 기본은 OpenAI 직접 호출, 게이트웨이는 장애 때 폴백.
                #544: 전송 범위는 BE 코드가 정본이다. 선정 파일은 SecretRedactor 가림만,
@@ -767,65 +787,80 @@ const choiceInputClass = 'mt-1 size-[18px] shrink-0 accent-evidence'
               </p>
             </div>
           </details>
-          <label class="flex items-start gap-2 font-semibold">
-            <input v-model="consent" type="checkbox" name="consent" class="mt-1" />
+          <label class="flex min-h-11 cursor-pointer items-center gap-3 font-semibold">
+            <input
+              v-model="consent"
+              type="checkbox"
+              name="consent"
+              class="size-6 shrink-0 cursor-pointer accent-primary"
+            />
             <span>위 내용을 확인했고 코드 전송에 동의합니다.</span>
           </label>
-          <small v-if="fieldErrors.consent" class="text-danger" data-error="consent">
+          <small
+            v-if="fieldErrors.consent"
+            class="text-sm font-semibold text-danger"
+            data-error="consent"
+          >
             {{ fieldErrors.consent }}
           </small>
         </div>
-      </div>
 
-      <aside
-        class="flex flex-col gap-1 rounded-md border border-border bg-surface p-5 shadow-1 lg:col-start-2 lg:row-start-1 dark:bg-surface-raised"
-        aria-labelledby="request-check-heading"
-      >
-        <h2 id="request-check-heading" class="m-0 text-lg">요청 전에 확인</h2>
-        <ul
-          id="missing-list"
-          class="m-0 flex list-none flex-col ps-0 text-text-muted"
-          data-section="missing"
-        >
-          <li
-            v-for="row in checklist"
-            :key="row.key"
-            class="flex gap-2.5 border-t border-border py-2 first:border-t-0"
-            :class="{ 'text-text': !row.done }"
-            :data-row="row.key"
-            :data-done="row.done ? 'true' : 'false'"
+        <div class="mt-auto flex flex-col gap-3">
+          <ul
+            id="missing-list"
+            class="m-0 flex list-none flex-col gap-1 p-0"
+            data-section="missing"
           >
-            <StateIcon :state="row.done ? 'done' : 'todo'" />
-            <span
-              ><span class="sr-only">{{ row.done ? '됨: ' : '남음: ' }}</span
-              >{{ row.text }}</span
+            <li
+              v-for="row in checklist"
+              :key="row.key"
+              class="flex items-start gap-2.5"
+              :class="row.done ? 'text-text-muted' : 'font-semibold'"
+              :data-row="row.key"
+              :data-done="row.done ? 'true' : 'false'"
             >
-          </li>
-        </ul>
-        <p v-if="ready" class="m-0 pt-1 text-sm font-semibold text-success" data-message="ready">
-          요청할 수 있어요
-        </p>
+              <StateIcon :state="row.done ? 'done' : 'todo'" />
+              <span
+                ><span class="sr-only">{{ row.done ? '됨: ' : '남음: ' }}</span
+                >{{ row.text }}</span
+              >
+            </li>
+          </ul>
+          <p v-if="ready" class="m-0 text-sm font-semibold text-success" data-message="ready">
+            요청할 수 있어요
+          </p>
+          <BaseButton
+            type="submit"
+            class="min-h-16! w-full text-lg! disabled:bg-rail/70!"
+            :disabled="!canSubmit"
+            :loading="submitting"
+            :loading-label="submitLoadingLabel"
+            :aria-describedby="submitDescribedBy"
+          >
+            분석 요청<ArrowRight class="size-5.5" stroke-width="3" aria-hidden="true" />
+          </BaseButton>
+          <div class="flex flex-wrap gap-x-3 gap-y-1">
+            <AiRemainingNote id="ai-remaining-analysis" kind="ANALYSIS" fresh />
+            <p v-if="estimateLabel" class="m-0 text-xs text-text-muted" data-message="estimate">
+              {{ estimateLabel }}
+            </p>
+          </div>
+        </div>
       </aside>
 
-      <div class="flex flex-col items-start gap-2 lg:col-start-1 lg:row-start-3">
-        <BaseButton
-          type="submit"
-          :disabled="!canSubmit"
-          :loading="submitting"
-          :loading-label="submitLoadingLabel"
-          :aria-describedby="submitDescribedBy"
-        >
-          분석 요청
-        </BaseButton>
-        <AiRemainingNote id="ai-remaining-analysis" kind="ANALYSIS" fresh />
-        <p v-if="estimateLabel" class="m-0 text-sm text-text-muted" data-message="estimate">
-          {{ estimateLabel }}
-        </p>
-      </div>
-
-      <section
-        class="rounded-md border border-border bg-surface p-5 shadow-1 lg:col-start-2 lg:row-start-2 dark:bg-surface-raised"
-      >
+      <section class="grid min-w-0 gap-x-10 gap-y-2 lg:col-span-2 lg:grid-cols-2">
+        <details data-section="request-points">
+          <summary
+            class="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-semibold hover:underline [&::-webkit-details-marker]:hidden"
+          >
+            <span aria-hidden="true" class="font-mono">▸</span>분석하면 무엇을 볼 수 있나요
+          </summary>
+          <!-- UX-8 AC45: 한 줄 + 점 3개 -->
+          <MoreText
+            lead="AI로 만든 프로젝트를 ZIP으로 올리거나 공개 저장소 주소를 입력하면 주요 파일을 골라 내 수준에 맞게 설명해 드려요."
+            :points="REQUEST_POINTS"
+          />
+        </details>
         <BaseDisclosure label="분석할 수 있는 코드" data-section="supported-stacks">
           <div class="flex flex-col gap-2 text-sm">
             <p class="m-0">구조와 실행 흐름까지 봐요</p>

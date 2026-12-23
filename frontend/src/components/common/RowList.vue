@@ -6,11 +6,11 @@ defineProps({
   error: { type: String, default: '' },
   empty: { type: Boolean, default: false },
   emptyMessage: { type: String, default: '아직 내용이 없어요' },
-  // UX-9: 화면 본문에 바로 놓인 목록은 흰 틀(테두리·그림자) 안에 넣어 바탕과 구분한다. 카드·패널 안 목록은 그대로(틀 없음)
+  // UX-9: 화면 본문에 바로 놓인 목록은 흰 판 안에 넣어 바탕과 구분한다. 카드·패널 안 목록은 그대로(틀 없음)
   framed: { type: Boolean, default: false },
 })
 
-const FRAME = 'rounded-md border border-border bg-surface shadow-1 dark:bg-surface-raised'
+const FRAME = 'rounded-md bg-surface'
 
 const emit = defineEmits(['retry'])
 </script>
@@ -33,7 +33,7 @@ const emit = defineEmits(['retry'])
     <p class="m-0 text-danger">{{ error }}</p>
     <button
       type="button"
-      class="h-8 rounded-sm border border-border bg-surface px-3 text-sm font-semibold text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-text"
+      class="min-h-11 rounded-full border-0 bg-field px-4.5 text-sm font-semibold text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-text"
       @click="emit('retry')"
     >
       다시 시도

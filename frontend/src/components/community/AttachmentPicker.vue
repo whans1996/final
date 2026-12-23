@@ -128,20 +128,20 @@ function clear() {
 
 <template>
   <!-- NU-1h AC-H1 (시안 Q-Social 글쓰기): 첨부 고르기는 알약 라디오, 입력은 1.5px 선. 연출 없음 -->
-  <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
-    <legend class="mb-2 p-0 text-sm font-bold">첨부 (선택)</legend>
-    <div class="flex flex-wrap items-center gap-3">
+  <fieldset class="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
+    <legend class="mb-3 p-0 text-lg font-bold">첨부 (선택)</legend>
+    <div class="flex flex-col gap-2">
       <label
         v-for="option in MODES"
         :key="option.value"
-        class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-[1.5px] border-border px-3.5 text-sm has-checked:border-primary"
+        class="flex min-h-13 cursor-pointer items-center gap-3 rounded-full bg-field px-5 font-semibold transition-colors hover:bg-primary-soft has-checked:ring-3 has-checked:ring-primary has-checked:ring-inset has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
       >
         <input
           type="radio"
           name="attachmentMode"
           :value="option.value"
           :checked="mode === option.value"
-          class="m-0 size-[18px] accent-primary"
+          class="m-0 size-5 accent-primary"
           @change="selectMode(option.value)"
         />
         {{ option.label }}
@@ -150,13 +150,13 @@ function clear() {
 
     <div
       v-if="modelValue"
-      class="mt-1 inline-flex max-w-full items-center gap-2 self-start rounded-full border border-primary px-3 py-1 text-primary"
+      class="mt-1 inline-flex max-w-full items-center gap-2 self-start rounded-full bg-primary-soft py-0.5 ps-5 pe-1 font-semibold text-primary"
       data-role="attachment-chip"
     >
       <span class="truncate">{{ ATTACHMENT_ICONS[modelValue.type] }} {{ modelValue.label }}</span>
       <button
         type="button"
-        class="inline-flex min-h-8 min-w-8 cursor-pointer items-center justify-center border-0 bg-transparent text-text"
+        class="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center border-0 bg-transparent text-text"
         data-action="clear-attachment"
         aria-label="첨부 해제"
         @click="clear"
@@ -165,7 +165,7 @@ function clear() {
       </button>
     </div>
 
-    <div v-else-if="mode === 'analysis'" class="mt-3">
+    <div v-else-if="mode === 'analysis'" class="motion-drop mt-1 flex flex-col gap-2">
       <p v-if="analyses === null" class="text-text-muted">불러오는 중…</p>
       <p v-else-if="analysesError" class="text-danger" data-role="attachment-error">
         {{ analysesError }}
@@ -177,7 +177,7 @@ function clear() {
         v-else
         name="analysisId"
         aria-label="첨부할 분석"
-        class="min-h-12 w-full max-w-full rounded-sm border-[1.5px] border-border-input bg-surface px-3.5 text-text focus:border-primary"
+        class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 w-full max-w-full text-text"
         @change="onAnalysisChange"
       >
         <option value="">분석을 고르세요</option>
@@ -193,7 +193,7 @@ function clear() {
       <p v-if="hasPrivate" class="text-text-muted" data-role="private-hint">{{ PRIVATE_HINT }}</p>
     </div>
 
-    <div v-else-if="mode === 'concept'" class="mt-3">
+    <div v-else-if="mode === 'concept'" class="motion-drop mt-1 flex flex-col gap-2">
       <div class="flex gap-2">
         <input
           v-model="keyword"
@@ -202,7 +202,7 @@ function clear() {
           maxlength="50"
           placeholder="카드 이름으로 찾기"
           aria-label="개념 카드 검색어"
-          class="min-h-12 min-w-0 flex-1 rounded-sm border-[1.5px] border-border-input bg-surface px-3.5 text-text placeholder:text-text-muted focus:border-primary"
+          class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 min-w-0 flex-1 text-text placeholder:text-text-muted"
           @keydown.enter.prevent="searchNow"
         />
         <BaseButton
@@ -220,12 +220,12 @@ function clear() {
       <p v-else-if="concepts && concepts.length === 0" class="text-text-muted">
         검색 결과가 없어요
       </p>
-      <ul v-else-if="concepts" class="mt-3 mb-0 flex list-none flex-wrap gap-2 p-0">
+      <ul v-else-if="concepts" class="m-0 flex list-none flex-wrap gap-2 p-0">
         <li v-for="concept in concepts" :key="concept.id">
           <!-- 이름과 분류를 한 칸에 담는 고르기 칩이라 BaseButton 대신 토큰 클래스로 둔다 (CD-1b AC8) -->
           <button
             type="button"
-            class="cursor-pointer rounded-sm border border-border bg-surface px-3 py-2 text-text hover:bg-bg"
+            class="min-h-11 rounded-full border-0 bg-field px-5 py-2 cursor-pointer text-text hover:bg-primary-soft"
             :data-concept-option="concept.id"
             @click="chooseConcept(concept)"
           >

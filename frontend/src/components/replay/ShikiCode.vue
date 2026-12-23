@@ -6,7 +6,7 @@ let warned = false
 <script setup>
 // 문법 색이 칠해진 코드 상자 (U-1a AC5·AC6). 줄 구조는 analysis/CodeViewer와 같다 (data-line, 줄 번호 aria-hidden,
 // 범위 줄 data-highlighted + bg-highlight-line). 토큰은 span으로 그리고 v-html을 쓰지 않는다.
-// 색은 Shiki 토큰의 --shiki-light·--shiki-dark 변수를 .dark에서 바꿔 쓴다 (아래 scoped 스타일).
+// 코드 창은 테마와 상관없이 밤 바탕이라(UX-17) 색은 늘 Shiki 토큰의 --shiki-dark를 쓴다 (아래 scoped 스타일).
 // Shiki를 아직 못 불러왔거나 실패하면 같은 구조의 평문으로 그리고, 형광펜·스크롤은 그대로 한다.
 // CodeViewer와 달리 상자 안에서 세로로도 스크롤하고(max-h), 범위 첫 줄을 상자 가운데로 옮긴다.
 // animate가 true면 형광펜을 0.3초 동안 왼쪽에서 오른쪽으로 칠하고 smooth로 스크롤한다 (reduced-motion이면 부르는 쪽이 false).
@@ -127,7 +127,7 @@ watch(
 <template>
   <div
     ref="root"
-    class="relative max-h-[28rem] max-w-full overflow-auto rounded-md border border-border bg-code-bg text-code-text"
+    class="relative max-h-[28rem] max-w-full overflow-auto rounded-md bg-night text-night-text [--vn-highlight-line:var(--vn-highlight-night)]"
     role="region"
     data-code-box
     :aria-label="label"
@@ -136,7 +136,7 @@ watch(
     <button
       v-if="foldCount"
       type="button"
-      class="flex w-full items-center gap-2 border-b border-border px-4 py-1.5 text-left font-mono text-xs text-text-muted hover:bg-primary-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+      class="flex w-full items-center gap-2 border-b border-night-line px-4 py-1.5 text-left font-mono text-xs text-night-muted hover:bg-night-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
       data-action="toggle-fold"
       :aria-expanded="folded ? 'false' : 'true'"
       :aria-controls="foldId"
@@ -147,7 +147,7 @@ watch(
     </button>
     <p
       v-if="view.notice"
-      class="m-0 border-b border-border px-4 py-1.5 font-mono text-xs text-text-muted"
+      class="m-0 border-b border-night-line px-4 py-1.5 font-mono text-xs text-night-muted"
       data-message="code-window"
     >
       {{ view.notice }}
@@ -161,12 +161,13 @@ watch(
       class="block pr-4"
       :class="{
         'bg-highlight-line': highlighted(line.no),
+        'shadow-[inset_3px_0_0_var(--vn-way)]': highlighted(line.no),
         'replay-sweep': animate && highlighted(line.no),
       }"
       :data-line="line.no"
       :data-highlighted="highlighted(line.no) ? 'true' : undefined"
     ><span
-      class="mr-3 inline-block min-w-[3.5em] border-r border-border pr-2 text-right text-text-muted select-none"
+      class="mr-3 inline-block min-w-[3.5em] border-r border-night-line pr-2 text-right text-night-muted select-none"
       aria-hidden="true"
     >{{ line.no }}</span><template v-if="rows[line.no - 1]"><span
       v-for="(token, t) in rows[line.no - 1]"
@@ -181,16 +182,12 @@ watch(
 <style scoped>
 /* 코드 하이라이트·애니메이션은 토큰으로 안 되어 scoped 예외 (frontend/CLAUDE.md) */
 .shiki-token {
-  color: var(--shiki-light);
-}
-
-:root.dark .shiki-token {
   color: var(--shiki-dark);
 }
 
 .replay-sweep {
   background-color: transparent;
-  background-image: linear-gradient(var(--color-highlight-line), var(--color-highlight-line));
+  background-image: linear-gradient(var(--vn-highlight-line), var(--vn-highlight-line));
   background-repeat: no-repeat;
   background-size: 100% 100%;
   animation: replay-sweep 0.3s ease-out both;

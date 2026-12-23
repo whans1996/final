@@ -200,7 +200,7 @@ async function grade(value) {
           :min="today"
           :max="maxDate"
           aria-label="새 복습 날짜"
-          class="h-11 rounded-sm border-[1.5px] border-border-input bg-surface px-3 text-text"
+          class="h-11 rounded-full border-[1.5px] border-border-input bg-field px-3 text-text"
           data-role="plan-date"
         />
         <BaseButton

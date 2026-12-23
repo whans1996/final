@@ -109,12 +109,12 @@ describe('CommandPalette 열기·닫기 (WP-12b AC9)', () => {
     expect(paletteOpen.value).toBe(false)
   })
 
-  it('AC9 헤더 버튼은 키캡을 보이고 누르면 연다', async () => {
+  it('AC9 UX-17 헤더 찾기 단추는 단축키를 이름에 담은 둥근 단추이고 누르면 연다', async () => {
     const w = await mountPalette()
 
     const button = w.get('[data-action="open-palette"]')
-    expect(button.find('kbd').exists()).toBe(true)
-    expect(button.classes()).toEqual(expect.arrayContaining(['hidden', 'sm:inline-flex']))
+    expect(button.attributes('aria-label')).toBe('찾기 (Ctrl K)')
+    expect(button.classes()).toEqual(expect.arrayContaining(['size-11', 'rounded-full']))
     await button.trigger('click')
     await flushPromises()
 

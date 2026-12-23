@@ -4,7 +4,7 @@
 // 프로젝트가 1개면 자동으로 고르고, 0개면 팀 상세(SC-23)에서 등록하라고 안내한다.
 // 기간·프로젝트를 빨리 바꿀 때 늦게 온 응답은 버린다 (useLatestRequest). 404 TEAM_404면 팀 목록으로 간다.
 // 탭 "현황"·"질문"(P13 AC26, ?tab=questions). 담당 지도의 "이 폴더 담당자에게 질문하기"는 질문 탭에 채워진 쓰기 창을 연다.
-// NU-3 C4: 현황 탭 순서는 약한 곳(AC18, 같은 응답의 담당 지도 폴더) → 요약 4칸(AC19) → 멤버 한 줄(AC20) → 담당 지도.
+// 현황 탭 순서(UX-17 시안 TeamStatus): 요약 4칸(AC19) → 약한 곳(AC18, 같은 응답의 담당 지도 폴더)·주간 추이 → 멤버 한 줄(AC20) → 담당 지도.
 // 팀 프로젝트 화면의 "담당자에게 묻기"(AC21)는 ?tab=questions&ask=<userId>&path=<폴더>로 와서 채워진 쓰기 창을 열고 ask·path를 지운다.
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -137,23 +137,27 @@ function onProjectChange(event) {
 </script>
 
 <template>
-  <article class="flex min-w-0 flex-col gap-6 py-8">
-    <BackLink :to="`/teams/${teamId}`" data-action="back-to-team">팀으로</BackLink>
+  <article class="flex min-w-0 flex-col gap-4 pt-4 pb-8 sm:gap-5 sm:pt-5">
+    <BackLink class="-mb-3" :to="`/teams/${teamId}`" data-action="back-to-team">팀으로</BackLink>
 
-    <header class="flex flex-wrap items-end justify-between gap-3">
+    <header class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-col gap-1">
-        <h1 class="m-0">팀 현황</h1>
+        <h1 class="m-0 text-xl font-black sm:text-2xl">팀 현황</h1>
         <p v-if="data" class="m-0 text-sm text-text-muted" data-role="period">
           {{ data.from }} ~ {{ data.to }}
         </p>
       </div>
-      <div class="flex gap-1" role="group" aria-label="기간">
+      <div
+        class="flex w-max max-w-full gap-0.5 overflow-x-auto rounded-full bg-field p-1"
+        role="group"
+        aria-label="기간"
+      >
         <button
           v-for="d in TEAM_STATUS_DAYS"
           :key="d"
           type="button"
-          class="h-8 rounded-sm border px-3 text-sm font-semibold"
-          :class="d === days ? 'border-text bg-text text-bg' : 'border-border bg-surface text-text'"
+          class="min-h-11 shrink-0 cursor-pointer rounded-full border-0 px-5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+          :class="d === days ? 'bg-ink text-bg' : 'bg-transparent text-text hover:bg-primary-soft'"
           :aria-pressed="d === days ? 'true' : 'false'"
           :data-days="d"
           @click="replaceQuery({ days: String(d) })"
@@ -166,19 +170,28 @@ function onProjectChange(event) {
     <AsyncState :loading="loading" :error="loadError" @retry="load">
       <BaseTabs v-if="data" v-model="tab" :items="TABS" label="팀 현황 보기">
         <template #status>
-          <div class="flex min-w-0 flex-col gap-6">
-            <WeakSpots
-              v-if="showWeakSpots"
-              :folders="data.map.folders"
-              :me-id="me?.userId ?? null"
-              @ask="onAsk"
-            />
+          <div class="flex min-w-0 flex-col gap-4 sm:gap-5">
             <TeamStatusSummary :summary="data.summary" />
-            <!-- AU-1 AC50 최근 4주 추이 (합계를 숨기는 팀은 weekly가 null) -->
-            <TeamWeeklyBars v-if="data.weekly?.length" :weeks="data.weekly" />
+            <div
+              class="grid gap-4 sm:gap-5 lg:items-start"
+              :class="
+                showWeakSpots && data.weekly?.length
+                  ? 'lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]'
+                  : ''
+              "
+            >
+              <WeakSpots
+                v-if="showWeakSpots"
+                :folders="data.map.folders"
+                :me-id="me?.userId ?? null"
+                @ask="onAsk"
+              />
+              <!-- AU-1 AC50 최근 4주 추이 (합계를 숨기는 팀은 weekly가 null) -->
+              <TeamWeeklyBars v-if="data.weekly?.length" :weeks="data.weekly" />
+            </div>
 
-            <section class="flex min-w-0 flex-col gap-3">
-              <h2 class="m-0 text-lg">멤버</h2>
+            <section class="flex min-w-0 flex-col gap-2 rounded-md bg-surface p-5 sm:p-7">
+              <h2 class="m-0 text-lg font-bold">멤버</h2>
               <TeamMemberStatusList
                 :members="data.members"
                 :folders="data.map?.folders ?? null"
@@ -186,14 +199,17 @@ function onProjectChange(event) {
               />
             </section>
 
-            <section class="flex min-w-0 flex-col gap-3" data-section="ownership-map">
+            <section
+              class="flex min-w-0 flex-col gap-3 rounded-md bg-surface p-5 sm:p-7"
+              data-section="ownership-map"
+            >
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 class="m-0 text-lg">담당 지도</h2>
+                <h2 class="m-0 text-lg font-bold">담당 지도</h2>
                 <label v-if="data.projects.length > 1" class="flex items-center gap-2 text-sm">
                   <span class="text-text-muted">팀 프로젝트</span>
                   <select
                     name="project"
-                    class="h-8 rounded-sm border border-border bg-surface px-2"
+                    class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13"
                     :value="projectId == null ? '' : String(projectId)"
                     @change="onProjectChange"
                   >

@@ -94,12 +94,12 @@ watch(
         <li
           v-for="item in attempts"
           :key="item.attemptId"
-          class="min-w-0 rounded-md border border-border bg-surface"
+          class="min-w-0 rounded-sm bg-field"
           :data-attempt="item.attemptId"
         >
           <button
             type="button"
-            class="flex w-full items-center justify-between gap-3 rounded-md px-4 py-2 text-start hover:bg-bg"
+            class="flex w-full items-center justify-between min-h-12 cursor-pointer gap-3 rounded-sm border-0 bg-transparent px-5 py-2 text-start text-text transition-colors hover:bg-primary-soft"
             :aria-expanded="openId === item.attemptId ? 'true' : 'false'"
             data-action="toggle-attempt"
             @click="toggle(item.attemptId)"
@@ -110,7 +110,7 @@ watch(
 
           <div
             v-if="openId === item.attemptId"
-            class="border-t border-border p-4"
+            class="motion-drop rounded-b-sm bg-surface p-5"
             data-part="detail"
           >
             <AsyncState
@@ -120,7 +120,7 @@ watch(
             >
               <ol
                 v-if="details[item.attemptId]?.data"
-                class="m-0 flex list-none flex-col gap-4 p-0"
+                class="m-0 flex list-none flex-col gap-10 p-0"
               >
                 <QuizQuestion
                   v-for="r in details[item.attemptId].data.results"

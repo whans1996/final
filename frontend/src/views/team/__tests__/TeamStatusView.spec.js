@@ -340,16 +340,16 @@ describe('TeamStatusView SC-41 팀 현황 (WP-10)', () => {
       ],
     }
 
-    it('AC18 순서가 h1 → 약한 곳 → 요약 → 멤버 → 담당 지도다', async () => {
+    it('AC18 순서가 h1 → 요약 → 약한 곳 → 멤버 → 담당 지도다 (UX-17 시안 TeamStatus)', async () => {
       teamsApi.fetchTeamStatus.mockResolvedValue(status({ projectId: 12, map: WEAK_MAP }))
       const { wrapper } = await mountView('/teams/12/status?project=12')
 
       expect(wrapper.get('h1').text()).toBe('팀 현황')
       const html = wrapper.html()
       const at = (s) => html.indexOf(s)
-      expect(at('data-section="weak-spots"')).toBeGreaterThan(at('<h1'))
-      expect(at('data-section="weak-spots"')).toBeLessThan(at('data-role="team-summary"'))
-      expect(at('data-role="team-summary"')).toBeLessThan(at('data-member-row'))
+      expect(at('data-role="team-summary"')).toBeGreaterThan(at('<h1'))
+      expect(at('data-role="team-summary"')).toBeLessThan(at('data-section="weak-spots"'))
+      expect(at('data-section="weak-spots"')).toBeLessThan(at('data-member-row'))
       expect(at('data-member-row')).toBeLessThan(at('data-section="ownership-map"'))
       // 시연 선택자
       expect(wrapper.find('[data-member-row] [data-role="me"]').exists()).toBe(true)

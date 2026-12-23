@@ -229,7 +229,10 @@ onBeforeUnmount(() => {
 
 <template>
   <section :class="compact ? 'mt-4 min-w-0' : 'mt-8 min-w-0'" data-section="self-explain">
-    <component :is="compact ? 'h3' : 'h2'" :class="compact ? 'm-0 text-base' : 'mt-0 mb-1 text-lg'">
+    <component
+      :is="compact ? 'h3' : 'h2'"
+      :class="compact ? 'm-0 text-base' : 'mt-0 mb-1 text-lg font-bold'"
+    >
       내 말로 설명하기
     </component>
     <p class="m-0 mb-2 text-sm text-text-muted">
@@ -246,7 +249,7 @@ onBeforeUnmount(() => {
       :readonly="sending || pending"
       :aria-invalid="tooLong || Boolean(fieldError) || undefined"
       :aria-describedby="`self-explain-count-${conceptId} ${noteId}`"
-      class="w-full rounded-sm border border-border bg-surface px-3 py-2 text-text read-only:bg-bg read-only:text-text-muted"
+      class="rounded-[26px] border-0 bg-field px-5 py-4 w-full text-text read-only:text-text-muted"
       placeholder="예: 이 개념은 … 할 때 쓰고, … 때문에 필요하다."
     />
     <div class="mt-1 flex flex-wrap items-center justify-between gap-2">
@@ -276,7 +279,7 @@ onBeforeUnmount(() => {
 
     <div
       v-if="current"
-      class="mt-3 rounded-sm border border-border bg-bg p-3"
+      class="mt-3 motion-drop rounded-[22px] bg-surface-2 p-5"
       data-self-explanation
       :data-status="current.status"
     >
@@ -347,7 +350,7 @@ onBeforeUnmount(() => {
     </div>
     <details
       v-if="!compact && doneHistory.length > 0"
-      class="mt-3 rounded-sm border border-border bg-surface px-3 [&[open]]:pb-3"
+      class="mt-3 rounded-sm bg-surface px-3 [&[open]]:pb-3"
       data-section="self-explain-history"
     >
       <summary

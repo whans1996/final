@@ -152,7 +152,7 @@ describe('ReviewPlanItem 한 줄 행 (NU-3 AC26)', () => {
       gradeLink: '/review?tab=today&plan=4',
     })
     const row = wrapper.get('[data-role="plan-row"]')
-    expect(row.classes()).toContain('flex-nowrap')
+    expect(row.classes()).toContain('sm:flex-nowrap') // UX-17: 640 미만은 이름이 한 줄을 다 쓴다
     expect(row.find('[data-role="check"] input[type="checkbox"]').exists()).toBe(true)
     const name = row.get('[data-field="name"]')
     expect(name.text()).toBe('카드4')

@@ -242,7 +242,7 @@ watch(
             type="number"
             min="1"
             :max="lineCount"
-            class="min-h-11 w-20 rounded-sm border border-border-input bg-surface px-2 text-sm text-text sm:h-8 sm:min-h-0"
+            class="min-h-11 w-20 rounded-full border border-border-input bg-field px-3.5 text-sm text-text sm:h-8 sm:min-h-0"
             aria-label="근거 시작 줄"
             data-field="cite-start"
           />
@@ -254,7 +254,7 @@ watch(
             type="number"
             min="1"
             :max="lineCount"
-            class="min-h-11 w-20 rounded-sm border border-border-input bg-surface px-2 text-sm text-text sm:h-8 sm:min-h-0"
+            class="min-h-11 w-20 rounded-full border border-border-input bg-field px-3.5 text-sm text-text sm:h-8 sm:min-h-0"
             aria-label="근거 끝 줄"
             data-field="cite-end"
           />

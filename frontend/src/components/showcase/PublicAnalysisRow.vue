@@ -5,6 +5,7 @@
 import { formatDate } from '@/utils/dateFormat'
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
+import { ArrowRight } from 'lucide-vue-next'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import { LEVELS } from '@/utils/authValidation'
@@ -14,7 +15,11 @@ const props = defineProps({
   item: { type: Object, required: true },
   showOwner: { type: Boolean, default: true },
   copyable: { type: Boolean, default: false },
+  /** 흰 카드로 그린다 (UX-17 시안 Public, 공개 분석 화면). 아니면 줄로 나눈 행 */
+  card: { type: Boolean, default: false },
 })
+
+const initial = computed(() => ([...(props.item.owner?.nickname ?? '')][0] ?? '?').toUpperCase())
 
 const copyState = ref('') // '' | 'copied' | 'failed'
 const url = computed(() => `${window.location.origin}/analyses/${props.item.id}`)
@@ -35,19 +40,45 @@ async function copy() {
 </script>
 
 <template>
-  <li class="border-b border-border py-3" :data-analysis-id="item.id">
+  <li
+    :class="
+      card
+        ? 'flex min-w-0 flex-col gap-3 rounded-md bg-surface p-5 sm:p-7'
+        : 'border-b-2 border-border py-3 last:border-b-0'
+    "
+    :data-analysis-id="item.id"
+  >
+    <div v-if="card && showOwner" class="flex items-center gap-3">
+      <span
+        class="grid size-11 shrink-0 place-items-center rounded-full bg-primary-soft font-bold text-primary"
+        aria-hidden="true"
+        >{{ initial }}</span
+      >
+      <span class="min-w-0 flex-1">
+        <RouterLink
+          :to="`/users/${item.owner.id}`"
+          class="font-bold text-text no-underline wrap-anywhere hover:underline"
+          data-field="owner"
+          >{{ item.owner.nickname }}</RouterLink
+        >
+      </span>
+      <BaseButton variant="secondary" :to="`/analyses/${item.id}`" data-action="open-analysis"
+        >보기<ArrowRight class="size-5" stroke-width="3" aria-hidden="true"
+      /></BaseButton>
+    </div>
     <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
       <div class="grid min-w-0 flex-1 gap-1">
         <RouterLink
           :to="`/analyses/${item.id}`"
-          class="font-semibold [overflow-wrap:anywhere]"
+          class="font-bold text-text no-underline [overflow-wrap:anywhere] hover:underline"
+          :class="card ? 'text-xl font-black' : 'text-lg'"
           data-field="title"
         >
           {{ item.title }}
         </RouterLink>
         <p
           v-if="item.summary"
-          class="m-0 line-clamp-2 text-sm text-text-muted [overflow-wrap:anywhere]"
+          class="m-0 line-clamp-2 [overflow-wrap:anywhere]"
           data-field="summary"
         >
           {{ item.summary }}
@@ -56,7 +87,7 @@ async function copy() {
           <BaseBadge v-for="tech in item.techStack.slice(0, 3)" :key="tech">{{ tech }}</BaseBadge>
         </span>
         <p class="m-0 flex flex-wrap gap-x-2 text-sm text-text-muted" data-field="facts">
-          <RouterLink v-if="showOwner" :to="`/users/${item.owner.id}`" data-field="owner">
+          <RouterLink v-if="showOwner && !card" :to="`/users/${item.owner.id}`" data-field="owner">
             {{ item.owner.nickname }}
           </RouterLink>
           <span>{{ levelLabel }}</span>
@@ -76,7 +107,7 @@ async function copy() {
       <input
         :value="url"
         readonly
-        class="w-full rounded-sm border border-border bg-surface px-2 py-1 text-text"
+        class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 w-full text-text"
         @focus="$event.target.select()"
       />
     </label>

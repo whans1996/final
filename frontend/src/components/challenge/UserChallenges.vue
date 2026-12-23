@@ -2,11 +2,10 @@
 // SC-18 프로필의 "참여 챌린지 N" 절 (F-25 AC15). 누구나 볼 수 있다. 참여 시각 최신순 6개씩 불러와 "더 보기"로 아래에 붙인다.
 // 조회가 실패해도 프로필은 그대로 두고 이 절에만 서버 message를 보여 준다 (UserWishes와 같은 방식).
 import { computed, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
 import { fetchUserChallenges } from '@/api/challenges'
 import { errorMessage } from '@/api/http'
 import MyChallengeList from '@/components/challenge/MyChallengeList.vue'
-import EmptyState from '@/components/common/EmptyState.vue'
+import BaseButton from '@/components/common/BaseButton.vue'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { todayInSeoul } from '@/utils/seoulDate'
 
@@ -76,28 +75,34 @@ watch(
 </script>
 
 <template>
-  <section class="min-w-0" data-section="challenges">
-    <h2 class="mt-6 text-lg">참여 챌린지 {{ total ?? '' }}</h2>
+  <section
+    class="flex min-w-0 flex-col gap-3 rounded-md bg-surface p-5 sm:p-7"
+    data-section="challenges"
+  >
+    <h2 class="m-0 text-lg font-bold">참여 챌린지 {{ total ?? '' }}</h2>
 
-    <MyChallengeList v-if="current.length" :items="current" class="mt-3" />
+    <MyChallengeList v-if="current.length" :items="current" />
     <template v-if="past.length">
-      <h3 class="mt-5 mb-0 text-base text-text-muted" data-role="past-challenges">지난 챌린지</h3>
-      <MyChallengeList :items="past" class="mt-2" data-list="past" />
+      <h3 class="m-0 mt-2 text-base font-bold text-text-muted" data-role="past-challenges">
+        지난 챌린지
+      </h3>
+      <MyChallengeList :items="past" data-list="past" />
     </template>
 
-    <p v-if="loading" class="text-text-muted">참여 챌린지를 불러오는 중…</p>
-    <p v-else-if="error" class="text-danger" role="alert">{{ error }}</p>
-    <EmptyState v-else-if="total === 0" message="아직 참여한 챌린지가 없어요.">
-      <template v-if="isMe" #action>
-        <RouterLink to="/challenges" data-action="browse-challenges">챌린지 둘러보기</RouterLink>
-      </template>
-    </EmptyState>
+    <p v-if="loading" class="m-0 text-text-muted">참여 챌린지를 불러오는 중…</p>
+    <p v-else-if="error" class="m-0 text-danger" role="alert">{{ error }}</p>
+    <div v-else-if="total === 0" class="flex flex-col items-start gap-3" data-empty>
+      <p class="m-0">아직 참여한 챌린지가 없어요.</p>
+      <BaseButton v-if="isMe" variant="secondary" to="/challenges" data-action="browse-challenges"
+        >챌린지 둘러보기</BaseButton
+      >
+    </div>
 
     <!-- 가운데 블록 버튼이라 inline-flex인 BaseButton 대신 같은 프로필의 UserWishes "더 보기"와 같은 토큰 클래스로 둔다 -->
     <button
       v-if="hasMore && !loading"
       type="button"
-      class="mx-auto mt-4 block h-10 cursor-pointer rounded-sm border border-border bg-surface px-6 text-text hover:bg-bg"
+      class="min-h-11 cursor-pointer self-start rounded-full border-0 bg-field px-5 py-2 font-semibold text-text hover:bg-primary-soft"
       data-action="more-challenges"
       @click="load(page + 1)"
     >

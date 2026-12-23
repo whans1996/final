@@ -118,17 +118,17 @@ const dirty = computed(
 defineExpose({ dirty, save: onSave })
 
 const INPUT =
-  'w-full rounded-sm border border-border-input bg-surface px-3 py-2 text-base text-text aria-invalid:border-danger'
+  'min-h-13 w-full rounded-[26px] border-0 bg-field px-5 py-3 text-base text-text aria-invalid:ring-2 aria-invalid:ring-danger'
 </script>
 
 <template>
   <form
-    class="flex scroll-mt-20 flex-col gap-[18px] rounded-md border border-border bg-surface px-5 py-6 shadow-1 sm:px-8 sm:py-7"
+    class="flex min-w-0 scroll-mt-20 flex-col gap-4 rounded-md bg-surface p-5 sm:p-7"
     data-form="desired-job"
     novalidate
     @submit.prevent="onSave"
   >
-    <h2 class="m-0 text-lg">희망 직무</h2>
+    <h2 class="m-0 text-lg font-bold">희망 직무</h2>
     <p class="m-0 text-sm text-text-muted">
       고른 직무에 맞춰 대시보드에 "목표 직무 준비도"가 보여요. 공고를 붙여 넣으면 공고가 원하는
       개념과 내 상태를 맞춰 봐요.
@@ -138,54 +138,58 @@ const INPUT =
     </p>
     <RowList v-if="loading || loadError" :loading="loading" :error="loadError" @retry="load" />
     <template v-else>
-      <fieldset class="m-0 flex flex-col gap-1.5 border-0 p-0" data-field="jobRole">
-        <legend class="mb-1.5 text-sm font-semibold text-text">직무</legend>
-        <CareerRolePicker v-model="form.jobRole" name="settingsCareerRole" :disabled="saving" />
-        <p v-if="fieldErrors.jobRole" class="m-0 text-sm text-danger" data-error="jobRole">
-          {{ fieldErrors.jobRole }}
-        </p>
-      </fieldset>
+      <div class="grid min-w-0 items-start gap-x-8 gap-y-4 lg:grid-cols-2">
+        <fieldset class="m-0 flex flex-col gap-1.5 border-0 p-0" data-field="jobRole">
+          <legend class="mb-1.5 text-sm font-semibold">직무</legend>
+          <CareerRolePicker v-model="form.jobRole" name="settingsCareerRole" :disabled="saving" />
+          <p v-if="fieldErrors.jobRole" class="m-0 text-sm text-danger" data-error="jobRole">
+            {{ fieldErrors.jobRole }}
+          </p>
+        </fieldset>
 
-      <FormField
-        v-slot="{ id, describedBy, invalid }"
-        label="목표 회사 (선택)"
-        :error="fieldErrors.company"
-        data-field="company"
-      >
-        <input
-          :id="id"
-          v-model="form.company"
-          name="company"
-          type="text"
-          :maxlength="COMPANY_MAX"
-          :aria-describedby="describedBy"
-          :aria-invalid="invalid"
-          :class="INPUT"
-        />
-      </FormField>
+        <div class="flex min-w-0 flex-col gap-4">
+          <FormField
+            v-slot="{ id, describedBy, invalid }"
+            label="목표 회사 (선택)"
+            :error="fieldErrors.company"
+            data-field="company"
+          >
+            <input
+              :id="id"
+              v-model="form.company"
+              name="company"
+              type="text"
+              :maxlength="COMPANY_MAX"
+              :aria-describedby="describedBy"
+              :aria-invalid="invalid"
+              :class="INPUT"
+            />
+          </FormField>
 
-      <FormField
-        v-slot="{ id, describedBy, invalid }"
-        label="채용 공고 (선택)"
-        :error="fieldErrors.postingText"
-        hint="공고 본문을 붙여 넣어요. 나만 보고, 공개 프로필·알림에는 나가지 않아요."
-        data-field="postingText"
-      >
-        <textarea
-          :id="id"
-          v-model="form.postingText"
-          name="postingText"
-          rows="6"
-          :maxlength="POSTING_MAX"
-          :aria-describedby="describedBy"
-          :aria-invalid="invalid"
-          :class="INPUT"
-        />
-      </FormField>
-      <p class="m-0 self-end font-num text-sm text-text-muted" data-role="posting-count">
-        {{ postingLength.toLocaleString() }} / {{ POSTING_MAX.toLocaleString() }}자
-      </p>
-      <p class="m-0 text-sm text-text-muted">면접일은 아래 "학습 목표"에서 정해요.</p>
+          <FormField
+            v-slot="{ id, describedBy, invalid }"
+            label="채용 공고 (선택)"
+            :error="fieldErrors.postingText"
+            hint="공고 본문을 붙여 넣어요. 나만 보고, 공개 프로필·알림에는 나가지 않아요."
+            data-field="postingText"
+          >
+            <textarea
+              :id="id"
+              v-model="form.postingText"
+              name="postingText"
+              rows="6"
+              :maxlength="POSTING_MAX"
+              :aria-describedby="describedBy"
+              :aria-invalid="invalid"
+              :class="INPUT"
+            />
+          </FormField>
+          <p class="m-0 self-end font-num text-sm text-text-muted" data-role="posting-count">
+            {{ postingLength.toLocaleString() }} / {{ POSTING_MAX.toLocaleString() }}자
+          </p>
+          <p class="m-0 text-sm text-text-muted">면접일은 아래 "학습 목표"에서 정해요.</p>
+        </div>
+      </div>
     </template>
 
     <p v-if="done" class="m-0 text-success" role="status" data-message="desired-job-saved">
@@ -206,7 +210,6 @@ const INPUT =
       <BaseButton
         v-if="hasSavedPosting"
         variant="danger-outline"
-        size="sm"
         :disabled="saving"
         data-action="clear-posting"
         @click="onClearPosting"

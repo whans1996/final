@@ -50,13 +50,13 @@ describe('ConceptFilterBar 능력단위 칸 (NU-3 AC24)', () => {
     expect(wrapper.find('select[name="ncsUnit"]').exists()).toBe(false)
   })
 
-  it('AC24 units를 주면 검색어 다음에 능력단위 칸이 생기고, 카드 0장 단위는 고른 것만 남긴다', async () => {
+  it('AC24 units를 주면 찾기 칸 다음에 능력단위 칸이 생기고, 카드 0장 단위는 고른 것만 남긴다', async () => {
     const wrapper = mount(ConceptFilterBar, {
       props: { filters: { ...FILTERS, ncsUnit: 'B' }, units: UNITS },
     })
 
     const labels = wrapper.findAll('label').map((l) => l.element.firstChild.textContent.trim())
-    expect(labels.slice(0, 2)).toEqual(['검색어', '능력단위'])
+    expect(labels.slice(0, 2)).toEqual(['능력단위', '카테고리'])
     const values = wrapper.findAll('select[name="ncsUnit"] option').map((o) => o.element.value)
     expect(values).toEqual(['', 'A', 'B', 'C'])
 

@@ -142,8 +142,8 @@ async function confirmAction() {
     <!-- NU-1h AC-H3: 신고 3종이 같은 탭 머리를 쓴다 (탭 = RouterLink, 라우트 그대로) -->
     <ReportTabs />
     <div class="flex flex-col gap-2">
-      <h2 class="m-0 text-xl">퀴즈 신고</h2>
-      <p class="m-0 max-w-[44em] text-base text-text-muted">
+      <h2 class="m-0 text-lg font-bold">퀴즈 신고</h2>
+      <p class="m-0 max-w-[52em] text-text-muted">
         학습자가 "문항이 틀렸어요"라고 신고한 퀴즈 문항이에요. 인정하면 문항이 무효가 되어 퀴즈·오답
         노트·정답률에서 빠져요.
       </p>
@@ -157,7 +157,6 @@ async function confirmAction() {
     <p v-if="actionError" class="m-0 text-danger" role="alert">{{ actionError }}</p>
 
     <RowList
-      framed
       :loading="loading"
       :error="loadError"
       :empty="items.length === 0"
@@ -167,7 +166,7 @@ async function confirmAction() {
       <li
         v-for="row in items"
         :key="row.questionId"
-        class="mb-4 flex flex-col gap-3.5 rounded-md border border-border bg-surface p-6 shadow-1 dark:bg-surface-raised"
+        class="mb-4 flex flex-col gap-3.5 rounded-md bg-surface p-5 sm:p-7"
         :class="penSettled ? PEN_STILL : ''"
         :data-quiz-report-row="row.questionId"
       >
@@ -202,7 +201,7 @@ async function confirmAction() {
             <span>{{ choice }}</span>
             <small
               v-if="index === row.answerIndex"
-              class="text-xs font-bold whitespace-nowrap text-danger"
+              class="text-sm font-bold whitespace-nowrap text-danger"
             >
               <RedPen variant="circle" :play="penPlay" data-role="answer-pen">· 표시된 정답</RedPen>
             </small>

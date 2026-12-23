@@ -11,6 +11,7 @@ import {
 } from '@/api/concepts'
 import { errorDetails, errorMessage } from '@/api/http'
 import BaseButton from '@/components/common/BaseButton.vue'
+import InlineCode from '@/components/common/InlineCode.vue'
 
 const LIMIT = 20
 const OX_CHOICES = ['맞다', '아니다']
@@ -121,7 +122,7 @@ async function remove(item) {
 
 <template>
   <section class="mt-8 min-w-0" data-section="my-questions">
-    <h2 class="mt-0 mb-1 text-lg">내 문항</h2>
+    <h2 class="mt-0 mb-1 text-lg font-bold">내 문항</h2>
     <p class="mt-0 mb-3 flex flex-wrap gap-x-2 text-sm text-text-muted">
       <span>나만 볼 수 있고, 오늘 복습에서 이 카드를 펼치면 풀어 볼 수 있어요.</span>
       <span v-if="!loading && !loadError" data-role="my-question-count"
@@ -168,7 +169,7 @@ async function remove(item) {
             </li>
           </ol>
           <p v-if="item.explanation" class="m-0 mt-1 text-sm text-text-muted wrap-anywhere">
-            {{ item.explanation }}
+            <InlineCode :text="item.explanation" />
           </p>
           <div class="mt-1 flex gap-2">
             <BaseButton
@@ -200,7 +201,7 @@ async function remove(item) {
           <span class="text-text-muted">유형</span>
           <select
             :value="form.type"
-            class="h-9 rounded-sm border border-border bg-surface px-2 text-text"
+            class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 text-text"
             data-role="type"
             @change="changeType($event.target.value)"
           >
@@ -214,7 +215,7 @@ async function remove(item) {
             v-model="form.question"
             rows="2"
             maxlength="300"
-            class="rounded-sm border border-border bg-surface p-2 text-text"
+            class="rounded-[26px] border-0 bg-field px-5 py-4 text-text"
             :aria-invalid="fieldErrors.question ? 'true' : undefined"
             data-role="question"
           />
@@ -237,7 +238,7 @@ async function remove(item) {
               type="text"
               maxlength="200"
               :aria-label="`선지 ${c + 1}`"
-              class="h-9 min-w-0 flex-1 rounded-sm border border-border bg-surface px-2 text-text"
+              class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 min-w-0 flex-1 text-text"
               data-role="choice"
             />
           </div>
@@ -257,7 +258,7 @@ async function remove(item) {
             v-model="form.explanation"
             rows="2"
             maxlength="500"
-            class="rounded-sm border border-border bg-surface p-2 text-text"
+            class="rounded-[26px] border-0 bg-field px-5 py-4 text-text"
           />
           <span v-if="fieldErrors.explanation" class="text-danger" data-error="explanation">{{
             fieldErrors.explanation

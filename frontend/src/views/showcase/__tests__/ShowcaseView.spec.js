@@ -49,7 +49,9 @@ describe('ShowcaseView (WP-13a AC19)', () => {
   it('AC19 검색창과 행(제목·요약·스택 3개·닉네임 링크·수준·개념 수·날짜)이 있다', async () => {
     const { wrapper } = await mountShowcase()
 
-    expect(wrapper.find('[data-field="showcase-title"]').text()).toBe('공개 분석')
+    expect(wrapper.find('[data-field="showcase-title"]').text()).toBe(
+      '다른 사람은 어떻게 짰을까요?',
+    )
     expect(wrapper.find('input[name="keyword"]').exists()).toBe(true)
     const row = wrapper.find('[data-analysis-id="41"]')
     expect(row.find('[data-field="title"]').attributes('href')).toBe('/analyses/41')

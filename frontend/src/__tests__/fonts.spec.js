@@ -9,31 +9,30 @@ const html = readFileSync(resolve('index.html'), 'utf8')
 const pkg = JSON.parse(readFileSync(resolve('package.json'), 'utf8'))
 const deps = { ...pkg.dependencies, ...pkg.devDependencies }
 
-// UX-9 (12-21) 왜이코드 길: 본문 Pretendard Variable(가변 굵기, 화면에 나온 글자만 받는 dynamic subset)·포인트 Jua·코드 JetBrains Mono
+// UX-9 (12-21) 왜이코드 길: 본문 Pretendard Variable(가변 굵기, 화면에 나온 글자만 받는 dynamic subset)·코드 JetBrains Mono.
+// UX-17 (12-23): 포인트 글꼴 Jua를 뺐다
 const IMPORTS = [
   'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css',
-  '@fontsource/jua/korean-400.css',
-  '@fontsource/jua/latin-400.css',
   '@fontsource/jetbrains-mono/400.css',
   '@fontsource/jetbrains-mono/700.css',
 ]
 
 describe('폰트 (F-29a, UX-9 왜이코드 길)', () => {
-  it('UX-9 세 글꼴을 npm 패키지에서 import하고 패키지가 의존성에 있다', () => {
+  it('UX-17 두 글꼴을 npm 패키지에서 import하고 패키지가 의존성에 있다', () => {
     for (const path of IMPORTS) expect(css).toContain(`@import '${path}';`)
-    for (const dep of ['pretendard', '@fontsource/jua', '@fontsource/jetbrains-mono'])
+    for (const dep of ['pretendard', '@fontsource/jetbrains-mono'])
       expect(Boolean(deps[dep]) && dep).toBe(dep)
   })
 
-  it('UX-9 글꼴 토큰의 첫 글꼴이 Pretendard Variable·Jua·JetBrains Mono다', () => {
+  it('UX-9 글꼴 토큰의 첫 글꼴이 Pretendard Variable·JetBrains Mono다', () => {
     expect(css).toMatch(/--font-sans:\s*'Pretendard Variable'/)
     expect(css).toMatch(/--font-num:\s*'Pretendard Variable'/)
-    expect(css).toMatch(/--font-cute:\s*Jua/)
     expect(css).toMatch(/--font-mono:\s*'JetBrains Mono'/)
   })
 
-  it('UX-9 이전 글꼴(Noto Sans KR·Space Grotesk·IBM Plex)은 import하지 않는다', () => {
-    expect(css).not.toMatch(/noto-sans-kr|space-grotesk|ibm-plex/i)
+  it('UX-9 이전 글꼴(Noto Sans KR·Space Grotesk·IBM Plex·Jua)은 import하지 않는다', () => {
+    expect(css).not.toMatch(/noto-sans-kr|space-grotesk|ibm-plex|jua/i)
+    expect(deps['@fontsource/jua']).toBeUndefined()
   })
 
   it('AC6 외부 CDN에서 폰트·스타일을 받지 않는다', () => {

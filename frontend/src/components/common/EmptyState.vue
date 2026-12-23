@@ -1,5 +1,5 @@
 <script setup>
-import WayBuddy from '@/components/brand/WayBuddy.vue'
+import QLogo from '@/components/motion/QLogo.vue'
 // 목록 화면 공용 빈 상태 (F-00b AC11). 다음 행동 버튼은 action 슬롯으로 넣는다.
 defineProps({
   message: { type: String, required: true },
@@ -8,11 +8,11 @@ defineProps({
 
 <template>
   <div
-    class="empty mt-6 flex flex-col items-center gap-4 rounded-md border border-dashed border-border-input bg-surface px-4 py-8 text-center text-text-muted dark:bg-surface-raised"
+    class="empty mt-6 flex flex-col items-center gap-5 rounded-md bg-surface px-5 py-10 text-center"
   >
-    <!-- UX-9: 빈 길에는 길잡이가 기다린다 (장식) -->
-    <WayBuddy :size="56" />
-    <p>{{ message }}</p>
+    <!-- UX-17: 아직 펴지 않은 물음표 (장식) -->
+    <QLogo :size="44" decorative />
+    <p class="m-0 text-base break-keep text-text">{{ message }}</p>
     <slot name="action" />
   </div>
 </template>

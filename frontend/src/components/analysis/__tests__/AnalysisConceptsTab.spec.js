@@ -476,6 +476,6 @@ describe('AnalysisConceptsTab 순서·담기 (AU-1 AC36·AC37)', () => {
     expect(follows(bar.element, wrapper.get('[data-concept-item]').element)).toBe(true)
     const hide = wrapper.get('[data-action="hide-concept"]')
     expect(hide.element.tagName).toBe('BUTTON')
-    expect(hide.classes()).toContain('text-xs')
+    expect(hide.classes()).toContain('text-sm') // UX-17: 폰에서 읽히는 크기
   })
 })

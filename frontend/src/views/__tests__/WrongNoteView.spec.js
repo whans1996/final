@@ -72,7 +72,7 @@ describe('WrongNoteView (L-1b SC-27)', () => {
     const { wrapper } = await mountView()
 
     // AU-1 AC34: 제목 한 겹 "오답 노트 3문항"
-    expect(wrapper.find('[data-message="total"]').text()).toBe('3문항')
+    expect(wrapper.find('[data-message="total"]').text()).toBe('3개')
     expect(wrapper.get('[data-role="wrong-title"]').text()).toContain('오답 노트')
     expect(wrapper.find('[data-message="truncated"]').exists()).toBe(false)
     const groups = wrapper.findAll('[data-group]')
@@ -138,7 +138,7 @@ describe('WrongNoteView (L-1b SC-27)', () => {
 
     const { wrapper } = await mountView()
 
-    expect(wrapper.find('[data-message="total"]').text()).toBe('230문항')
+    expect(wrapper.find('[data-message="total"]').text()).toBe('230개')
     expect(wrapper.find('[data-message="truncated"]').text()).toBe('최근 200개를 보여 줘요.')
   })
 
@@ -239,7 +239,7 @@ describe('WrongNoteView 빨간 펜 (NU-1f AC-F3)', () => {
   const strikeOf = (entry) =>
     entry.get('[data-selected] [data-role="pen-wipe"]').attributes('style') ?? ''
 
-  it('NU1f AC-F3 AU-1 AC34 들어오면 내 답에 빨간 줄, 정답 칸은 손그림 고리 대신 체크 아이콘·초록 칸이다', async () => {
+  it('NU1f AC-F3 AU-1 AC34 들어오면 내 답에 빨간 줄, 정답 칸은 손그림 고리 대신 체크 아이콘·연주황 칸이다 (UX-17)', async () => {
     const { wrapper } = await mountView()
     const entry = wrapper.get('[data-wrong-note="22"]')
 
@@ -249,7 +249,7 @@ describe('WrongNoteView 빨간 펜 (NU-1f AC-F3)', () => {
 
     expect(entry.find('[data-role="answer-ring"]').exists()).toBe(false)
     const answer = entry.get('[data-answer]')
-    expect(answer.classes()).toEqual(expect.arrayContaining(['border-ok', 'bg-success-soft']))
+    expect(answer.classes()).toEqual(expect.arrayContaining(['border-way-soft', 'bg-way-soft']))
     const check = answer.get('[data-role="answer-check"]')
     expect(check.text()).toContain('정답')
     expect(check.find('svg[aria-hidden="true"]').exists()).toBe(true)

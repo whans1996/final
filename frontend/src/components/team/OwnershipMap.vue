@@ -64,22 +64,20 @@ function warning(folder) {
     class="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)] lg:items-start"
   >
     <div
-      class="min-w-0 overflow-hidden rounded-md border border-border bg-surface-2 px-2 lg:sticky lg:top-20"
+      class="min-w-0 overflow-hidden rounded-md bg-surface-2 px-2 lg:sticky lg:top-20"
       data-role="map-3d"
     >
       <QCodeMap3D :layers="layers" :current="current" :size="220" :gap="76" :max-files="3" />
     </div>
-    <RowList class="min-w-0 border-t border-border">
+    <RowList class="min-w-0 [&>li:last-child]:border-b-0">
       <RowItem v-for="folder in folders" :key="folder.path" :data-folder="folder.path">
         <div class="flex flex-col gap-1">
           <div class="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              class="min-h-11 rounded-sm border px-2 text-left font-mono text-sm font-semibold wrap-anywhere"
+              class="min-h-11 cursor-pointer rounded-full border-0 px-4 text-left font-mono text-sm font-semibold wrap-anywhere"
               :class="
-                liftedPath === folder.path
-                  ? 'border-evidence bg-primary-soft shadow-[inset_4px_0_0_var(--color-evidence)]'
-                  : 'border-border bg-surface hover:border-evidence'
+                liftedPath === folder.path ? 'bg-ink text-bg' : 'bg-field hover:bg-primary-soft'
               "
               :aria-pressed="liftedPath === folder.path ? 'true' : 'false'"
               data-action="lift-folder"
@@ -98,7 +96,7 @@ function warning(folder) {
               <span
                 v-for="owner in folder.owners"
                 :key="owner.userId"
-                class="rounded-sm border border-border px-2 py-0.5"
+                class="rounded-full bg-primary-soft px-3 py-0.5 font-semibold text-primary"
                 data-role="owner"
                 >{{ owner.nickname }}</span
               >
@@ -125,7 +123,7 @@ function warning(folder) {
           <button
             v-if="askTarget(folder)"
             type="button"
-            class="self-start text-sm text-text underline"
+            class="min-h-11 cursor-pointer self-start rounded-full border-0 bg-field px-4.5 text-sm font-semibold text-text hover:bg-primary-soft"
             data-action="ask-owner"
             @click="emit('ask', { toUserId: askTarget(folder).userId, path: folder.path })"
           >

@@ -124,10 +124,7 @@ async function share() {
       분석 공유
     </BaseButton>
 
-    <div
-      v-if="open"
-      class="flex w-full flex-col gap-2 rounded-md border border-border bg-surface p-3"
-    >
+    <div v-if="open" class="motion-drop flex w-full flex-col gap-2 rounded-[22px] bg-surface-2 p-4">
       <p v-if="analyses === null" class="m-0 text-sm text-text-muted">불러오는 중…</p>
       <template v-else>
         <!-- 고를 수 있는 것이 없고 더 불러올 것도 없으면 안내 (퀴즈 없는 분석은 이유와 함께 아래 목록에 남긴다) -->
@@ -151,7 +148,7 @@ async function share() {
             v-model="selected"
             data-field="analysis"
             aria-label="공유할 분석"
-            class="h-10 min-w-0 flex-1 rounded-sm border border-border bg-surface px-2 text-text"
+            class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 min-w-0 flex-1 text-text"
           >
             <option value="" disabled>분석을 고르세요</option>
             <option

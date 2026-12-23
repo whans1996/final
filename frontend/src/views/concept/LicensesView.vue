@@ -67,14 +67,14 @@ watch(
 )
 
 const LINK = '[overflow-wrap:anywhere]'
-const CARD = 'flex flex-col gap-1.5 rounded-md border border-border bg-surface px-4.5 py-4'
+const CARD = 'flex flex-col gap-1.5 rounded-md bg-surface px-4.5 py-4'
 const DL = 'm-0 grid grid-cols-[72px_1fr] gap-x-2.5 gap-y-0.5 text-sm'
 const SECTION = 'flex flex-col gap-3 border-t border-border py-7'
 </script>
 
 <template>
-  <section class="flex flex-col gap-6 py-8">
-    <h1 class="m-0 text-2xl">참고 문서와 라이선스</h1>
+  <section class="flex flex-col gap-6 pt-6 pb-8 sm:pt-7">
+    <h1 class="m-0 text-xl font-black sm:text-2xl">참고 문서와 라이선스</h1>
 
     <div data-role="intro" class="flex max-w-[46em] flex-col gap-2.5">
       <p class="m-0">
@@ -95,7 +95,7 @@ const SECTION = 'flex flex-col gap-3 border-t border-border py-7'
     <figure
       ref="figure"
       data-role="card-flow"
-      class="m-0 max-w-[1000px] rounded-md border border-border bg-surface-2 px-6 py-5.5"
+      class="m-0 max-w-[1000px] rounded-md bg-surface-2 px-6 py-5.5"
       aria-labelledby="licenses-flow-caption"
     >
       <figcaption id="licenses-flow-caption" class="mb-3.5 text-sm font-semibold">
@@ -109,9 +109,7 @@ const SECTION = 'flex flex-col gap-3 border-t border-border py-7'
           class="flex items-center gap-3.5"
           :class="i < CARD_STEPS.length - 1 ? 'sm:flex-1 sm:pe-3.5' : 'sm:flex-none'"
         >
-          <span
-            class="flex flex-col rounded-sm border border-border bg-surface px-4 py-2.5 text-sm leading-snug"
-          >
+          <span class="flex flex-col rounded-sm bg-surface px-4 py-2.5 text-sm leading-snug">
             <b class="font-semibold">{{ step.title }}</b>
             <span class="text-text-muted">{{ step.note }}</span>
           </span>

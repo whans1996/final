@@ -1,8 +1,8 @@
 <script setup>
-// UX-10 첫 입장 기능 지도: 왜이코드로 하는 일을 한 장에. 위 줄은 길(정거장 5개, 순서대로), 아래 줄은 길 옆 도구 4개.
-// 랜딩(밤 띠, tone=night, 링크는 샘플 체험)과 첫 로그인 홈(tone=light, 링크는 실제 화면)이 같은 부품을 쓴다.
-// FR-1b (FR-1-ui 10절): 비회원의 "따라 읽기" 칸은 샘플 흐름 체험(/try)의 시작점이고,
-// 첫 로그인 홈의 "분석" 칸은 말풍선 도움말 첫 번째(분석 시작)가 가리키는 자리다 (data-coach).
+// UX-10 첫 입장 기능 지도: 왜이코드로 하는 일을 노선 하나로 (UX-17 시안 S-First). 정거장 5개(순서대로) + 길 옆 도구 4개.
+// 첫 로그인 홈과 도움말 "처음 시작하기"가 같은 부품을 쓴다. 넓으면 가로 노선, 좁으면 세로 노선이다.
+// FR-1b (FR-1-ui 10절): 비회원의 "따라 읽기" 역은 샘플 흐름 체험(/try)의 시작점이고,
+// 첫 로그인 홈의 "분석" 역은 말풍선 도움말 첫 번째(분석 시작)가 가리키는 자리다 (data-coach).
 import { RouterLink } from 'vue-router'
 import {
   BookOpen,
@@ -17,8 +17,7 @@ import {
 } from 'lucide-vue-next'
 
 const props = defineProps({
-  tone: { type: String, default: 'light', validator: (v) => ['light', 'night'].includes(v) },
-  /** 비회원이면 모든 칸이 샘플 체험으로 간다 ("따라 읽기"는 샘플 흐름 체험 /try, 나머지는 샘플 목록) */
+  /** 비회원이면 모든 역이 샘플 체험으로 간다 ("따라 읽기"는 샘플 흐름 체험 /try, 나머지는 샘플 목록) */
   guest: { type: Boolean, default: false },
   title: { type: String, default: '왜이코드로 하는 일, 한눈에' },
 })
@@ -74,103 +73,56 @@ const linkTo = (to, key) => {
 
 <template>
   <section
-    class="rounded-md p-6 sm:p-8"
-    :class="
-      tone === 'night'
-        ? 'bg-night text-night-text'
-        : 'border-[1.5px] border-border bg-surface shadow-1 dark:bg-surface-raised'
-    "
+    class="rounded-md bg-surface p-5 sm:p-8"
     aria-labelledby="way-feature-map-title"
     data-role="way-feature-map"
   >
-    <div class="flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <span
-          class="inline-block rounded-full border-2 border-ink bg-yel px-3 py-0.5 font-cute text-xs text-on-yel"
-          >ONE WAY</span
-        >
-        <h2 id="way-feature-map-title" class="m-0 mt-3 text-xl font-semibold tracking-[-0.03em]">
-          {{ title }}
-        </h2>
-      </div>
-      <p class="m-0 text-sm" :class="tone === 'night' ? 'text-night-muted' : 'text-text-muted'">
-        왼쪽부터 순서대로 걸으면 면접에서 내 코드를 설명할 수 있어요
-      </p>
-    </div>
+    <h2 id="way-feature-map-title" class="m-0 text-xl leading-tight font-black tracking-[-0.03em]">
+      {{ title }}
+    </h2>
 
-    <ol class="stations m-0 mt-6 grid list-none gap-3 ps-0 sm:grid-cols-5" aria-label="길 순서">
-      <li v-for="(s, i) in STATIONS" :key="s.key" class="relative">
+    <ol class="m-0 mt-6 flex list-none flex-col ps-0 lg:grid lg:grid-cols-5" aria-label="길 순서">
+      <li
+        v-for="(s, i) in STATIONS"
+        :key="s.key"
+        class="relative pb-5 last:pb-0 lg:pb-0"
+        :class="
+          i < STATIONS.length - 1
+            ? 'before:absolute before:top-7 before:bottom-0 before:left-[25px] before:w-1.5 before:bg-rail lg:before:top-[25px] lg:before:right-0 lg:before:bottom-auto lg:before:left-7 lg:before:h-1.5 lg:before:w-full'
+            : ''
+        "
+      >
         <RouterLink
           :to="linkTo(s.to, s.key)"
-          class="station flex h-full flex-col gap-2 rounded-md border-[1.5px] p-4 no-underline transition-colors"
-          :class="
-            tone === 'night'
-              ? 'border-night-line bg-night-2 text-night-text hover:border-yel'
-              : 'border-ink bg-bg text-text hover:bg-primary-soft'
-          "
+          class="group relative flex items-center gap-4 rounded-md text-text no-underline focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-primary lg:flex-col lg:items-start lg:gap-3 lg:pe-4"
           :data-station="s.key"
           :data-coach="!guest && s.key === 'analyze' ? 'analyze-start' : undefined"
         >
-          <span class="flex items-center justify-between">
-            <span
-              class="grid size-9 place-items-center rounded-full border-2 border-ink bg-yel text-on-yel"
-              aria-hidden="true"
-              ><component :is="s.icon" class="size-4"
-            /></span>
-            <span
-              class="font-cute text-xs"
-              :class="tone === 'night' ? 'text-night-muted' : 'text-text-muted'"
-              >0{{ i + 1 }}</span
-            >
-          </span>
-          <b class="text-base font-semibold">{{ s.label }}</b>
           <span
-            class="text-xs"
-            :class="tone === 'night' ? 'text-night-muted' : 'text-text-muted'"
-            >{{ s.desc }}</span
-          >
+            class="relative grid size-14 shrink-0 place-items-center rounded-full border-4 bg-surface transition-colors duration-200 group-hover:border-primary group-hover:bg-primary group-hover:text-on-solid"
+            :class="i ? 'border-rail' : 'border-ink'"
+            aria-hidden="true"
+            ><component :is="s.icon" class="size-6"
+          /></span>
+          <span class="flex min-w-0 flex-col gap-0.5">
+            <b class="text-base font-bold">{{ s.label }}</b>
+            <span class="text-sm break-keep text-text-muted">{{ s.desc }}</span>
+          </span>
         </RouterLink>
-        <span v-if="i < STATIONS.length - 1" class="arrow" aria-hidden="true">→</span>
       </li>
     </ol>
 
-    <div class="mt-5 flex flex-wrap items-center gap-2">
-      <span class="me-1 text-sm" :class="tone === 'night' ? 'text-night-muted' : 'text-text-muted'"
-        >길 옆 도구</span
-      >
+    <div class="mt-6 flex flex-wrap items-center gap-2">
+      <span class="me-1 w-full text-sm text-text-muted sm:w-auto">길 옆 도구</span>
       <RouterLink
         v-for="t in TOOLS"
         :key="t.key"
         :to="linkTo(t.to, t.key)"
-        class="inline-flex items-center gap-1.5 rounded-full border-[1.5px] px-3 py-1 text-sm font-semibold no-underline"
-        :class="
-          tone === 'night'
-            ? 'border-night-line text-night-text hover:border-yel'
-            : 'border-ink bg-surface text-text hover:bg-primary-soft'
-        "
+        class="inline-flex min-h-11 items-center gap-2 rounded-full bg-field px-4 text-sm font-semibold text-text no-underline transition-colors hover:bg-primary-soft focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary"
         :data-tool="t.key"
       >
-        <component :is="t.icon" class="size-4" aria-hidden="true" />{{ t.label }}
+        <component :is="t.icon" class="size-4.5" aria-hidden="true" />{{ t.label }}
       </RouterLink>
     </div>
   </section>
 </template>
-
-<style scoped>
-/* 정거장 사이 화살표는 640 이상에서만 (좁으면 세로로 쌓여 필요 없다) */
-.arrow {
-  display: none;
-}
-@media (width >= 40rem) {
-  .arrow {
-    position: absolute;
-    top: 50%;
-    right: -0.6rem;
-    z-index: 1;
-    display: block;
-    transform: translate(50%, -50%);
-    font-weight: 700;
-    color: var(--vn-way);
-  }
-}
-</style>

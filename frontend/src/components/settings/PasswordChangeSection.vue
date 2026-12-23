@@ -54,13 +54,13 @@ async function onSubmit() {
 
 <template>
   <form
-    class="flex scroll-mt-20 flex-col gap-[18px] rounded-md border border-border bg-surface px-5 py-6 shadow-1 sm:px-8 sm:py-7"
+    class="flex min-w-0 scroll-mt-20 flex-col gap-4 rounded-md bg-surface p-5 sm:p-7"
     data-form="password"
     aria-labelledby="settings-password-title"
     novalidate
     @submit.prevent="onSubmit"
   >
-    <h2 id="settings-password-title" class="m-0 text-lg">비밀번호 변경</h2>
+    <h2 id="settings-password-title" class="m-0 text-lg font-bold">비밀번호 변경</h2>
     <p v-if="formError" class="m-0 text-danger" role="alert">{{ formError }}</p>
 
     <FormField

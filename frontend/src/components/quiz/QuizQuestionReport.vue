@@ -45,7 +45,7 @@ async function send() {
     </p>
     <BaseButton
       v-else-if="!open"
-      class="self-start"
+      class="-ms-3 self-start"
       variant="ghost"
       size="sm"
       data-action="open-report"
@@ -54,7 +54,7 @@ async function send() {
     >
     <form
       v-else
-      class="flex flex-col gap-2 rounded-md border border-border p-3"
+      class="motion-drop flex flex-col gap-3 rounded-sm bg-field p-5"
       data-part="report-form"
       @submit.prevent="send"
     >
@@ -63,7 +63,7 @@ async function send() {
         <label
           v-for="r in QUIZ_REPORT_REASONS"
           :key="r.value"
-          class="flex cursor-pointer items-center gap-2"
+          class="flex min-h-11 cursor-pointer items-center gap-2.5"
         >
           <input
             v-model="reason"
@@ -80,7 +80,7 @@ async function send() {
         <span class="text-text-muted">설명 (선택)</span>
         <textarea
           v-model="comment"
-          class="min-h-16 rounded-md border border-border bg-surface p-2"
+          class="min-h-20 rounded-sm border-0 bg-surface px-4 py-3"
           :maxlength="COMMENT_MAX"
           placeholder="예: 코드에서는 ResponseEntity.ok()를 반환해요"
           data-part="report-comment"

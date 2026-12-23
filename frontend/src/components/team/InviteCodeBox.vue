@@ -36,16 +36,15 @@ const copyLink = () => copy(`${window.location.origin}/teams?code=${props.code}`
 </script>
 
 <template>
-  <!-- 팀장에게만 보이는 강조 상자라 BaseCard 대신 점선 primary 테두리를 토큰 클래스로 그린다 -->
-  <section
-    class="flex flex-col gap-3 rounded-sm border border-dashed border-primary p-4"
-    aria-label="초대 코드"
-  >
+  <!-- 팀장에게만 보이는 상자: 멤버 카드 안의 한 단계 짙은 판 -->
+  <section class="flex flex-col gap-3 rounded-md bg-surface-2 p-5" aria-label="초대 코드">
     <div class="flex flex-wrap items-center gap-3">
       <span class="font-semibold">초대 코드</span>
-      <code class="text-lg font-bold tracking-[0.15em] select-all" data-role="invite-code">{{
-        code
-      }}</code>
+      <code
+        class="font-mono text-lg font-bold tracking-[0.15em] select-all"
+        data-role="invite-code"
+        >{{ code }}</code
+      >
       <BaseBadge v-if="expired" tone="danger" data-role="invite-expired">만료됨</BaseBadge>
     </div>
     <p v-if="expiresAt" class="m-0 text-sm text-text-muted" data-role="invite-expires">
@@ -70,7 +69,7 @@ const copyLink = () => copy(`${window.location.origin}/teams?code=${props.code}`
         재발급
       </BaseButton>
     </div>
-    <p v-if="copyResult" class="text-sm text-text-muted" role="status" data-role="copy-result">
+    <p v-if="copyResult" class="m-0 text-sm text-text-muted" role="status" data-role="copy-result">
       {{ copyResult }}
     </p>
   </section>

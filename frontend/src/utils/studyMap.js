@@ -15,9 +15,9 @@ export const STUDY_LAYERS = [
 ]
 
 // UX-3: 열 사이 틈 32px → 64px. 선이 모두 이 틈을 지나므로 좁으면 서로 겹쳐 얽혀 보였다
-const COLUMN_WIDTH = 252
-const ROW_HEIGHT = 76
-export const STUDY_NODE = { width: 188, height: 52 }
+const COLUMN_WIDTH = 258
+const ROW_HEIGHT = 84
+export const STUDY_NODE = { width: 200, height: 58 }
 const COLUMN_GAP = COLUMN_WIDTH - STUDY_NODE.width
 const ROW_GAP = ROW_HEIGHT - STUDY_NODE.height
 
@@ -69,6 +69,8 @@ export function studyLayout(structure, { max = 15 } = {}) {
         fileId: n.fileId,
         name: n.name,
         path: n.path,
+        role: n.role ?? null,
+        summary: n.summary ?? null,
         layer,
         x: col * COLUMN_WIDTH,
         y: row * ROW_HEIGHT,

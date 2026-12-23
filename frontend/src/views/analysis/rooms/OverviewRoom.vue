@@ -5,11 +5,12 @@
 // 자세한 개요(요약·층 역할·읽는 순서·API 목록, F-06 AC13)는 "프로젝트 자세히"로 아래에 둔다 (AX-1 AC41 ProjectGlance).
 import { computed, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
+import { ArrowRight } from 'lucide-vue-next'
 import { useAnalysisRoomContext } from '@/composables/useAnalysisRoom'
 import { comparePrediction } from '@/utils/analysisPrediction'
 import { keepRoomQuery, roomLink } from '@/utils/codeLink'
 import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
-import { flowTitle } from '@/components/analysis/flow/flowStages'
+import { continueLabel, flowTitle } from '@/components/analysis/flow/flowStages'
 import ProjectGlance from '@/components/analysis/ProjectGlance.vue'
 import AnalysisOverviewTab from '@/components/analysis/AnalysisOverviewTab.vue'
 import FactBadge from '@/components/analysis/room/FactBadge.vue'
@@ -43,129 +44,228 @@ const topFlows = computed(() => flowUnits.value.slice(0, 5))
 // 대표 흐름·지도로 가도 샘플·수준과 열린 서랍·대화는 그대로 (UC-5 AC6, 예전 flowQuery)
 const keep = computed(() => keepRoomQuery(route.query))
 const glanceOpen = ref(false)
+// UX-17 시안 Overview: 주황 번호 = 지금 이어 갈 흐름, 잉크 = 설명할 수 있는 흐름
+const nowUnit = computed(() =>
+  mine.value
+    ? (flowUnits.value.find((u) => u.nextStage !== 'DONE' && u.status !== 'PENDING') ?? null)
+    : null,
+)
+function flowState(unit) {
+  if (mine.value && unit.progress?.explained) return 'done'
+  return unit.id === nowUnit.value?.id ? 'now' : 'todo'
+}
+const unitTo = (unit) => roomLink(analysis.value.id, 'LEARN', { ...keep.value, unitId: unit.id })
+const chips = computed(() =>
+  // stackSummary는 "Spring Boot·JWT 백엔드와 Vue 프런트, DB MySQL" 한 문장이라 이름만 남긴다
+  stack.value
+    .flatMap((s) =>
+      String(s)
+        .replace(/\s*백엔드와\s*/g, '·')
+        .replace(/\s*(백엔드|프런트)(?=\s*(,|·|$))/g, '')
+        .replace(/(^|[,·]\s*)DB\s+/g, '$1')
+        .split(/\s*[·,]\s*/),
+    )
+    .filter(Boolean),
+)
 </script>
 
 <template>
-  <div class="flex min-w-0 flex-col gap-5" data-section="overview-room">
+  <div class="flex min-w-0 flex-col gap-6" data-section="overview-room">
     <section
-      class="flex flex-col gap-3 rounded-md border border-border bg-surface p-5 shadow-1"
+      class="flex flex-col gap-4"
       aria-labelledby="project-id-title"
       data-section="project-id"
     >
-      <h2 id="project-id-title" class="m-0 text-lg">이 프로젝트는</h2>
-      <p
-        v-if="oneLine"
-        class="m-0 text-base wrap-anywhere"
+      <h2
+        id="project-id-title"
+        class="m-0 max-w-[24em] text-[1.6rem] leading-tight font-bold tracking-[-0.03em] break-keep wrap-anywhere sm:text-[clamp(1.75rem,2.6vw,2.75rem)]"
         :class="{ 'opacity-60': levelDimmed }"
         data-field="one-line"
       >
-        {{ oneLine }} <FactBadge kind="ai" />
-      </p>
-      <dl class="m-0 grid gap-2 text-sm sm:grid-cols-[6rem_minmax(0,1fr)]">
-        <dt class="font-semibold">스택</dt>
-        <dd class="m-0 flex flex-wrap items-center gap-2" data-field="stack">
-          <span>{{ stack.length ? stack.join(' · ') : '찾지 못했어요' }}</span>
-          <FactBadge v-if="stack.length" :kind="stackKind" />
-        </dd>
-        <dt class="font-semibold">API</dt>
-        <dd class="m-0 flex flex-wrap items-center gap-2" data-field="api-count">
-          <span class="font-num">{{ apiCount }}개</span>
-          <FactBadge kind="code" />
-          <span v-if="prediction" class="text-text-muted" data-message="prediction">
-            · 내 예측 {{ prediction.label }}
-            {{ prediction.correct ? '→ 맞혔어요' : `→ 실제는 ${prediction.actualGuess}` }}
-          </span>
-        </dd>
-      </dl>
-    </section>
-
-    <section class="flex flex-col gap-2" aria-labelledby="top-flows-title" data-section="top-flows">
-      <h2 id="top-flows-title" class="m-0 flex flex-wrap items-center gap-2 text-lg">
-        설명할 대표 흐름
+        {{ oneLine || '이 프로젝트는' }}
       </h2>
-      <p class="m-0 flex flex-wrap items-center gap-2 text-sm text-text-muted">
-        요청이 들어와 응답이 나갈 때까지의 길이에요. 하나를 골라 배우기 방에서 따라가요.
-        단계(파일·줄)는 코드에서 찾았어요 <FactBadge kind="code" /> 제목·설명 글은
-        <FactBadge kind="ai" />
-      </p>
-      <p v-if="flowListLoading" class="m-0 text-text-muted" data-state="flow-loading">
-        흐름을 불러오는 중…
-      </p>
-      <p v-else-if="flowPicking" class="m-0 font-semibold" role="status" data-state="flow-picking">
-        핵심 흐름을 고르는 중이에요
-      </p>
-      <ol
-        v-else-if="topFlows.length"
-        class="m-0 flex list-none flex-col gap-2 p-0"
-        data-role="top-flow-list"
-      >
-        <li v-for="(unit, i) in topFlows" :key="unit.id">
-          <RouterLink
-            :to="roomLink(analysis.id, 'LEARN', { ...keep, unitId: unit.id })"
-            class="flex min-h-11 flex-col gap-0.5 rounded-sm border border-border bg-surface px-4 py-3 no-underline hover:border-ink"
-            :data-top-flow="unit.id"
+      <div class="flex flex-wrap items-center gap-2" data-field="stack">
+        <FactBadge v-if="oneLine" kind="ai" />
+        <template v-if="chips.length">
+          <span
+            v-for="chip in chips"
+            :key="chip"
+            class="rounded-full bg-surface px-3.5 py-1.5 text-sm font-semibold wrap-anywhere"
+            >{{ chip }}</span
           >
-            <span class="font-semibold text-text">
-              <span class="font-cute text-xs" aria-hidden="true">{{ i + 1 }}</span>
-              {{ flowTitle(unit) }}
-            </span>
-            <span v-if="unit.oneLine" class="text-sm text-text-muted">{{ unit.oneLine }}</span>
-          </RouterLink>
-        </li>
-      </ol>
-      <div v-else class="flex flex-wrap items-center gap-3" data-section="flow-none">
-        <p class="m-0 text-sm text-text-muted" data-message="flow-none">
-          {{
-            sampleMode
-              ? '샘플에서는 코드 지도로 둘러봐요.'
-              : flowNone
-                ? '아직 보여 줄 흐름이 없어요. 컨트롤러에서 다른 파일로 이어지는 요청을 찾지 못했거나, 흐름 만들기가 끝나지 않았을 때 그래요.'
-                : '흐름을 아직 보여 줄 수 없어요.'
-          }}
-        </p>
-        <!-- AS-1 AC2: 다시 만들어도 안 나올 수 있으니 파일을 직접 골라 단원을 만드는 길(FR-1d)을 함께 알린다 -->
-        <template v-if="mine && flowNone">
-          <p class="m-0 w-full text-sm text-text-muted" data-message="flow-pick">
-            궁금한 파일을 1~5개 직접 골라도 배우기 단원을 만들 수 있어요.
-          </p>
-          <BaseButton
-            size="sm"
-            :to="roomLink(analysis.id, 'MAP', { ...keep, tab: 'files' })"
-            data-action="pick-files"
-            data-testid="pick-files"
-          >
-            직접 고르기
-          </BaseButton>
+          <FactBadge :kind="stackKind" />
         </template>
-        <BaseButton
-          variant="secondary"
-          size="sm"
-          :to="roomLink(analysis.id, 'MAP', keep)"
-          data-action="overview-to-map"
-        >
-          코드 지도 보기
-        </BaseButton>
-        <BaseButton
-          v-if="mine && flowNone"
-          variant="secondary"
-          size="sm"
-          data-action="make-flows"
-          :loading="ctx.flowStarting.value"
-          loading-label="요청하는 중…"
-          @click="ctx.makeFlows"
-        >
-          흐름 만들기
-        </BaseButton>
-        <p
-          v-if="mine && flowNone && ctx.flowStartError.value"
-          class="m-0 w-full text-sm text-danger"
-          role="alert"
-          data-error="make-flows"
-        >
-          {{ ctx.flowStartError.value }}
-        </p>
+        <span v-else class="text-sm text-text-muted">기술 스택을 찾지 못했어요</span>
       </div>
     </section>
+
+    <div class="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+      <section
+        class="flex min-w-0 flex-col rounded-md bg-surface px-5 pt-6 pb-3 sm:px-7"
+        aria-labelledby="top-flows-title"
+        data-section="top-flows"
+      >
+        <h2 id="top-flows-title" class="m-0 text-xl">
+          {{ topFlows.length ? `대표 흐름 ${topFlows.length}개` : '대표 흐름' }}
+        </h2>
+        <p v-if="flowListLoading" class="m-0 py-6 text-text-muted" data-state="flow-loading">
+          흐름을 불러오는 중…
+        </p>
+        <p
+          v-else-if="flowPicking"
+          class="m-0 py-6 font-semibold"
+          role="status"
+          data-state="flow-picking"
+        >
+          핵심 흐름을 고르는 중이에요
+        </p>
+        <ol
+          v-else-if="topFlows.length"
+          class="m-0 mt-2 flex list-none flex-col p-0"
+          data-role="top-flow-list"
+        >
+          <li
+            v-for="(unit, i) in topFlows"
+            :key="unit.id"
+            class="border-t border-border first:border-t-0"
+          >
+            <RouterLink
+              :to="unitTo(unit)"
+              class="group flex min-h-18 items-center gap-4 py-3 text-text no-underline focus-visible:outline-2 focus-visible:outline-primary"
+              :data-top-flow="unit.id"
+              :data-state="flowState(unit)"
+            >
+              <span
+                class="grid size-11 shrink-0 place-items-center rounded-full font-num text-lg font-black"
+                :class="{
+                  'bg-way text-on-way': flowState(unit) === 'now',
+                  'bg-ink text-bg': flowState(unit) === 'done',
+                  'bg-surface-2 text-text': flowState(unit) === 'todo',
+                }"
+                aria-hidden="true"
+                >{{ i + 1 }}</span
+              >
+              <span class="flex min-w-0 flex-1 flex-col">
+                <strong
+                  class="text-lg leading-snug wrap-anywhere underline-offset-4 group-hover:underline"
+                  >{{ flowTitle(unit) }}</strong
+                >
+                <span v-if="unit.oneLine" class="line-clamp-2 text-sm text-text-muted">{{
+                  unit.oneLine
+                }}</span>
+              </span>
+              <span v-if="mine" class="shrink-0 text-end text-sm font-bold max-sm:hidden">{{
+                flowState(unit) === 'done' ? '설명할 수 있어요' : continueLabel(unit)
+              }}</span>
+            </RouterLink>
+          </li>
+        </ol>
+        <div v-else class="flex flex-wrap items-center gap-3 py-4" data-section="flow-none">
+          <p class="m-0 text-sm text-text-muted" data-message="flow-none">
+            {{
+              sampleMode
+                ? '샘플에서는 코드 지도로 둘러봐요.'
+                : flowNone
+                  ? '아직 보여 줄 흐름이 없어요. 컨트롤러에서 다른 파일로 이어지는 요청을 찾지 못했거나, 흐름 만들기가 끝나지 않았을 때 그래요.'
+                  : '흐름을 아직 보여 줄 수 없어요.'
+            }}
+          </p>
+          <!-- AS-1 AC2: 다시 만들어도 안 나올 수 있으니 파일을 직접 골라 단원을 만드는 길(FR-1d)을 함께 알린다 -->
+          <template v-if="mine && flowNone">
+            <p class="m-0 w-full text-sm text-text-muted" data-message="flow-pick">
+              궁금한 파일을 1~5개 직접 골라도 배우기 단원을 만들 수 있어요.
+            </p>
+            <BaseButton
+              size="sm"
+              :to="roomLink(analysis.id, 'MAP', { ...keep, tab: 'files' })"
+              data-action="pick-files"
+              data-testid="pick-files"
+            >
+              직접 고르기
+            </BaseButton>
+          </template>
+          <BaseButton
+            variant="secondary"
+            size="sm"
+            :to="roomLink(analysis.id, 'MAP', keep)"
+            data-action="overview-to-map"
+          >
+            코드 지도 보기
+          </BaseButton>
+          <BaseButton
+            v-if="mine && flowNone"
+            variant="secondary"
+            size="sm"
+            data-action="make-flows"
+            :loading="ctx.flowStarting.value"
+            loading-label="요청하는 중…"
+            @click="ctx.makeFlows"
+          >
+            흐름 만들기
+          </BaseButton>
+          <p
+            v-if="mine && flowNone && ctx.flowStartError.value"
+            class="m-0 w-full text-sm text-danger"
+            role="alert"
+            data-error="make-flows"
+          >
+            {{ ctx.flowStartError.value }}
+          </p>
+        </div>
+      </section>
+
+      <div class="flex min-w-0 flex-col gap-5">
+        <!-- 코드에서 센 값 (AC9) -->
+        <dl class="m-0 grid grid-cols-3 gap-2 rounded-md bg-surface px-4 py-7 text-center">
+          <div data-field="api-count" class="flex flex-col-reverse">
+            <dt>API</dt>
+            <dd class="m-0 font-num text-xl leading-tight font-black sm:text-2xl">
+              {{ apiCount }}개
+            </dd>
+          </div>
+          <div class="flex flex-col-reverse">
+            <dt>파일</dt>
+            <dd class="m-0 font-num text-xl leading-tight font-black sm:text-2xl">
+              {{ analysis.indexedFileCount ?? analysis.fileCount }}개
+            </dd>
+          </div>
+          <div class="flex flex-col-reverse">
+            <dt>설명한 파일</dt>
+            <dd class="m-0 font-num text-xl leading-tight font-black sm:text-2xl">
+              {{ analysis.explainedFileCount }}개
+            </dd>
+          </div>
+          <div class="col-span-3 mt-3 flex justify-center"><FactBadge kind="code" /></div>
+        </dl>
+        <p
+          v-if="prediction"
+          class="m-0 rounded-md bg-primary-soft px-6 py-4 text-lg font-bold"
+          data-message="prediction"
+        >
+          내 예측 {{ prediction.label }}
+          {{ prediction.correct ? '→ 맞혔어요' : `→ 실제는 ${prediction.actualGuess}` }}
+        </p>
+        <div class="flex flex-wrap gap-3">
+          <BaseButton
+            variant="secondary"
+            class="min-h-15 flex-1"
+            :to="roomLink(analysis.id, 'MAP', keep)"
+            data-action="overview-map"
+          >
+            지도 보기
+          </BaseButton>
+          <BaseButton
+            v-if="nowUnit"
+            class="min-h-15 min-w-0 flex-[2_1_14rem] text-lg"
+            :to="unitTo(nowUnit)"
+            data-action="overview-continue"
+          >
+            <span class="line-clamp-1">{{ flowTitle(nowUnit) }} {{ continueLabel(nowUnit) }}</span>
+            <ArrowRight class="size-5 shrink-0" aria-hidden="true" />
+          </BaseButton>
+        </div>
+      </div>
+    </div>
 
     <ProjectGlance v-model:open="glanceOpen">
       <AnalysisOverviewTab

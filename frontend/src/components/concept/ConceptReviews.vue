@@ -262,7 +262,7 @@ watch(() => props.conceptId, load, { immediate: true })
 
       <div
         v-else-if="myReview"
-        class="grid gap-2 rounded-sm border border-border bg-surface p-3"
+        class="grid gap-2 rounded-[22px] bg-field p-5"
         data-role="my-review"
       >
         <div class="flex flex-wrap items-center gap-2">

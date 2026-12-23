@@ -7,6 +7,7 @@ import { onMounted, ref } from 'vue'
 import RowList from '@/components/common/RowList.vue'
 import { fetchNotificationSettings, updateNotificationSetting } from '@/api/users'
 import { errorMessage } from '@/api/http'
+import { SWITCH_CLASS } from '@/utils/switchClass'
 
 const LABELS = {
   COMMENT: '내 글에 댓글',
@@ -89,11 +90,11 @@ async function onToggle(type, enabled) {
 <template>
   <section
     id="notifications"
-    class="flex scroll-mt-20 flex-col gap-[18px] rounded-md border border-border bg-surface px-5 py-6 shadow-1 sm:px-8 sm:py-7"
+    class="flex min-w-0 scroll-mt-20 flex-col gap-4 rounded-md bg-surface p-5 sm:p-7"
     data-section="notifications"
     aria-labelledby="settings-notifications-title"
   >
-    <h2 id="settings-notifications-title" class="m-0 text-lg">알림</h2>
+    <h2 id="settings-notifications-title" class="m-0 text-lg font-bold">알림</h2>
     <p class="m-0 text-sm text-text-muted">
       끈 종류의 알림은 그 뒤로 오지 않아요. 다시 켜면 그때부터 와요.
     </p>
@@ -102,7 +103,7 @@ async function onToggle(type, enabled) {
     </p>
     <!-- NU-1h AC-H3 시안: 640 이상 2열 스위치 행 (RowList의 목록 ul에 격자를 단다) -->
     <RowList
-      class="sm:grid sm:grid-cols-2 sm:gap-2"
+      class="sm:grid sm:grid-cols-2 sm:gap-x-10"
       :loading="loading"
       :error="loadError"
       @retry="load"
@@ -110,19 +111,19 @@ async function onToggle(type, enabled) {
       <li
         v-for="setting in settings"
         :key="setting.type"
-        class="mb-2 flex min-h-[52px] items-center justify-between gap-3 rounded-sm border border-border bg-surface px-3.5 py-1 sm:mb-0"
+        class="flex min-h-13 items-center justify-between gap-3 py-1"
         :data-setting="setting.type"
       >
         <label
           :for="`notification-setting-${setting.type}`"
-          class="flex-1 cursor-pointer text-sm"
+          class="flex-1 cursor-pointer font-semibold"
           >{{ labelOf(setting.type) }}</label
         >
         <input
           :id="`notification-setting-${setting.type}`"
           type="checkbox"
           role="switch"
-          class="relative m-0 h-7 w-12 shrink-0 cursor-pointer appearance-none rounded-full border-[1.5px] border-border-input bg-surface-2 after:absolute after:top-[3px] after:left-[3px] after:size-[19px] after:rounded-full after:bg-text-muted after:content-[''] checked:border-evidence checked:bg-evidence checked:after:translate-x-5 checked:after:bg-on-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-wait disabled:opacity-60"
+          :class="SWITCH_CLASS"
           :checked="setting.enabled"
           :aria-checked="setting.enabled ? 'true' : 'false'"
           :disabled="pendingTypes.has(setting.type)"

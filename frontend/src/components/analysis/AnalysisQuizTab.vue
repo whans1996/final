@@ -335,19 +335,15 @@ const flowCount = computed(
           <div
             role="group"
             aria-label="푸는 방식"
-            class="flex flex-wrap gap-x-4 gap-y-1 text-sm"
+            class="flex w-fit gap-0.5 rounded-full bg-field p-1 text-sm"
             data-role="quiz-mode"
           >
             <button
               v-for="m in MODES"
               :key="m.value"
               type="button"
-              class="min-h-9 border-b-2 px-0.5"
-              :class="
-                mode === m.value
-                  ? 'border-text font-bold text-text'
-                  : 'border-transparent text-text-muted'
-              "
+              class="min-h-11 cursor-pointer rounded-full px-4"
+              :class="mode === m.value ? 'bg-ink font-bold text-bg' : 'hover:bg-primary-soft'"
               :aria-pressed="mode === m.value"
               data-action="quiz-mode"
               :data-mode="m.value"

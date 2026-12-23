@@ -246,13 +246,15 @@ describe('PostListView (F-17 AC13·AC14)', () => {
 describe('PostListView 시안 모양 (NU-1h AC-H1)', () => {
   beforeEach(() => vi.resetAllMocks())
 
-  it('NU1h AC-H1 제목·리드 한 줄·글쓰기, 게시판 칩·제목·댓글 수 행이고 연출 없이 조용하다', async () => {
+  it('NU1h AC-H1 게시판 알약·찾기·글쓰기 한 줄, 게시판·제목·댓글 수 행이고 연출 없이 조용하다', async () => {
     postsApi.fetchPosts.mockResolvedValue(
       page([post({ attachmentType: 'ANALYSIS', commentCount: 2 })]),
     )
     const { wrapper } = await mountList()
     expect(wrapper.find('h1').text()).toBe('커뮤니티')
-    expect(wrapper.text()).toContain('이해가 안 되는 코드나 배운 점을 나눠요.')
+    // UX-17: 한 줄에 게시판 알약·찾기·글쓰기. 제목은 화면 읽기용이다 (지금 묶음 탭이 이미 같은 말을 한다)
+    expect(wrapper.find('h1').classes()).toContain('sr-only')
+    expect(wrapper.find('input[name="keyword"]').attributes('aria-label')).toBe('게시글 검색어')
     expect(wrapper.find('[data-action="write"]').text()).toBe('글쓰기')
     const row = wrapper.find('[data-post-id]')
     for (const role of ['board', 'title', 'attachment', 'comments', 'author', 'date', 'views'])

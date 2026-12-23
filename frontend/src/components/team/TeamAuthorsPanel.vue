@@ -253,12 +253,12 @@ function askLink(module) {
 
 <template>
   <section
-    class="flex flex-col gap-4"
+    class="flex flex-col gap-4 rounded-md bg-surface p-5 sm:p-7"
     data-component="team-authors"
     aria-labelledby="team-authors-title"
   >
     <div class="flex flex-col gap-1">
-      <h2 id="team-authors-title" class="text-lg">만든 사람 × 설명할 수 있는 사람</h2>
+      <h2 id="team-authors-title" class="m-0 text-lg font-bold">만든 사람 × 설명할 수 있는 사람</h2>
       <p class="m-0 text-sm text-text-muted">
         AI와 함께 쓴 코드는 커밋한 사람과 이해한 사람이 다를 수 있어요. 만든 사람만 아는 모듈을 찾아
         발표 전에 같이 봐요.
@@ -277,7 +277,7 @@ function askLink(module) {
                 type="text"
                 maxlength="39"
                 autocomplete="off"
-                class="min-h-11 rounded-sm border border-border-input bg-surface px-3 text-sm"
+                class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 min-w-0 flex-[1_1_12rem] text-text sm:max-w-80"
                 :aria-invalid="loginError ? 'true' : undefined"
                 :aria-describedby="
                   loginError ? 'team-github-login-error' : 'team-github-login-hint'
@@ -305,7 +305,7 @@ function askLink(module) {
             >
               {{ loginError }}
             </p>
-            <p v-else id="team-github-login-hint" class="m-0 text-xs text-text-muted">
+            <p v-else id="team-github-login-hint" class="m-0 text-sm text-text-muted">
               커밋 작성자와 나를 짝짓는 데만 써요.
             </p>
           </template>
@@ -318,6 +318,7 @@ function askLink(module) {
           <BaseButton
             v-if="authors.canSync"
             size="sm"
+            variant="secondary"
             :loading="syncing"
             loading-label="불러오는 중…"
             data-action="sync-authors"
@@ -346,7 +347,7 @@ function askLink(module) {
           >
             내 코드 지도에 겹쳐 보기
           </BaseButton>
-          <span v-if="authors.syncedAt" class="text-xs text-text-muted" data-role="synced-at">
+          <span v-if="authors.syncedAt" class="text-sm text-text-muted" data-role="synced-at">
             마지막으로 불러온 때 {{ formatDateTime(authors.syncedAt) }}
           </span>
         </div>
@@ -356,7 +357,7 @@ function askLink(module) {
 
         <p
           v-if="authors.files.length === 0"
-          class="m-0 rounded-md border border-dashed border-border px-4 py-5 text-center text-sm text-text-muted"
+          class="m-0 rounded-[22px] bg-field px-5 py-4 text-text-muted"
           data-role="no-core-files"
         >
           흐름 단원이 있는 분석을 연결하면 핵심 파일이 보여요.
@@ -373,13 +374,13 @@ function askLink(module) {
 
         <ul
           v-if="gaps.length > 0"
-          class="m-0 flex list-none flex-col gap-3 ps-0"
+          class="m-0 grid list-none gap-3 ps-0 lg:grid-cols-2"
           data-section="gap-cards"
         >
           <li
             v-for="module in gaps"
             :key="module.module"
-            class="flex flex-col gap-2 rounded-md border border-border bg-surface px-4 py-3"
+            class="flex flex-col gap-2 rounded-[22px] bg-surface-2 px-5 py-4"
             :data-gap="module.module"
           >
             <p class="m-0 font-mono text-sm wrap-anywhere" :title="module.module">
@@ -407,6 +408,7 @@ function askLink(module) {
               <BaseButton
                 v-if="module.suggestedFlowUnit"
                 size="sm"
+                variant="secondary"
                 :to="unitLink(module.suggestedFlowUnit)"
                 data-action="assign-flow-unit"
               >
@@ -430,7 +432,7 @@ function askLink(module) {
           class="flex flex-col gap-2"
           data-section="module-counts"
         >
-          <h3 class="m-0 text-base">
+          <h3 class="m-0 text-base font-bold">
             {{ gaps.length > 0 ? '나머지 모듈' : '모듈별 인원' }} ({{ steadyModules.length }})
           </h3>
           <ul class="m-0 flex list-none flex-col ps-0">
@@ -455,7 +457,7 @@ function askLink(module) {
         </div>
 
         <div v-if="authors.files.length > 0" class="flex flex-col gap-2" data-section="files">
-          <h3 class="m-0 text-base">핵심 파일 ({{ authors.files.length }})</h3>
+          <h3 class="m-0 text-base font-bold">핵심 파일 ({{ authors.files.length }})</h3>
           <ul class="m-0 flex list-none flex-col gap-2 ps-0">
             <li
               v-for="file in authors.files"
@@ -481,7 +483,7 @@ function askLink(module) {
                 >
                   <input
                     type="checkbox"
-                    class="accent-primary"
+                    class="size-5 accent-primary"
                     :checked="(draft[file.path] ?? []).includes(member.userId)"
                     :data-pick="`${file.path}|${member.userId}`"
                     @change="toggle(file.path, member.userId, $event.target.checked)"

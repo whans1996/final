@@ -10,6 +10,7 @@ import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useRoomMemory } from '@/composables/useAnalysisRoom'
 import BaseButton from '@/components/common/BaseButton.vue'
 import CodeBlock from '@/components/common/CodeBlock.vue'
+import InlineCode from '@/components/common/InlineCode.vue'
 
 const props = defineProps({
   analysisId: { type: Number, required: true },
@@ -152,7 +153,7 @@ watch(() => props.analysisId, load, { immediate: true })
             :data-verdict="answers[q.id] === q.answerIndex ? 'correct' : 'wrong'"
           >
             <strong>{{ answers[q.id] === q.answerIndex ? '맞았어요' : '틀렸어요' }}</strong>
-            <template v-if="q.explanation"> · {{ q.explanation }}</template>
+            <template v-if="q.explanation"> · <InlineCode :text="q.explanation" /></template>
           </p>
         </li>
       </ol>

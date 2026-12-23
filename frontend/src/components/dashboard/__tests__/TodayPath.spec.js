@@ -188,7 +188,6 @@ describe('TodayPath (NU-3 C3 오늘의 길)', () => {
     expect(wrapper.find('[data-part="onboarding"]').exists()).toBe(false)
     const stops = wrapper.findAll('[data-role="today-path"] ol > li')
     expect(stops.map((li) => li.attributes('data-stop'))).toEqual(['review', 'goal', 'next'])
-    expect(stops.map((li) => li.get('span[aria-hidden="true"]').text())).toEqual(['1', '2', '3'])
 
     const review = wrapper.get('[data-today-review]')
     expect(review.text()).toContain('오늘 복습 2개')
@@ -300,31 +299,27 @@ describe('TodayPath (NU-3 C3 오늘의 길)', () => {
   })
 
   describe('NU-1e AC-E5 길 연출 (들어올 때 한 번)', () => {
-    it('NU1e AC-E5 길이 화면에 들어오기 전에는 그리지 않고, 들어오면 선이 한 번 그려지고 빛 점이 한 번 지나간다', async () => {
+    it('NU1e AC-E5 길이 화면에 들어오기 전에는 그리지 않고, 들어오면 오늘 목표 선이 한 번 그려진다 (UX-17: 빛 점은 뺐다)', async () => {
       const observers = mockIntersectionObserver()
       const wrapper = await mountPath()
 
       const path = wrapper.get('[data-role="today-path"]')
       expect(path.get('[data-role="today-path-line"]').attributes('style')).toContain('scaleX(0)')
-      expect(path.find('[data-role="today-glow"]').exists()).toBe(false)
 
       observers.find((o) => o.targets.has(path.element)).emit(true)
       await flushPromises()
       const line = path.get('[data-role="today-path-line"]')
       expect(line.attributes('aria-hidden')).toBe('true')
       expect(line.attributes('style')).toContain('vn-rail-fill')
-      const glowStyle = path.get('[data-role="today-glow"]').attributes('style')
-      expect(glowStyle).toContain('vn-glow-once')
-      expect(glowStyle).not.toContain('infinite')
+      expect(line.attributes('style')).not.toContain('infinite')
     })
 
-    it('NU1e AC-E5 동작 줄이기면 길이 다 그려진 채로 보이고 빛 점이 없다', async () => {
+    it('NU1e AC-E5 동작 줄이기면 길이 다 그려진 채로 보인다', async () => {
       mockMatchMedia(REDUCED)
       const wrapper = await mountPath()
 
       const path = wrapper.get('[data-role="today-path"]')
       expect(path.get('[data-role="today-path-line"]').attributes('style')).toBeUndefined()
-      expect(path.find('[data-role="today-glow"]').exists()).toBe(false)
     })
   })
 })

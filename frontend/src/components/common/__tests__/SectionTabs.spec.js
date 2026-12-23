@@ -57,7 +57,7 @@ describe('SectionTabs (NU-3 AC8)', () => {
     ])
     expect(current(wrapper)).toEqual(['챌린지'])
     expect(wrapper.get('a[aria-current="page"]').classes()).toEqual(
-      expect.arrayContaining(['font-bold', 'bg-primary-soft']),
+      expect.arrayContaining(['aria-[current=page]:bg-ink', 'aria-[current=page]:text-bg']),
     )
   })
 

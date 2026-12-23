@@ -129,7 +129,7 @@ onBeforeUnmount(stopTimer)
       <button
         v-if="!reduced"
         type="button"
-        class="inline-flex min-h-11 items-center rounded-sm border border-dashed border-border px-3 text-sm text-text-muted hover:border-evidence hover:text-text"
+        class="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold text-text-muted transition-colors hover:bg-text/5 hover:text-text focus-visible:outline-2 focus-visible:outline-primary"
         data-action="replay-grading"
         @click="startGrading"
       >
@@ -212,7 +212,7 @@ onBeforeUnmount(stopTimer)
         <div
           v-for="(error, index) in feedback.conceptErrors"
           :key="index"
-          class="flex flex-col gap-1 rounded-sm border border-danger/30 bg-danger-soft px-3 py-2"
+          class="flex flex-col gap-1 rounded-sm bg-danger-soft px-5 py-4"
           data-concept-error
         >
           <!-- 이슈 460: 인용은 내 답 원문에 있을 때만 온다 (없으면 바로잡기만) -->
@@ -236,7 +236,7 @@ onBeforeUnmount(stopTimer)
           <RouterLink
             v-if="error.concept"
             :to="{ name: 'concept-detail', params: { id: error.concept.id } }"
-            class="self-start rounded-full bg-primary-soft px-2 py-0.5 text-xs font-semibold text-primary no-underline"
+            class="inline-flex min-h-11 items-center self-start rounded-full bg-surface px-4 text-sm font-semibold text-primary no-underline transition-colors hover:bg-primary hover:text-on-solid focus-visible:outline-2 focus-visible:outline-primary"
             :data-concept="error.concept.id"
           >
             {{ error.concept.name }}

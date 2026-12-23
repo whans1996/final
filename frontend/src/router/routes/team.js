@@ -5,6 +5,7 @@ export default [
     name: 'teams',
     component: () => import('@/views/team/TeamListView.vue'),
     meta: {
+      wide: true,
       title: '팀',
       requiresAuth: true,
       // UX-8 AC41: 내 프로젝트 묶음 (내 프로젝트·분석 요청 다음)
@@ -16,7 +17,7 @@ export default [
     path: '/teams/:id(\\d+)',
     name: 'team-detail',
     component: () => import('@/views/team/TeamDetailView.vue'),
-    meta: { title: '팀', requiresAuth: true },
+    meta: { wide: true, title: '팀', requiresAuth: true },
   },
   {
     // WP-10 SC-41 팀 현황. ?days=7|30, ?project=팀 프로젝트 id

@@ -92,10 +92,10 @@ describe('TrialView (FR-1b AC15~AC17 샘플 흐름 체험)', () => {
     expect(analysesApi.fetchFlowUnit).toHaveBeenCalledWith(3, 9)
     expect(wrapper.find('#trial-title').text()).toBe('할 일 하나 보기')
     expect(wrapper.findAll('[data-trial-stage]').map((b) => b.text())).toEqual([
-      '1. 읽기',
-      '2. 확인',
-      '3. 내 말로',
-      '4. 면접',
+      '읽기',
+      '확인',
+      '내 말로',
+      '면접',
     ])
     expect(wrapper.find('[data-trial-stage="read"]').attributes('aria-current')).toBe('step')
     expect(wrapper.find('[data-stage-panel="read"]').exists()).toBe(true)

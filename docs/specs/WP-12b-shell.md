@@ -121,7 +121,7 @@ UI v2 토큰(UV-1)과 공통 부품(WP-12a)은 들어왔지만 셸은 메뉴 12�
 ### 설정
 
 - `app.public-base-url` (`PUBLIC_BASE_URL`, 기본 `http://localhost:5173`). `deploy/compose.yml` backend에 `PUBLIC_BASE_URL: https://${SITE_ADDRESS}`를 넘기고 `.env.example`에 이름만 적는다. 끝의 `/`는 떼어 쓴다
-- 대표 이미지 `frontend/public/og-image.png` (1200×630, v2 토큰: 흰 종이·잉크 글자 "왜이코드"·형광펜 한 구절, 장식 없음). 저장소의 HTML 틀(`frontend/scripts/og-image.html`)을 Playwright로 찍어 만든다
+- 대표 이미지 `frontend/public/og-image.png` (1200×630, v2 토큰: 흰 종이·잉크 글자 "왜이코드"·형광펜 한 구절, 장식 없음. 12-23 UX-17에서 회녹 바탕 + 물음표가 펴져 길이 되는 그림으로 바꿈). 저장소의 HTML 틀(`frontend/scripts/og-image.html`)을 Playwright로 찍어 만든다
 
 ## 4. DB 변경
 

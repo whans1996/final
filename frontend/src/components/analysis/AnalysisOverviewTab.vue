@@ -23,6 +23,7 @@ import FilePath from '@/components/analysis/FilePath.vue'
 import MethodBadge from '@/components/analysis/MethodBadge.vue'
 import ExplanationParagraph from '@/components/analysis/ExplanationParagraph.vue'
 import EvidenceMark from '@/components/common/EvidenceMark.vue'
+import InlineCode from '@/components/common/InlineCode.vue'
 
 const props = defineProps({
   overview: { type: Object, default: null },
@@ -326,7 +327,7 @@ function fileLink(fileId, line) {
             ><FilePath :path="item.path"
           /></RouterLink>
           <FilePath v-else class="font-mono text-sm wrap-anywhere" :path="item.path" />
-          <p class="text-sm text-text-muted">{{ item.reason }}</p>
+          <p class="text-sm text-text-muted"><InlineCode :text="item.reason" /></p>
         </li>
       </ol>
     </section>

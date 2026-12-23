@@ -1,69 +1,80 @@
 <!doctype html>
 <!--
-  공유 미리보기 대표 이미지 틀 (docs/specs/WP-12b-shell.md 3절, R11). 1200×630, v2 토큰 값(종이 #ffffff·잉크 #111111·형광펜 #ffe14d).
-  장식 없음. 다시 만들 때: node scripts/og-image.mjs → public/og-image.png
+  공유 미리보기 대표 이미지 틀 (docs/specs/WP-12b-shell.md 3절, R11). 1200×630, UX-17 토큰 값(회녹 #edf2f1·잉크 #10262e·파랑 #1f46f0·주황 #ff5c1a).
+  물음표가 펴져 길이 되는 모양 하나만 둔다 (public/favicon.svg와 같은 곡선). 다시 만들 때: node scripts/og-image.mjs → public/og-image.png
 -->
 <html lang="ko">
   <head>
     <meta charset="utf-8" />
     <style>
       @font-face {
-        font-family: 'Noto Sans KR';
-        font-weight: 400;
-        src: url('../node_modules/@fontsource/noto-sans-kr/files/noto-sans-kr-korean-400-normal.woff2');
-      }
-      @font-face {
-        font-family: 'Noto Sans KR';
-        font-weight: 700;
-        src: url('../node_modules/@fontsource/noto-sans-kr/files/noto-sans-kr-korean-700-normal.woff2');
+        font-family: 'Pretendard Variable';
+        font-weight: 45 920;
+        src: url('../node_modules/pretendard/dist/web/variable/woff2/PretendardVariable.woff2');
       }
       html,
       body {
         margin: 0;
         width: 1200px;
         height: 630px;
-        background: #ffffff;
-        color: #111111;
-        font-family: 'Noto Sans KR', sans-serif;
+        background: #edf2f1;
+        color: #10262e;
+        font-family: 'Pretendard Variable', sans-serif;
       }
       main {
-        box-sizing: border-box;
+        position: relative;
         height: 100%;
-        padding: 88px 96px;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        border-bottom: 1px solid #111111;
-      }
-      .brand {
-        font-size: 36px;
-        font-weight: 700;
-        letter-spacing: -0.5px;
       }
       h1 {
+        position: absolute;
+        top: 84px;
+        left: 88px;
         margin: 0;
-        font-size: 76px;
-        line-height: 1.25;
+        font-size: 168px;
+        line-height: 1;
+        font-weight: 900;
+        letter-spacing: -8px;
+        white-space: nowrap;
+      }
+      svg {
+        position: absolute;
+        inset: 0;
+      }
+      p {
+        position: absolute;
+        left: 92px;
+        bottom: 76px;
+        margin: 0;
+        font-size: 44px;
         font-weight: 700;
-        letter-spacing: -1.5px;
+        letter-spacing: -1px;
       }
-      mark {
-        background: #ffe14d;
-        color: #111111;
-        padding: 0 8px;
-        border-radius: 2px;
-      }
-      .foot {
-        font-size: 28px;
-        color: #5c5c5c;
+      b {
+        position: absolute;
+        right: 88px;
+        bottom: 80px;
+        font-size: 34px;
+        font-weight: 800;
       }
     </style>
   </head>
   <body>
     <main>
-      <div class="brand">왜이코드</div>
-      <h1>AI가 쓴 코드, 이제<br /><mark>내가 설명할 수 있게</mark></h1>
-      <div class="foot">수준별 설명 → 개념 카드 → 퀴즈·복습</div>
+      <h1>왜 이 코드</h1>
+      <svg viewBox="0 0 1200 630" fill="none" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+        <g transform="translate(806 66) scale(1.62)" stroke-width="16">
+          <path stroke="#1f46f0" d="M24 38C24 18 40 6 60 6C80 6 94 20 94 37C94 54 80 58 70 64C62 69 60 74 60 80" />
+        </g>
+        <path stroke="#ff5c1a" d="M903 246V288Q903 340 851 340H144Q101 340 101 383V383Q101 426 144 426H1230" />
+        <g fill="#edf2f1" stroke="#ff5c1a" stroke-width="10">
+          <circle cx="300" cy="426" r="20" />
+          <circle cx="560" cy="426" r="20" />
+          <circle cx="820" cy="426" r="20" />
+          <circle cx="1080" cy="426" r="20" />
+        </g>
+      </svg>
+      <p>AI가 만든 내 프로젝트, 면접에서 설명할 수 있게</p>
+      <b>왜이코드</b>
     </main>
   </body>
 </html>

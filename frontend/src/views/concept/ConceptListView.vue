@@ -2,7 +2,7 @@
 // SC-09 개념 카드 목록·검색 (F-09 AC9~AC11). 공개 화면. 조건의 정본은 라우트 쿼리이고 쿼리가 바뀔 때마다 다시 조회한다.
 // K-2a AC13·AC14: "능력단위로 찾기"(?ncsUnit=)와 로그인 기본 정렬 "내 수준 먼저"(LEVEL_FIRST).
 // WP-13a AC4·AC10: 회원은 학습 상태 칩(?status=)과 "전체 / 내 카드" 탭(?scope=MINE)으로 거른다. 비회원에게는 둘 다 없다.
-// NU-1f AC-F1 (시안 Q-Learn 개념 카드 목록): 범위 탭 → 검색 한 줄 → 능력단위 → 학습 상태 칩·개수 → 카드 3열 격자 → 쪽 이동.
+// UX-17 시안 Cards: 제목·범위 탭·찾기 한 줄 → 거르기 알약·능력단위·개수 → (내 카드) 학습 상태 → 트랙 → 카드 4열 → 쪽 이동.
 // NU-3 AC24: 검색·카테고리·난이도·정렬이 한 줄(UX-1 AU-1 AC52로 능력단위 칸은 뺌)이고, "능력단위로 찾기" 칩 묶음은
 // 접힌 details(능력단위로 거른 주소면 펼친 채)다. 학습 상태 칩·?status=는 "내 카드" 탭에서만 쓴다 (전체 탭에서는 보내지 않는다).
 // UX-7 AC75: 제목 아래 트랙 줄(이름·장 수·내 진행, 누르면 /concepts/tracks/:key)을 둔다.
@@ -19,7 +19,6 @@ import ConceptScopeTabs from '@/components/concept/ConceptScopeTabs.vue'
 import ConceptTrackRow from '@/components/concept/ConceptTrackRow.vue'
 import { STATUS_FILTERS } from '@/utils/learningStatus'
 import BaseButton from '@/components/common/BaseButton.vue'
-import EmptyState from '@/components/common/EmptyState.vue'
 import PageNav from '@/components/common/PageNav.vue'
 import { overflowLastPage } from '@/utils/pagination'
 import { useLatestRequest } from '@/composables/useLatestRequest'
@@ -183,20 +182,17 @@ function resetFilters() {
 </script>
 
 <template>
-  <section class="py-8">
-    <!-- data-coach: FR-1b AC22 이 화면을 처음 열 때 한 번 뜨는 말풍선 자리 -->
-    <h1 class="m-0 text-xl font-black tracking-tight sm:text-2xl" data-coach="concept-cards">
-      개념 카드
-    </h1>
-
-    <ConceptTrackRow />
-
+  <section class="flex min-w-0 flex-col gap-4 pt-6 pb-8 sm:gap-5 sm:pt-7">
     <!-- 회원은 목록이 지금 탭(전체·내 카드)의 패널이다 (WP-13a AC10). 검색·거르기 줄은 탭 줄과 패널 사이에 한 번만 -->
     <ConceptScopeTabs
       :model-value="conditions.scope"
       :enabled="auth.isLoggedIn"
       @change="onScopeChange"
     >
+      <template #title>
+        <!-- data-coach: FR-1b AC22 이 화면을 처음 열 때 한 번 뜨는 말풍선 자리 -->
+        <h1 class="m-0 text-xl font-black sm:text-2xl" data-coach="concept-cards">개념 카드</h1>
+      </template>
       <template #controls>
         <!-- UX-1 (AU-1 AC52): 능력단위 필터는 하나만. 91개짜리 한 줄 선택 칸을 빼고 세분류 탭·칩(개수 표시)으로 고른다 -->
         <ConceptFilterBar
@@ -209,44 +205,48 @@ function resetFilters() {
           :model-value="conditions.ncsUnit"
           @update:model-value="onNcsUnitChange"
         />
-        <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
-          <ConceptStatusChips
-            v-if="conditions.scope === 'MINE'"
-            :model-value="conditions.status"
-            @update:model-value="onStatusChange"
-          />
-          <span
-            v-if="!loading && !loadError"
-            class="ml-auto text-sm text-text-muted"
-            data-testid="concept-total"
-          >
-            {{ total }}개
-          </span>
-        </div>
+        <span v-if="!loading && !loadError" class="ms-auto font-bold" data-testid="concept-total">
+          {{ total }}개
+        </span>
+        <ConceptStatusChips
+          v-if="conditions.scope === 'MINE'"
+          class="basis-full"
+          :model-value="conditions.status"
+          @update:model-value="onStatusChange"
+        />
       </template>
 
-      <p v-if="loading" class="mt-6 text-text-muted">불러오는 중…</p>
-      <!-- 실패하면 같은 조건(쿼리)으로 다시 부른다 (WP-12b AC22 U13, RowList 오류 모양) -->
-      <RowList v-else-if="loadError" class="mt-6" :error="loadError" @retry="load" />
+      <ConceptTrackRow v-if="!hasSearch && conditions.page === 1 && !conditions.scope" />
 
-      <EmptyState v-else-if="items.length === 0" :message="emptyMessage">
-        <template #action>
-          <BaseButton v-if="mineEmpty" variant="secondary" data-action="show-all" @click="showAll">
-            전체 카드 보기
-          </BaseButton>
-          <BaseButton v-else variant="secondary" data-action="reset-filters" @click="resetFilters">
-            필터 초기화
-          </BaseButton>
-        </template>
-      </EmptyState>
+      <p v-if="loading" class="m-0 mt-5 text-text-muted">불러오는 중…</p>
+      <!-- 실패하면 같은 조건(쿼리)으로 다시 부른다 (WP-12b AC22 U13, RowList 오류 모양) -->
+      <RowList v-else-if="loadError" class="mt-5" :error="loadError" @retry="load" />
+
+      <div
+        v-else-if="items.length === 0"
+        class="mt-5 flex flex-col items-start gap-4 rounded-md bg-surface p-5 sm:p-7"
+        data-section="empty"
+      >
+        <p class="m-0 text-lg font-bold">{{ emptyMessage }}</p>
+        <BaseButton v-if="mineEmpty" variant="secondary" data-action="show-all" @click="showAll">
+          전체 카드 보기
+        </BaseButton>
+        <BaseButton v-else variant="secondary" data-action="reset-filters" @click="resetFilters">
+          필터 초기화
+        </BaseButton>
+      </div>
 
       <template v-else>
         <ul
-          class="mt-4 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3"
+          class="m-0 mt-5 grid list-none grid-cols-1 gap-3 p-0 min-[520px]:grid-cols-2 lg:grid-cols-3 min-[1240px]:grid-cols-4! sm:gap-4"
           data-role="cards"
         >
           <li v-for="concept in items" :key="concept.id">
-            <ConceptCard :concept="concept" :marks="conditions.scope === 'MINE'" />
+            <ConceptCard
+              :concept="concept"
+              :marks="conditions.scope === 'MINE'"
+              hide-empty-rating
+            />
           </li>
         </ul>
         <PageNav :page="conditions.page" :size="PAGE_SIZE" :total="total" @change="onPageChange" />

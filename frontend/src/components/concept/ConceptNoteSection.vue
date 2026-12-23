@@ -98,7 +98,7 @@ async function remove() {
 
 <template>
   <section class="mt-8 min-w-0" data-section="note">
-    <h2 class="mt-0 mb-3 text-lg">내 메모</h2>
+    <h2 class="mt-0 mb-3 text-lg font-bold">내 메모</h2>
     <p class="mt-0 mb-3 text-sm text-text-muted">나만 볼 수 있어요.</p>
 
     <p v-if="loading" class="m-0 text-text-muted">불러오는 중…</p>
@@ -114,7 +114,7 @@ async function remove() {
         rows="5"
         :aria-invalid="length > MAX || undefined"
         aria-describedby="concept-note-count"
-        class="w-full rounded-sm border border-border bg-surface px-3 py-2 text-text read-only:bg-bg read-only:text-text-muted"
+        class="rounded-[26px] border-0 bg-field px-5 py-4 w-full text-text read-only:text-text-muted"
         @input="onInput"
       />
       <p

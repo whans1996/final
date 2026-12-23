@@ -39,7 +39,7 @@ const quote = computed(() => {
       <RouterLink
         :to="to"
         :title="path || undefined"
-        class="inline-flex min-h-8 min-w-0 items-center font-semibold [overflow-wrap:anywhere]"
+        class="inline-block min-w-0 py-2.5 font-semibold [overflow-wrap:anywhere] sm:py-1.5"
         :data-action="action"
         >{{ label }} ·&nbsp;<span class="font-mono">{{ where }}</span></RouterLink
       >

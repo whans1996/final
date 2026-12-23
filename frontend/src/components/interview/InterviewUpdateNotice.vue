@@ -62,7 +62,7 @@ const visible = computed(
 <template>
   <div
     v-if="visible"
-    class="flex flex-col items-start gap-2 rounded-md border border-info/30 bg-info-soft px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+    class="flex flex-col items-start gap-2 rounded-md bg-info-soft px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
     role="status"
     data-notice="interview-update"
   >
@@ -72,7 +72,7 @@ const visible = computed(
     </p>
     <RouterLink
       :to="{ query: { ...route.query, analysisId: String(previous.id) } }"
-      class="shrink-0 text-sm"
+      class="inline-flex min-h-11 shrink-0 items-center font-semibold"
       data-action="previous-questions"
       >v{{ previous.versionNumber }} 질문 보기</RouterLink
     >

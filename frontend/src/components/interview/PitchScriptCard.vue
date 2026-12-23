@@ -94,30 +94,20 @@ function confirmReset() {
 </script>
 
 <template>
-  <article class="flex min-w-0 flex-col gap-3 rounded-md border border-border bg-surface p-4">
-    <header class="flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-2">
-        <h3 class="text-base font-semibold">{{ title }}</h3>
-        <BaseBadge v-if="edited" data-badge="edited">내가 고친 글</BaseBadge>
-      </div>
-      <div v-if="!editing" class="flex items-center gap-3">
-        <span class="text-sm text-text-muted" data-meta
-          >{{ text.length }}자 · 약 {{ seconds }}초</span
-        >
-        <BaseButton variant="secondary" size="sm" data-action="copy" @click="copy">
-          복사
-        </BaseButton>
-        <BaseButton v-if="max > 0" variant="ghost" size="sm" data-action="edit" @click="startEdit">
-          고치기
-        </BaseButton>
-      </div>
+  <article class="flex min-w-0 flex-col gap-4 rounded-md bg-surface p-5 sm:p-7">
+    <header class="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <h3 class="text-lg font-bold">{{ title }}</h3>
+      <BaseBadge v-if="edited" data-badge="edited">내가 고친 글</BaseBadge>
+      <span v-if="!editing" class="ms-auto text-sm text-text-muted" data-meta
+        >{{ text.length }}자 · 약 {{ seconds }}초</span
+      >
     </header>
 
     <template v-if="editing">
       <textarea
         v-model="draft"
-        rows="6"
-        class="w-full rounded-sm border border-border bg-surface p-2 text-base"
+        rows="8"
+        class="motion-drop block w-full resize-y rounded-sm border-0 bg-field px-5 py-4 text-base leading-relaxed focus-visible:outline-3 focus-visible:outline-primary"
         :aria-label="`${title} 고치기`"
         data-input="script"
       />
@@ -142,7 +132,20 @@ function confirmReset() {
         </BaseButton>
       </div>
     </template>
-    <p v-else class="whitespace-pre-line wrap-anywhere" data-script>{{ text }}</p>
+    <p v-else class="leading-relaxed whitespace-pre-line wrap-anywhere" data-script>{{ text }}</p>
+
+    <div v-if="!editing" class="mt-auto flex flex-wrap items-center gap-2 pt-1">
+      <BaseButton
+        v-if="max > 0"
+        variant="secondary"
+        size="sm"
+        data-action="edit"
+        @click="startEdit"
+      >
+        고치기
+      </BaseButton>
+      <BaseButton variant="secondary" size="sm" data-action="copy" @click="copy">복사</BaseButton>
+    </div>
 
     <p
       v-if="copyMessage"
@@ -162,7 +165,7 @@ function confirmReset() {
       <BaseButton
         variant="ghost"
         size="sm"
-        class="self-start"
+        class="-ms-4 self-start"
         :disabled="locked"
         data-action="reset"
         @click="resetOpen = true"

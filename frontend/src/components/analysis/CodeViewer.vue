@@ -1,6 +1,6 @@
 <script setup>
 // 줄 번호가 붙은 코드 상자 (F-06 6절). 하이라이트 라이브러리는 쓰지 않는다.
-// 긴 줄은 이 상자 안에서만 가로 스크롤한다 (375px에서 페이지 가로 스크롤 없음, NF-02).
+// 긴 줄은 상자 안에서 줄을 바꾼다 (UX-17: 가로로 밀지 않고 끝까지 읽는다). 이어진 줄은 번호 칸 오른쪽에 맞춘다.
 // highlight({ start, end })가 파일 줄 수 안이면 그 줄들을 형광펜 색으로 칠하고 첫 줄을 화면 가운데로 스크롤한다.
 // 범위가 줄 수를 넘으면 강조하지 않는다 (I-1a AC15).
 // WP-5 AC10(C1·P2): 강조한 줄은 왼쪽 3px 잉크 줄을 긋고, 스크롤한 뒤 포커스를 첫 줄로 옮긴다 (키보드·화면 읽기 프로그램이 그 줄부터 읽는다).
@@ -29,6 +29,8 @@ const props = defineProps({
   foldHeader: { type: Boolean, default: false },
   // FR-1d AC42: 칠한 줄 왼쪽 띠를 요청 따라가기 색(way, 4px)으로. 스텝퍼 순서도의 지금 노드와 같은 색
   trace: { type: Boolean, default: false },
+  // UX-17: 바깥 잉크 상자를 채운다 (테두리·모서리는 바깥 상자가, 스크롤은 이 상자가)
+  fill: { type: Boolean, default: false },
 })
 
 const root = ref(null)
@@ -137,8 +139,11 @@ watch(
 <template>
   <div
     ref="root"
-    class="relative max-w-full overflow-x-auto rounded-md border border-night-line bg-night text-night-text [--vn-highlight-line:var(--vn-highlight-night)]"
-    :class="{ 'lg:max-h-[min(620px,calc(100dvh-11rem))] lg:overflow-y-auto': boxed }"
+    class="relative max-w-full bg-night text-night-text [--vn-highlight-line:var(--vn-highlight-night)]"
+    :class="[
+      fill ? 'min-h-0 flex-1 overflow-auto' : 'overflow-x-auto rounded-md border border-night-line',
+      boxed ? 'lg:max-h-[min(620px,calc(100dvh-11rem))] lg:overflow-y-auto' : '',
+    ]"
     role="region"
     :aria-label="label"
     tabindex="0"
@@ -160,23 +165,23 @@ watch(
     >
       ▸ import {{ folded }}줄 펼치기 (1–{{ folded }}줄)
     </button>
-    <!-- AU-1 AC31: code를 스크롤 폭 전체로 늘려 칠한 줄 배경이 오른쪽에서 잘리지 않게 -->
     <pre
-      class="m-0 py-3 font-mono text-sm leading-relaxed break-normal whitespace-pre"
-    ><code class="inline-block min-w-full"><span
+      class="m-0 py-3 font-mono text-sm leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]"
+    ><code class="block"><span
       v-for="line in shown"
       :key="line.no"
-      class="block pr-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+      class="relative block pr-4 pl-17 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
       :class="{
         'bg-highlight-line': highlighted(line.no),
-        'border-l-[3px] border-text': highlighted(line.no) && !trace,
-        'border-l-4 border-way': highlighted(line.no) && trace,
+        'shadow-[inset_3px_0_0_var(--vn-night-text)]': highlighted(line.no) && !trace,
+        'shadow-[inset_4px_0_0_var(--vn-way)]': highlighted(line.no) && trace,
+        'opacity-65': trace && shownRange && !highlighted(line.no),
       }"
       :data-line="line.no"
       :tabindex="range && line.no === range.start ? -1 : undefined"
       :data-highlighted="highlighted(line.no) ? 'true' : undefined"
     ><span
-      class="mr-3 inline-block min-w-[3.5em] border-r border-night-line pr-2 text-right text-night-muted select-none"
+      class="absolute inset-y-0 left-0 w-14 border-r border-night-line pr-2 text-right text-night-muted select-none"
       aria-hidden="true"
     >{{ line.no }}</span>{{ line.text || ' ' }}</span></code></pre>
   </div>

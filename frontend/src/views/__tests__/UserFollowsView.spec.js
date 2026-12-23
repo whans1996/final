@@ -64,14 +64,12 @@ describe('UserFollowsView (F-04 AC10)', () => {
     expect(wrapper.find('[data-link="profile"]').attributes('href')).toBe('/users/3')
   })
 
-  it('NU1h AC-H1 보드 모양: 뒤로 링크·tablist 탭(수는 흐린 숫자)·사람 행에 수준 칩, 연출 없이 조용하다', async () => {
+  it('NU1h AC-H1 보드 모양: 뒤로 링크·tablist 탭(수는 흐린 숫자)·사람 행에 수준, 연출 없이 조용하다', async () => {
     const { wrapper } = await open('/users/3/follows?tab=followers')
     expect(wrapper.find('[data-link="profile"]').text()).toBe('프로필로')
     expect(wrapper.find('[role="tablist"]').attributes('aria-label')).toBe('팔로우')
     expect(wrapper.find('[data-tab="followers"] .font-num').text()).toBe('2')
-    expect(wrapper.find('[data-follow-user="7"] [data-role="level"]').classes()).toContain(
-      'rounded-full',
-    )
+    expect(wrapper.find('[data-follow-user="7"] [data-role="level"]').text()).not.toBe('')
     expect(wrapper.findAll('[style*="animation:"]')).toHaveLength(0)
   })
 

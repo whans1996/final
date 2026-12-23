@@ -82,20 +82,16 @@ onMounted(load)
 </script>
 
 <template>
-  <section
-    :class="['flex max-w-[980px] flex-col gap-4', props.embedded ? undefined : 'mx-auto py-8']"
-  >
+  <section :class="['flex flex-col gap-4', props.embedded ? undefined : 'py-8']">
     <!-- AU-1 AC34: 제목은 한 겹 ("오답 노트" + 문항 수). AC38: 복습 한 화면 안에서는 탭 이름이 제목을 대신한다 -->
     <div class="flex flex-wrap items-baseline gap-2.5" data-role="wrong-title">
       <component :is="props.embedded ? 'h2' : 'h1'" :class="props.embedded ? 'sr-only' : 'm-0'"
         >오답 노트</component
       >
-      <span
-        v-if="note && note.totalCount > 0"
-        class="text-base text-text-muted"
-        data-message="total"
-        >{{ note.totalCount }}문항</span
-      >
+      <!-- UX-17 (시안 Wrong): 몇 문항인지 크게 -->
+      <p v-if="note && note.totalCount > 0" class="m-0 text-2xl font-black">
+        틀린 문항 <span class="font-num" data-message="total">{{ note.totalCount }}개</span>
+      </p>
     </div>
 
     <AsyncState
@@ -130,11 +126,11 @@ onMounted(load)
           class="flex min-w-0 flex-col gap-3"
           :data-group="group.concept?.id ?? 'none'"
         >
-          <h2 class="mt-3 flex flex-wrap items-baseline gap-2.5 text-xl font-bold">
+          <h2 class="m-0 mt-2 flex flex-wrap items-center gap-x-2.5 text-base font-bold">
             <RouterLink
               v-if="group.concept"
               :to="`/concepts/${group.concept.id}`"
-              class="text-text"
+              class="inline-flex min-h-11 items-center rounded-full bg-primary-soft px-4 py-1 text-sm wrap-anywhere text-primary no-underline transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               data-part="concept"
               >{{ group.concept.name }}</RouterLink
             >

@@ -67,8 +67,11 @@ async function submit() {
 </script>
 
 <template>
-  <section class="flex flex-col gap-3 border border-border p-3" data-role="question-form">
-    <h3 class="m-0 text-base">팀원에게 질문하기</h3>
+  <section
+    class="motion-drop flex flex-col gap-3 rounded-md bg-surface-2 p-5"
+    data-role="question-form"
+  >
+    <h3 class="m-0 text-lg font-bold">팀원에게 질문하기</h3>
     <p v-if="draft?.path" class="m-0 text-sm text-text-muted">
       폴더
       <span class="font-mono text-text wrap-anywhere" data-role="draft-path"
@@ -86,7 +89,7 @@ async function submit() {
           :id="id"
           v-model="toUserId"
           name="toUserId"
-          class="h-10 rounded-sm border border-border bg-surface px-2 text-text"
+          class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 text-text"
           :aria-describedby="describedBy"
           :aria-invalid="invalid"
           required
@@ -108,7 +111,7 @@ async function submit() {
           v-model="question"
           name="question"
           rows="3"
-          class="rounded-sm border border-border bg-surface p-2 text-text"
+          class="rounded-[26px] border-0 bg-field px-5 py-4 text-text"
           placeholder="예: TeamService.leave에서 왜 FOR UPDATE를 썼나요?"
           :aria-describedby="describedBy"
           :aria-invalid="invalid"
@@ -135,7 +138,7 @@ async function submit() {
         </BaseButton>
         <button
           type="button"
-          class="text-sm text-text-muted underline"
+          class="min-h-11 cursor-pointer border-0 bg-transparent px-3 text-sm text-text-muted hover:underline"
           data-action="cancel-question"
           @click="emit('cancel')"
         >

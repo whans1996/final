@@ -6,8 +6,6 @@ import { deleteTeamChallenge, fetchTeamChallenges } from '@/api/teams'
 import { errorMessage } from '@/api/http'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseCard from '@/components/common/BaseCard.vue'
-import EmptyState from '@/components/common/EmptyState.vue'
 import { challengeStatusLabel, shortDate } from './teamLabels'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { askConfirm } from '@/composables/useConfirmDialog'
@@ -68,8 +66,8 @@ async function onDelete(item) {
 </script>
 
 <template>
-  <section class="flex min-w-0 flex-col gap-3">
-    <h2 class="text-lg">팀 목표</h2>
+  <section class="flex min-w-0 flex-col gap-3 rounded-md bg-surface p-5 sm:p-7">
+    <h2 class="m-0 text-lg font-bold">팀 목표</h2>
 
     <div v-if="loadError" class="flex flex-wrap items-center gap-3">
       <p class="text-danger" role="alert" data-error="team-challenges">{{ loadError }}</p>
@@ -80,67 +78,89 @@ async function onDelete(item) {
 
     <p v-else-if="items === null" class="text-sm text-text-muted">불러오는 중…</p>
 
-    <EmptyState
+    <p
       v-else-if="items.length === 0"
-      :message="
+      class="m-0 rounded-[22px] bg-field px-5 py-4 text-text-muted"
+      data-role="empty"
+    >
+      {{
         isOwner
           ? '아직 팀 목표가 없어요. 공유 분석의 이해도 화면에서 목표를 만들 수 있어요.'
           : '아직 팀 목표가 없어요.'
-      "
-    />
+      }}
+    </p>
 
-    <ul v-else class="m-0 flex list-none flex-col gap-2 ps-0">
-      <li v-for="item in items" :key="item.challengeId" :data-team-challenge="item.challengeId">
-        <BaseCard>
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex min-w-0 flex-col gap-1">
-              <strong class="wrap-anywhere">
-                {{ item.title || item.projectName }} · 정답률 {{ item.targetRate }}% 이상
-              </strong>
-              <span class="flex flex-wrap items-center gap-2 text-sm text-text-muted">
-                {{ shortDate(item.startDate) }} ~ {{ shortDate(item.endDate) }}
-                <!-- 진행 중만 primary로 강조한다 (예정·종료는 neutral) -->
-                <BaseBadge
-                  :tone="item.status === 'ONGOING' ? 'primary' : 'neutral'"
-                  data-role="status"
-                >
-                  {{ challengeStatusLabel(item) }}
-                </BaseBadge>
-              </span>
-              <span class="flex flex-wrap items-center gap-2 text-sm text-text-muted">
-                <span data-role="progress"
-                  >{{ item.achievedMemberCount }}/{{ item.memberCount }}명 달성</span
-                >
-                <BaseBadge v-if="item.achieved" tone="primary" data-role="achieved">
-                  달성
-                </BaseBadge>
-                <BaseBadge v-else-if="item.status === 'ENDED'" tone="danger" data-role="missed">
-                  미달성
-                </BaseBadge>
-              </span>
-            </div>
-            <div class="flex flex-wrap gap-2">
-              <BaseButton
-                variant="secondary"
-                size="sm"
-                :to="`/teams/${teamId}/analyses/${item.analysisId}`"
-                data-action="challenge-understanding"
+    <ul v-else class="m-0 flex list-none flex-col ps-0">
+      <li
+        v-for="item in items"
+        :key="item.challengeId"
+        class="border-t-2 border-border py-3 first:border-t-0"
+        :data-team-challenge="item.challengeId"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex min-w-0 flex-col gap-1">
+            <strong class="wrap-anywhere">
+              {{ item.title || item.projectName }} · 정답률 {{ item.targetRate }}% 이상
+            </strong>
+            <span class="flex flex-wrap items-center gap-2 text-sm text-text-muted">
+              {{ shortDate(item.startDate) }} ~ {{ shortDate(item.endDate) }}
+              <!-- 진행 중만 primary로 강조한다 (예정·종료는 neutral) -->
+              <BaseBadge
+                :tone="item.status === 'ONGOING' ? 'primary' : 'neutral'"
+                data-role="status"
               >
-                이해도 보기
-              </BaseButton>
-              <BaseButton
-                v-if="isOwner"
-                variant="danger"
-                size="sm"
-                data-action="delete-challenge"
-                :disabled="busy"
-                @click="onDelete(item)"
+                {{ challengeStatusLabel(item) }}
+              </BaseBadge>
+            </span>
+            <!-- 목표 길: 이룬 사람만큼 점이 채워진다 (수는 옆 글자가 말한다) -->
+            <span
+              v-if="item.memberCount > 0"
+              class="flex max-w-60 items-center py-1"
+              aria-hidden="true"
+              data-role="goal-dots"
+            >
+              <template v-for="n in item.memberCount" :key="n">
+                <span
+                  v-if="n > 1"
+                  class="h-1 min-w-1 flex-1"
+                  :class="n <= item.achievedMemberCount ? 'bg-way' : 'bg-rail'"
+                /><span
+                  class="size-4 shrink-0 rounded-full"
+                  :class="n <= item.achievedMemberCount ? 'bg-way' : 'bg-rail'"
+                />
+              </template>
+            </span>
+            <span class="flex flex-wrap items-center gap-2 text-sm text-text-muted">
+              <span data-role="progress"
+                >{{ item.achievedMemberCount }}/{{ item.memberCount }}명 달성</span
               >
-                삭제
-              </BaseButton>
-            </div>
+              <BaseBadge v-if="item.achieved" tone="primary" data-role="achieved"> 달성 </BaseBadge>
+              <BaseBadge v-else-if="item.status === 'ENDED'" tone="danger" data-role="missed">
+                미달성
+              </BaseBadge>
+            </span>
           </div>
-        </BaseCard>
+          <div class="flex flex-wrap gap-2">
+            <BaseButton
+              variant="secondary"
+              size="sm"
+              :to="`/teams/${teamId}/analyses/${item.analysisId}`"
+              data-action="challenge-understanding"
+            >
+              이해도 보기
+            </BaseButton>
+            <BaseButton
+              v-if="isOwner"
+              variant="danger-outline"
+              size="sm"
+              data-action="delete-challenge"
+              :disabled="busy"
+              @click="onDelete(item)"
+            >
+              삭제
+            </BaseButton>
+          </div>
+        </div>
       </li>
     </ul>
     <p v-if="actionError" class="text-danger" role="alert" data-error="delete-challenge">

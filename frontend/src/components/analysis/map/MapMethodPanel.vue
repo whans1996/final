@@ -152,7 +152,7 @@ function fileTabLink(symbol) {
 
 <template>
   <aside
-    class="flex min-w-0 flex-col gap-2 rounded-md border border-border bg-surface p-3 shadow-1 lg:w-96 lg:shrink-0"
+    class="flex min-w-0 flex-col gap-2 rounded-md bg-surface p-5 lg:w-96 lg:shrink-0"
     :aria-label="`${file.name} 파일 설명과 연결`"
     data-section="methods"
   >
@@ -165,7 +165,7 @@ function fileTabLink(symbol) {
       </div>
       <button
         type="button"
-        class="inline-flex size-8 items-center justify-center rounded-md hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-primary"
+        class="inline-flex size-11 cursor-pointer items-center justify-center rounded-full bg-field hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
         aria-label="패널 닫기"
         data-action="close-methods"
         @click="emit('close')"
@@ -185,7 +185,7 @@ function fileTabLink(symbol) {
 
       <section
         v-if="why"
-        class="flex flex-col gap-1 rounded-sm border border-primary bg-primary-soft p-2 text-sm"
+        class="flex flex-col gap-1 rounded-sm bg-primary-soft p-4 text-sm"
         data-section="why-edge"
         aria-live="polite"
       >

@@ -60,20 +60,17 @@ function isNext(step) {
       <li
         v-for="step in shown"
         :key="step.concept.id"
-        class="flex flex-col gap-0.5 border-b border-border px-3 py-3"
-        :class="
-          isNext(step) ? 'border-l-[3px] border-l-text' : 'border-l-[3px] border-l-transparent'
-        "
+        class="flex flex-col gap-0.5 rounded-md bg-surface px-4 py-2"
         data-path-step
         :data-next="isNext(step) || undefined"
         :aria-current="isNext(step) ? 'step' : undefined"
       >
-        <div class="flex flex-wrap items-baseline gap-x-2">
+        <div class="flex flex-wrap items-center gap-x-2">
           <span class="font-mono text-sm text-text-muted">{{ step.order }}</span>
           <RouterLink
             :to="`/concepts/${step.concept.id}`"
-            class="font-semibold wrap-anywhere"
-            :class="isNext(step) ? 'bg-highlight px-1 text-on-highlight' : 'text-text'"
+            class="inline-flex min-h-11 items-center font-semibold wrap-anywhere"
+            :class="isNext(step) ? 'rounded-full bg-way-soft px-3 text-text' : 'text-text'"
             data-role="path-concept"
           >
             {{ step.concept.name }}
@@ -101,7 +98,7 @@ function isNext(step) {
         <RouterLink
           v-if="isNext(step)"
           :to="`/concepts/${step.concept.id}`"
-          class="self-start text-sm font-semibold"
+          class="inline-flex min-h-11 items-center self-start text-sm font-semibold"
           data-action="path-start"
         >
           이 개념부터 보기

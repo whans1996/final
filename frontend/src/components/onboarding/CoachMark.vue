@@ -157,7 +157,7 @@ onBeforeUnmount(() => {
       aria-modal="false"
       :aria-labelledby="titleId"
       :aria-describedby="textId"
-      class="coach-bubble fixed z-50 flex flex-col gap-2 border-2 border-ink bg-surface p-4 text-text shadow-sticker dark:bg-surface-raised"
+      class="coach-bubble fixed z-50 flex flex-col gap-2 border-2 border-ink bg-surface p-4 text-text dark:bg-surface-raised"
       :class="[
         sheet
           ? 'inset-x-0 bottom-0 rounded-t-md pb-[max(1rem,env(safe-area-inset-bottom))]'
@@ -183,7 +183,7 @@ onBeforeUnmount(() => {
           :id="titleId"
           ref="heading"
           tabindex="-1"
-          class="rounded-sm font-cute text-lg font-normal outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          class="rounded-sm font-bold text-lg font-normal outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >{{ title }}</strong
         >
         <span v-if="core" class="shrink-0 font-num text-sm text-text-muted" data-field="coach-step">

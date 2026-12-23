@@ -63,7 +63,7 @@ const changes = computed(() =>
 )
 
 const SELECT =
-  'h-11 w-full min-w-0 rounded-sm border-[1.5px] border-border-input bg-surface px-3 text-sm text-text'
+  'h-11 w-full min-w-0 rounded-full border-[1.5px] border-border-input bg-field px-3 text-sm text-text'
 </script>
 
 <template>

@@ -18,6 +18,7 @@
 // AU-1 AC33: 풀이 모드에서 문항에 근거 인용(question.evidence.quote)이 있으면 선지 위에 "이 코드 보기" 펼침(근거 줄 미리 보기)을 둔다.
 // "확신해요"에는 뜻 툴팁이 있다.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { RouterLink } from 'vue-router'
 import CodeBlock from '@/components/common/CodeBlock.vue'
 import BaseDisclosure from '@/components/common/BaseDisclosure.vue'
 import { fileLinesLabel } from '@/utils/codeLink'
@@ -28,6 +29,7 @@ import QuizQuestionReport from '@/components/quiz/QuizQuestionReport.vue'
 import { useReducedMotion } from '@/composables/useReducedMotion'
 import { reviewLabel } from '@/utils/quizFormat'
 import { identityOrder } from '@/utils/quizShuffle'
+import InlineCode from '@/components/common/InlineCode.vue'
 
 const props = defineProps({
   /** { id, no, question, choices, type?, code?, evidence? } */
@@ -110,10 +112,18 @@ const shown = computed(() =>
 
 function choiceClass(index) {
   const { answerIndex, selectedIndex, correct } = props.result
-  if (index === answerIndex) return 'border-ok'
-  if (index === selectedIndex && !correct) return 'border-pen'
-  return 'border-border'
+  if (index === answerIndex) return 'border-way bg-way-soft font-semibold'
+  if (index === selectedIndex && !correct) return 'border-primary bg-field font-semibold'
+  return 'border-transparent bg-field'
 }
+/** 왼쪽 칸에 둘 두 줄 이상 코드: 문항 코드, 또는 근거 인용. 한 줄짜리와 채점 뒤 코드는 질문 바로 아래에 둔다 (UX-17) */
+const sideCode = computed(
+  () => !props.result && (blankCode.value ?? preEvidence.value?.quote ?? '').trim().includes('\n'),
+)
+/** 왼쪽 칸이면 근거 인용을 펼친 채로 둔다. 좁은 화면은 질문이 먼저 보이게 접어 둔다 */
+const codeOpen = ref(
+  sideCode.value && (window.matchMedia?.('(min-width: 1024px)')?.matches ?? true),
+)
 const isMyWrong = (index) => index === props.result.selectedIndex && !props.result.correct
 
 /** 해설 아래 근거 링크 (AC4): { evidence, source, note } 또는 null */
@@ -138,164 +148,209 @@ const penBox = computed(() =>
 </script>
 
 <template>
-  <li
-    class="relative flex min-w-0 flex-col gap-3 rounded-md border-2 border-ink bg-surface py-5 pr-4 pl-16 shadow-sticker sm:py-6 sm:pr-6 sm:pl-[84px]"
-    :data-question="question.id"
-  >
-    <!-- 번호 동그라미. 채점 뒤 번호 왼쪽 위에서 시작하는 칸에 ○(맞음)·／(틀림)를 그린다 (AC30).
-         읽기는 아래 "n." · 정답/오답 글이 맡는다 -->
-    <span class="absolute top-5 left-3 size-10 sm:top-[22px] sm:left-6" aria-hidden="true">
-      <span
-        class="grid size-10 place-items-center rounded-full border-2 border-ink bg-yel font-cute text-lg text-on-yel"
-        data-role="number"
-        >{{ question.no }}</span
-      >
-      <span
-        v-if="result"
-        class="pointer-events-none absolute flex"
-        :class="penBox.at"
-        aria-hidden="true"
-        data-role="grade-pen-box"
-        data-anchor="top-left"
-      >
-        <RedPen
-          :variant="result.correct ? 'circle' : 'slash'"
-          :tone="result.correct ? 'ok' : 'pen'"
-          :play="markOn"
-          data-role="grade-pen"
+  <!-- UX-17 (시안 Quiz): 판 없이 바탕 위에 크게. 코드가 있고 칸이 넓으면(896px 이상) 왼쪽 코드·오른쪽 문제다 -->
+  <li class="@container relative min-w-0" :data-question="question.id">
+    <div
+      class="grid min-w-0 grid-cols-1 items-start gap-x-8 gap-y-5"
+      :class="
+        sideCode ? '@4xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]' : 'mx-auto w-full max-w-[56rem]'
+      "
+    >
+      <div v-if="sideCode" class="min-w-0" data-role="side-code">
+        <CodeBlock v-if="blankCode" :code="blankCode" data-part="code" />
+        <div
+          v-else
+          class="min-w-0 [&_[data-part=pre-evidence-code]]:-ms-5"
+          data-part="pre-evidence"
         >
-          <span class="block" :class="penBox.size" />
-        </RedPen>
-      </span>
-    </span>
-    <p class="m-0 flex items-center gap-2 font-bold">
-      <span class="sr-only">{{ question.no }}.</span>
-      <span
-        v-if="result"
-        class="text-sm font-black"
-        :class="result.correct ? 'text-ok' : 'text-pen'"
-        data-role="grade-text"
-        ><span class="me-1" aria-hidden="true">{{ result.correct ? '○' : '／' }}</span
-        ><span data-result>{{ result.correct ? '정답' : '오답' }}</span></span
-      >
-    </p>
-    <!-- 질문 글(BE FlowCheckBuilder)이 "이 코드 다음에 실행되는 곳은?"이라 머리는 유형 이름만 -->
-    <p v-if="isPredict" class="m-0 text-xs font-semibold text-text-muted" data-part="predict-head">
-      흐름 예측
-    </p>
-    <p class="m-0 text-lg font-bold whitespace-pre-wrap wrap-anywhere" data-part="question">
-      {{ question.question }}
-    </p>
-    <CodeBlock v-if="blankCode" :code="blankCode" data-part="code" />
-
-    <div v-if="!result && preEvidence" class="min-w-0" data-part="pre-evidence">
-      <BaseDisclosure label="이 코드 보기">
-        <p class="m-0 mb-1 font-mono text-xs text-text-muted" :title="preEvidence.path">
-          {{ preEvidence.where }}
-        </p>
-        <CodeBlock :code="preEvidence.quote" data-part="pre-evidence-code" />
-      </BaseDisclosure>
-    </div>
-
-    <fieldset v-if="!result" class="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
-      <legend class="sr-only">{{ question.no }}번 선택지</legend>
-      <div
-        :class="isOx ? 'grid grid-cols-2 gap-2' : 'flex min-w-0 flex-col gap-2'"
-        :data-ox="isOx ? '' : undefined"
-      >
-        <label
-          v-for="choice in shown"
-          :key="choice.index"
-          class="flex min-h-13 min-w-0 cursor-pointer items-center gap-3 rounded-sm border-[1.5px] border-border bg-surface px-3.5 py-2.5 break-words focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-primary has-[:checked]:border-primary has-[:checked]:bg-primary-soft"
-          :data-choice="choice.index"
-        >
-          <input
-            type="radio"
-            class="size-[18px] shrink-0 accent-primary"
-            :name="`q-${question.id}`"
-            :value="choice.index"
-            :checked="modelValue === choice.index"
-            @change="emit('update:modelValue', choice.index)"
-          />
-          <span class="min-w-0 wrap-anywhere" data-part="choice-text">{{ choice.text }}</span>
-        </label>
+          <BaseDisclosure v-model:open="codeOpen" label="이 코드 보기">
+            <p class="m-0 mb-1.5 -ms-5 font-mono text-xs text-text-muted" :title="preEvidence.path">
+              {{ preEvidence.where }}
+            </p>
+            <CodeBlock :code="preEvidence.quote" data-part="pre-evidence-code" />
+          </BaseDisclosure>
+        </div>
       </div>
-      <label
-        class="mt-1 flex min-h-11 cursor-pointer items-center gap-2 self-start text-sm text-text-muted"
-        title="맞혀도 확신 없음이면 복습에 넣어요. 확신하고 틀리면 그 카드 복습을 내일로 당겨요"
-        data-role="confident-label"
-      >
-        <input
-          type="checkbox"
-          class="size-[18px] accent-primary"
-          :checked="confident"
-          data-confident
-          @change="emit('update:confident', $event.target.checked)"
-        />
-        확신해요
-      </label>
-      <!-- UX-7 AC18: 툴팁은 입문자가 못 찾는다 → 뜻을 한 줄로 늘 보인다 -->
-      <p class="m-0 text-xs text-text-muted" data-role="confident-hint">
-        확신 없이 맞힌 문항은 더 빨리 다시 나와요.
-      </p>
-    </fieldset>
 
-    <template v-else>
-      <ol class="m-0 flex min-w-0 list-none flex-col gap-2 p-0">
-        <li
-          v-for="choice in shown"
-          :key="choice.index"
-          class="flex min-h-13 min-w-0 items-center gap-3 rounded-sm border-[1.5px] px-3.5 py-2.5 break-words"
-          :class="choiceClass(choice.index)"
-          :data-choice="choice.index"
-          :data-answer="choice.index === result.answerIndex ? '' : undefined"
-          :data-selected="choice.index === result.selectedIndex ? '' : undefined"
-        >
-          <RedPen
-            v-if="isMyWrong(choice.index)"
-            class="min-w-0 wrap-anywhere"
-            variant="strike"
-            :play="strikeOn"
-            >{{ choice.text }}</RedPen
-          >
-          <span v-else class="min-w-0 wrap-anywhere" data-part="choice-text">{{
-            choice.text
-          }}</span>
-          <span class="ms-auto flex shrink-0 gap-2 text-sm font-bold">
-            <span v-if="choice.index === result.answerIndex" class="text-ok">정답</span>
+      <div class="flex min-w-0 flex-col gap-4">
+        <!-- 번호 동그라미. 채점 뒤 번호 왼쪽 위에서 시작하는 칸에 ○(맞음)·／(틀림)를 그린다 (AC30).
+             읽기는 옆 "n." · 정답/오답 글이 맡는다 -->
+        <div class="flex min-w-0 items-start gap-3.5" :class="result ? 'gap-5' : ''">
+          <span class="relative size-10 shrink-0" aria-hidden="true">
             <span
-              v-if="choice.index === result.selectedIndex"
-              :class="result.correct ? 'text-ok' : 'text-pen'"
-              >내 답</span
+              class="grid size-10 place-items-center rounded-full bg-ink font-num font-bold text-bg"
+              data-role="number"
+              >{{ question.no }}</span
             >
+            <span
+              v-if="result"
+              class="pointer-events-none absolute flex"
+              :class="penBox.at"
+              aria-hidden="true"
+              data-role="grade-pen-box"
+              data-anchor="top-left"
+            >
+              <RedPen
+                :variant="result.correct ? 'circle' : 'slash'"
+                :tone="result.correct ? 'ok' : 'pen'"
+                :play="markOn"
+                data-role="grade-pen"
+              >
+                <span class="block" :class="penBox.size" />
+              </RedPen>
+            </span>
           </span>
-        </li>
-      </ol>
-      <p
-        class="m-0 rounded-r-sm border-l-[3px] bg-surface-2 px-4 py-3 break-words"
-        :class="result.correct ? 'border-ok' : 'border-pen'"
-        data-part="explanation"
-      >
-        {{ result.explanation }}
-      </p>
-      <EvidenceLink
-        v-if="evidenceLink"
-        :analysis-id="analysisId"
-        :evidence="evidenceLink.evidence"
-        :note="evidenceLink.note ?? ''"
-        data-part="evidence"
-        :data-source="evidenceLink.source"
-      />
-      <p
-        v-if="reviewLabel(result.review)"
-        class="m-0 self-start text-sm"
-        :class="result.review.action === 'COMPLETED' ? 'text-success' : 'text-text-muted'"
-        :data-review="result.review.action"
-      >
-        {{ reviewLabel(result.review) }}
-      </p>
-      <ConceptCard v-if="result.concept" :concept="result.concept" />
-      <QuizQuestionReport v-if="reportId !== null" :question-id="reportId" />
-    </template>
+          <div class="flex min-w-0 flex-1 flex-col gap-1 pt-0.5">
+            <span class="sr-only">{{ question.no }}.</span>
+            <p v-if="result || isPredict" class="m-0 flex items-center gap-2 font-bold">
+              <span
+                v-if="result"
+                class="text-lg font-black"
+                :class="result.correct ? 'text-ok' : 'text-pen'"
+                data-role="grade-text"
+                ><span class="me-1" aria-hidden="true">{{ result.correct ? '○' : '／' }}</span
+                ><span data-result>{{ result.correct ? '정답' : '오답' }}</span></span
+              >
+              <!-- 질문 글(BE FlowCheckBuilder)이 "이 코드 다음에 실행되는 곳은?"이라 머리는 유형 이름만 -->
+              <span
+                v-if="isPredict"
+                class="text-sm font-semibold text-text-muted"
+                data-part="predict-head"
+                >흐름 예측</span
+              >
+            </p>
+            <p
+              class="m-0 text-xl font-extrabold whitespace-pre-wrap wrap-anywhere"
+              :class="question.question.length <= 40 ? 'sm:text-2xl sm:font-black' : ''"
+              data-part="question"
+            >
+              {{ question.question }}
+            </p>
+          </div>
+        </div>
+        <template v-if="!sideCode">
+          <CodeBlock v-if="blankCode" :code="blankCode" data-part="code" />
+          <div v-else-if="!result && preEvidence" class="min-w-0" data-part="pre-evidence">
+            <BaseDisclosure v-model:open="codeOpen" label="이 코드 보기">
+              <p class="m-0 mb-1.5 font-mono text-xs text-text-muted" :title="preEvidence.path">
+                {{ preEvidence.where }}
+              </p>
+              <CodeBlock :code="preEvidence.quote" data-part="pre-evidence-code" />
+            </BaseDisclosure>
+          </div>
+        </template>
+
+        <fieldset v-if="!result" class="m-0 flex min-w-0 flex-col gap-2.5 border-0 p-0">
+          <legend class="sr-only">{{ question.no }}번 선택지</legend>
+          <div
+            :class="isOx ? 'grid grid-cols-2 gap-2.5' : 'flex min-w-0 flex-col gap-2.5'"
+            :data-ox="isOx ? '' : undefined"
+          >
+            <label
+              v-for="choice in shown"
+              :key="choice.index"
+              class="flex min-h-15 min-w-0 cursor-pointer items-center gap-3.5 rounded-sm border-3 border-transparent bg-field px-5 py-3 font-semibold break-words transition-colors hover:bg-primary-soft has-checked:border-primary has-checked:bg-primary-soft has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
+              :data-choice="choice.index"
+            >
+              <input
+                type="radio"
+                class="size-[18px] shrink-0 accent-primary"
+                :name="`q-${question.id}`"
+                :value="choice.index"
+                :checked="modelValue === choice.index"
+                @change="emit('update:modelValue', choice.index)"
+              />
+              <span class="min-w-0 wrap-anywhere" data-part="choice-text">{{ choice.text }}</span>
+            </label>
+          </div>
+          <div class="flex flex-wrap items-center gap-x-3">
+            <label
+              class="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold"
+              title="맞혀도 확신 없음이면 복습에 넣어요. 확신하고 틀리면 그 카드 복습을 내일로 당겨요"
+              data-role="confident-label"
+            >
+              <input
+                type="checkbox"
+                class="size-5 accent-primary"
+                :checked="confident"
+                data-confident
+                @change="emit('update:confident', $event.target.checked)"
+              />
+              확신해요
+            </label>
+            <!-- UX-7 AC18: 툴팁은 입문자가 못 찾는다 → 뜻을 한 줄로 늘 보인다 -->
+            <p class="m-0 text-xs text-text-muted" data-role="confident-hint">
+              확신 없이 맞힌 문항은 더 빨리 다시 나와요.
+            </p>
+          </div>
+        </fieldset>
+
+        <template v-else>
+          <!-- UX-17: 정답은 연주황 칸, 내가 고른 틀린 답은 파란 테두리 (오답 노트와 같다). 무엇인지는 글자가 말한다 -->
+          <ol class="m-0 flex min-w-0 list-none flex-col gap-2.5 p-0">
+            <li
+              v-for="choice in shown"
+              :key="choice.index"
+              class="flex min-h-14 min-w-0 items-center gap-3 rounded-sm border-3 px-5 py-2.5 break-words"
+              :class="choiceClass(choice.index)"
+              :data-choice="choice.index"
+              :data-answer="choice.index === result.answerIndex ? '' : undefined"
+              :data-selected="choice.index === result.selectedIndex ? '' : undefined"
+            >
+              <RedPen
+                v-if="isMyWrong(choice.index)"
+                class="min-w-0 wrap-anywhere"
+                variant="strike"
+                :play="strikeOn"
+                >{{ choice.text }}</RedPen
+              >
+              <span v-else class="min-w-0 wrap-anywhere" data-part="choice-text">{{
+                choice.text
+              }}</span>
+              <span class="ms-auto flex shrink-0 gap-2 text-sm font-bold">
+                <span v-if="choice.index === result.answerIndex">정답</span>
+                <span
+                  v-if="choice.index === result.selectedIndex"
+                  :class="result.correct ? '' : 'text-primary'"
+                  >내 답</span
+                >
+              </span>
+            </li>
+          </ol>
+          <div class="motion-drop flex min-w-0 flex-col gap-2 rounded-sm bg-field px-5 py-4">
+            <p class="m-0 wrap-anywhere" data-part="explanation">
+              <InlineCode :text="result.explanation" />
+            </p>
+            <EvidenceLink
+              v-if="evidenceLink"
+              :analysis-id="analysisId"
+              :evidence="evidenceLink.evidence"
+              :note="evidenceLink.note ?? ''"
+              :label="result.correct ? undefined : '왜? 내 코드에서 확인'"
+              data-part="evidence"
+              :data-source="evidenceLink.source"
+            />
+            <RouterLink
+              v-else-if="!result.correct && result.concept"
+              :to="`/concepts/${result.concept.id}`"
+              class="inline-flex min-h-11 items-center self-start text-sm font-semibold wrap-anywhere"
+              data-action="why-concept"
+              >왜? {{ result.concept.name }} 카드 보기</RouterLink
+            >
+            <p
+              v-if="reviewLabel(result.review)"
+              class="m-0 self-start text-sm"
+              :class="result.review.action === 'COMPLETED' ? 'text-success' : 'text-text-muted'"
+              :data-review="result.review.action"
+            >
+              {{ reviewLabel(result.review) }}
+            </p>
+          </div>
+          <ConceptCard v-if="result.concept" :concept="result.concept" />
+          <QuizQuestionReport v-if="reportId !== null" :question-id="reportId" />
+        </template>
+        <slot name="after" />
+      </div>
+    </div>
   </li>
 </template>

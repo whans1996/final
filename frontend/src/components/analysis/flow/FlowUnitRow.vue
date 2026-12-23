@@ -1,15 +1,19 @@
 <script setup>
-// UX-8 AC24 흐름 목록 한 행: 번호 · 이름 · 한 줄 · `METHOD 경로`(작게) · 4단계 점 · "이어서 →".
+// UX-8 AC24 흐름 목록 한 행: 번호 · 이름 · 한 줄 · `METHOD 경로`(작게) · 4단계 점 · 이어서 버튼.
 // AC34: 이름이 비었으면 경로를 이름 자리에, 근거가 약한 흐름(grounded=false)은 "추정" 배지.
 import { computed } from 'vue'
+import { ArrowRight } from 'lucide-vue-next'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import InlineCode from '@/components/common/InlineCode.vue'
 import FlowStageDots from './FlowStageDots.vue'
 import { continueLabel, flowTitle } from './flowStages'
 
 const props = defineProps({
   unit: { type: Object, required: true },
   readOnly: { type: Boolean, default: false },
+  /** 다음 추천 흐름 (FR-1d AC41): 이 줄만 주황 버튼 */
+  next: { type: Boolean, default: false },
 })
 const emit = defineEmits(['open'])
 
@@ -26,18 +30,15 @@ const label = computed(() => (props.readOnly ? '읽어 보기' : continueLabel(p
 
 <template>
   <li
-    class="flex min-w-0 flex-col gap-2 border-b border-border py-3 last:border-b-0 sm:flex-row sm:items-center sm:gap-4"
+    class="grid min-w-0 items-center gap-x-8 gap-y-4 rounded-md bg-surface px-5 py-5 sm:px-7 lg:grid-cols-[minmax(0,1.4fr)_minmax(15rem,1fr)_11.5rem]"
     :data-flow-unit="unit.id"
+    :data-role="next ? 'next-recommended' : undefined"
   >
-    <span
-      class="grid size-8 shrink-0 place-items-center rounded-full bg-surface-2 font-num text-sm font-bold"
-      aria-hidden="true"
-      >{{ unit.no }}</span
-    >
-    <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-      <p class="m-0 flex flex-wrap items-center gap-2 font-semibold wrap-anywhere">
+    <div class="flex min-w-0 flex-col gap-1">
+      <p class="m-0 flex flex-wrap items-center gap-2 text-lg leading-snug font-bold">
         <span class="sr-only">{{ unit.no }}.</span>
-        <span data-field="flow-title">{{ title }}</span>
+        <span class="tracking-[-0.02em] wrap-anywhere" data-field="flow-title">{{ title }}</span>
+        <span v-if="next" class="sr-only">다음 추천</span>
         <BaseBadge v-if="custom" tone="info" data-badge="custom">내가 고른 코드</BaseBadge>
         <BaseBadge v-if="unit.status === 'PENDING'" tone="neutral" data-badge="building"
           >만드는 중</BaseBadge
@@ -45,7 +46,7 @@ const label = computed(() => (props.readOnly ? '읽어 보기' : continueLabel(p
         <BaseBadge v-if="unit.grounded === false" tone="neutral" data-badge="guess">추정</BaseBadge>
       </p>
       <p v-if="unit.oneLine" class="m-0 text-sm wrap-anywhere text-text-muted">
-        {{ unit.oneLine }}
+        <InlineCode :text="unit.oneLine" />
       </p>
       <p
         v-if="route && route !== title"
@@ -54,17 +55,17 @@ const label = computed(() => (props.readOnly ? '읽어 보기' : continueLabel(p
       >
         {{ route }}
       </p>
-      <FlowStageDots class="mt-1" :progress="unit.progress" :read-only="readOnly" />
     </div>
+    <FlowStageDots :progress="unit.progress" :read-only="readOnly" :now="next" />
     <BaseButton
-      size="sm"
-      :variant="unit.nextStage === 'DONE' ? 'secondary' : 'primary'"
-      class="shrink-0 self-start sm:self-center"
+      :variant="next ? 'primary' : 'secondary'"
+      class="w-full"
       data-action="open-flow-unit"
       :aria-label="`${title} ${label}`"
       @click="emit('open', unit)"
     >
-      {{ label }} →
+      {{ label }}
+      <ArrowRight class="size-5 shrink-0" aria-hidden="true" />
     </BaseButton>
   </li>
 </template>

@@ -80,25 +80,27 @@ watch(
   { immediate: true },
 )
 
-const BOX = 'rounded-sm border border-border bg-surface px-3 py-2 leading-snug'
+const BOX = 'rounded-sm bg-surface px-3 py-2 leading-snug'
 </script>
 
 <template>
-  <article class="flex flex-col gap-8 py-8">
+  <article class="flex min-w-0 flex-col gap-5 pt-6 pb-8 sm:pt-7">
     <header class="flex flex-col gap-2">
-      <h1 class="m-0 text-2xl">이용 안내·개인정보 처리 방침</h1>
-      <p class="m-0 text-base text-text-muted" data-role="terms-version">
+      <h1 class="m-0 text-xl leading-tight font-black tracking-[-0.045em] sm:text-2xl">
+        이용 안내·개인정보 처리 방침
+      </h1>
+      <p class="m-0 text-text-muted" data-role="terms-version">
         안내 버전 <span class="font-num">{{ version }}</span>
       </p>
     </header>
 
-    <div class="grid gap-8 lg:grid-cols-[200px_minmax(0,760px)] lg:gap-14">
+    <div class="grid gap-8 lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-8">
       <nav
         aria-label="목차"
         data-role="terms-toc"
         class="relative self-start ps-5 before:absolute before:top-2.5 before:bottom-2.5 before:left-[5px] before:w-0.5 before:bg-border before:content-[''] lg:sticky lg:top-20"
       >
-        <h2 class="m-0 mb-1.5 text-xs font-semibold text-text-muted">목차</h2>
+        <h2 class="m-0 mb-1.5 text-sm font-semibold text-text-muted">목차</h2>
         <RouterLink
           v-for="section in TERMS_SECTIONS"
           :key="section.id"
@@ -110,17 +112,20 @@ const BOX = 'rounded-sm border border-border bg-surface px-3 py-2 leading-snug'
         </RouterLink>
       </nav>
 
-      <div class="flex min-w-0 flex-col">
+      <div class="flex min-w-0 flex-col rounded-md bg-surface px-5 sm:px-10">
         <section
           v-for="(section, sectionIndex) in TERMS_SECTIONS"
           :id="anchor(section.id)"
           :key="section.id"
-          class="scroll-mt-20 border-border py-7"
-          :class="sectionIndex === 0 ? 'pt-0' : 'border-t'"
+          class="scroll-mt-20 border-border py-7 lg:grid lg:grid-cols-[180px_minmax(0,1fr)] lg:gap-x-8 lg:[&>*:not(h2)]:col-start-2"
+          :class="sectionIndex === 0 ? '' : 'border-t'"
           :data-terms-section="section.id"
           :aria-labelledby="`${anchor(section.id)}-h`"
         >
-          <h2 :id="`${anchor(section.id)}-h`" class="m-0 mb-3 text-lg font-bold">
+          <h2
+            :id="`${anchor(section.id)}-h`"
+            class="m-0 mb-3 text-lg font-bold break-keep lg:col-start-1 lg:row-start-1"
+          >
             {{ section.title }}
           </h2>
           <p
@@ -144,7 +149,7 @@ const BOX = 'rounded-sm border border-border bg-surface px-3 py-2 leading-snug'
             v-if="section.id === 'transfer'"
             :ref="(el) => (figure = el)"
             data-role="transfer-flow"
-            class="m-0 mt-5 rounded-md border border-border bg-surface-2 px-6 py-5.5"
+            class="m-0 mt-5 rounded-md bg-surface-2 px-6 py-5.5"
             aria-labelledby="terms-flow-caption"
           >
             <figcaption id="terms-flow-caption" class="mb-3.5 text-sm font-semibold">

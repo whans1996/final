@@ -1,10 +1,12 @@
 <script setup>
-// FR-1a 방 틀: 왼쪽 여정 막대(AC4) · 가운데 방(기본 슬롯) · 옆 서랍(AC5~AC7) · 오른쪽 아래 길잡이 버튼.
+// FR-1a 방 틀: 헤더 가운데 방 탭(AC4, UX-17) · 방(기본 슬롯) · 옆 서랍(AC5~AC7). 길잡이 버튼은 분석 머리 줄(AnalysisDetailView)이 그리고 여기 open을 부른다.
 // 방 안의 개념 이름 링크(/concepts/<id>)를 누르면 화면을 옮기지 않고 서랍 카드 탭을 연다 (AC7, 탭 컴포넌트는 고치지 않는다:
 // 링크 클릭을 캡처 단계에서 받아 RouterLink 이동을 막는다). 새 탭 열기(Ctrl·⌘·가운데 버튼)는 그대로 둔다.
 // 서랍 묻기 패널에는 0.2절 맥락(drawerContext)을 넘긴다 (AC6, FR-1c가 CodeQaPanel에서 받는다).
-import { computed, nextTick, ref, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { computed, inject, nextTick, provide, ref, watch } from 'vue'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { ArrowRight } from 'lucide-vue-next'
+import { nextActionTo } from './nextActionTo'
 import { useRoomDrawer } from '@/composables/useRoomDrawer'
 import { keepRoomQuery, roomLink } from '@/utils/codeLink'
 import CodeQaPanel from '@/components/analysis/CodeQaPanel.vue'
@@ -24,6 +26,13 @@ const props = defineProps({
 const route = useRoute()
 const router = useRouter()
 const drawer = useRoomDrawer()
+const nextTo = computed(() => nextActionTo(props.nextAction?.to, props.analysisId, route.query))
+// UX-17: 회원 셸이 헤더 가운데 자리를 준다. 없으면(비회원 샘플·시험) 방 머리에 그대로 그린다
+const tabsTarget = inject('shellTabsTarget', null)
+// 흐름 단원 안에서는 그 자리에 4단계(읽기·확인·내 말로·면접)가 오고, 방 네 개는 분석 머리 줄(#room-links)에 작게 남는다
+const inUnit = computed(() => route.params.unitId != null)
+const linksTarget = inject('roomLinksTarget', null)
+const railTarget = computed(() => (tabsTarget && inUnit.value ? linksTarget : tabsTarget))
 
 // 한 번 연 서랍은 닫아도 지우지 않고 숨긴다 (쓰던 질문이 남는다). 다른 분석으로 가면 새로 그린다
 const drawerMounted = ref(false)
@@ -76,17 +85,26 @@ function selectFile(fileId, lines = null) {
 }
 
 // 닫으면 서랍을 연 자리(누른 개념 링크, 없으면 길잡이 버튼)로 포커스를 돌린다 (서랍이 숨으면 포커스가 body로 빠지지 않게)
-const openButton = ref(null)
 let opener = null
-function openFromButton() {
-  opener = null
+function openFromButton(event) {
+  opener = event?.currentTarget ?? null
   if (props.canAsk) drawer.openAsk()
   else drawer.openCard(null)
 }
+// 단원 화면에서는 아래 줄(FlowBar)이 이 버튼을 대신 그린다 (떠 있는 버튼이 "다음 단계"를 가리지 않게)
+provide('askInRoom', {
+  open: openFromButton,
+  get label() {
+    return props.canAsk ? 'AI에게 묻기' : '개념 카드'
+  },
+})
+defineExpose({ open: openFromButton })
 async function closeDrawer() {
   await drawer.close()
   await nextTick()
-  const target = opener?.isConnected ? opener : openButton.value
+  const target = opener?.isConnected
+    ? opener
+    : document.querySelector('[data-action="open-drawer"]')
   opener = null
   target?.focus?.()
 }
@@ -105,24 +123,31 @@ function onMainClick(event) {
 </script>
 
 <template>
-  <div
-    class="grid min-w-0 gap-4 sm:grid-cols-[11rem_minmax(0,1fr)] lg:grid-cols-[12rem_minmax(0,1fr)]"
-    :data-room="room"
-  >
-    <JourneyRail :analysis-id="analysisId" :room="room" :next-action="nextAction" />
-    <div class="flex min-w-0 flex-col gap-4" data-role="room-main" @click.capture="onMainClick">
+  <div class="flex min-w-0 flex-1 flex-col gap-4" :data-room-view="room">
+    <Teleport defer :to="railTarget ?? 'body'" :disabled="!railTarget">
+      <JourneyRail
+        :analysis-id="analysisId"
+        :room="room"
+        :next-action="inUnit ? null : nextAction"
+        :compact="inUnit"
+      />
+    </Teleport>
+    <!-- 1100px 미만은 헤더에 자리가 없어 다음 할 일을 방 머리에 한 줄로 -->
+    <RouterLink
+      v-if="nextAction && !inUnit"
+      :to="nextTo"
+      class="flex min-h-12 items-center justify-between gap-3 rounded-full bg-way-soft px-5 font-bold text-text no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary min-[68.75rem]:hidden"
+      data-action="room-next"
+      ><span class="truncate"><span class="sr-only">다음 할 일: </span>{{ nextAction.label }}</span
+      ><ArrowRight class="size-5 shrink-0" aria-hidden="true"
+    /></RouterLink>
+    <div
+      class="flex min-w-0 flex-1 flex-col gap-4"
+      data-role="room-main"
+      @click.capture="onMainClick"
+    >
       <slot />
     </div>
-    <button
-      v-if="!drawer.open.value"
-      ref="openButton"
-      type="button"
-      class="fixed right-4 bottom-20 z-30 rounded-full border-2 border-ink bg-yel px-4 py-3 text-sm font-semibold text-on-yel shadow-sticker focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:bottom-6"
-      data-action="open-drawer"
-      @click="openFromButton"
-    >
-      {{ canAsk ? 'AI에게 묻기' : '개념 카드' }}
-    </button>
     <SideDrawer
       v-if="drawerMounted"
       :key="analysisId"

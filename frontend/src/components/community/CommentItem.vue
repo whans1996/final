@@ -112,10 +112,10 @@ async function onDelete() {
 <template>
   <li
     :id="`comment-${comment.id}`"
-    class="flex scroll-mt-20 gap-3.5 border-b border-border py-4"
+    class="flex scroll-mt-20 gap-3 rounded-[22px] bg-surface px-4 py-3.5"
     :class="[
-      comment.parentId ? 'ps-6 sm:ps-12' : '',
-      highlighted ? 'border-s-[3px] border-s-primary ps-3.5' : '',
+      comment.parentId ? 'ms-6 ps-6 sm:ms-10' : '',
+      highlighted ? 'ring-3 ring-primary ring-inset' : '',
     ]"
     :data-comment-id="comment.id"
     :data-reply="comment.parentId ? 'true' : undefined"
@@ -126,12 +126,12 @@ async function onDelete() {
     </p>
     <template v-else>
       <span
-        class="grid size-9 flex-none place-items-center rounded-full border border-border bg-surface-2 font-num text-sm font-bold"
+        class="grid size-9 flex-none place-items-center rounded-full bg-primary-soft text-sm font-bold text-primary"
         aria-hidden="true"
         >{{ initial }}</span
       >
       <div class="min-w-0 flex-1">
-        <div class="mb-2 flex flex-wrap items-baseline gap-2 text-sm">
+        <div class="mb-1 flex flex-wrap items-baseline gap-2 text-sm">
           <RouterLink
             v-if="comment.authorId !== null"
             :to="`/users/${comment.authorId}`"
@@ -217,7 +217,7 @@ async function onDelete() {
         />
         <p
           v-else
-          class="m-0 max-w-[70ch] leading-[1.8] whitespace-pre-wrap"
+          class="m-0 max-w-[70ch] leading-[1.7] whitespace-pre-wrap"
           data-role="comment-content"
         >
           <span

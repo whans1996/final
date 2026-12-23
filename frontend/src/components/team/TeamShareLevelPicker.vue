@@ -42,7 +42,7 @@ async function choose(next) {
 </script>
 
 <template>
-  <section class="flex flex-col gap-2" data-section="share-level">
+  <section class="flex flex-col gap-2 rounded-md bg-surface p-5 sm:p-7" data-section="share-level">
     <fieldset class="m-0 flex flex-col gap-2 border-0 p-0" :disabled="saving">
       <legend class="mb-1 p-0 text-lg font-bold">내 공개 범위</legend>
       <p class="m-0 text-sm text-text-muted">
@@ -51,12 +51,12 @@ async function choose(next) {
       <label
         v-for="option in SHARE_LEVELS"
         :key="option.value"
-        class="flex cursor-pointer items-start gap-2 rounded-sm border border-border bg-surface px-3 py-2 has-checked:border-primary has-checked:bg-primary-soft"
+        class="flex cursor-pointer items-start gap-3 rounded-[22px] bg-field px-5 py-3 transition-colors hover:bg-primary-soft has-checked:bg-primary-soft has-checked:ring-2 has-checked:ring-primary has-checked:ring-inset has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
         :data-share-level="option.value"
       >
         <input
           type="radio"
-          class="mt-1 accent-primary"
+          class="mt-1 size-5 shrink-0 accent-primary"
           :name="name"
           :value="option.value"
           :checked="current === option.value"
@@ -68,7 +68,7 @@ async function choose(next) {
         </span>
       </label>
     </fieldset>
-    <p class="m-0 text-sm text-success" role="status" data-role="share-level-status">
+    <p class="m-0 text-sm text-success empty:hidden" role="status" data-role="share-level-status">
       {{ status }}
     </p>
     <p v-if="error" class="m-0 text-sm text-danger" role="alert" data-error="share-level">

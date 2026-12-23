@@ -6,7 +6,8 @@
 import RedPen from '@/components/motion/RedPen.vue'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
-import { goalIcon, goalLabel, periodLabel, statusLabel } from '@/components/challenge/labels'
+import { goalTypeIcon } from '@/components/challenge/goalIcons'
+import { goalLabel, periodLabel, statusLabel } from '@/components/challenge/labels'
 
 const STATUS_TONES = { UPCOMING: 'info', ONGOING: 'success', ENDED: 'neutral' }
 
@@ -23,49 +24,49 @@ const emit = defineEmits(['delete'])
 <template>
   <!-- 640 미만은 행을 카드로 쌓고 칸 이름을 data-label로 앞에 붙인다. 640 이상은 표로 보인다 (F-24 AC11) -->
   <!-- NU-1h AC-H3 시안 표: 640 이상은 둥근 1px 선 상자 + surface-2 머리 줄 -->
-  <div class="mt-[18px] sm:overflow-x-auto sm:rounded-md sm:border sm:border-border sm:bg-surface">
+  <div class="sm:overflow-x-auto sm:rounded-md sm:bg-surface sm:px-4 sm:py-2">
     <table class="block w-full border-collapse sm:table">
-      <thead class="hidden sm:table-header-group sm:bg-surface-2">
+      <thead class="hidden sm:table-header-group">
         <tr>
           <th
             scope="col"
-            class="px-3 py-2.5 text-start text-xs font-semibold whitespace-nowrap text-text-muted"
+            class="px-3 py-3 text-start text-sm font-semibold whitespace-nowrap text-text-muted"
           >
             이미지
           </th>
           <th
             scope="col"
-            class="px-3 py-2.5 text-start text-xs font-semibold whitespace-nowrap text-text-muted"
+            class="px-3 py-3 text-start text-sm font-semibold whitespace-nowrap text-text-muted"
           >
             제목
           </th>
           <th
             scope="col"
-            class="px-3 py-2.5 text-start text-xs font-semibold whitespace-nowrap text-text-muted"
+            class="px-3 py-3 text-start text-sm font-semibold whitespace-nowrap text-text-muted"
           >
             기간
           </th>
           <th
             scope="col"
-            class="px-3 py-2.5 text-start text-xs font-semibold whitespace-nowrap text-text-muted"
+            class="px-3 py-3 text-start text-sm font-semibold whitespace-nowrap text-text-muted"
           >
             목표
           </th>
           <th
             scope="col"
-            class="px-3 py-2.5 text-start text-xs font-semibold whitespace-nowrap text-text-muted"
+            class="px-3 py-3 text-start text-sm font-semibold whitespace-nowrap text-text-muted"
           >
             상태
           </th>
           <th
             scope="col"
-            class="px-3 py-2.5 text-xs font-semibold whitespace-nowrap text-text-muted text-end"
+            class="px-3 py-3 text-sm font-semibold whitespace-nowrap text-text-muted text-end"
           >
             참여자
           </th>
           <th
             scope="col"
-            class="px-3 py-2.5 text-start text-xs font-semibold whitespace-nowrap text-text-muted"
+            class="px-3 py-3 text-start text-sm font-semibold whitespace-nowrap text-text-muted"
           >
             <span class="sr-only">작업</span>
           </th>
@@ -76,7 +77,7 @@ const emit = defineEmits(['delete'])
           v-for="challenge in items"
           :key="challenge.id"
           :data-challenge-id="challenge.id"
-          class="mb-3 block rounded-sm border border-border bg-surface p-3 sm:mb-0 sm:table-row sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0"
+          class="mb-3 block rounded-md bg-surface p-5 sm:mb-0 sm:table-row sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0"
         >
           <td class="block pb-2 sm:table-cell sm:border-t sm:border-border sm:px-3 sm:py-3">
             <img
@@ -88,11 +89,11 @@ const emit = defineEmits(['delete'])
             />
             <span
               v-else
-              class="flex h-30 w-full items-center justify-center rounded-sm bg-primary-soft text-lg sm:h-10 sm:w-16"
+              class="flex h-14 w-full items-center justify-center rounded-[14px] bg-primary-soft text-primary sm:h-10 sm:w-16"
               :data-thumb="challenge.goalType"
               aria-hidden="true"
-              >{{ goalIcon(challenge.goalType) }}</span
-            >
+              ><component :is="goalTypeIcon(challenge.goalType)" class="size-5"
+            /></span>
           </td>
           <td
             class="flex justify-between gap-3 py-1 before:text-sm before:font-normal before:text-text-muted before:content-[attr(data-label)] sm:table-cell sm:border-t sm:border-border sm:px-3 sm:py-3 sm:before:content-none text-base font-bold sm:min-w-36"
@@ -135,7 +136,6 @@ const emit = defineEmits(['delete'])
             class="flex justify-end gap-2 pt-2 sm:table-cell sm:border-t sm:border-border sm:px-3 sm:py-3 sm:text-end sm:whitespace-nowrap"
           >
             <BaseButton
-              size="sm"
               variant="secondary"
               :to="{ name: 'admin-challenge-edit', params: { id: challenge.id } }"
               data-action="edit"
@@ -145,7 +145,7 @@ const emit = defineEmits(['delete'])
             <!-- secondary 변형의 테두리·글자색과 겹치지 않게 위험 테두리 버튼은 직접 그린다 -->
             <button
               type="button"
-              class="inline-flex h-8 cursor-pointer items-center justify-center rounded-sm border border-danger bg-surface px-3 text-sm font-semibold text-danger hover:bg-danger-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:ms-2"
+              class="min-h-11 rounded-full border-0 bg-danger-soft px-5 py-2 inline-flex cursor-pointer items-center justify-center text-sm font-semibold text-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:ms-2"
               data-action="delete"
               @click="emit('delete', challenge)"
             >

@@ -47,7 +47,7 @@ describe('FlowUnitHome (FR-1d AC41·AC48)', () => {
     const next = wrapper.get('[data-role="next-recommended"]')
     expect(next.get('[data-field="flow-title"]').text()).toBe('흐름 2')
     expect(next.text()).toContain('다음 추천')
-    await next.get('[data-action="open-next-recommended"]').trigger('click')
+    await next.get('[data-action="open-flow-unit"]').trigger('click')
     expect(wrapper.emitted('open')[0][0].id).toBe(2)
   })
 

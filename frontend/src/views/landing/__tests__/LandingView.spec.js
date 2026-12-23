@@ -21,8 +21,6 @@ const stubs = {
     props: ['still'],
     template: '<div data-role="tour-stub" :data-still="String(still)" />',
   },
-  // 길잡이 길은 레이아웃(offsetTop)을 재므로 jsdom에서는 자리만 둔다 (LandingWayPath.spec.js가 따로 본다)
-  LandingWayPath: { template: '<div data-role="way-path-stub" />' },
 }
 
 async function mountView(path = '/') {
@@ -86,11 +84,11 @@ describe('LandingView 구조 (LP-1 AC1)', () => {
   })
 })
 
-describe('LandingView 히어로 (LP-1 AC3, UX-9 왜이코드 길)', () => {
-  it('UX-9 길 제목·한 줄 문구(UX-8 AC46)와 "내 코드 길 찾으러 가기"(가입 링크)·"샘플 길 먼저 걸어 보기"가 있다', async () => {
+describe('LandingView 히어로 (LP-1 AC3, UX-17 시안 Landing)', () => {
+  it('UX-17 이름이 제목이고 한 줄 문구(UX-8 AC46)·가입 링크·샘플 두 길이 있다', async () => {
     const w = await mountView()
 
-    expect(w.get('h1').text()).toBe('AI가 짠 코드에도길이 있어요')
+    expect(w.get('h1').text()).toBe('왜 이 코드?')
     expect(w.get('[data-role="tagline"]').text()).toBe(
       'AI가 만든 내 프로젝트, 면접에서 설명할 수 있게',
     )
@@ -98,7 +96,8 @@ describe('LandingView 히어로 (LP-1 AC3, UX-9 왜이코드 길)', () => {
     expect(start.text()).toBe('내 코드 길 찾으러 가기')
     expect(start.attributes('href')).toBe(SIGNUP_TO)
     expect(SIGNUP_TO).toBe('/signup?redirect=/analyses/new')
-    expect(w.get('[data-action="show-sample"]').text()).toBe('샘플 길 먼저 걸어 보기')
+    expect(w.get('[data-action="show-sample"]').text()).toBe('샘플 흐름 따라가 보기')
+    expect(w.get('[data-action="hero-samples"]').attributes('href')).toBe('/samples')
   })
 
   it('AC3 "샘플 분석 보기"는 샘플 절로 부드럽게 스크롤하고 샘플 절 제목에 포커스를 옮긴다', async () => {
@@ -124,31 +123,32 @@ describe('LandingView 히어로 (LP-1 AC3, UX-9 왜이코드 길)', () => {
   })
 })
 
-describe('LandingView 네 정거장·마무리 (LP-1 AC12, UX-9)', () => {
-  it('UX-9 길은 정거장 4개(분석·따라 읽기·내 말로 설명·면접)로 한 번만 나오고 마무리는 "첫 길 따라가기"(가입 링크)다', async () => {
+describe('LandingView 네 역·마무리 (LP-1 AC12, UX-17)', () => {
+  it('UX-17 길은 역 4개(지도·왜?·확인·면접)를 지나고 역마다 눌러 볼 수 있는 것이 하나 이상 있다', async () => {
     const w = await mountView()
 
-    const stations = w.findAll('[data-role="way-stations"] [data-station]')
-    expect(stations.map((s) => s.text())).toEqual([
-      'WAYPOINT 01분석',
-      'WAYPOINT 02따라 읽기',
-      'WAYPOINT 03내 말로 설명',
-      'WAYPOINT 04면접',
-    ])
+    const stops = w.findAll('[data-role="way-hero"] [data-stop]')
+    expect(stops.map((s) => s.get('h2').text())).toEqual(['지도', '왜?', '확인', '면접'])
+    for (const stop of stops) expect(stop.find('button').exists()).toBe(true)
+  })
+
+  it('UX-17 샘플 분석 결과는 접혀 있다가 누르면 펴진다', async () => {
+    const w = await mountView()
+
+    const toggle = w.get('[data-action="toggle-sample"]')
+    expect(w.find('[data-role="sample-stub"]').exists()).toBe(false)
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    await toggle.trigger('click')
+    expect(w.find('[data-role="sample-stub"]').exists()).toBe(true)
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+  })
+
+  it('AC12 마무리는 "첫 길 따라가기"(가입 링크)다', async () => {
+    const w = await mountView()
+
     const closing = w.get('[data-action="closing-signup"]')
     expect(closing.text()).toBe('첫 길 따라가기')
     expect(closing.attributes('href')).toBe(SIGNUP_TO)
-  })
-
-  it('UX-9 이름 구역이 왜(Why) → Way → Code를 보이고 화면 읽기용 한 문장이 있다', async () => {
-    const w = await mountView()
-
-    const name = w.get('[data-role="way-name"]')
-    expect(name.text()).toContain('Way')
-    expect(name.text()).toContain('Code')
-    expect(name.get('.sr-only').text()).toBe(
-      '왜(Why), 길(Way), 코드(Code)를 합친 이름이 왜이코드예요.',
-    )
   })
 })
 
@@ -174,21 +174,20 @@ describe('LandingView 히어로 투어·지원 스택·연출 정리 (WP-12b)', 
     expect(w.find('[data-reveal-item]').exists()).toBe(false)
   })
 
-  it('UX-9 UX-10 절 순서: 히어로 → 기능 지도 → 이름 → 네 정거장 → 샘플 길(#sample) → 도구 → 샘플 분석 → 카드 → 다른 길 → 마무리', async () => {
+  it('UX-17 절 순서: 이름 → 네 역 → 샘플 흐름(#sample) → 샘플 분석 → 카드 → 마무리', async () => {
     const w = await mountView()
 
     const titles = w.findAll('main h1, main h2').map((h) => h.text())
     expect(titles).toEqual([
-      'AI가 짠 코드에도길이 있어요',
-      '왜이코드로 하는 일, 한눈에',
-      '"왜?"라는 질문과 코드 사이에는길(Way)이 하나 있어요',
-      '"왜?"에서 면접 답까지, 하나의 길',
-      '샘플 길을 한 줄씩 따라가 보세요',
-      '길에서 막히면도구가 옆에 있어요',
+      '왜 이 코드?',
+      '지도',
+      '왜?',
+      '확인',
+      '면접',
+      '샘플 흐름을 한 줄씩 따라가 보세요',
       '샘플 분석 결과를 직접 눌러 보세요',
       '카드',
-      '왜이코드로 길을 낸 프로젝트',
-      '오늘 내 저장소에서첫 번째 길을 따라가 보세요',
+      '오늘 내 저장소에서 첫 길을 따라가 보세요',
     ])
   })
 

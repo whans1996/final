@@ -2,7 +2,7 @@
 // UX-7 AC79 도움말 문서 "코드 지도 읽는 법". 공개 화면이고 API를 부르지 않는다.
 // 층 이름은 지도·파일 탭과 같은 utils/layers.js LAYER_LABELS·LAYER_TECH를 쓴다 (UX-7 AC37).
 // 선 색 뜻은 components/analysis/map/MapLegend.vue 범례와 같은 말로 쓴다 (파랑 HTTP · 초록 매퍼 DB · 회색 import).
-import BackLink from '@/components/common/BackLink.vue'
+import HelpHead from './HelpHead.vue'
 import { LAYER_LABELS, LAYER_TECH } from '@/utils/layers'
 
 // 요청이 지나가는 순서로 적는다 (화면 → … → 데이터 모양, 설정은 따로)
@@ -33,31 +33,28 @@ const LINES = [
   },
 ]
 
-const SECTION = 'flex flex-col gap-3'
-const TEXT = 'm-0 text-base leading-relaxed'
+const SECTION = 'flex flex-col gap-3 rounded-md bg-surface p-5 sm:p-8'
+const TEXT = 'm-0 text-base leading-relaxed break-keep'
 const BULLETS = 'm-0 flex list-none flex-col gap-2 ps-0'
 </script>
 
 <template>
-  <section class="flex flex-col py-8" data-help-doc="map">
-    <BackLink to="/help">도움말</BackLink>
-    <header class="mt-2 flex flex-col gap-2">
-      <h1 class="m-0 text-2xl">코드 지도 읽는 법</h1>
-      <p class="m-0 text-base text-text-muted">
-        분석 결과의 코드 지도는 파일을 하는 일별 층으로 나누고, 서로 부르는 관계를 선으로 그려요.
-      </p>
-    </header>
+  <section class="flex flex-col pt-6 pb-8 sm:pt-7" data-help-doc="map">
+    <HelpHead
+      title="코드 지도 읽는 법"
+      lead="파일을 하는 일별 층으로 나누고, 서로 부르는 관계를 선으로 그려요."
+    />
 
-    <div class="mt-7 flex max-w-[860px] flex-col gap-10">
-      <section aria-labelledby="map-layers" :class="SECTION">
+    <div class="mt-6 grid gap-5 lg:grid-cols-2">
+      <section aria-labelledby="map-layers" :class="[SECTION, 'lg:row-span-2']">
         <h2 id="map-layers" class="m-0 text-xl">층: 파일이 하는 일</h2>
         <p :class="TEXT">요청은 보통 왼쪽 층에서 오른쪽 층으로 흘러가요.</p>
-        <ul :class="BULLETS" data-role="layer-list">
+        <ol class="m-0 flex list-none flex-col ps-0" data-role="layer-list">
           <li
             v-for="layer in layers"
             :key="layer.key"
             :data-layer="layer.key"
-            class="flex flex-col gap-0.5 rounded-md border border-border bg-surface px-4 py-3"
+            class="relative flex flex-col gap-0.5 pb-4 ps-9 before:absolute before:top-2 before:bottom-[-0.5rem] before:left-[7px] before:w-1 before:bg-rail last:pb-0 last:before:hidden after:absolute after:top-1.5 after:left-0 after:size-[18px] after:rounded-full after:border-4 after:border-ink after:bg-surface"
           >
             <span>
               <b class="text-base font-semibold">{{ layer.label }}</b>
@@ -65,7 +62,7 @@ const BULLETS = 'm-0 flex list-none flex-col gap-2 ps-0'
             </span>
             <span class="text-base leading-relaxed text-text-muted">{{ layer.body }}</span>
           </li>
-        </ul>
+        </ol>
       </section>
 
       <section aria-labelledby="map-lines" :class="SECTION">

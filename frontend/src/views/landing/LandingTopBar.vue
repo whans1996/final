@@ -18,8 +18,10 @@ const links = computed(() => navGroups(router.options.routes, auth).flatMap((g) 
 </script>
 
 <template>
-  <header class="sticky top-0 z-30 border-b border-border bg-bg/85 backdrop-blur-md">
-    <div class="mx-auto flex h-18 max-w-[1280px] items-center gap-2 px-4 sm:gap-5 sm:px-8">
+  <header class="sticky top-0 z-30 bg-bg/90 backdrop-blur-md">
+    <div
+      class="mx-auto flex h-18 max-w-none items-center gap-2 px-4 max-[380px]:gap-1 max-[380px]:px-3 sm:gap-5 sm:px-8"
+    >
       <RouterLink
         to="/"
         class="flex min-h-11 shrink-0 items-center gap-2.5 rounded-sm whitespace-nowrap text-text no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
@@ -46,9 +48,13 @@ const links = computed(() => navGroups(router.options.routes, auth).flatMap((g) 
         </RouterLink>
       </nav>
       <div class="ml-auto flex shrink-0 items-center gap-1.5">
-        <ThemeToggle />
-        <BaseButton to="/login" variant="ghost" size="sm">로그인</BaseButton>
-        <BaseButton :to="SIGNUP_TO" size="sm" data-action="topbar-signup">회원가입</BaseButton>
+        <ThemeToggle class="max-[380px]:hidden" />
+        <BaseButton to="/login" variant="ghost" size="sm" class="max-[380px]:px-2"
+          >로그인</BaseButton
+        >
+        <BaseButton :to="SIGNUP_TO" size="sm" class="max-[380px]:px-3" data-action="topbar-signup"
+          >회원가입</BaseButton
+        >
       </div>
     </div>
   </header>

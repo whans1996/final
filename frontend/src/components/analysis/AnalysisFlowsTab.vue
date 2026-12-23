@@ -336,7 +336,7 @@ async function confirmDelete() {
     </div>
 
     <details
-      class="rounded-sm border border-border bg-surface-2 px-3 py-2"
+      class="rounded-md bg-surface px-5 py-4"
       data-section="all-routes"
       @toggle="onRoutesToggle"
     >
@@ -400,7 +400,7 @@ async function confirmDelete() {
                 v-for="api in recommended"
                 :key="apiKey(api)"
                 type="button"
-                class="rounded-sm border border-border px-2 py-1 font-mono text-xs hover:bg-surface-raised"
+                class="min-h-11 rounded-full bg-field px-4 font-mono text-xs hover:bg-primary-soft aria-pressed:bg-ink aria-pressed:text-bg"
                 :aria-pressed="selected.includes(key(api, 'NORMAL')) ? 'true' : 'false'"
                 :data-recommended="apiKey(api)"
                 @click="pickRecommended(api)"
@@ -414,7 +414,7 @@ async function confirmDelete() {
             <input
               v-model="apiQuery"
               type="search"
-              class="rounded-sm border border-border-input bg-surface px-2 py-1.5"
+              class="rounded-full border border-border-input bg-field px-3.5 py-1.5"
               placeholder="예: login, studies, POST"
               data-role="api-search"
             />

@@ -121,7 +121,7 @@ watch(
 </script>
 
 <template>
-  <article class="flex min-w-0 flex-col gap-6 py-8">
+  <article class="flex min-w-0 flex-col gap-4 pt-4 pb-8 sm:gap-5 sm:pt-5">
     <BackLink v-if="notFound !== 'team'" :to="`/teams/${teamId}`" data-action="back-to-team"
       >팀으로</BackLink
     >
@@ -143,15 +143,18 @@ watch(
     </div>
 
     <template v-else-if="data">
-      <header class="flex flex-col items-start gap-1">
-        <h1 class="wrap-anywhere">{{ data.title || data.projectName }}</h1>
-        <p class="text-text-muted">{{ data.sharedBy.nickname }} 님 공유</p>
-        <p class="text-text-muted">
-          {{ data.solvedMemberCount }}/{{ data.memberCount }}명 풀이 · 객관식
-          {{ data.questionCount }}문항
-        </p>
+      <header class="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <div class="min-w-0 flex-[1_1_16rem]">
+          <h1 class="m-0 text-xl font-black sm:text-2xl wrap-anywhere">
+            {{ data.title || data.projectName }}
+          </h1>
+          <p class="m-0 mt-1 text-text-muted">{{ data.sharedBy.nickname }} 님 공유</p>
+          <p class="m-0 text-text-muted">
+            {{ data.solvedMemberCount }}/{{ data.memberCount }}명 풀이 · 객관식
+            {{ data.questionCount }}문항
+          </p>
+        </div>
         <BaseButton
-          class="mt-2"
           :to="{ path: `/analyses/${data.analysisId}/quiz`, query: { team: String(teamId) } }"
           data-action="solve"
         >
@@ -159,8 +162,11 @@ watch(
         </BaseButton>
       </header>
 
-      <section class="flex min-w-0 flex-col gap-3" data-section="team-challenge">
-        <h2 class="text-lg">팀 목표</h2>
+      <section
+        class="flex min-w-0 flex-col gap-3 rounded-md bg-surface p-5 sm:p-7"
+        data-section="team-challenge"
+      >
+        <h2 class="m-0 text-lg font-bold">팀 목표</h2>
         <div v-if="challengeError" class="flex flex-wrap items-center gap-3">
           <p class="text-danger" role="alert" data-error="team-challenge">{{ challengeError }}</p>
           <BaseButton
@@ -185,16 +191,16 @@ watch(
         </template>
       </section>
 
-      <section class="min-w-0">
-        <h2 class="mb-3 text-lg">모듈별 이해도</h2>
+      <section class="min-w-0 rounded-md bg-surface p-5 sm:p-7">
+        <h2 class="mt-0 mb-3 text-lg font-bold">모듈별 이해도</h2>
         <p v-if="data.totalsHidden" class="mb-3 text-sm text-text-muted" data-role="totals-hidden">
           {{ TOTALS_HIDDEN_NOTE }}
         </p>
         <ModuleUnderstandingBars :modules="data.modules" :totals-hidden="data.totalsHidden" />
       </section>
 
-      <section class="min-w-0">
-        <h2 class="mb-3 text-lg">멤버별</h2>
+      <section class="min-w-0 rounded-md bg-surface p-5 sm:p-7">
+        <h2 class="mt-0 mb-3 text-lg font-bold">멤버별</h2>
         <!-- 합계(solvedMemberCount)는 HIDDEN을 빼므로, HIDDEN인 본인만 풀었으면 0이어도 본인 행은 보인다 (WP-1 AC13) -->
         <p
           v-if="data.solvedMemberCount === 0 && data.members.every((m) => !m.lastAttempt)"

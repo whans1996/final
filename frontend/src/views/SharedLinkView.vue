@@ -88,7 +88,7 @@ onMounted(async () => {
         />
         <path d="M15 25.5h4" stroke="currentColor" stroke-width="2.6" stroke-dasharray="2 3" />
       </svg>
-      <h1 class="text-xl font-bold">{{ error }}</h1>
+      <h1 class="m-0 text-xl font-black sm:text-2xl">{{ error }}</h1>
       <p class="m-0 text-text-muted" data-message="shared-error">
         링크를 보낸 사람에게 새 링크를 받아 주세요.
       </p>

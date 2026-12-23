@@ -10,6 +10,7 @@ import { fetchSamples } from '@/api/samples'
 import { errorMessage } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
 import { LEVELS } from '@/utils/authValidation'
+import SectionTabs from '@/components/common/SectionTabs.vue'
 import RowList from '@/components/common/RowList.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import QCodeMap3D from '@/components/motion/QCodeMap3D.vue'
@@ -53,21 +54,24 @@ onMounted(load)
 </script>
 
 <template>
-  <section class="mx-auto flex max-w-[1080px] flex-col gap-5 py-8">
+  <section class="flex flex-col gap-5 pt-6 pb-8 sm:gap-6 sm:pt-7">
     <div class="flex flex-col gap-2">
-      <h1 class="m-0">샘플 체험</h1>
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h1 class="m-0 text-xl font-black sm:text-2xl">샘플 체험</h1>
+        <SectionTabs v-if="auth.isLoggedIn" section="projects" class="min-w-0 pt-0!" />
+      </div>
       <p class="m-0 text-text-muted">
         미리 분석해 둔 프로젝트로 설명 → 개념 카드 → 퀴즈를 차례로 둘러봐요. 퀴즈 결과는 저장하지
         않아요.
       </p>
     </div>
     <RowList
-      framed
       v-if="loading || loadError || samples.length === 0"
       :loading="loading"
       :error="loadError"
       :empty="samples.length === 0"
       empty-message="준비된 샘플이 없어요"
+      class="rounded-md bg-surface p-5! text-lg font-bold text-text! sm:p-7!"
       @retry="load"
     />
     <ul v-else class="m-0 grid list-none grid-cols-1 gap-5 p-0 sm:grid-cols-2 lg:grid-cols-3">
@@ -78,7 +82,7 @@ onMounted(load)
             params: { id: sample.analysisId },
             query: { sample: '1' },
           }"
-          class="flex h-full flex-col overflow-hidden rounded-md border border-border bg-surface text-text no-underline shadow-1 transition-colors hover:border-evidence focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary dark:bg-surface-raised"
+          class="flex h-full flex-col overflow-hidden rounded-md bg-surface text-text no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary transition-shadow hover:ring-2 hover:ring-rail"
           :data-sample-id="sample.analysisId"
           @pointerenter="activate(sample.analysisId)"
           @pointerleave="deactivate(sample.analysisId)"
@@ -86,7 +90,7 @@ onMounted(load)
           @blur="deactivate(sample.analysisId)"
         >
           <span
-            class="block overflow-hidden border-b border-border bg-surface-2"
+            class="block overflow-hidden bg-surface-2"
             data-role="sample-map"
             :data-active="active === sample.analysisId ? 'true' : undefined"
           >
@@ -97,9 +101,9 @@ onMounted(load)
               :gap="24"
             />
           </span>
-          <span class="flex flex-col gap-1.5 px-5 pt-4 pb-5">
+          <span class="flex flex-col gap-1.5 p-5 sm:p-7">
             <strong class="text-lg wrap-anywhere">{{ sample.title }}</strong>
-            <span class="font-mono text-sm text-text-muted">
+            <span class="text-sm text-text-muted">
               {{ levelLabel(sample.level) }} · 파일 {{ sample.fileCount }} · 개념
               {{ sample.conceptCount }} · 퀴즈 {{ sample.quizQuestionCount }}
             </span>

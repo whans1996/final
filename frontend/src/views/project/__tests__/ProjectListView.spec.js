@@ -70,7 +70,7 @@ describe('ProjectListView (P-1a AC14)', () => {
 
     expect(route.meta.nav).toMatchObject({ label: '저장소별 버전', show: 'user' })
     expect(route.meta.nav.group).toBeUndefined()
-    expect(route.meta).toMatchObject({ navSection: 'projects', sectionTabs: 'projects' })
+    expect(route.meta).toMatchObject({ navSection: 'projects', wide: true })
   })
 
   it('AC14 프로젝트 카드에 이름·저장소 표시·버전 수·최신 버전·수준 배지가 있고 상세로 간다', async () => {

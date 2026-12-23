@@ -10,6 +10,10 @@ const props = defineProps({
   goalValue: { type: Number, required: true },
   // 늘어날 때마다 빛이 한 번 지나간다 (0이면 아무 일 없음)
   shine: { type: Number, default: 0 },
+  // 주황 판 위에 놓이면 잉크 막대로 그린다
+  onWay: { type: Boolean, default: false },
+  // 흰 카드 위에서 목표 횟수만큼 조각내 보일지
+  segmented: { type: Boolean, default: false },
 })
 
 const percent = computed(() =>
@@ -17,6 +21,13 @@ const percent = computed(() =>
 )
 const text = computed(
   () => `${props.progress.toLocaleString('ko-KR')} / ${props.goalValue.toLocaleString('ko-KR')}회`,
+)
+
+// 목표가 12번 이하면 한 번씩 셀 수 있게 막대를 조각낸다 (UX-17 시안 Challenge)
+const cuts = computed(() =>
+  props.segmented && props.goalValue > 1 && props.goalValue <= 12
+    ? Array.from({ length: props.goalValue - 1 }, (_, i) => ((i + 1) / props.goalValue) * 100)
+    : [],
 )
 
 const reduced = useReducedMotion()
@@ -39,7 +50,8 @@ watch(
   <!-- 진행 바는 공통 컴포넌트가 없어 토큰 클래스로 그린다 -->
   <div class="grid min-w-0 grid-cols-[1fr_auto] items-center gap-3">
     <div
-      class="relative h-3 overflow-hidden rounded-full border border-border bg-surface-2"
+      class="relative h-3.5 overflow-hidden rounded-full"
+      :class="onWay ? 'bg-on-way/20' : 'bg-rail/50'"
       role="progressbar"
       aria-label="달성도"
       aria-valuemin="0"
@@ -48,7 +60,8 @@ watch(
       :aria-valuetext="text"
     >
       <div
-        class="relative h-full overflow-hidden rounded-full bg-primary"
+        class="relative h-full overflow-hidden rounded-full"
+        :class="onWay ? 'bg-on-way' : 'bg-primary'"
         data-fill
         :style="{ width: `${percent}%` }"
       >
@@ -59,7 +72,15 @@ watch(
           aria-hidden="true"
         />
       </div>
+      <span
+        v-for="at in cuts"
+        :key="at"
+        class="absolute inset-y-0 w-1 -translate-x-1/2"
+        :class="onWay ? 'bg-way' : 'bg-surface'"
+        :style="{ left: `${at}%` }"
+        aria-hidden="true"
+      />
     </div>
-    <span class="shrink-0 font-num text-sm whitespace-nowrap">{{ text }}</span>
+    <span class="shrink-0 font-num text-base font-bold whitespace-nowrap">{{ text }}</span>
   </div>
 </template>

@@ -3,9 +3,11 @@
 // 채점 뒤 틀린 문항마다 "N단계 다시 보기"가 그 단계(stepOrder) 읽기 화면으로 간다 (go-step). 모두 맞으면 내 말로 단계로 가는 버튼.
 // 문항이 0개면 "확인 문제 없음"과 바로 다음. 이미 모두 맞힌 흐름이면 결과 한 줄과 다음, "다시 풀기"를 둔다.
 import { computed, ref } from 'vue'
+import { ArrowRight } from 'lucide-vue-next'
 import BaseButton from '@/components/common/BaseButton.vue'
 import QuizOneByOne from '@/components/analysis/QuizOneByOne.vue'
 import { isGroundedQuestion } from '@/utils/quizGrounding'
+import FlowBar from './FlowBar.vue'
 import FactBadge from '@/components/analysis/room/FactBadge.vue'
 
 const props = defineProps({
@@ -46,67 +48,75 @@ function onSubmitted({ attempt: result }) {
 </script>
 
 <template>
-  <div class="flex min-w-0 flex-col gap-4" data-section="flow-check">
-    <!-- FR-1d AC45: 문항 글은 AI가 코드 단계를 보고 만든 것, 돌아갈 단계·예측 코드는 코드에서 -->
-    <p
-      v-if="questions.length > 0"
-      class="m-0 flex flex-wrap items-center gap-2 text-sm text-text-muted"
-      data-field="check-facts"
-    >
-      문항은 AI가 이 흐름의 단계를 보고 만들었어요 <FactBadge kind="ai" /> · 틀리면 돌아갈 단계와
-      예측 문제 코드는 내 코드 그대로예요 <FactBadge kind="code" />
-    </p>
-    <template v-if="questions.length === 0">
-      <p class="m-0 text-text-muted" data-message="no-checks">확인 문제 없음</p>
-      <BaseButton class="self-start" data-action="check-next" @click="emit('next')">
-        내 말로 설명하기
-      </BaseButton>
-    </template>
-    <template v-else-if="!solving">
-      <p class="m-0 font-semibold" data-message="checks-passed">
+  <div class="flex min-w-0 flex-1 flex-col" data-section="flow-check">
+    <div class="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-4 pb-4">
+      <template v-if="questions.length === 0">
+        <p class="m-0 text-lg font-semibold" data-message="no-checks">확인 문제 없음</p>
+      </template>
+      <p
+        v-else-if="!solving"
+        class="m-0 text-2xl font-bold tracking-tight"
+        data-message="checks-passed"
+      >
         확인 문제 {{ questions.length }}개를 모두 맞혔어요.
       </p>
-      <div class="flex flex-wrap items-center gap-4">
-        <BaseButton data-action="check-next" @click="emit('next')">내 말로 설명하기</BaseButton>
-        <button
-          type="button"
-          class="text-sm text-text-muted underline"
-          data-action="check-again"
-          @click="solving = true"
+      <template v-else>
+        <QuizOneByOne
+          :analysis-id="analysisId"
+          :quiz="quiz"
+          always-partial
+          :draft-scope="`flow-${unitId}`"
+          @submitted="onSubmitted"
+        />
+        <ul
+          v-if="wrong.length"
+          class="m-0 flex list-none flex-wrap gap-2 p-0"
+          data-role="check-wrong"
         >
-          다시 풀기
-        </button>
-      </div>
-    </template>
-    <template v-else>
-      <p class="m-0 text-sm text-text-muted">
-        이 흐름을 제대로 읽었는지 {{ questions.length }}문항으로 확인해요. 틀리면 그 단계로 돌아가
-        다시 볼 수 있어요.
-      </p>
-      <QuizOneByOne
-        :analysis-id="analysisId"
-        :quiz="quiz"
-        always-partial
-        :draft-scope="`flow-${unitId}`"
-        @submitted="onSubmitted"
-      />
-      <ul v-if="wrong.length" class="m-0 flex list-none flex-col gap-2 p-0" data-role="check-wrong">
-        <li v-for="w in wrong" :key="w.id" class="flex flex-wrap items-center gap-2 text-sm">
-          <span>{{ w.no }}번을 틀렸어요.</span>
-          <button
-            v-if="w.stepOrder != null"
-            type="button"
-            class="font-semibold text-primary underline-offset-4 hover:underline"
-            :data-action="`go-step-${w.stepOrder}`"
-            @click="emit('go-step', w.stepOrder)"
+          <li
+            v-for="w in wrong"
+            :key="w.id"
+            class="flex flex-wrap items-center gap-3 rounded-md bg-surface px-5 py-3"
           >
-            {{ w.stepOrder }}단계 다시 보기
-          </button>
-        </li>
-      </ul>
-      <BaseButton v-if="passed" class="self-start" data-action="check-next" @click="emit('next')">
-        모두 맞혔어요 · 내 말로 설명하기
+            <span>{{ w.no }}번을 틀렸어요.</span>
+            <button
+              v-if="w.stepOrder != null"
+              type="button"
+              class="min-h-11 cursor-pointer rounded-full bg-way-soft px-4.5 font-bold text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              :data-action="`go-step-${w.stepOrder}`"
+              @click="emit('go-step', w.stepOrder)"
+            >
+              {{ w.stepOrder }}단계 다시 보기
+            </button>
+          </li>
+        </ul>
+        <!-- FR-1d AC45: 문항 글은 AI가 코드 단계를 보고 만든 것, 돌아갈 단계·예측 코드는 코드에서 -->
+        <p
+          class="m-0 flex flex-wrap items-center gap-2 text-sm text-text-muted"
+          data-field="check-facts"
+        >
+          문항 <FactBadge kind="ai" /> 코드와 돌아갈 단계 <FactBadge kind="code" />
+        </p>
+      </template>
+    </div>
+    <FlowBar>
+      <template #back><slot name="back" /></template>
+      <button
+        v-if="questions.length > 0 && !solving"
+        type="button"
+        class="min-h-12 cursor-pointer rounded-full bg-surface px-5 font-bold text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        data-action="check-again"
+        @click="solving = true"
+      >
+        다시 풀기
+      </button>
+      <BaseButton
+        v-if="questions.length === 0 || !solving || passed"
+        data-action="check-next"
+        @click="emit('next')"
+      >
+        내 말로 설명하기 <ArrowRight class="size-5" aria-hidden="true" />
       </BaseButton>
-    </template>
+    </FlowBar>
   </div>
 </template>

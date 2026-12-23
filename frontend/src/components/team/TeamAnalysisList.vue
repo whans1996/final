@@ -13,8 +13,6 @@ import {
 } from '@/api/teams'
 import { errorMessage } from '@/api/http'
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseCard from '@/components/common/BaseCard.vue'
-import EmptyState from '@/components/common/EmptyState.vue'
 import TeamAnalysisPicker from './TeamAnalysisPicker.vue'
 import { formatDate } from './teamLabels'
 import { useLatestRequest } from '@/composables/useLatestRequest'
@@ -114,9 +112,9 @@ async function onUnshare(item) {
 </script>
 
 <template>
-  <section class="flex min-w-0 flex-col gap-3">
-    <div class="flex flex-wrap items-start justify-between gap-2">
-      <h2 class="text-lg" data-role="shared-count">
+  <section class="flex min-w-0 flex-col gap-3 rounded-md bg-surface p-5 sm:p-7">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 class="m-0 text-lg font-bold" data-role="shared-count">
         {{ countLabel }}
       </h2>
       <TeamAnalysisPicker
@@ -137,82 +135,89 @@ async function onUnshare(item) {
 
     <p v-else-if="items === null" class="text-sm text-text-muted">불러오는 중…</p>
 
-    <EmptyState
+    <p
       v-else-if="items.length === 0"
-      message="아직 공유한 분석이 없어요. 내 분석을 공유해 팀원과 함께 퀴즈를 풀어 보세요."
-    />
+      class="m-0 rounded-[22px] bg-field px-5 py-4 text-text-muted"
+      data-role="empty"
+    >
+      아직 공유한 분석이 없어요. 내 분석을 공유해 팀원과 함께 퀴즈를 풀어 보세요.
+    </p>
 
-    <ul v-else class="m-0 flex list-none flex-col gap-2 ps-0">
-      <li v-for="item in items" :key="item.analysisId" :data-team-analysis="item.analysisId">
-        <BaseCard>
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex min-w-0 flex-col gap-1">
-              <strong class="wrap-anywhere">{{ item.title || item.projectName }}</strong>
-              <span class="text-sm text-text-muted">
-                {{ item.sharedBy.nickname }} 님 공유 · {{ formatDate(item.sharedAt) }}
-              </span>
-              <span class="text-sm text-text-muted">
-                {{ item.solvedMemberCount }}/{{ memberCount }}명 풀이 ·
-                <template v-if="item.myLastAttempt">
-                  내 점수 {{ item.myLastAttempt.score }}/{{ item.myLastAttempt.total }}
-                </template>
-                <template v-else>아직 풀지 않음</template>
-              </span>
-            </div>
-            <div class="flex flex-wrap gap-2">
-              <BaseButton
-                size="sm"
-                :to="{
-                  path: `/analyses/${item.analysisId}/quiz`,
-                  query: { team: String(teamId) },
-                }"
-                data-action="solve"
-              >
-                퀴즈 풀기
-              </BaseButton>
-              <BaseButton
-                variant="secondary"
-                size="sm"
-                :to="`/teams/${teamId}/analyses/${item.analysisId}`"
-                data-action="understanding"
-              >
-                이해도 보기
-              </BaseButton>
-              <BaseButton
-                v-if="item.contentOpen"
-                variant="secondary"
-                size="sm"
-                :to="`/analyses/${item.analysisId}`"
-                data-action="view-analysis"
-              >
-                분석 보기
-              </BaseButton>
-              <button
-                v-if="isSharer(item)"
-                type="button"
-                role="switch"
-                :aria-checked="item.contentOpen ? 'true' : 'false'"
-                class="inline-flex h-8 items-center gap-2 rounded-sm border border-border bg-surface px-3 text-sm text-text hover:bg-primary-soft disabled:opacity-40"
-                data-action="toggle-content-open"
-                :disabled="busy"
-                @click="onToggleContent(item)"
-              >
-                <StateIcon :state="item.contentOpen ? 'done' : 'todo'" />
-                내용 공개 {{ item.contentOpen ? '켜짐' : '꺼짐' }}
-              </button>
-              <BaseButton
-                v-if="item.canUnshare"
-                variant="danger-outline"
-                size="sm"
-                data-action="unshare"
-                :disabled="busy"
-                @click="onUnshare(item)"
-              >
-                공유 해제
-              </BaseButton>
-            </div>
+    <ul v-else class="m-0 flex list-none flex-col ps-0">
+      <li
+        v-for="item in items"
+        :key="item.analysisId"
+        class="border-t-2 border-border py-3 first:border-t-0"
+        :data-team-analysis="item.analysisId"
+      >
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex min-w-0 flex-col gap-1">
+            <strong class="wrap-anywhere">{{ item.title || item.projectName }}</strong>
+            <span class="text-sm text-text-muted">
+              {{ item.sharedBy.nickname }} 님 공유 · {{ formatDate(item.sharedAt) }}
+            </span>
+            <span class="text-sm text-text-muted">
+              {{ item.solvedMemberCount }}/{{ memberCount }}명 풀이 ·
+              <template v-if="item.myLastAttempt">
+                내 점수 {{ item.myLastAttempt.score }}/{{ item.myLastAttempt.total }}
+              </template>
+              <template v-else>아직 풀지 않음</template>
+            </span>
           </div>
-        </BaseCard>
+          <div class="flex flex-wrap gap-2">
+            <BaseButton
+              size="sm"
+              variant="secondary"
+              :to="{
+                path: `/analyses/${item.analysisId}/quiz`,
+                query: { team: String(teamId) },
+              }"
+              data-action="solve"
+            >
+              퀴즈 풀기
+            </BaseButton>
+            <BaseButton
+              variant="secondary"
+              size="sm"
+              :to="`/teams/${teamId}/analyses/${item.analysisId}`"
+              data-action="understanding"
+            >
+              이해도 보기
+            </BaseButton>
+            <BaseButton
+              v-if="item.contentOpen"
+              variant="secondary"
+              size="sm"
+              :to="`/analyses/${item.analysisId}`"
+              data-action="view-analysis"
+            >
+              분석 보기
+            </BaseButton>
+            <button
+              v-if="isSharer(item)"
+              type="button"
+              role="switch"
+              :aria-checked="item.contentOpen ? 'true' : 'false'"
+              class="min-h-11 rounded-full border-0 bg-field px-5 py-2 inline-flex items-center gap-2 text-sm text-text hover:bg-primary-soft disabled:opacity-40"
+              data-action="toggle-content-open"
+              :disabled="busy"
+              @click="onToggleContent(item)"
+            >
+              <StateIcon :state="item.contentOpen ? 'done' : 'todo'" />
+              내용 공개 {{ item.contentOpen ? '켜짐' : '꺼짐' }}
+            </button>
+            <BaseButton
+              v-if="item.canUnshare"
+              variant="danger-outline"
+              size="sm"
+              data-action="unshare"
+              :disabled="busy"
+              @click="onUnshare(item)"
+            >
+              공유 해제
+            </BaseButton>
+          </div>
+        </div>
       </li>
     </ul>
     <p v-if="contentError" class="text-danger" role="alert" data-error="content-open">

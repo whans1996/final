@@ -15,7 +15,7 @@ defineProps({
 const emit = defineEmits(['submit'])
 
 const INPUT_CLASS =
-  'h-10 max-w-full rounded-sm border border-border bg-surface px-3 text-text aria-invalid:border-danger focus-visible:outline-2 focus-visible:outline-primary'
+  'rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 max-w-full text-text aria-invalid:ring-2 aria-invalid:ring-danger focus-visible:outline-2 focus-visible:outline-primary'
 
 // Start date upper bound, same as server TeamChallengeService.MAX_START_AHEAD_DAYS (#95)
 const MAX_START_AHEAD_DAYS = 365
@@ -37,7 +37,7 @@ function onSubmit() {
 <template>
   <!-- BaseCard 대신 토큰 클래스: 팀 목표 목록 안에 펼치는 폼 테두리라 그림자 없는 상자로 둔다 -->
   <form
-    class="flex min-w-0 flex-col items-start gap-3 rounded-sm border border-border p-3"
+    class="flex min-w-0 flex-col items-start gap-3 rounded-md bg-surface-2 p-5"
     data-form="challenge"
     novalidate
     @submit.prevent="onSubmit"

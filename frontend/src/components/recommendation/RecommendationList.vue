@@ -85,7 +85,7 @@ load()
       <p v-if="aiPending" class="mb-2 text-sm text-text-muted" data-message="ai-pending">
         AI 이유를 만드는 중이에요
       </p>
-      <div class="grid grid-cols-[repeat(auto-fill,minmax(min(260px,100%),1fr))] gap-4">
+      <div class="grid grid-cols-[repeat(auto-fit,minmax(min(260px,100%),1fr))] gap-4">
         <RecommendationCard v-for="item in items" :key="item.concept.id" :item="item" />
       </div>
     </template>

@@ -51,7 +51,7 @@ describe('ConceptListView (F-09 AC9~AC11)', () => {
 
     expect(wrapper.find('input[name="keyword"]').exists()).toBe(true)
     expect(options(wrapper, 'category')).toEqual([
-      ['', '전체'],
+      ['', '모든 카테고리'],
       ['java', 'Java'],
       ['spring', 'Spring'],
       ['web', 'Web'],
@@ -69,7 +69,7 @@ describe('ConceptListView (F-09 AC9~AC11)', () => {
       ['jpa', 'JPA'],
     ])
     expect(options(wrapper, 'difficulty')).toEqual([
-      ['', '전체'],
+      ['', '모든 난이도'],
       ['BEGINNER', '입문'],
       ['JUNIOR', '주니어'],
       ['SENIOR', '숙련'],
@@ -616,7 +616,7 @@ describe('ConceptListView (NU-1f AC-F1·AC-F5)', () => {
   const before = (a, b) =>
     Boolean(a.element.compareDocumentPosition(b.element) & Node.DOCUMENT_POSITION_FOLLOWING)
 
-  it('NU1f AC-F1 범위 탭 → 필터 한 줄(이름 붙은 칸) → 학습 상태 칩·개수 → 카드 3열 격자 순서다', async () => {
+  it('NU1f AC-F1 범위 탭 → 찾기·거르기(이름 붙은 칸) → 학습 상태 칩·개수 → 카드 격자 순서다 (UX-17 시안 Cards)', async () => {
     // NU-3 AC24: 상태 칩은 "내 카드" 탭 안에서만 보인다
     const { wrapper } = await mountAt(ConceptListView, '/concepts?scope=MINE', {
       beforeNavigate: login,
@@ -631,25 +631,27 @@ describe('ConceptListView (NU-1f AC-F1·AC-F5)', () => {
     expect(before(form, chips)).toBe(true)
     expect(before(chips, cards)).toBe(true)
 
-    // 범위 탭: 지금 탭은 3px 파란 밑줄
-    expect(wrapper.get('[data-scope="ALL"]').classes()).toContain(
-      'data-[state=active]:border-primary',
-    )
-    // 필터 한 줄: 1024 이상에서 검색어·카테고리·난이도·정렬·검색 버튼이 한 줄 격자이고 칸마다 보이는 이름이 있다
-    // (능력단위를 불러오지 못했거나 없으면 능력단위 칸은 없다. 있을 때는 NU-3 AC24 테스트)
-    expect(form.classes().some((c) => c.startsWith('lg:grid-cols-['))).toBe(true)
+    // 범위 탭: 지금 탭은 잉크 바탕 알약
+    expect(wrapper.get('[data-scope="ALL"]').classes()).toContain('data-[state=active]:bg-ink')
+    // 찾기 칸은 제목 줄, 거르기 칸은 다음 줄의 알약이다. 이름은 화면 낭독기에 남긴다
     expect(form.findAll('label').map((l) => l.element.firstChild.textContent.trim())).toEqual([
-      '검색어',
       '카테고리',
       '난이도',
       '정렬',
     ])
+    expect(form.get('input[name="keyword"]').attributes('aria-label')).toBe('검색어')
     // 학습 상태 칩과 개수는 한 줄
     expect(
       chips.element.parentElement.contains(wrapper.get('[data-testid="concept-total"]').element),
     ).toBe(true)
-    // 카드 격자는 640 이상 2열, 1024 이상 3열
-    expect(cards.classes()).toEqual(expect.arrayContaining(['sm:grid-cols-2', 'lg:grid-cols-3']))
+    // 카드 격자는 520 이상 2열, 1024 이상 3열, 1240 이상 4열
+    expect(cards.classes()).toEqual(
+      expect.arrayContaining([
+        'min-[520px]:grid-cols-2',
+        'lg:grid-cols-3',
+        'min-[1240px]:grid-cols-4!',
+      ]),
+    )
   })
 
   it('NU1f AC-F5 장면 4 선택자 a[data-concept-id] [data-field=name]이 카드 이름이다', async () => {
@@ -705,17 +707,16 @@ describe('ConceptListView 한 줄 필터·접힘 (NU-3 AC24)', () => {
     conceptsApi.fetchConcepts.mockResolvedValue(page([concept({ id: 1 })]))
   })
 
-  it('AC24·UX-1(AU-1 AC52) 검색어·카테고리·난이도·정렬이 한 줄 격자이고 능력단위는 칩 묶음 하나로만 고른다', async () => {
+  it('AC24·UX-1(AU-1 AC52) 검색어·카테고리·난이도·정렬 칸이 있고 능력단위는 칩 묶음 하나로만 고른다', async () => {
     const { wrapper } = await mountAs('/concepts')
 
     const form = wrapper.get('form[role="search"]')
-    expect(form.classes().some((c) => c.startsWith('lg:grid-cols-['))).toBe(true)
     expect(form.findAll('label').map((l) => l.element.firstChild.textContent.trim())).toEqual([
-      '검색어',
       '카테고리',
       '난이도',
       '정렬',
     ])
+    expect(form.get('input[name="keyword"]').attributes('aria-label')).toBe('검색어')
     expect(wrapper.find('select[name="ncsUnit"]').exists()).toBe(false)
     expect(wrapper.findAll('details[data-role="ncs-picker"]')).toHaveLength(1)
     expect(ncsApi.fetchNcsUnits).toHaveBeenCalledTimes(1)

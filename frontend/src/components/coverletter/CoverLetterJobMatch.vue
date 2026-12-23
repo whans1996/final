@@ -9,9 +9,13 @@ defineProps({
 </script>
 
 <template>
-  <section class="flex flex-col gap-3" data-section="job-match" aria-labelledby="job-match-title">
+  <section
+    class="flex flex-col gap-4 rounded-md bg-surface-2 p-5 sm:p-7"
+    data-section="job-match"
+    aria-labelledby="job-match-title"
+  >
     <template v-if="jobMatch">
-      <h3 id="job-match-title" class="m-0 text-base font-semibold">
+      <h3 id="job-match-title" class="m-0 text-lg font-bold">
         희망 직무 {{ jobMatch.job.name }}와 맞춰 보기
       </h3>
       <div>

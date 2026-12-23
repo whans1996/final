@@ -358,24 +358,21 @@ focusHeading()
 </script>
 
 <template>
-  <section
-    class="flex flex-col gap-4 rounded-md border border-border bg-surface p-4"
-    data-section="rehearsal"
-  >
+  <section class="flex min-w-0 flex-col gap-5" data-section="rehearsal">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <p class="text-sm font-semibold">
+      <p class="text-lg font-bold">
         리허설
         <span v-if="phase !== 'summary'" class="ms-1 font-num text-text-muted" data-role="progress"
           >{{ index + 1 }} / {{ questions.length }}</span
         >
       </p>
-      <div class="flex flex-wrap items-center gap-2 text-xs text-text-muted">
+      <div class="flex flex-wrap items-center gap-2 text-sm text-text-muted">
         <template v-if="phase !== 'summary'">
           <label for="rehearsal-timer">타이머</label>
           <select
             id="rehearsal-timer"
             v-model.number="timerLimit"
-            class="rounded-sm border border-border bg-bg px-1 py-0.5 text-xs"
+            class="min-h-11 rounded-full border-0 bg-field px-3 text-sm font-semibold text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             data-input="timer"
           >
             <option v-for="o in TIMER_OPTIONS" :key="o.value" :value="o.value">
@@ -383,14 +380,18 @@ focusHeading()
             </option>
           </select>
           <template v-if="timerLimit && (phase === 'answer' || phase === 'follow-up')">
-            <span v-if="remaining > 0" role="timer" class="font-num" data-timer>{{
-              clockLabel(remaining)
-            }}</span>
+            <span
+              v-if="remaining > 0"
+              role="timer"
+              class="font-num text-xl font-black text-text"
+              data-timer
+              >{{ clockLabel(remaining) }}</span
+            >
             <span v-else class="font-semibold text-warning" role="status" data-message="time-up"
               >시간이 다 됐어요</span
             >
           </template>
-          <BaseButton variant="ghost" size="sm" data-action="stop-rehearsal" @click="stop">
+          <BaseButton variant="secondary" size="sm" data-action="stop-rehearsal" @click="stop">
             그만하기
           </BaseButton>
         </template>
@@ -399,7 +400,7 @@ focusHeading()
 
     <p
       v-if="limited && phase !== 'summary'"
-      class="rounded-sm border border-border px-3 py-2 text-sm text-text-muted"
+      class="rounded-sm bg-surface-2 px-5 py-3 text-sm"
       role="status"
       data-message="feedback-limit"
     >
@@ -423,24 +424,27 @@ focusHeading()
         <h3
           ref="heading"
           tabindex="-1"
-          class="flex gap-2 text-lg focus:outline-none"
+          class="flex gap-3 text-xl leading-tight font-black text-primary focus:outline-none sm:text-2xl"
           data-part="rehearsal-question"
         >
-          <span class="shrink-0 font-num text-primary">Q{{ index + 1 }}.</span>
+          <span class="shrink-0 font-num">Q{{ index + 1 }}.</span>
           <span class="min-w-0 wrap-anywhere">{{ current.question }}</span>
         </h3>
       </div>
 
-      <div v-if="phase === 'answer' || phase === 'follow-up'" class="flex flex-col gap-2">
+      <div
+        v-if="phase === 'answer' || phase === 'follow-up'"
+        class="flex flex-col gap-3 rounded-md bg-surface p-5 sm:p-7"
+      >
         <div
           v-if="phase === 'follow-up'"
-          class="flex flex-col gap-1 rounded-sm border border-border px-3 py-2"
+          class="motion-drop flex flex-col gap-1 rounded-sm bg-primary-soft px-5 py-4"
           data-section="rehearsal-follow-up"
         >
-          <span class="text-xs text-text-muted">꼬리 질문</span>
-          <p class="text-sm font-semibold wrap-anywhere">{{ followUp?.question }}</p>
+          <span class="text-sm text-text-muted">꼬리 질문</span>
+          <p class="font-bold wrap-anywhere">{{ followUp?.question }}</p>
         </div>
-        <label :for="inputId" class="text-sm font-semibold">{{
+        <label :for="inputId" class="text-lg font-bold">{{
           phase === 'follow-up' ? '꼬리 질문에 답하기' : '내 답'
         }}</label>
         <textarea
@@ -449,15 +453,15 @@ focusHeading()
           v-model="draft"
           :readonly="sending"
           :aria-busy="sending ? 'true' : undefined"
-          rows="5"
+          rows="8"
           :maxlength="ANSWER_MAX + 200"
-          class="w-full rounded-sm border border-border bg-bg px-3 py-2 text-sm"
+          class="block w-full resize-y rounded-sm border-0 bg-field px-5 py-4 text-base leading-relaxed placeholder:text-text-muted focus-visible:outline-3 focus-visible:outline-primary"
           placeholder="면접관에게 말하듯 답해 보세요."
           data-input="rehearsal-answer"
         />
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span
-            class="text-xs"
+            class="font-num text-sm"
             :class="length > ANSWER_MAX ? 'text-danger' : 'text-text-muted'"
             data-count
             >{{ length }}/{{ ANSWER_MAX }}</span
@@ -491,7 +495,7 @@ focusHeading()
 
       <div
         v-else-if="phase === 'feedback' && shownAnswer"
-        class="flex flex-col gap-3"
+        class="flex flex-col gap-4 rounded-md bg-surface p-5 sm:p-7"
         data-section="rehearsal-feedback"
       >
         <p
@@ -502,7 +506,7 @@ focusHeading()
           <span class="text-xs text-text-muted">꼬리 질문</span>
           <span class="ms-1 font-semibold">{{ followUp.question }}</span>
         </p>
-        <p class="rounded-sm bg-bg px-3 py-2 text-sm wrap-anywhere" data-my-answer>
+        <p class="rounded-sm bg-surface-2 px-5 py-4 leading-relaxed wrap-anywhere" data-my-answer>
           {{ shownAnswer.answer }}
         </p>
         <template v-if="shownAnswer.status === 'PENDING'">

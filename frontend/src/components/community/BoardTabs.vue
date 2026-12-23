@@ -23,24 +23,32 @@ function pick(value) {
 </script>
 
 <template>
-  <div>
-    <div role="group" aria-label="게시판" class="mt-2 mb-4 flex flex-wrap gap-2">
-      <button
-        v-for="chip in chips"
-        :key="chip.board"
-        type="button"
-        :data-board="chip.board"
-        :aria-pressed="modelValue === chip.value ? 'true' : 'false'"
-        class="inline-flex h-9 items-center rounded-full border-[1.5px] px-4 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        :class="
-          modelValue === chip.value
-            ? 'border-text bg-text text-bg'
-            : 'border-border-input bg-surface text-text-muted hover:bg-primary-soft hover:text-text'
-        "
-        @click="pick(chip.value)"
+  <div class="flex min-w-0 flex-col gap-4 sm:gap-5">
+    <div class="flex flex-wrap items-center gap-3">
+      <div
+        role="group"
+        aria-label="게시판"
+        class="flex w-max max-w-full gap-0.5 overflow-x-auto rounded-full bg-field p-1 [scrollbar-width:none]"
       >
-        {{ chip.label }}
-      </button>
+        <button
+          v-for="chip in chips"
+          :key="chip.board"
+          type="button"
+          :data-board="chip.board"
+          :aria-pressed="modelValue === chip.value ? 'true' : 'false'"
+          class="min-h-11 shrink-0 cursor-pointer rounded-full border-0 px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:px-5"
+          :class="
+            modelValue === chip.value
+              ? 'bg-ink text-bg'
+              : 'bg-transparent text-text hover:bg-primary-soft'
+          "
+          @click="pick(chip.value)"
+        >
+          {{ chip.label }}
+        </button>
+      </div>
+      <!-- 같은 줄에 찾기 칸과 글쓰기 (UX-17 시안 Explore) -->
+      <slot name="controls" />
     </div>
     <slot />
   </div>

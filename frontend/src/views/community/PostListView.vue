@@ -3,7 +3,7 @@
 import { useDebouncedSearch } from '@/composables/useDebouncedSearch'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { PenLine, Search } from 'lucide-vue-next'
+import { PenLine } from 'lucide-vue-next'
 import { fetchPosts } from '@/api/posts'
 import { errorMessage } from '@/api/http'
 import RowList from '@/components/common/RowList.vue'
@@ -12,7 +12,7 @@ import BoardTabs from '@/components/community/BoardTabs.vue'
 import PostRow from '@/components/community/PostRow.vue'
 import { isBoardType } from '@/components/community/boardTypes'
 import BaseButton from '@/components/common/BaseButton.vue'
-import EmptyState from '@/components/common/EmptyState.vue'
+import SearchPill from '@/components/explore/SearchPill.vue'
 import PageNav from '@/components/common/PageNav.vue'
 import { overflowLastPage } from '@/utils/pagination'
 import { useLatestRequest } from '@/composables/useLatestRequest'
@@ -130,66 +130,59 @@ function goWrite() {
 </script>
 
 <template>
-  <!-- NU-1h AC-H1 (시안 Q-Social 커뮤니티): 제목 + 리드 한 줄 + 글쓰기, 게시판 탭, 검색, 글 행. 연출 없음 -->
-  <section class="flex flex-col gap-4 py-8">
-    <div class="mt-2 mb-2 flex flex-wrap items-end justify-between gap-6">
-      <div>
-        <h1 class="m-0 text-2xl font-black tracking-[-0.02em]">커뮤니티</h1>
-        <p class="mt-2 max-w-[68ch] text-text-muted">
-          이해가 안 되는 코드나 배운 점을 나눠요. 분석이나 개념 카드를 붙이면 근거를 같이 볼 수
-          있어요.
-        </p>
-      </div>
-      <BaseButton data-action="write" @click="goWrite"
-        ><PenLine class="size-[18px]" aria-hidden="true" />글쓰기</BaseButton
-      >
-    </div>
+  <!-- UX-17 시안 Explore: 게시판 알약·찾기·글쓰기가 한 줄, 아래 흰 판에 글 행 -->
+  <section class="flex min-w-0 flex-col gap-4 pt-6 pb-8 sm:pt-7">
+    <h1 class="sr-only">커뮤니티</h1>
 
     <!-- 검색 줄과 글 목록이 지금 게시판 탭의 패널이다 (WP-12b AC23) -->
     <BoardTabs :model-value="conditions.boardType" @change="onBoardChange">
-      <div class="flex flex-col gap-4">
-        <form class="flex max-w-[560px] gap-2" role="search" @submit.prevent="onSearch">
-          <input
+      <template #controls>
+        <form class="contents" role="search" @submit.prevent="onSearch">
+          <SearchPill
             v-model="keywordInput"
             name="keyword"
-            type="search"
             maxlength="50"
             placeholder="제목·본문 검색"
-            aria-label="게시글 검색어"
-            class="min-h-12 min-w-0 flex-1 rounded-sm border-[1.5px] border-border-input bg-surface px-3.5 text-text placeholder:text-text-muted focus:border-primary"
+            label="게시글 검색어"
           />
-          <BaseButton type="submit" variant="secondary" class="min-h-12"
-            ><Search class="size-[18px]" aria-hidden="true" />검색</BaseButton
-          >
         </form>
+        <BaseButton class="max-sm:w-full" data-action="write" @click="goWrite"
+          ><PenLine class="size-5" aria-hidden="true" />글쓰기</BaseButton
+        >
+      </template>
 
-        <p v-if="loading" class="text-text-muted">불러오는 중…</p>
-        <!-- 실패하면 같은 조건(쿼리)으로 다시 부른다 (WP-12b AC22 U13, RowList 오류 모양) -->
-        <RowList v-else-if="loadError" :error="loadError" @retry="load" />
+      <p v-if="loading" class="m-0 text-text-muted">불러오는 중…</p>
+      <!-- 실패하면 같은 조건(쿼리)으로 다시 부른다 (WP-12b AC22 U13, RowList 오류 모양) -->
+      <RowList v-else-if="loadError" :error="loadError" @retry="load" />
 
-        <EmptyState v-else-if="items.length === 0" message="게시글이 없어요">
-          <template v-if="conditions.keyword" #action>
-            <BaseButton variant="secondary" data-action="reset-search" @click="resetSearch">
-              검색 초기화
-            </BaseButton>
-          </template>
-        </EmptyState>
+      <div
+        v-else-if="items.length === 0"
+        class="flex flex-col items-start gap-3 rounded-md bg-surface p-5 sm:p-7"
+        data-section="empty"
+      >
+        <p class="m-0 text-lg font-bold">게시글이 없어요</p>
+        <p class="m-0">
+          막힌 코드나 배운 점을 직접 남겨 보세요. 분석이나 개념 카드를 붙일 수 있어요.
+        </p>
+        <BaseButton
+          v-if="conditions.keyword"
+          variant="secondary"
+          data-action="reset-search"
+          @click="resetSearch"
+        >
+          검색 초기화
+        </BaseButton>
+      </div>
 
-        <template v-else>
-          <ul
-            class="m-0 list-none overflow-hidden rounded-md border border-border bg-surface p-0 shadow-1 dark:bg-surface-raised [&>li:last-child]:border-b-0"
-          >
-            <li v-for="post in items" :key="post.id" class="border-b border-border">
-              <PostRow :post="post" />
-            </li>
-          </ul>
-          <PageNav
-            :page="conditions.page"
-            :size="PAGE_SIZE"
-            :total="total"
-            @change="onPageChange"
-          />
-        </template>
+      <div v-else>
+        <ul
+          class="m-0 list-none rounded-md bg-surface px-3 py-2 sm:px-4 [&>li:first-child]:border-t-0"
+        >
+          <li v-for="post in items" :key="post.id" class="border-t-2 border-border py-1">
+            <PostRow :post="post" />
+          </li>
+        </ul>
+        <PageNav :page="conditions.page" :size="PAGE_SIZE" :total="total" @change="onPageChange" />
       </div>
     </BoardTabs>
   </section>

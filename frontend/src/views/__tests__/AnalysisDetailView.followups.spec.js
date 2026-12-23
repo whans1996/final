@@ -429,7 +429,7 @@ describe('지도 방 개념 링크와 방마다 사실/해석 표시 (#582, FR-1
 
   it('AC9 지도 방은 코드에서 읽은 연결과 AI가 쓴 파일 설명을 같은 표시로 나눠 알린다', async () => {
     const { wrapper } = await mountDetail('/analyses/42/map')
-    const facts = wrapper.findAll('[data-section="map-room"] > p [data-fact]')
+    const facts = wrapper.findAll('[data-section="map-room"] [data-coach="map-room"] [data-fact]')
     expect(facts.map((f) => f.attributes('data-fact'))).toEqual(['code', 'ai'])
     expect(facts.map((f) => f.text())).toEqual(['■코드에서 확인', '□AI 설명'])
   })

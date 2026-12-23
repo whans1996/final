@@ -28,42 +28,46 @@ function conceptLink(concept) {
 
 <template>
   <li
-    class="flex flex-col gap-1.5 border-b border-border px-4 py-3"
+    class="flex flex-col gap-x-6 gap-y-3 border-t-2 border-border py-4 lg:flex-row lg:items-center"
     :data-news="item.id"
     :data-related="item.related"
   >
-    <p class="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-muted">
-      <BaseBadge v-if="item.related" tone="primary" data-role="related">내 프로젝트 개념</BaseBadge>
-      <span data-role="source">{{ item.source }}</span>
-      <template v-if="when">
-        <span aria-hidden="true">·</span>
-        <time :datetime="item.publishedAt" data-role="published">{{ when }}</time>
-      </template>
-    </p>
-    <a
-      :href="item.url"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="inline-flex items-baseline gap-1 self-start font-semibold text-text wrap-anywhere"
-      data-action="open-news"
-    >
-      {{ item.title }}
-      <ExternalLink class="size-3.5 shrink-0 self-center" aria-hidden="true" />
-      <span class="sr-only">(새 창)</span>
-    </a>
-    <p v-if="item.excerpt" class="m-0 line-clamp-2 text-sm text-text-muted wrap-anywhere">
-      {{ item.excerpt }}
-    </p>
+    <div class="flex min-w-0 flex-1 flex-col gap-1">
+      <p class="m-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-muted">
+        <BaseBadge v-if="item.related" tone="primary" data-role="related"
+          >내 프로젝트 개념</BaseBadge
+        >
+        <span data-role="source">{{ item.source }}</span>
+        <template v-if="when">
+          <span aria-hidden="true">·</span>
+          <time :datetime="item.publishedAt" data-role="published">{{ when }}</time>
+        </template>
+      </p>
+      <a
+        :href="item.url"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex items-baseline gap-1 self-start text-lg font-bold text-text no-underline wrap-anywhere hover:underline"
+        data-action="open-news"
+      >
+        {{ item.title }}
+        <ExternalLink class="size-4 shrink-0 self-center" aria-hidden="true" />
+        <span class="sr-only">(새 창)</span>
+      </a>
+      <p v-if="item.excerpt" class="m-0 line-clamp-2 wrap-anywhere">
+        {{ item.excerpt }}
+      </p>
+    </div>
     <ul
       v-if="item.concepts?.length"
-      class="m-0 flex list-none flex-wrap gap-2 p-0"
+      class="m-0 flex list-none flex-wrap gap-2 p-0 lg:max-w-80 lg:justify-end"
       aria-label="이 글과 이어지는 개념 카드"
     >
       <li v-for="concept in item.concepts" :key="concept.id">
         <RouterLink
           :to="conceptLink(concept)"
-          class="inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold text-text no-underline hover:bg-primary-soft"
-          :class="concept.mine ? 'border-ink bg-primary-soft' : 'border-border'"
+          class="inline-flex items-center gap-1 min-h-11 rounded-full px-4 py-1 text-sm font-semibold text-text no-underline hover:bg-primary-soft"
+          :class="concept.mine ? 'bg-way-soft' : 'bg-field'"
           :data-concept-chip="concept.id"
           :data-mine="concept.mine"
           >{{ concept.name

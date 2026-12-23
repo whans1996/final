@@ -6,10 +6,11 @@ import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { EVIDENCE_KINDS } from '@/components/common/EvidenceMark.vue'
 import { fileLinesTarget } from '@/utils/codeLink'
+import InlineCode from '@/components/common/InlineCode.vue'
 
 // NU-1f AC-F1: ConceptLocation.grade → 근거 모양. 코드로 확인은 실선 파란 상자, AI 해석은 점선 흐린 상자 (색만으로 구분하지 않는다: ■/□와 글자)
 const GRADES = {
-  CODE: { ...EVIDENCE_KINDS.code, box: 'border-solid border-primary bg-primary-soft text-primary' },
+  CODE: { ...EVIDENCE_KINDS.code, box: 'border-solid border-primary text-primary' },
   AI: { ...EVIDENCE_KINDS.ai, box: 'border-dashed border-text-muted text-text-muted' },
 }
 
@@ -64,12 +65,12 @@ function lines(item) {
     <li
       v-for="(item, i) in uniqueItems"
       :key="itemKey(item, i)"
-      class="flex flex-col gap-1 border-t border-border py-3 first:border-t-0 first:pt-0 last:pb-0"
+      class="flex flex-col gap-1 border-t-2 border-text/10 py-3 first:border-t-0 first:pt-0 last:pb-0"
     >
       <!-- UX-1 (AU-1 AC53): 파일 이름(굵게)·줄 범위가 링크이고, 분석·경로와 설명은 그 아래 따로 둔다 -->
       <RouterLink
         :to="target(item)"
-        class="inline-flex min-h-8 flex-wrap items-baseline gap-x-2 text-sm [overflow-wrap:anywhere]"
+        class="inline-flex min-h-11 flex-wrap items-center gap-x-2 text-text hover:underline [overflow-wrap:anywhere]"
         :title="item.filePath || item.analysisTitle"
       >
         <b class="font-mono font-bold" data-field="file">{{ fileName(item) }}</b>{{ ' '
@@ -83,10 +84,12 @@ function lines(item) {
         data-field="where"
         >{{ item.analysisTitle }} · {{ item.filePath }}</span
       >
-      <p v-if="item.contextNote" class="m-0 text-sm" data-field="note">{{ item.contextNote }}</p>
+      <p v-if="item.contextNote" class="m-0 text-sm" data-field="note">
+        <InlineCode :text="item.contextNote" />
+      </p>
       <span v-if="GRADES[item.grade]">
         <span
-          class="inline-flex items-baseline gap-1 rounded-full border-[1.5px] px-2 py-0.5 text-sm font-bold whitespace-nowrap"
+          class="inline-flex items-baseline gap-1 rounded-full border-[1.5px] bg-surface px-2.5 py-0.5 text-sm font-bold whitespace-nowrap"
           :class="GRADES[item.grade].box"
           :data-grade="item.grade"
           ><span aria-hidden="true" class="font-mono">{{ GRADES[item.grade].mark }}</span

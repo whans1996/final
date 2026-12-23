@@ -23,6 +23,7 @@ import AnalysisFlowsTab from '@/components/analysis/AnalysisFlowsTab.vue'
 import CodeSearchBox from '@/components/analysis/CodeSearchBox.vue'
 import TeamMapOverlay from '@/components/team/TeamMapOverlay.vue'
 import JobFocusNote from '@/components/job/JobFocusNote.vue'
+import FeatureMap from '@/components/analysis/map/FeatureMap.vue'
 import FactBadge from '@/components/analysis/room/FactBadge.vue'
 import CustomUnitPicker from '@/components/analysis/flow/CustomUnitPicker.vue'
 import { keepRoomQuery, roomLink } from '@/utils/codeLink'
@@ -39,7 +40,7 @@ const DATA_DEPENDENT = new Set(['files', 'flows'])
 const route = useRoute()
 const router = useRouter()
 const ctx = useAnalysisRoomContext()
-const { analysis, mine, auth } = ctx
+const { analysis, mine, auth, flowUnits, sampleMode } = ctx
 const drawer = useRoomDrawer()
 
 // 내 분석의 지도 방을 열면 대시보드 첫 여정 "지도 보기" 칸을 채운다 (FR-1g AC84, #580).
@@ -192,11 +193,6 @@ const {
 
 <template>
   <div class="flex min-w-0 flex-col gap-3" data-section="map-room">
-    <!-- data-coach: FR-1b AC22 이 방을 처음 열 때 한 번 뜨는 말풍선 자리 -->
-    <p class="m-0 flex flex-wrap items-center gap-2 text-sm text-text-muted" data-coach="map-room">
-      층·API·파일 사이의 연결은 코드에서 읽었어요 <FactBadge kind="code" /> 파일 설명 글은
-      <FactBadge kind="ai" />
-    </p>
     <BaseTabs
       v-model="viewModel"
       :items="tabItems"
@@ -212,7 +208,7 @@ const {
           v-if="visited.has(view.name)"
           :key="`${view.name}:${epoch[view.name] ?? 0}`"
           :active="activeView === view.name"
-          class="min-w-0 rounded-md border border-border bg-surface p-4 sm:p-6 dark:bg-surface-raised"
+          class="flex min-w-0 flex-col gap-5 pt-3"
           :data-panel="view.name"
         >
           <template v-if="view.name === 'structure'">
@@ -232,6 +228,24 @@ const {
               :team-id="teamOverlay.teamId"
               :project-id="teamOverlay.projectId"
             />
+            <!-- UX-17 노선도: 기능이 지나는 길을 먼저, 파일끼리의 연결은 그 아래 -->
+            <FeatureMap
+              v-if="!sampleMode && selectedFlowId == null && !teamOverlay"
+              :analysis-id="analysis.id"
+              :units="flowUnits"
+              :mine="mine"
+              :run="ctx.flowFullRun.value"
+              :picking="ctx.flowPicking.value"
+              @select-file="selectFile"
+              @replay="selectView('flows')"
+            />
+            <!-- data-coach: FR-1b AC22 이 방을 처음 열 때 한 번 뜨는 말풍선 자리 -->
+            <p
+              class="m-0 flex flex-wrap items-center gap-2 text-sm text-text-muted"
+              data-coach="map-room"
+            >
+              층·API·연결 <FactBadge kind="code" /> 파일 설명 글 <FactBadge kind="ai" />
+            </p>
             <AnalysisStructureTab
               :analysis-id="analysis.id"
               :flow-id="selectedFlowId"
@@ -250,7 +264,7 @@ const {
               @flows-changed="invalidateOthers('structure')"
             />
             <details
-              class="mt-4 rounded-sm border border-border px-3 py-2"
+              class="rounded-md bg-surface px-5 py-4"
               data-fold="job-focus"
               :open="jobFocusOpen"
               @toggle="jobFocusOpen = $event.target.open"
@@ -272,20 +286,12 @@ const {
           </template>
           <template v-else-if="view.name === 'files'">
             <CodeSearchBox
-              class="mb-4"
               :analysis-id="analysis.id"
               @select="(fileId, line) => selectFile(fileId, line)"
             />
-            <CustomUnitPicker
-              v-if="mine && ctx.flowList.value?.status !== 'OFF'"
-              class="mb-4"
-              :analysis-id="analysis.id"
-              :file-id="selectedFileId"
-              @created="onCustomUnitCreated"
-            />
             <div
               v-if="auth.isLoggedIn && highlightLines"
-              class="mb-2 flex justify-end"
+              class="flex justify-end"
               data-section="ask-lines"
             >
               <BaseButton
@@ -311,6 +317,12 @@ const {
               @select="(id, lines) => activeView === 'files' && selectFile(id, lines)"
               @explained="ctx.onFileExplained"
               @selection-changed="onFilesSelectionChanged"
+            />
+            <CustomUnitPicker
+              v-if="mine && ctx.flowList.value?.status !== 'OFF'"
+              :analysis-id="analysis.id"
+              :file-id="selectedFileId"
+              @created="onCustomUnitCreated"
             />
           </template>
           <AnalysisFlowsTab

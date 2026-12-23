@@ -41,8 +41,10 @@ describe('도움말 문서 세 편 (UX-7 AC79)', () => {
     const { wrapper } = await mountDoc(HelpView, '/help')
 
     const links = wrapper.findAll('[data-role="help-docs"] a')
-    expect(links.map((a) => a.attributes('href'))).toEqual(DOCS.map((d) => d.path))
-    expect(links.map((a) => a.find('b').text())).toEqual(DOCS.map((d) => d.title))
+    // UX-17: 제목 옆 알약 탭 (자주 묻는 질문이 지금 자리)
+    expect(links.map((a) => a.attributes('href'))).toEqual([...DOCS.map((d) => d.path), '/help'])
+    expect(links.map((a) => a.text())).toEqual([...DOCS.map((d) => d.title), '자주 묻는 질문'])
+    expect(links.at(-1).attributes('aria-current')).toBe('page')
   })
 
   it('FR-1b 처음 시작하기에 랜딩·첫 홈과 같은 기능 지도가 있고 비회원은 "따라 읽기"가 샘플 흐름 체험으로 간다', async () => {
@@ -129,7 +131,8 @@ describe('도움말 문서 세 편 (UX-7 AC79)', () => {
       [HelpGlossaryView, DOCS[2]],
     ]) {
       const { wrapper } = await mountDoc(component, doc.path)
-      expect(wrapper.find('[data-role="back-link"]').attributes('href')).toBe('/help')
+      expect(wrapper.find('[data-role="help-docs"] a[href="/help"]').exists()).toBe(true)
+      expect(wrapper.get('[data-role="help-docs"] [aria-current=page]').text()).toBe(doc.title)
     }
   })
 })

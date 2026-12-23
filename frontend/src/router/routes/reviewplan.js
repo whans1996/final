@@ -13,6 +13,7 @@ export default [
     meta: {
       title: '복습',
       requiresAuth: true,
+      wide: true,
       // UX-8 AC41: 복습 묶음 = 오늘 복습 · 오답 노트(같은 화면 ?tab=wrong, 주소의 tab이 같을 때만 지금 위치)
       nav: {
         label: '오늘 복습',
@@ -23,6 +24,7 @@ export default [
         extra: [{ label: '오답 노트', order: 31, query: { tab: 'wrong' }, icon: 'NotebookPen' }],
       },
       navSection: 'review',
+      ownTabs: true,
       tabs: REVIEW_TABS,
     },
   },

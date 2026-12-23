@@ -1,14 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 -18 156 156">
-  <!-- 물음길 로고 (NU-1c AC-C1, 시안 보드 Q-Rules 01·06): "?"가 풀려 길이 되고 끝에 점.
-       NU-1b QLogo.vue의 16px 이하 규칙과 같은 값: 획 120/6.7, 끝점 r = 획 × 0.62, 끝점과 틈이 남게 길 끝을 당김 -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 -8 156 132">
+  <!-- 물음길 로고 (NU-1c AC-C1, UX-17 두 색): 파란 "?"(왜?) 끝에서 주황 길(Way)이 점까지. QLogo.vue와 같은 곡선 -->
   <style>
-    path { stroke: #2347ff }
-    circle { fill: #2347ff }
+    .why { stroke: #1F46F0 }
+    .way { stroke: #FF5C1A }
+    circle { fill: #FF5C1A }
     @media (prefers-color-scheme: dark) {
-      path { stroke: #8fa2ff }
-      circle { fill: #8fa2ff }
+      .why { stroke: #8fa2ff }
     }
   </style>
-  <path d="M24 38C24 18 40 6 60 6C80 6 94 20 94 37C94 54 80 58 70 64C62 69 60 74 60 82V98Q60 110 72 110L120.7 110" fill="none" stroke-width="17.9" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="147" cy="110" r="11.1"/>
+  <g fill="none" stroke-width="20" stroke-linecap="round" stroke-linejoin="round">
+    <path class="why" d="M24 38C24 18 40 6 60 6C80 6 94 20 94 37C94 54 80 58 70 64C62 69 60 74 60 80"/>
+    <path class="way" d="M60 98Q60 110 72 110H116"/>
+  </g>
+  <circle cx="148" cy="110" r="12"/>
 </svg>

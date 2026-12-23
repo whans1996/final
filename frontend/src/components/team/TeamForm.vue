@@ -18,7 +18,10 @@ const props = defineProps({
 const emit = defineEmits(['submit', 'cancel'])
 
 const INPUT_CLASS =
-  'w-full rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger focus-visible:outline-2 focus-visible:outline-primary'
+  'rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 w-full text-text aria-invalid:ring-2 aria-invalid:ring-danger focus-visible:outline-2 focus-visible:outline-primary'
+
+// 주황 바탕 대신 잉크 바탕 (누를 수 있을 때만)
+const INK_BUTTON = 'enabled:bg-ink! enabled:text-bg! enabled:hover:bg-ink/85!'
 
 const form = reactive({
   name: props.initial?.name ?? '',
@@ -64,7 +67,7 @@ function onSubmit() {
         :id="id"
         v-model="form.description"
         name="description"
-        rows="3"
+        rows="2"
         :maxlength="TEAM_DESCRIPTION_MAX"
         placeholder="무엇을 함께 공부하는 팀인지 적어 주세요"
         :aria-describedby="describedBy"
@@ -75,11 +78,11 @@ function onSubmit() {
 
     <p v-if="formError" class="text-danger" role="alert" data-error="form">{{ formError }}</p>
 
-    <div class="flex items-center justify-end gap-2">
+    <div class="flex flex-wrap items-center justify-end gap-x-2 gap-y-3">
       <!-- UX-1 (AU-1 AC63): 꺼진 버튼은 왜 꺼졌는지 옆에 알린다 -->
       <span
         v-if="!form.name.trim()"
-        class="mr-auto text-sm text-text-muted sm:mr-1"
+        class="order-last w-full text-center text-sm text-text-muted"
         data-role="submit-disabled-hint"
         >팀 이름을 입력하면 켜져요</span
       >
@@ -92,7 +95,13 @@ function onSubmit() {
       >
         취소
       </BaseButton>
-      <BaseButton type="submit" :disabled="!canSubmit">{{ submitLabel }}</BaseButton>
+      <!-- 주황은 화면의 팀 카드가 쓴다. 여기는 잉크 -->
+      <BaseButton
+        type="submit"
+        :class="[INK_BUTTON, cancelable ? '' : 'w-full']"
+        :disabled="!canSubmit"
+        >{{ submitLabel }}</BaseButton
+      >
     </div>
   </form>
 </template>

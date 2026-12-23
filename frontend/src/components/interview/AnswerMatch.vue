@@ -12,6 +12,7 @@ import EvidenceLinks from '@/components/interview/EvidenceLinks.vue'
 import { consistencyDef } from '@/utils/coverLetterConsistency'
 import { bulkAddReviewPlans } from '@/api/reviewPlans'
 import { lineLabel } from '@/utils/interviewFormat'
+import InlineCode from '@/components/common/InlineCode.vue'
 
 const props = defineProps({
   /** DONE 답 (claims·rubric·feedback.followUpEvidence) */
@@ -165,7 +166,9 @@ const score = (value) => (Number.isInteger(value) ? String(value) : value.toFixe
               >{{ claim.evidence.path }}:{{ lineLabel(claim.evidence) }}</span
             >
           </template>
-          <span class="wrap-anywhere ps-5 text-xs text-text-muted">{{ claim.reason }}</span>
+          <span class="wrap-anywhere ps-5 text-xs text-text-muted"
+            ><InlineCode :text="claim.reason"
+          /></span>
         </li>
       </ul>
     </div>

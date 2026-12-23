@@ -34,7 +34,9 @@ describe('TechChoiceList (I-2 AC15)', () => {
     ])
     expect(item.find('[data-field="tradeoff"]').text()).toBe('SQL을 직접 관리해야 해요.')
     const evidence = item.find('[data-evidence]')
-    expect(evidence.text()).toContain(':L12-L30')
+    // UX-17: 줄 모양에 맞춰 파일이름:줄로 짧게, 전체 경로는 title
+    expect(evidence.text()).toMatch(/^[^/]+:12–30$/)
+    expect(evidence.attributes('title')).toMatch(/\/.+:12–30$/)
     expect(evidence.attributes('href')).toBe('/analyses/42/map?tab=files&file=1201&lines=12-30')
     // NU-1g AC-T2: ■ 코드로 확인 표시는 면접 질문 카드에만 붙는다 (EvidenceLinks mark)
     expect(evidence.find('[data-kind]').exists()).toBe(false)

@@ -23,12 +23,12 @@ const emit = defineEmits(['retry'])
   <div
     v-else-if="error"
     role="alert"
-    class="mt-6 flex flex-col items-center gap-3 rounded-md border border-danger/30 bg-danger-soft px-4 py-6 text-center text-danger"
+    class="mt-6 flex flex-col items-center gap-3 rounded-md bg-danger-soft px-4 py-6 text-center text-danger"
   >
     <p>{{ error }}</p>
     <button
       type="button"
-      class="h-8 rounded-sm border border-border bg-surface px-3 text-sm font-semibold text-text hover:bg-bg"
+      class="min-h-11 rounded-full bg-surface px-5 text-sm font-bold text-text hover:bg-bg"
       @click="emit('retry')"
     >
       다시 시도

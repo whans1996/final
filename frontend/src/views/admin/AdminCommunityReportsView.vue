@@ -117,15 +117,14 @@ async function confirmAction() {
     <!-- NU-1h AC-H3: 신고 3종이 같은 탭 머리를 쓴다 (탭 = RouterLink, 라우트 그대로). 이 탭은 연출 없이 조용하다 -->
     <ReportTabs />
     <div class="flex flex-col gap-2">
-      <h2 class="m-0 text-xl">글 신고</h2>
-      <p class="m-0 max-w-[44em] text-base text-text-muted">
+      <h2 class="m-0 text-lg font-bold">글 신고</h2>
+      <p class="m-0 max-w-[52em] text-text-muted">
         신고된 글·댓글이에요. 지우거나 무시하면 목록에서 빠져요.
       </p>
     </div>
     <p v-if="actionError" class="m-0 text-danger" role="alert">{{ actionError }}</p>
 
     <RowList
-      framed
       :loading="loading"
       :error="loadError"
       :empty="items.length === 0"
@@ -135,7 +134,7 @@ async function confirmAction() {
       <li
         v-for="row in items"
         :key="keyOf(row)"
-        class="mb-3 flex flex-col gap-2 rounded-md border border-border bg-surface px-5 py-4 shadow-1 sm:flex-row sm:items-center sm:gap-5 dark:bg-surface-raised"
+        class="mb-3 flex flex-col gap-3 rounded-md bg-surface p-5 sm:flex-row sm:items-center sm:gap-5"
         :data-report-target="keyOf(row)"
       >
         <div class="min-w-0 flex-1">
@@ -166,15 +165,13 @@ async function confirmAction() {
         <div class="flex shrink-0 gap-2">
           <BaseButton
             variant="secondary"
-            size="sm"
             data-action="dismiss-report"
             @click="pending = { kind: 'dismiss', row }"
           >
             무시
           </BaseButton>
           <BaseButton
-            variant="danger"
-            size="sm"
+            variant="danger-outline"
             data-action="delete-report-target"
             @click="pending = { kind: 'delete', row }"
           >

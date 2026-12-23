@@ -54,6 +54,7 @@ import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
 import ExplanationParagraph from '@/components/analysis/ExplanationParagraph.vue'
 import EvidenceMark from '@/components/common/EvidenceMark.vue'
 import JobBadge from '@/components/job/JobBadge.vue'
+import InlineCode from '@/components/common/InlineCode.vue'
 
 // UX-2 목록 항목: 파일 이름과 그 폴더(없으면 빈 글자)
 const fileName = (path) => baseName(path ?? '')
@@ -644,7 +645,7 @@ watch(
               <li v-for="item in group.items" :key="item.id">
                 <button
                   type="button"
-                  class="flex w-full cursor-pointer flex-col rounded-sm border px-3 py-2 text-left hover:border-border hover:bg-bg"
+                  class="flex w-full cursor-pointer flex-col rounded-sm border px-3 py-2 text-left hover:bg-field"
                   :class="
                     item.id === selectedFileId
                       ? 'border-primary bg-primary-soft'
@@ -847,7 +848,7 @@ watch(
                 <!-- UX-7 AC56: 입문·주니어 내 분석은 해설 전에 고른다 -->
                 <div
                   v-else-if="shown.summary"
-                  class="flex flex-col items-start gap-2 rounded-sm border border-border p-3"
+                  class="flex flex-col items-start gap-2 rounded-md bg-surface p-5"
                   data-section="explain-gate"
                 >
                   <template v-if="gateChoice === 'self'">
@@ -892,7 +893,9 @@ watch(
                     <p v-if="digest.role" class="m-0 font-medium" data-field="digest-role">
                       {{ digest.role }}
                     </p>
-                    <p class="m-0" data-field="digest-summary">{{ digest.summary }}</p>
+                    <p class="m-0" data-field="digest-summary">
+                      <InlineCode :text="digest.summary" />
+                    </p>
                   </div>
                   <p v-else class="text-text-muted" data-state="no-summary">
                     {{
@@ -995,7 +998,7 @@ watch(
                   <button
                     v-if="nextFileId != null"
                     type="button"
-                    class="flex max-w-full flex-col items-start gap-0.5 rounded-sm bg-primary px-3 py-2 text-left text-sm font-semibold text-on-solid transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    class="flex max-w-full flex-col items-start gap-0.5 rounded-full bg-way px-6 py-2.5 text-left font-bold text-on-way transition-colors hover:bg-way-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                     data-action="next-file"
                     @click="goNext"
                   >

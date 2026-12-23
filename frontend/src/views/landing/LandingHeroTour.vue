@@ -84,6 +84,7 @@ import BaseTabs from '@/components/common/BaseTabs.vue'
 import StepRail from '@/components/common/StepRail.vue'
 import { useReducedMotion } from '@/composables/useReducedMotion'
 import { LEVELS } from '@/utils/authValidation'
+import InlineCode from '@/components/common/InlineCode.vue'
 
 const props = defineProps({
   still: { type: Boolean, default: false }, // ?motion=off (ui-check 스크린샷): 자동 재생 없이 1단계, 형광펜 칠해진 채
@@ -183,16 +184,13 @@ onBeforeUnmount(() => {
     aria-label="샘플 코드 지도 둘러보기"
     :data-tour-step="index + 1"
     :data-tour-state="playing ? 'playing' : 'paused'"
-    class="grid min-w-0 overflow-hidden rounded-md border-[1.5px] border-border bg-surface shadow-1 lg:grid-cols-[minmax(0,1fr)_420px]"
+    class="grid min-w-0 overflow-hidden rounded-md bg-surface lg:grid-cols-[minmax(0,1fr)_420px]"
     @mouseenter="hovering = true"
     @mouseleave="hovering = false"
     @focusin="focusWithin = true"
     @focusout="onFocusOut"
   >
-    <div
-      class="flex min-w-0 flex-col gap-5 border-border p-4 sm:p-6 lg:border-e-[1.5px]"
-      data-role="tour-main"
-    >
+    <div class="flex min-w-0 flex-col gap-5 p-4 sm:p-6" data-role="tour-main">
       <div class="flex items-center justify-between gap-3">
         <p class="m-0 min-w-0 truncate text-sm text-text-muted">
           샘플 <span class="font-mono text-text">{{ sample.projectName }}</span>
@@ -209,9 +207,7 @@ onBeforeUnmount(() => {
       </div>
 
       <!-- ① 미니 코드 지도 (펼친 지도: 점 격자 바탕, 길 색 테두리) -->
-      <div
-        class="flex flex-col gap-2.5 rounded-md border-[1.5px] border-evidence/30 bg-surface-2 bg-[radial-gradient(var(--color-border-input)_1px,transparent_1.2px)] bg-size-[16px_16px] p-4"
-      >
+      <div class="flex flex-col gap-2.5 rounded-md bg-bg p-4">
         <p class="m-0 text-xs font-bold text-text-muted">
           펼친 코드 지도 · 파일 {{ FILES.length }}개
         </p>
@@ -236,7 +232,7 @@ onBeforeUnmount(() => {
                 :class="
                   node.id === current.fileId
                     ? 'border-evidence bg-evidence text-on-solid'
-                    : 'border-border-input bg-surface text-text'
+                    : 'border-border-input bg-field text-text'
                 "
               >
                 {{ node.name
@@ -258,7 +254,7 @@ onBeforeUnmount(() => {
         <ol
           :key="current.key"
           aria-label="코드"
-          class="m-0 list-none overflow-x-auto rounded-sm border-[1.5px] border-border bg-code-bg p-0 py-2.5 font-mono text-sm leading-relaxed text-code-text"
+          class="m-0 list-none overflow-x-auto rounded-sm bg-night p-0 py-2.5 font-mono text-sm leading-relaxed text-night-text [--vn-highlight-line:var(--vn-highlight-night)]"
           :style="codeBoxStyle"
           data-role="tour-code"
         >
@@ -270,7 +266,7 @@ onBeforeUnmount(() => {
             :class="line.marked && (motionOn ? 'hl-sweep' : 'bg-highlight-line')"
             :style="line.marked && motionOn ? { '--hl-delay': `${line.order * 0.08}s` } : undefined"
           >
-            <span data-line-no aria-hidden="true" class="w-7 shrink-0 text-end text-text-muted">{{
+            <span data-line-no aria-hidden="true" class="w-7 shrink-0 text-end text-night-muted">{{
               line.no
             }}</span>
             <span>{{ line.text || ' ' }}</span>
@@ -297,10 +293,24 @@ onBeforeUnmount(() => {
           </p>
         </Transition>
       </div>
+      <div data-role="tour-concept" class="flex flex-col gap-1.5 rounded-md bg-bg px-4 py-3.5">
+        <p class="m-0 flex flex-wrap items-center gap-2 text-sm text-text-muted">
+          <span
+            class="inline-flex min-h-7 items-center rounded-full border-[1.5px] border-evidence bg-surface px-2.5 text-xs font-bold whitespace-nowrap text-evidence"
+            >■ 코드로 확인</span
+          >
+          <span class="font-mono">{{ currentFileName }} {{ current.lineHint }}</span>
+        </p>
+        <b class="font-bold">{{ current.label }}</b>
+        <p class="m-0 min-h-[6.6em] text-sm leading-relaxed break-keep text-text-muted">
+          <InlineCode :text="current.summary" />
+        </p>
+        <RouterLink :to="conceptLink" class="text-sm font-bold">개념 카드로 자세히 보기</RouterLink>
+      </div>
     </div>
 
     <!-- 오른쪽 칸: 수준 탭(지금 파일 설명) + 지금 개념 요약 (NU-1d AC-D2) -->
-    <div class="flex min-w-0 flex-col gap-4 bg-bg p-4 sm:p-6">
+    <div class="flex min-w-0 flex-col gap-4 p-4 sm:p-6">
       <h3 class="m-0 flex flex-wrap items-center gap-2.5 text-base font-bold">
         이 파일 설명
         <span class="font-mono text-sm font-medium text-text-muted">{{ currentFileName }}</span>
@@ -312,7 +322,7 @@ onBeforeUnmount(() => {
             <p class="m-0 leading-relaxed break-keep lg:min-h-[18em]">{{ currentFile?.summary }}</p>
             <p class="m-0 flex flex-wrap items-center gap-2 text-sm text-text-muted">
               <span
-                class="inline-flex min-h-7 items-center rounded-full border-[1.5px] border-border-input bg-surface px-2.5 text-xs font-bold whitespace-nowrap"
+                class="inline-flex min-h-7 items-center rounded-full border-[1.5px] border-border-input bg-field px-2.5 text-xs font-bold whitespace-nowrap"
                 >□ AI 해석</span
               >
               파일 설명은 AI가 코드를 읽고 쓴 해석이에요
@@ -320,23 +330,6 @@ onBeforeUnmount(() => {
           </div>
         </template>
       </BaseTabs>
-      <div
-        data-role="tour-concept"
-        class="flex flex-col gap-1.5 rounded-md border-[1.5px] border-border bg-surface px-4 py-3.5"
-      >
-        <p class="m-0 flex flex-wrap items-center gap-2 text-sm text-text-muted">
-          <span
-            class="inline-flex min-h-7 items-center rounded-full border-[1.5px] border-evidence bg-surface px-2.5 text-xs font-bold whitespace-nowrap text-evidence"
-            >■ 코드로 확인</span
-          >
-          <span class="font-mono">{{ currentFileName }} {{ current.lineHint }}</span>
-        </p>
-        <b class="font-bold">{{ current.label }}</b>
-        <p class="m-0 min-h-[6.6em] text-sm leading-relaxed break-keep text-text-muted">
-          {{ current.summary }}
-        </p>
-        <RouterLink :to="conceptLink" class="text-sm font-bold">개념 카드로 자세히 보기</RouterLink>
-      </div>
     </div>
   </div>
 </template>

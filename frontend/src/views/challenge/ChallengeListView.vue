@@ -8,7 +8,6 @@ import { errorMessage } from '@/api/http'
 import ChallengeCard from '@/components/challenge/ChallengeCard.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import FilterTabs from '@/components/common/FilterTabs.vue'
-import EmptyState from '@/components/common/EmptyState.vue'
 import PageNav from '@/components/common/PageNav.vue'
 import { useAuthStore } from '@/stores/auth'
 import { overflowLastPage } from '@/utils/pagination'
@@ -45,6 +44,15 @@ const conditions = computed(() => {
     page: page >= 1 ? page : 1,
   }
 })
+
+// 지금 참여 중인 챌린지 하나만 주황으로 크게 알린다 (UX-17 시안 Challenge)
+const featuredId = computed(
+  () =>
+    items.value.find(
+      (c) =>
+        c.status === 'ONGOING' && !c.completedAt && (c.joined || typeof c.progress === 'number'),
+    )?.id,
+)
 
 const current = computed(() => tabs.value.find((t) => t.value === conditions.value.tab))
 
@@ -114,47 +122,56 @@ const changePage = (page) => go({ page })
 </script>
 
 <template>
-  <!-- NU-1h AC-H1 (시안 Q-Social 챌린지): 제목 + 리드 한 줄, 상태 탭, 3열 카드. 연출은 카드(포인터·포커스 → 막대 빛) -->
-  <section class="mx-auto max-w-[1080px] py-8">
-    <header class="mt-2 mb-6">
-      <h1 class="m-0 text-2xl font-black tracking-[-0.02em]">챌린지</h1>
-      <p class="mt-2 max-w-[68ch] text-text-muted">
-        기간 안에 목표를 채우면 달성 배지가 붙어요. 무엇이 세지는지는 챌린지마다 적혀 있어요.
-      </p>
-    </header>
+  <!-- UX-17 시안 Challenge: 제목과 상태 알약이 한 줄, 아래로 가로 띠 카드. 연출은 카드(포인터·포커스 → 막대 빛) -->
+  <section class="flex min-w-0 flex-col gap-4 pt-6 pb-8 sm:gap-5 sm:pt-7">
+    <div class="flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
+      <header class="min-w-0 flex-[1_1_20rem]">
+        <h1 class="m-0 text-xl font-black sm:text-2xl">챌린지</h1>
+        <p class="m-0 mt-1 text-text-muted">
+          기간 안에 목표를 채우면 달성 배지가 붙어요. 무엇이 세지는지는 챌린지마다 적혀 있어요.
+        </p>
+      </header>
 
-    <!-- UC-9 U7: 패널 없이 쿼리만 바꾸는 탭이라 FilterTabs(←→·Home·End) -->
-    <FilterTabs
-      class="mt-4"
-      :items="tabs.map((t) => ({ ...t, attrs: { 'data-status-tab': t.value } }))"
-      :model-value="conditions.tab"
-      label="챌린지 상태"
-      @update:model-value="selectTab"
-    />
-
-    <p v-if="loading" class="mt-6 text-text-muted">불러오는 중…</p>
-    <div v-else-if="loadError" class="mt-6 flex items-center gap-3 text-danger" role="alert">
-      <p>{{ loadError }}</p>
-      <BaseButton variant="secondary" size="sm" data-action="retry" @click="load()"
-        >다시 시도</BaseButton
-      >
+      <!-- UC-9 U7: 패널 없이 쿼리만 바꾸는 탭이라 FilterTabs(←→·Home·End) -->
+      <FilterTabs
+        :items="tabs.map((t) => ({ ...t, attrs: { 'data-status-tab': t.value } }))"
+        :model-value="conditions.tab"
+        label="챌린지 상태"
+        @update:model-value="selectTab"
+      />
     </div>
-    <EmptyState v-else-if="items.length === 0" :message="current.empty">
-      <template v-if="conditions.tab === 'MY'" #action>
-        <BaseButton
-          variant="secondary"
-          size="sm"
-          data-action="browse"
-          @click="selectTab(DEFAULT_TAB)"
-        >
-          진행 중 챌린지 보기
-        </BaseButton>
-      </template>
-    </EmptyState>
+
+    <p v-if="loading" class="m-0 text-text-muted">불러오는 중…</p>
+    <div
+      v-else-if="loadError"
+      class="flex flex-wrap items-center gap-3 rounded-md bg-surface p-5 text-danger sm:p-7"
+      role="alert"
+    >
+      <p class="m-0">{{ loadError }}</p>
+      <BaseButton variant="secondary" data-action="retry" @click="load()">다시 시도</BaseButton>
+    </div>
+    <div
+      v-else-if="items.length === 0"
+      class="flex flex-col items-start gap-3 rounded-md bg-surface p-5 sm:p-7"
+      data-section="empty"
+    >
+      <p class="m-0 text-lg font-bold">{{ current.empty }}</p>
+      <p v-if="conditions.tab === 'MY'" class="m-0">
+        진행 중인 챌린지에 참여하면 달성도를 여기서 볼 수 있어요.
+      </p>
+      <BaseButton
+        v-if="conditions.tab === 'MY'"
+        variant="secondary"
+        data-action="browse"
+        @click="selectTab(DEFAULT_TAB)"
+      >
+        진행 중 챌린지 보기
+      </BaseButton>
+    </div>
     <template v-else>
-      <ul class="mt-6 grid list-none grid-cols-1 gap-5 ps-0 sm:grid-cols-2 lg:grid-cols-3">
+      <ul class="m-0 flex list-none flex-col gap-4 p-0">
         <li v-for="challenge in items" :key="challenge.id">
-          <ChallengeCard :challenge="challenge" />
+          <ChallengeCard :challenge="challenge" :featured="challenge.id === featuredId" />
         </li>
       </ul>
       <PageNav

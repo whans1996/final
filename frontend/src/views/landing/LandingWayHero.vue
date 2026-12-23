@@ -1,57 +1,21 @@
 <script setup>
-// UX-9 랜딩 히어로 (왜이코드 길). 어두운 바탕에 장면 4개(분석·읽기·설명·면접)가 6초마다 바뀌고,
-// 아래에서 우리 앱 화면 카드 4장이 장면에 맞춰 기울며 넘어간다 (시안 ux9-pages.html 랜딩).
-// 동작 줄이기·?motion=off(still)면 첫 장면에서 멈춘다. 일시 정지 버튼으로 사람이 멈출 수도 있다.
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Pause, Play } from 'lucide-vue-next'
+// UX-17 첫 화면 (시안 Landing): 이름 "왜 이 코드?"의 물음표에서 주황 길이 시작해 네 역(지도 → 왜? → 확인 → 면접)을 지난다.
+// 역마다 실제로 눌러 볼 수 있는 작은 실물이 하나씩 있다. 넓으면 한 화면에 다 들어오고, 좁거나 낮으면(1100 미만·520 미만) 길이 세로로 내려간다.
+// 큰 물음표는 당기면 펴지고 당긴 만큼 길이 진해진다(놓으면 돌아온다). 처음 온 사람에게 3.6초 뒤 한 번만 살짝 풀렸다 돌아온다.
+// 자리는 1rem = 16칸으로 계산해 큰 모니터에서 글자와 함께 커진다. still(?motion=off)·동작 줄이기면 처음부터 다 그려진 모습이다.
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue'
+import { RouterLink } from 'vue-router'
+import { ArrowRight, Mic } from 'lucide-vue-next'
 import BaseButton from '@/components/common/BaseButton.vue'
+import { STAND_LENGTH, curlUp } from '@/components/motion/curl'
 import { useReducedMotion } from '@/composables/useReducedMotion'
 import { TAGLINE } from '@/utils/tagline'
 import { fetchSignupOptions } from '@/api/auth'
+import LandingSlabs from './LandingSlabs.vue'
 import { INVITE_NOTE, SIGNUP_TO } from './links'
 
 const props = defineProps({ still: { type: Boolean, default: false } })
 const emit = defineEmits(['show-sample'])
-
-const SCENES = [
-  { key: 'code', step: '분석', desc: '저장소에서 길(핵심 흐름)을 찾아요' },
-  { key: 'flow', step: '따라 읽기', desc: '화면에서 DB까지 길을 따라가요' },
-  { key: 'say', step: '내 말로 설명', desc: '걸어온 길을 내 말로' },
-  { key: 'mic', step: '면접', desc: '길 위의 코드를 근거로 답해요' },
-]
-const CODE = `@PostMapping("/api/studies")
-public ResponseEntity<Long> create(
-    @Valid @RequestBody StudyCreateRequest req,
-    @AuthenticationPrincipal LoginUser user) {
-  Long id = studyService.create(req, user.id());
-  return ResponseEntity.created(uri(id)).body(id);
-}
-@Transactional
-public Long create(StudyCreateRequest req, Long owner) {
-  Study study = Study.of(req.title(), req.capacity());
-  studyMapper.insert(study);
-  studyMapper.addMember(study.getId(), owner, OWNER);
-  return study.getId();
-}
-public class JwtAuthFilter extends OncePerRequestFilter {
-  protected void doFilterInternal(HttpServletRequest req,
-      HttpServletResponse res, FilterChain chain) {
-    String token = resolve(req);
-    if (token != null && provider.validate(token))
-      SecurityContextHolder.getContext().setAuthentication(provider.auth(token));
-    chain.doFilter(req, res);
-  }
-}`
-const lines = CODE.split('\n')
-const columns = [0, 7, 14].map((n) => {
-  const rotated = [...lines.slice(n), ...lines.slice(0, n)].join('\n')
-  return `${rotated}\n${rotated}\n`
-})
-const bars = Array.from({ length: 46 }, (_, i) => ({
-  h: 40 + ((i * 53) % 300),
-  delay: -((i * 37) % 100) / 100,
-  dur: 0.7 + ((i * 29) % 80) / 100,
-}))
 
 // AU-1 AC64 (#573): 서버가 초대 코드를 요구할 때만 가입 버튼 아래에 초대제 안내를 보인다 (불러오지 못하면 숨김)
 const inviteRequired = ref(false)
@@ -62,624 +26,550 @@ Promise.resolve()
 
 const reduced = useReducedMotion()
 const frozen = computed(() => reduced.value || props.still)
-const index = ref(0)
-const paused = ref(false)
-let timer = 0
-function schedule() {
-  clearTimeout(timer)
-  if (frozen.value || paused.value) return
-  timer = setTimeout(() => {
-    index.value = (index.value + 1) % SCENES.length
-    schedule()
-  }, 6000)
-}
-function go(i) {
-  index.value = i
-  schedule()
-}
-function togglePause() {
-  paused.value = !paused.value
-  schedule()
-}
-onMounted(schedule)
-onBeforeUnmount(() => clearTimeout(timer))
 
-// 카드 자리: 지금 카드 0, 왼쪽 -1, 오른쪽 1, 뒤 2(숨김)
-function cardStyle(i) {
-  let d = (((i - index.value) % 4) + 4) % 4
-  if (d === 3) d = -1
-  const x = d * 620
-  return {
-    transform: `translateX(${x}px) translateZ(${-Math.abs(d) * 180}px) rotateY(${d * -22}deg)`,
-    opacity: Math.abs(d) > 1 ? 0 : 1,
-    filter: d === 0 ? 'none' : 'brightness(.65)',
-    zIndex: 10 - Math.abs(d),
+// ---- 자리 계산 (칸 = 1/16rem) ----
+const BAR = 72 // 윗막대 높이
+const root = useTemplateRef('root')
+const word = useTemplateRef('word')
+const size = ref({ w: 1440, h: 900, word: 0 })
+const unit = ref(1)
+function measure() {
+  if (!root.value) return
+  unit.value = parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1
+  size.value = {
+    w: (root.value.clientWidth || 1440) / unit.value,
+    h: (window.innerHeight || 900) / unit.value,
+    word: (word.value?.offsetWidth || 0) / unit.value,
   }
 }
+const rem = (n) => `${(n / 16).toFixed(4)}rem`
+
+const STOPS = [
+  { key: 'map', title: '지도', sub: '코드가 지나는 길을 봐요', tall: 330 },
+  { key: 'why', title: '왜?', sub: '모르는 줄을 눌러요', tall: 290 },
+  { key: 'check', title: '확인', sub: '다음 파일을 맞혀요', tall: 230 },
+  { key: 'talk', title: '면접', sub: '내 말로 답해요', tall: 230 },
+]
+const at = computed(() => {
+  const { w: W, h: H } = size.value
+  const narrow = W < 1100 || H < 560
+  const low = !narrow && H < 740
+  const w = Math.min(W, 2000)
+  const hx = narrow ? 20 : 64
+  const fs = narrow
+    ? Math.min(W < 760 ? 92 : 76, w * 0.172)
+    : Math.min(w * 0.088, H * (low ? 0.12 : 0.145))
+  const hy = narrow ? 14 : H * (low ? 0.008 : 0.028)
+  const wordW = size.value.word || fs * 3.9
+  // 물음표는 로고와 같은 획. 밑동 아래에서 주황 길이 시작한다
+  const k = (fs * 0.78) / 92
+  const qx = hx + wordW + fs * 0.02
+  const qy = hy + fs * 0.2
+  const sx = qx + 46 * k
+  const sy = qy + 104 * k
+  const y1 = hy + fs * 1.42
+  const r = narrow ? 18 : 30
+  const left = narrow ? 26 : 72
+  const x0 = 128
+  const col = (w - x0 - 40) / 4.4
+  const colX = (i) => x0 + (i ? col * (i + 0.4) : 0)
+  const bottom = H - BAR
+  const y2 = bottom - (low ? 92 : 124)
+  const top = y1 + 34
+  // 좁은 화면: 제목 아래 문구·버튼 자리(270) 다음부터 역이 세로로
+  const lead = inviteRequired.value ? 316 : 270
+  // 층 지도는 폭에 맞춰 키가 정해진다(480×430 그림)
+  const talls = STOPS.map((s, i) => (i ? s.tall : (Math.min(w - 78, 400) * 430) / 480))
+  const rowY = STOPS.map(
+    (_, i) => y1 + lead + talls.slice(0, i).reduce((sum, h) => sum + h + 88, 0),
+  )
+  const tall = narrow ? rowY[3] + 84 + talls[3] + 24 : bottom
+  const way =
+    `M${sx} ${sy}V${y1 - r}Q${sx} ${y1} ${sx - r} ${y1}H${left + r}Q${left} ${y1} ${left} ${y1 + r}` +
+    (narrow ? `V${tall}` : `V${y2 - r}Q${left} ${y2} ${left + r} ${y2}H${W + 40}`)
+  const before = y1 - sy + sx - left
+  const total = narrow ? before + tall - y1 : before + y2 - y1 + W + 40 - left
+  const copyX = narrow ? 58 : Math.max(sx + fs * 0.62, w * (low ? 0.42 : 0.54))
+  return {
+    narrow,
+    low,
+    W,
+    tall,
+    title: { left: rem(hx), top: rem(hy), fontSize: rem(fs) },
+    k,
+    base: { x: qx + 46 * k, y: qy + 78 * k },
+    way,
+    wayWidth: narrow ? 10 : 16,
+    tug: { left: rem(qx - 6), top: rem(qy - 8), width: rem(98 * k), height: rem(92 * k) },
+    copy: {
+      left: rem(copyX),
+      top: rem(narrow ? y1 + 26 : hy + fs * 0.1),
+      width: rem(narrow ? w - 78 : w - copyX - 48),
+    },
+    stops: STOPS.map((s, i) => ({
+      ...s,
+      cx: narrow ? left : colX(i) + 14,
+      cy: narrow ? rowY[i] + 20 : y2,
+      ratio: narrow
+        ? (before + rowY[i] + 20 - y1) / total
+        : (before + y2 - y1 + colX(i) + 14 - left) / total,
+      cap: { left: rem(narrow ? 58 : colX(i)), top: rem(narrow ? rowY[i] : y2 + (low ? 14 : 24)) },
+      box: narrow
+        ? {
+            left: rem(58),
+            top: rem(rowY[i] + 74),
+            width: rem(Math.min(w - 78, i ? 620 : 400)),
+            height: rem(talls[i]),
+          }
+        : {
+            left: rem(colX(i)),
+            top: rem(top),
+            width: rem((i ? col : col * 1.4) - 32),
+            height: rem(y2 - (low ? 26 : 40) - top),
+          },
+    })),
+  }
+})
+
+// ---- 큰 물음표 당기기 ----
+const pull = ref(0) // 0 = 물음표, 1 = 다 펴짐
+const theta = ref(Math.PI / 2)
+let raf = 0
+let backTimer = 0
+let nudgeTimer = 0
+const mark = computed(() => {
+  const { base, k } = at.value
+  return curlUp(1 - pull.value, base.x, base.y, k, theta.value)
+})
+function roll(to, ms, then) {
+  cancelAnimationFrame(raf)
+  if (frozen.value) {
+    pull.value = to
+    then?.()
+    return
+  }
+  const from = pull.value
+  const t0 = performance.now()
+  const tick = (now) => {
+    const p = Math.min(1, Math.max(0, (now - t0) / ms))
+    pull.value = from + (to - from) * (1 - Math.pow(1 - p, 3))
+    if (p < 1) raf = requestAnimationFrame(tick)
+    else then?.()
+  }
+  raf = requestAnimationFrame(tick)
+}
+function nudge() {
+  if (frozen.value || pull.value) return
+  const t0 = performance.now()
+  theta.value = Math.PI * 0.62
+  const tick = (now) => {
+    const p = Math.min(1, Math.max(0, (now - t0) / 1100))
+    pull.value = p < 1 ? 0.3 * Math.sin(Math.PI * p) ** 2 : 0
+    if (p < 1) raf = requestAnimationFrame(tick)
+  }
+  raf = requestAnimationFrame(tick)
+}
+function onTug(event) {
+  if (event.button) return
+  const el = event.currentTarget
+  const box = root.value.getBoundingClientRect()
+  const { base, k } = at.value
+  const bx = box.left + base.x * unit.value
+  const by = box.top + base.y * unit.value
+  const reach = STAND_LENGTH * k * unit.value
+  const d0 = Math.hypot(event.clientX - bx, event.clientY - by)
+  cancelAnimationFrame(raf)
+  clearTimeout(backTimer)
+  clearTimeout(nudgeTimer)
+  el.setPointerCapture?.(event.pointerId)
+  const move = (e) => {
+    if (Math.hypot(e.clientX - event.clientX, e.clientY - event.clientY) < 4) return
+    const px = e.clientX - bx
+    const py = e.clientY - by
+    pull.value = Math.max(
+      0,
+      Math.min(1, (Math.hypot(px, py) - d0) / Math.max(40 * unit.value, reach - d0)),
+    )
+    const t = Math.atan2(-py, -px)
+    theta.value = t < -Math.PI / 2 ? t + 2 * Math.PI : t
+  }
+  const back = () => roll(0, 760)
+  const finish = (cancelled) => {
+    el.removeEventListener('pointermove', move)
+    el.removeEventListener('pointerup', up)
+    el.removeEventListener('pointercancel', cancel)
+    const g = pull.value
+    if (cancelled || (g > 0 && g < 0.25)) roll(0, 300)
+    else roll(1, 200 + 700 * (1 - g), () => (backTimer = setTimeout(back, 700)))
+  }
+  const up = () => finish(false)
+  const cancel = () => finish(true)
+  el.addEventListener('pointermove', move)
+  el.addEventListener('pointerup', up)
+  el.addEventListener('pointercancel', cancel)
+}
+
+// ---- 역마다 작은 실물 ----
+const WHYS = [
+  { q: '왜 equals가 아니에요?', a: 'DB에는 해시만 있어요.' },
+  { q: '왜 해시로 둬요?', a: 'DB가 새도 비밀번호는 안 보여요.' },
+]
+const asked = ref(1)
+const shownWhys = computed(() =>
+  at.value.low ? WHYS.slice(asked.value - 1, asked.value) : WHYS.slice(0, asked.value),
+)
+const GUESSES = ['AuthService', 'StudyService']
+const guess = ref(-1)
+const guessNote = computed(() =>
+  guess.value < 0
+    ? '다음은 어디로 갈까요?'
+    : guess.value === 0
+      ? '맞아요. 이어졌어요'
+      : '한 번 더 볼까요?',
+)
+const guessPath = computed(
+  () => ['M110 4C110 24 55 16 55 38', 'M110 4C110 24 165 16 165 38'][guess.value] ?? 'M110 4V34',
+)
+const WAVE = [18, 32, 44, 26, 48, 34, 22, 38]
+const talk = ref('said')
+let talkTimer = 0
+function say() {
+  clearTimeout(talkTimer)
+  if (frozen.value) {
+    talk.value = 'said'
+    return
+  }
+  talk.value = 'speaking'
+  talkTimer = setTimeout(() => (talk.value = 'said'), 1700)
+}
+
+let observer = null
+onMounted(() => {
+  measure()
+  document.fonts?.ready?.then(measure)
+  window.addEventListener('resize', measure)
+  if (typeof ResizeObserver === 'function') {
+    observer = new ResizeObserver(measure)
+    observer.observe(root.value)
+    if (word.value) observer.observe(word.value)
+  }
+  nudgeTimer = setTimeout(nudge, 3600)
+})
+onBeforeUnmount(() => {
+  observer?.disconnect()
+  window.removeEventListener('resize', measure)
+  cancelAnimationFrame(raf)
+  for (const t of [backTimer, nudgeTimer, talkTimer]) clearTimeout(t)
+})
 </script>
 
 <template>
   <section
+    ref="root"
     aria-labelledby="landing-title"
-    class="way-hero relative -mt-px overflow-hidden bg-bg text-text"
-    :class="{ paused: paused || frozen }"
+    class="way-hero relative overflow-hidden bg-bg text-text"
+    :class="{ still: frozen }"
+    :style="{ height: rem(at.tall) }"
     data-role="way-hero"
+    :data-layout="at.narrow ? 'column' : 'line'"
   >
-    <div
-      v-for="(s, i) in SCENES"
-      :key="s.key"
-      class="scene"
-      :class="[`sc-${s.key}`, { on: i === index }]"
-      :data-scene="s.key"
+    <svg
+      class="pointer-events-none absolute top-0 left-0"
+      :viewBox="`0 0 ${at.W} ${at.tall}`"
+      :style="{ width: rem(at.W), height: rem(at.tall) }"
+      fill="none"
+      stroke-linecap="round"
+      stroke-linejoin="round"
       aria-hidden="true"
+      focusable="false"
     >
-      <div v-if="s.key === 'code'" class="cols">
-        <div v-for="(c, n) in columns" :key="n" class="col">{{ c }}</div>
-      </div>
-      <div v-if="s.key === 'code'" class="scan" />
-      <svg
-        v-if="s.key === 'flow'"
-        viewBox="0 0 1400 900"
-        preserveAspectRatio="xMidYMid slice"
-        focusable="false"
-      >
-        <path
-          class="ln"
-          d="M200 220 C 420 220 420 420 640 420 S 860 620 1080 620 S 1220 780 1300 780"
-        />
-        <g
-          v-for="n in [
-            [110, 190, '화면'],
-            [540, 390, '컨트롤러'],
-            [980, 590, '서비스'],
-            [1200, 750, 'DB'],
-          ]"
-          :key="n[2]"
-        >
-          <rect class="nd" :x="n[0]" :y="n[1]" width="210" height="60" rx="30" />
-          <text class="tx" :x="n[0] + 40" :y="n[1] + 38">{{ n[2] }}</text>
-        </g>
-      </svg>
-      <div v-if="s.key === 'say'" class="say">
-        "서비스에서 방장을 넣고<br /><u>한 트랜잭션으로</u> 저장해요"
-      </div>
-      <div v-if="s.key === 'mic'" class="mic">
-        <i
-          v-for="(b, n) in bars"
-          :key="n"
-          :style="{
-            '--h': `${b.h}px`,
-            animationDelay: `${b.delay}s`,
-            animationDuration: `${b.dur}s`,
-          }"
-        />
-      </div>
-    </div>
+      <path
+        :d="mark"
+        pathLength="1"
+        class="draw"
+        :class="pull > 0.6 ? 'stroke-way' : 'stroke-evidence'"
+        :stroke-width="20 * at.k"
+      />
+      <path
+        :d="at.way"
+        pathLength="1"
+        class="draw draw-way stroke-way"
+        :stroke-width="at.wayWidth"
+      />
+      <path
+        v-if="pull > 0"
+        :d="at.way"
+        pathLength="1"
+        class="stroke-ink"
+        :stroke-width="at.wayWidth"
+        :stroke-dasharray="`${pull} 2`"
+      />
+      <circle
+        v-for="s in at.stops"
+        :key="s.key"
+        :cx="s.cx"
+        :cy="s.cy"
+        :r="at.narrow ? 11 : 14"
+        class="fill-surface"
+        :class="pull > 0 && pull >= s.ratio ? 'stroke-ink' : 'stroke-way'"
+        stroke-width="6"
+      />
+    </svg>
 
-    <p
-      class="relative z-[3] m-0 flex items-center gap-2.5 px-6 pt-8 text-sm text-text-muted sm:px-10"
-      aria-live="polite"
-      data-role="hero-step"
+    <h1
+      id="landing-title"
+      class="absolute m-0 leading-[1.2] font-black tracking-[-0.02em] whitespace-nowrap"
+      :style="at.title"
     >
-      <span
-        class="rounded-full border-2 border-ink bg-yel px-3 py-0.5 font-cute text-xs text-on-yel"
-      >
-        WAY 0{{ index + 1 }}
-      </span>
-      <b class="text-text">{{ SCENES[index].step }}</b>
-      <span class="hidden sm:inline">{{ SCENES[index].desc }}</span>
-    </p>
+      <span ref="word" class="inline-block">왜 이 코드</span><span class="sr-only">?</span>
+    </h1>
+    <!-- 큰 물음표 손잡이 (장식: 하는 일이 없어 보조 기술에는 알리지 않는다) -->
+    <div
+      class="absolute z-3 cursor-grab touch-pan-y active:cursor-grabbing"
+      :style="at.tug"
+      aria-hidden="true"
+      data-role="hero-mark"
+      @pointerdown="onTug"
+    />
 
     <div
-      class="relative z-[2] flex flex-col items-center px-4 pt-[14vh] pb-[340px] text-center sm:pb-[420px]"
+      class="absolute"
+      :class="
+        at.low ? 'flex flex-wrap items-center gap-x-5 gap-y-2' : 'flex flex-col items-start gap-3.5'
+      "
+      :style="at.copy"
       data-role="hero-copy"
     >
-      <h1
-        id="landing-title"
-        class="m-0 text-hero leading-[1.1] font-semibold tracking-[-0.04em] text-text"
+      <p
+        class="m-0 leading-snug font-bold tracking-[-0.02em] break-keep"
+        :class="at.narrow ? 'text-lg' : at.low ? 'w-full text-lg' : 'text-[1.5rem]'"
+        data-role="tagline"
       >
-        AI가 짠 코드에도<br />
-        <span class="relative inline-block"
-          >길<svg
-            class="way-underline"
-            viewBox="0 0 100 20"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <path d="M2 12 C 25 2, 45 20, 70 9 S 92 6, 98 10" /></svg></span
-        >이 있어요
-      </h1>
-      <p class="m-0 mt-6 max-w-[34em] text-lg break-keep text-text-muted">
-        <b class="font-semibold text-text" data-role="tagline">{{ TAGLINE }}</b><br />
-        길잡이랑 한 걸음씩 따라가요.
+        {{ TAGLINE }}
       </p>
-      <div class="mt-9 flex flex-col gap-3 sm:flex-row">
-        <BaseButton :to="SIGNUP_TO" data-action="hero-signup">내 코드 길 찾으러 가기</BaseButton>
+      <BaseButton
+        :to="SIGNUP_TO"
+        class="text-lg"
+        :class="at.narrow ? 'min-h-15 w-full max-w-md' : at.low ? 'min-h-14 px-7' : 'min-h-16 px-8'"
+        data-action="hero-signup"
+      >
+        내 코드 길 찾으러 가기 <ArrowRight class="size-6 max-[380px]:hidden" aria-hidden="true" />
+      </BaseButton>
+      <div class="flex flex-wrap gap-x-6">
         <button
           type="button"
-          class="h-12 rounded-full border-[1.5px] border-ink bg-surface px-6 font-semibold text-text hover:bg-primary-soft"
+          class="min-h-11 cursor-pointer font-semibold text-text underline underline-offset-[5px] hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           data-action="show-sample"
           @click="emit('show-sample')"
         >
-          샘플 길 먼저 걸어 보기
+          샘플 흐름 따라가 보기
         </button>
+        <RouterLink
+          to="/samples"
+          class="inline-flex min-h-11 items-center font-semibold text-text underline underline-offset-[5px] hover:text-primary"
+          data-action="hero-samples"
+          >샘플 분석 둘러보기</RouterLink
+        >
       </div>
       <p
         v-if="inviteRequired"
-        class="m-0 mt-4 text-sm break-keep text-text-muted"
+        class="m-0 text-sm break-keep text-text-muted"
         data-role="invite-note"
       >
         {{ INVITE_NOTE }}
       </p>
     </div>
 
-    <div class="angled" aria-hidden="true">
-      <div v-for="i in 4" :key="i" class="acard" :style="cardStyle(i - 1)">
-        <div class="abar">
-          <i /><i /><i /><span>{{
-            ['분석 결과', '흐름 02 · 따라 읽기', '내 말로 설명', '면접 준비'][i - 1]
-          }}</span>
-        </div>
-        <div v-if="i === 1" class="abody">
-          <small>흐름 5개를 찾았어요</small>
-          <b class="big">studymate</b>
-          <div class="arow">01 로그인 (JWT)<span>파일 5</span></div>
-          <div class="arow on">02 스터디 만들기<span>파일 4</span></div>
-          <div class="arow">03 참여 신청<span>파일 4</span></div>
-        </div>
-        <div v-else-if="i === 2" class="abody split">
-          <div>
-            <small>03 서비스</small><b class="mid">방장을 넣고<br />함께 저장</b
-            ><code>StudyService.java:57</code>
-          </div>
-          <pre class="codewin">@Transactional
-public Long create(...) {
-<mark>  studyMapper.insert(study);</mark>
-<mark>  studyMapper.addMember(...);</mark>
-}</pre>
-        </div>
-        <div v-else-if="i === 3" class="abody">
-          <small>흐름 02를 내 말로</small>
-          <p class="say2">
-            서비스에서 만든 사람을 방장으로 넣고, <mark>두 저장을 한 트랜잭션으로</mark> 묶어요.
-          </p>
-          <p class="ok">✓ 통과 · 면접 질문 2개가 열렸어요</p>
-        </div>
-        <div v-else class="abody">
-          <small>예상 질문 3 / 12</small>
-          <b class="mid">왜 트랜잭션을<br />서비스에 걸었나요?</b>
-          <p class="wave">
-            <i
-              v-for="h in [14, 30, 22, 40, 18, 34, 26]"
-              :key="h"
-              :style="{ height: `${h}px` }"
-            />답하는 중 0:12
-          </p>
-        </div>
+    <div
+      v-for="(s, i) in at.stops"
+      :key="s.key"
+      role="group"
+      :aria-labelledby="`landing-stop-${s.key}`"
+      :data-stop="s.key"
+    >
+      <div class="absolute" :style="s.cap">
+        <h2 :id="`landing-stop-${s.key}`" class="m-0 text-xl leading-tight font-black">
+          {{ s.title }}
+        </h2>
+        <p class="m-0 text-sm whitespace-nowrap text-text-muted">{{ s.sub }}</p>
       </div>
-    </div>
-
-    <div class="paging" data-role="hero-paging">
-      <button
-        v-for="(s, i) in SCENES"
-        :key="s.key"
-        type="button"
-        :aria-label="`${i + 1}번째 장면: ${s.step}`"
-        :aria-pressed="i === index ? 'true' : 'false'"
-        :class="{ on: i === index }"
-        @click="go(i)"
-      />
-      <button
-        type="button"
-        class="pausebtn"
-        :aria-label="paused ? '다시 재생' : '일시 정지'"
-        data-action="hero-pause"
-        @click="togglePause"
+      <div
+        class="rise absolute flex flex-col gap-3.5"
+        :class="at.narrow ? 'justify-start' : 'justify-end'"
+        :style="{ ...s.box, animationDelay: `${at.narrow ? 0.4 : 1.2 + i * 0.32}s` }"
       >
-        <Play v-if="paused" class="size-3.5" aria-hidden="true" />
-        <Pause v-else class="size-3.5" aria-hidden="true" />
-      </button>
+        <div v-if="s.key === 'map'" class="min-h-0 flex-1">
+          <LandingSlabs :still="frozen" />
+        </div>
+
+        <template v-else-if="s.key === 'why'">
+          <pre
+            class="m-0 shrink-0 overflow-hidden rounded-[1.1rem] bg-night font-mono text-xs text-night-text lg:text-sm"
+            :class="at.low ? 'py-2.5 leading-[1.7]' : 'py-4 leading-[2.1]'"
+          ><span class="block px-4.5 opacity-65">if (!passwordEncoder</span><span class="block bg-way/35 px-4.5">    .<b>matches</b>(…)) {</span><span class="block px-4.5 opacity-65">  throw … 401</span></pre>
+          <ul class="m-0 flex list-none flex-col p-0" aria-live="polite">
+            <li v-for="w in shownWhys" :key="w.q" class="relative motion-drop pb-3 ps-8.5">
+              <span class="absolute top-2 bottom-0 left-2 w-1.5 bg-primary" aria-hidden="true" />
+              <span
+                class="absolute top-0.5 left-0 size-5.5 rounded-full border-[5px] border-primary bg-surface"
+                aria-hidden="true"
+              />
+              <strong class="block text-base leading-snug text-primary">{{ w.q }}</strong>
+              <span class="text-base leading-snug break-keep">{{ w.a }}</span>
+            </li>
+          </ul>
+          <button
+            type="button"
+            class="min-h-12 shrink-0 cursor-pointer self-start rounded-full bg-primary px-5.5 text-base font-bold whitespace-nowrap text-on-solid hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            data-action="hero-why"
+            @click="asked = asked === 1 ? 2 : 1"
+          >
+            {{ asked === 1 ? '왜? 한 번 더' : '처음부터' }}
+          </button>
+        </template>
+
+        <div v-else-if="s.key === 'check'" class="flex flex-col">
+          <pre
+            class="m-0 overflow-hidden rounded-[1.1rem] bg-night px-4.5 py-3.5 font-mono text-xs leading-[1.7] text-night-text lg:text-sm"
+          >
+return authService
+  .login(request);</pre>
+          <svg
+            viewBox="0 0 220 40"
+            preserveAspectRatio="none"
+            class="h-10 w-full"
+            fill="none"
+            stroke-width="7"
+            stroke-linecap="round"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path
+              :d="guessPath"
+              vector-effect="non-scaling-stroke"
+              :stroke-dasharray="guess < 0 ? '1 12' : null"
+              :class="guess < 0 ? 'stroke-rail' : guess ? 'stroke-evidence' : 'stroke-way'"
+            />
+          </svg>
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              v-for="(g, n) in GUESSES"
+              :key="g"
+              type="button"
+              class="min-h-13 min-w-0 cursor-pointer truncate rounded-full border-4 px-0 text-xs font-bold tracking-tight min-[1400px]:text-sm max-[1099px]:text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              :class="
+                guess !== n
+                  ? 'border-transparent bg-surface hover:bg-primary-soft'
+                  : n
+                    ? 'border-primary bg-surface'
+                    : 'border-way bg-way-soft'
+              "
+              :aria-pressed="guess === n ? 'true' : 'false'"
+              :data-guess="g"
+              @click="guess = n"
+            >
+              {{ g }}
+            </button>
+          </div>
+          <p class="m-0 mt-2.5 font-semibold" role="status" data-role="hero-guess">
+            {{ guessNote }}
+          </p>
+        </div>
+
+        <template v-else>
+          <p
+            class="m-0 text-[1.65rem] leading-tight font-black tracking-[-0.04em] break-keep text-primary"
+          >
+            왜 equals가 아니라 matches예요?
+          </p>
+          <p v-if="talk === 'said'" class="m-0 motion-drop text-base break-keep">
+            “DB에는 해시만 있어서, 글자를 그대로 비교하면 늘 달라요.”
+          </p>
+          <div class="flex items-center gap-3.5">
+            <button
+              type="button"
+              class="grid size-16 shrink-0 cursor-pointer place-items-center rounded-full bg-way text-on-way hover:bg-way-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              aria-label="예시 답 다시 보기"
+              data-action="hero-say"
+              @click="say"
+            >
+              <Mic class="size-7.5" aria-hidden="true" />
+            </button>
+            <span
+              v-if="talk === 'speaking'"
+              class="flex h-12 items-center gap-1.5"
+              aria-hidden="true"
+            >
+              <span
+                v-for="(h, n) in WAVE"
+                :key="n"
+                class="voice w-1.75 rounded-full bg-way"
+                :style="{ height: rem(h), animationDelay: `${n * -0.13}s` }"
+              />
+            </span>
+            <span
+              v-else
+              class="motion-drop rounded-full bg-way-soft px-3.5 py-1.5 text-sm font-semibold"
+              >근거 있음</span
+            >
+          </div>
+        </template>
+      </div>
     </div>
   </section>
 </template>
 
 <style scoped>
-/* 장면 그림·키프레임·3D 카드는 토큰 클래스로 못 그려서 scoped (frontend/CLAUDE.md 예외) */
-.way-hero {
-  min-height: 100svh;
+/* 길 그리기·실물 떠오름 한 번 (토큰 클래스로 못 그리는 키프레임, frontend/CLAUDE.md 예외) */
+.draw {
+  stroke-dasharray: 1;
+  animation: hero-draw 0.7s cubic-bezier(0.5, 0, 0.2, 1) both;
 }
-.scene {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transition: opacity 1.6s ease;
-  overflow: hidden;
+.draw-way {
+  animation-duration: 2.4s;
+  animation-delay: 0.5s;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1);
 }
-.scene.on {
-  opacity: 1;
+.rise {
+  animation: hero-rise 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-.scene::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    ellipse at 50% 40%,
-    var(--vn-bg) 10%,
-    transparent 45%,
-    var(--vn-bg) 85%
-  );
-  opacity: 0.85;
+.voice {
+  animation: hero-voice 0.42s ease-in-out 4 alternate;
 }
-.sc-code {
-  background: var(--vn-scene-code);
+@keyframes hero-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
-.cols {
-  position: absolute;
-  inset: -10% -5%;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 40px;
-  transform: rotate(-8deg) scale(1.15);
+@keyframes hero-rise {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(-20px);
+  }
 }
-.col {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
-  font-size: 17px;
-  line-height: 2.1;
-  white-space: pre;
-  color: var(--vn-scene-code-ink);
-  opacity: 0.55;
-  animation: vn-scene-up 40s linear infinite;
+@keyframes hero-voice {
+  from {
+    transform: scaleY(0.25);
+  }
+  to {
+    transform: scaleY(1);
+  }
 }
-.col:nth-child(2) {
-  animation-duration: 48s;
-  opacity: 0.4;
-}
-.scan {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 140px;
-  background: linear-gradient(transparent, var(--vn-scene-code-ink), transparent);
-  opacity: 0.2;
-  animation: vn-scene-scan 5s ease-in-out infinite;
-}
-.sc-flow {
-  background: var(--vn-scene-flow);
-}
-.sc-flow svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.ln {
-  fill: none;
-  stroke: var(--vn-scene-flow-ink);
-  stroke-width: 4;
-  stroke-linecap: round;
-  stroke-dasharray: 1400;
-  stroke-dashoffset: 1400;
-  animation: vn-scene-draw 5s var(--vn-ease) infinite;
-}
-.nd {
-  fill: var(--vn-surface);
-  stroke: var(--vn-scene-flow-ink);
-  stroke-width: 2;
-}
-.tx {
-  fill: var(--vn-scene-flow-ink);
-  font:
-    600 22px 'Pretendard Variable',
-    sans-serif;
-}
-.sc-say {
-  background: var(--vn-scene-say);
-  display: grid;
-  place-items: center;
-}
-.say {
-  margin-top: 38vh;
-  font-size: clamp(40px, 6vw, 96px);
-  line-height: 1.25;
-  text-align: center;
-  color: var(--vn-scene-say-ink);
-  opacity: 0.3;
-}
-.say u {
-  text-decoration: none;
-  background: linear-gradient(var(--vn-scene-pen), var(--vn-scene-pen)) no-repeat 0 92% / 0% 6px;
-  animation: vn-scene-pen 5s var(--vn-ease) infinite;
-}
-.sc-mic {
-  background: var(--vn-scene-mic);
-}
-/* 막대는 .mic 안에 있으므로 가로 배치도 .mic에 준다 (Codex #572) */
-.mic {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-}
-.mic i {
-  display: block;
-  width: 12px;
-  height: 30px;
-  border-radius: 6px;
-  background: var(--vn-scene-mic-ink);
-  opacity: 0.5;
-  animation: vn-scene-wave 1s ease-in-out infinite;
-}
-.way-underline {
-  position: absolute;
-  left: -6%;
-  bottom: -0.16em;
-  width: 112%;
-  height: 0.4em;
-  overflow: visible;
-}
-.way-underline path {
-  fill: none;
-  stroke: var(--vn-way);
-  stroke-width: 7;
-  stroke-linecap: round;
-  stroke-dasharray: 400;
-  stroke-dashoffset: 400;
-  animation: vn-way-draw 1.6s var(--vn-ease) 0.4s forwards;
-}
-.angled {
-  position: absolute;
-  z-index: 3;
-  left: 0;
-  right: 0;
-  bottom: -110px;
-  height: 430px;
-  perspective: 1400px;
-}
-.acard {
-  position: absolute;
-  left: 50%;
-  top: 0;
-  width: min(640px, 86vw);
-  height: 400px;
-  margin-left: calc(min(640px, 86vw) / -2);
-  border-radius: 16px;
-  overflow: hidden;
-  background: var(--vn-surface);
-  color: var(--vn-text);
-  border: 1.5px solid var(--vn-ink);
-  box-shadow: 0 30px 80px -30px var(--vn-ink);
-  transition:
-    transform 1s var(--vn-ease),
-    opacity 1s var(--vn-ease),
-    filter 1s;
-}
-.abar {
-  height: 30px;
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  padding: 0 12px;
-  font-size: 11px;
-  color: var(--vn-text-muted);
-  background: var(--vn-primary-soft);
-  border-bottom: 1px solid var(--vn-border);
-}
-.abar i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--vn-border);
-}
-.abody {
-  padding: 26px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.abody small {
-  color: var(--vn-text-muted);
-}
-.big {
-  font-size: 30px;
-  font-weight: 500;
-  letter-spacing: -0.03em;
-  margin-bottom: 8px;
-}
-.mid {
-  font-size: 24px;
-  font-weight: 500;
-  letter-spacing: -0.03em;
-  line-height: 1.35;
-}
-.arow {
-  display: flex;
-  justify-content: space-between;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: var(--vn-primary-soft);
-}
-.arow span {
-  color: var(--vn-text-muted);
-}
-.arow.on {
-  background: var(--vn-night);
-  color: var(--vn-night-text);
-}
-.split {
-  display: grid;
-  grid-template-columns: 1fr 1.2fr;
-  gap: 18px;
-  padding: 0 0 0 26px;
-}
-.split > div {
-  padding-top: 26px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.codewin {
-  margin: 0;
-  padding: 24px 16px;
-  background: var(--vn-night);
-  color: var(--vn-night-muted);
-  font:
-    12.5px/1.8 'JetBrains Mono',
-    ui-monospace,
-    monospace;
-  white-space: pre;
-  overflow: hidden;
-}
-.codewin mark {
-  /* 밤 코드 창 강조: 투명 노랑 + 밝은 글자 (다크 모드에서도 읽히게, #573) */
-  background: var(--vn-highlight-night);
-  color: var(--vn-night-text);
-}
-.say2 {
-  font-size: 20px;
-  line-height: 1.6;
-  margin: 8px 0;
-}
-.say2 mark {
-  background: linear-gradient(transparent 60%, var(--vn-pink) 60%);
-  color: inherit;
-}
-.ok {
-  font-weight: 700;
-  color: var(--vn-success);
-}
-.wave {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--vn-text-muted);
-  font-size: 13px;
-}
-.wave i {
-  width: 5px;
-  border-radius: 3px;
-  background: var(--vn-text);
-  margin-right: 1px;
-}
-.paging {
-  position: absolute;
-  z-index: 4;
-  left: 50%;
-  bottom: 26px;
-  transform: translateX(-50%);
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-.paging button:not(.pausebtn) {
-  position: relative;
-  width: 8px;
-  height: 8px;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-  background: var(--vn-border);
-  overflow: hidden;
-  cursor: pointer;
-  transition: width 0.5s var(--vn-ease);
-}
-.paging button.on {
-  width: 42px;
-}
-.paging button.on::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--vn-way);
-  transform-origin: left;
-  animation: vn-way-progress 6s linear forwards;
-}
-.paused .paging button.on::after {
+.still .draw,
+.still .rise,
+.still .voice {
   animation: none;
-  transform: scaleX(1);
-}
-.pausebtn {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 1.5px solid var(--vn-ink);
-  background: var(--vn-surface);
-  color: var(--vn-text);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-}
-.paused .scene *,
-.paused .scene {
-  animation-play-state: paused !important;
-}
-@keyframes vn-scene-up {
-  to {
-    transform: translateY(-50%);
-  }
-}
-@keyframes vn-scene-scan {
-  from {
-    top: -20%;
-  }
-  to {
-    top: 110%;
-  }
-}
-@keyframes vn-scene-draw {
-  60%,
-  100% {
-    stroke-dashoffset: 0;
-  }
-}
-@keyframes vn-scene-pen {
-  0%,
-  15% {
-    background-size: 0% 6px;
-  }
-  55%,
-  100% {
-    background-size: 100% 6px;
-  }
-}
-@keyframes vn-scene-wave {
-  50% {
-    height: var(--h);
-  }
-}
-@keyframes vn-way-draw {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-@keyframes vn-way-progress {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .scene,
-  .scene *,
-  .acard,
-  .way-underline path {
-    animation: none !important;
-    transition: none !important;
-  }
-  .way-underline path {
-    stroke-dashoffset: 0;
-  }
-}
-@media (width < 40rem) {
-  .angled {
-    display: none;
-  }
-  .way-hero > div[data-role='hero-copy'] {
-    padding-bottom: 120px;
+  .draw,
+  .rise,
+  .voice {
+    animation: none;
   }
 }
 </style>

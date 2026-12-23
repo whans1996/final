@@ -15,7 +15,7 @@ vi.mock('@/api/interviews')
 // UX-8 AC37: 흐름 질문 칩 이름은 흐름 목록에서 받는다
 vi.mock('@/api/analyses')
 
-async function mountTab() {
+async function mountTab(props = {}) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -26,7 +26,7 @@ async function mountTab() {
   await router.push('/analyses/42?tab=interview')
   await router.isReady()
   const wrapper = mount(InterviewTab, {
-    props: { analysisId: 42 },
+    props: { analysisId: 42, ...props },
     global: { plugins: [router] },
   })
   await flushPromises()
@@ -782,6 +782,50 @@ describe('InterviewTab 한 문제씩·생성 단계 (AU-1 AC43·AC47)', () => {
     expect(slots()).toHaveLength(3)
     expect(wrapper.find('[data-role="question-progress"]').exists()).toBe(false)
     expect(wrapper.get('[data-action="toggle-all-questions"]').text()).toBe('한 문제씩 보기')
+    wrapper.unmount()
+  })
+
+  it('UX-17 첫 화면에서 고른 질문이나 리허설로 바로 열고, 없는 질문이면 첫 질문이다', async () => {
+    interviewsApi.fetchInterview.mockResolvedValue(doneInterview())
+    const picked = await mountTab({ startQuestionId: 302 })
+    expect(picked.get('[data-role="question-progress"]').text()).toBe('2 / 3')
+    const unknown = await mountTab({ startQuestionId: 999 })
+    expect(unknown.get('[data-role="question-progress"]').text()).toBe('1 / 3')
+    const rehearsal = await mountTab({ startRehearsal: true })
+    expect(rehearsal.findComponent(RehearsalMode).exists()).toBe(true)
+    for (const w of [picked, unknown, rehearsal]) w.unmount()
+  })
+
+  it('UX-17 한 문제 보기의 근거는 지금 질문 파일만 한 번 불러 그 줄의 코드를 보인다', async () => {
+    const analysesApi = await import('@/api/analyses')
+    vi.mocked(analysesApi.fetchAnalysisFile).mockResolvedValue({
+      content: Array.from({ length: 80 }, (_, i) => `    line ${i + 1}`).join('\n'),
+    })
+    interviewsApi.fetchInterview.mockResolvedValue(
+      doneInterview({
+        questions: [
+          question({
+            id: 301,
+            no: 1,
+            evidence: [{ fileId: 9, path: 'src/A.java', startLine: 7, endLine: 8 }],
+          }),
+          question({
+            id: 302,
+            no: 2,
+            evidence: [{ fileId: 10, path: 'src/B.java', startLine: 1, endLine: 1 }],
+          }),
+        ],
+      }),
+    )
+    const wrapper = await mountTab()
+    await flushPromises()
+    expect(vi.mocked(analysesApi.fetchAnalysisFile).mock.calls).toEqual([[42, 9]])
+    expect(wrapper.get('[data-slot="301"] [data-role="evidence-code"]').text()).toBe(
+      'line 7\nline 8',
+    )
+
+    await wrapper.get('[data-action="next-question"]').trigger('click')
+    expect(analysesApi.fetchAnalysisFile).toHaveBeenLastCalledWith(42, 10)
     wrapper.unmount()
   })
 

@@ -52,7 +52,7 @@ const moreOpen = ref(false)
 
 <template>
   <section
-    class="flex flex-col gap-3 rounded-md border border-border bg-surface p-4 sm:p-5"
+    class="flex flex-col gap-3 rounded-md bg-surface px-5 py-5 sm:px-7"
     aria-labelledby="flow-glance-title"
     data-section="flow-glance"
   >
@@ -71,7 +71,7 @@ const moreOpen = ref(false)
       </li>
       <li v-if="!stack.length && analysis.stackSummary" class="max-w-full">
         <span
-          class="inline-block max-w-full rounded-sm border border-border px-1.5 py-0.5 text-xs font-semibold wrap-anywhere"
+          class="inline-block max-w-full rounded-full bg-surface-2 px-3 py-1 text-xs font-semibold wrap-anywhere"
           >{{ analysis.stackSummary }}</span
         >
       </li>

@@ -90,22 +90,13 @@ describe('ConceptCard (UC-9 U18)', () => {
   })
 })
 
-// NU-1f AC-F1 (시안 Q-Learn .q-cc): 카드 왼쪽 길 막대가 평소 1/5 높이이고, 포인터를 올리거나 키보드 포커스가 오면 끝까지 자란다
+// NU-1f AC-F1 → UX-17: 왼쪽 길 막대는 둥근 카드에서 잘려 보여 빼고, 포인터를 올리면 테두리 링만 보인다
 describe('ConceptCard (NU-1f AC-F1)', () => {
-  it('NU1f AC-F1 카드 왼쪽 길 막대가 포인터·포커스 때 끝까지 자란다 (CSS 전환, 동작 줄이기면 전환 없음)', () => {
+  it('UX-17 카드는 포인터를 올리면 링으로만 반응하고 들어 올리지 않는다', () => {
     const wrapper = mountCard({ concept })
 
-    // 카드 링크가 group이라 hover·focus-visible을 막대가 따라간다
-    expect(wrapper.classes()).toContain('group')
-    const bar = wrapper.get('[data-role="path-bar"]')
-    expect(bar.attributes('aria-hidden')).toBe('true')
-    const classes = bar.classes()
-    expect(classes).toEqual(expect.arrayContaining(['absolute', 'left-0', 'top-0', 'bg-primary']))
-    expect(classes).toContain('h-1/5')
-    expect(classes).toContain('group-hover:h-full')
-    expect(classes).toContain('group-focus-visible:h-full')
-    expect(classes).toContain('transition-[height]')
-    expect(classes).toContain('motion-reduce:transition-none')
+    expect(wrapper.classes()).toEqual(expect.arrayContaining(['group', 'hover:ring-2']))
+    expect(wrapper.find('[data-role="path-bar"]').exists()).toBe(false)
     // 금지 목록: 들어 올림(hover:-translate·hover:scale)은 쓰지 않는다
     expect(wrapper.html()).not.toMatch(/hover:-translate|hover:scale|group-hover:translate/)
   })

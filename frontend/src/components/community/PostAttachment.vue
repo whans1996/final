@@ -20,13 +20,13 @@ const difficultyLabel = computed(
 <template>
   <section
     v-if="analysis"
-    class="mt-6 flex max-w-[640px] flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-border bg-surface px-4.5 py-3.5 shadow-1"
+    class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-surface p-5 transition-shadow has-[a:hover]:ring-2 has-[a:hover]:ring-rail sm:px-7"
     data-attachment="analysis"
   >
     <!-- 볼 수 없으면 id도 오지 않는다 (WP-1 AC22) -->
     <template v-if="analysis.viewable && analysis.id != null">
       <span class="text-text-muted">{{ ATTACHMENT_ICONS.ANALYSIS }} 분석</span>
-      <strong>{{ analysis.title || analysis.projectName }}</strong>
+      <strong class="text-lg wrap-anywhere">{{ analysis.title || analysis.projectName }}</strong>
       <span v-if="analysis.title && analysis.projectName" class="text-text-muted">{{
         analysis.projectName
       }}</span>
@@ -39,7 +39,7 @@ const difficultyLabel = computed(
 
   <section
     v-else-if="concept"
-    class="mt-6 flex max-w-[640px] flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-border bg-surface px-4.5 py-3.5 shadow-1"
+    class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-surface p-5 transition-shadow has-[a:hover]:ring-2 has-[a:hover]:ring-rail sm:px-7"
     data-attachment="concept"
   >
     <RouterLink
@@ -48,7 +48,7 @@ const difficultyLabel = computed(
       class="group flex w-full flex-col gap-1 text-text no-underline"
     >
       <span class="text-text-muted">{{ ATTACHMENT_ICONS.CONCEPT }} 개념 카드</span>
-      <strong class="group-hover:underline">{{ concept.name }}</strong>
+      <strong class="text-lg group-hover:underline">{{ concept.name }}</strong>
       <span class="flex gap-2">
         <span data-chip class="rounded-sm border border-border px-2 text-xs text-text-muted">{{
           categoryLabel(concept.category)

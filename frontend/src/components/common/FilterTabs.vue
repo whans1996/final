@@ -33,7 +33,11 @@ function onKeydown(event, index) {
 </script>
 
 <template>
-  <div class="flex gap-1 overflow-x-auto overflow-y-hidden py-1" role="tablist" :aria-label="label">
+  <div
+    class="flex w-max max-w-full gap-0.5 overflow-x-auto overflow-y-hidden rounded-full bg-field p-1 [scrollbar-width:none]"
+    role="tablist"
+    :aria-label="label"
+  >
     <button
       v-for="(item, index) in items"
       :key="item.value"
@@ -43,7 +47,7 @@ function onKeydown(event, index) {
       v-bind="item.attrs"
       :aria-selected="modelValue === item.value ? 'true' : 'false'"
       :tabindex="modelValue === item.value ? 0 : -1"
-      class="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-4 py-1.5 text-sm whitespace-nowrap text-text-muted transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-primary aria-selected:bg-primary-soft aria-selected:font-bold aria-selected:text-text"
+      class="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1 rounded-full border-0 bg-transparent px-4 text-sm font-semibold whitespace-nowrap text-text transition-colors hover:bg-primary-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary aria-selected:bg-ink aria-selected:text-bg sm:px-5"
       @click="select(item.value)"
       @keydown="onKeydown($event, index)"
     >

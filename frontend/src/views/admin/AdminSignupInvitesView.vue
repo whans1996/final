@@ -39,10 +39,10 @@ const COPY_FAILED = '복사하지 못했어요. 코드를 직접 복사해 주�
 const GONE = '이미 없는 코드예요'
 
 // 시안 표: 둥근 1px 선 상자, 머리 줄은 surface-2 바탕의 작은 글자
-const HEAD = 'bg-surface-2 px-5 py-2.5 text-left text-xs font-semibold text-text-muted'
+const HEAD = 'px-5 py-3 text-left text-sm font-semibold whitespace-nowrap text-text-muted'
 const CELL = 'border-t border-border px-5 py-3'
 const INPUT =
-  'w-full rounded-sm border border-border-input bg-surface px-3 py-2 text-base text-text aria-invalid:border-danger'
+  'rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 w-full text-base text-text aria-invalid:ring-2 aria-invalid:ring-danger'
 
 const invites = ref([])
 const loading = ref(true)
@@ -170,20 +170,20 @@ onMounted(load)
 <template>
   <div class="flex flex-col gap-6">
     <header class="flex flex-col gap-2">
-      <h1 class="m-0 text-2xl">가입 초대</h1>
-      <p class="m-0 max-w-[44em] text-base text-text-muted">
-        가입은 초대 코드로만 돼요. 코드 원문은 만들 때 한 번만 보이고 서버에는 남지 않아요. 관리자
-        승격은 서버에서
+      <h1 class="m-0 text-xl font-black sm:text-2xl">가입 초대</h1>
+      <p class="m-0 max-w-[52em] text-text-muted">
+        지금은 누구나 가입할 수 있어요. 초대 코드는 서버에서 초대제를 켰을 때만 필요해요. 코드
+        원문은 만들 때 한 번만 보이고 서버에는 남지 않아요. 관리자 승격은 서버에서
         <code class="rounded-sm bg-surface-2 px-1.5 py-px font-mono text-sm">deploy/admin.sh</code
         >로만 해요.
       </p>
     </header>
 
     <section
-      class="flex flex-col gap-[18px] rounded-md border border-border bg-surface px-5 py-6 shadow-1 sm:px-8 sm:py-7 dark:bg-surface-raised"
+      class="flex flex-col gap-4 rounded-md bg-surface p-5 sm:p-7"
       aria-labelledby="create-invite-title"
     >
-      <h2 id="create-invite-title" class="m-0 text-lg">초대 코드 만들기</h2>
+      <h2 id="create-invite-title" class="m-0 text-lg font-bold">초대 코드 만들기</h2>
       <form
         class="flex flex-col gap-[18px]"
         data-form="create-invite"
@@ -265,7 +265,7 @@ onMounted(load)
 
       <div
         v-if="created"
-        class="flex flex-col gap-4 rounded-md border-[1.5px] border-evidence bg-primary-soft px-5 py-5 sm:flex-row sm:items-center"
+        class="flex flex-col gap-4 motion-drop rounded-[22px] bg-primary-soft p-5 sm:flex-row sm:items-center"
         data-role="new-invite-code"
         role="region"
         aria-label="새 초대 코드"
@@ -296,20 +296,10 @@ onMounted(load)
           >
         </div>
         <div class="flex shrink-0 flex-wrap items-center gap-2">
-          <BaseButton
-            variant="secondary"
-            size="sm"
-            data-action="copy-invite-code"
-            @click="copyCode"
-          >
+          <BaseButton variant="secondary" data-action="copy-invite-code" @click="copyCode">
             코드 복사
           </BaseButton>
-          <BaseButton
-            variant="ghost"
-            size="sm"
-            data-action="close-invite-code"
-            @click="closeCreated"
-          >
+          <BaseButton variant="ghost" data-action="close-invite-code" @click="closeCreated">
             닫기
           </BaseButton>
         </div>
@@ -317,7 +307,7 @@ onMounted(load)
     </section>
 
     <section class="mt-2 flex flex-col gap-3" aria-labelledby="invite-list-title">
-      <h2 id="invite-list-title" class="m-0 text-lg">만든 초대 코드</h2>
+      <h2 id="invite-list-title" class="m-0 text-lg font-bold">만든 초대 코드</h2>
       <p v-if="notice" role="status" class="m-0 text-sm text-danger" data-role="invite-notice">
         {{ notice }}
       </p>
@@ -325,7 +315,7 @@ onMounted(load)
         <p v-if="!invites.length" class="m-0 text-text-muted" data-empty>
           아직 만든 초대 코드가 없어요
         </p>
-        <div v-else class="overflow-x-auto rounded-md border border-border bg-surface">
+        <div v-else class="overflow-x-auto rounded-md bg-surface px-2 py-2 sm:px-3">
           <table class="w-full border-collapse text-sm">
             <thead>
               <tr>
@@ -358,7 +348,6 @@ onMounted(load)
                   <BaseButton
                     v-if="statusOf(invite) === 'ACTIVE'"
                     variant="ghost"
-                    size="sm"
                     data-action="revoke-invite"
                     @click="askRevoke(invite)"
                   >

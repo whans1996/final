@@ -210,4 +210,73 @@ describe('VoiceAnswerRecorder (FR-1e)', () => {
     expect(transcribeAnswer).not.toHaveBeenCalled()
     expect(wrapper.find('[data-voice]').attributes('data-voice-state')).toBe('idle')
   })
+
+  it('UX17 마이크가 켜지기 전에는 "녹음 중"이라고 하지 않는다 (첫마디가 잘리지 않게)', async () => {
+    localStorage.setItem(CONSENT_KEY, '1')
+    let grant
+    getUserMedia.mockReturnValue(new Promise((resolve) => (grant = resolve)))
+    const wrapper = mountRecorder()
+    await wrapper.find('[data-action="voice-start"]').trigger('click')
+
+    expect(wrapper.find('[data-voice-opening]').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain('녹음 중')
+
+    grant({ getTracks: () => [track] })
+    await flushPromises()
+    expect(wrapper.text()).toContain('녹음 중')
+  })
+
+  // rms: 마이크 소리 크기 0~1
+  function stubAudio(rms, state = 'running') {
+    vi.stubGlobal(
+      'AudioContext',
+      class {
+        state = state
+        resume = () => Promise.resolve()
+        close = () => Promise.resolve()
+        createMediaStreamSource = () => ({ connect: () => {} })
+        createAnalyser = () => ({
+          getByteTimeDomainData: (buffer) => buffer.fill(128 + Math.round(rms * 128)),
+        })
+      },
+    )
+  }
+  async function record(ms) {
+    localStorage.setItem(CONSENT_KEY, '1')
+    transcribeAnswer.mockResolvedValue({ text: '답', durationSeconds: 5, sample: true })
+    const wrapper = mountRecorder()
+    await wrapper.find('[data-action="voice-start"]').trigger('click')
+    await flushPromises()
+    vi.advanceTimersByTime(ms)
+    await flushPromises()
+    return wrapper
+  }
+
+  it('UX17 소리가 하나도 없으면 녹음 중에 알리고, 끝내도 보내지 않는다', async () => {
+    stubAudio(0)
+    const wrapper = await record(5_000)
+    expect(wrapper.find('[data-voice-quiet]').exists()).toBe(true)
+
+    await wrapper.find('[data-action="voice-stop"]').trigger('click')
+    await flushPromises()
+
+    expect(transcribeAnswer).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-error="voice"]').text()).toContain('소리가 들어오지 않았어요')
+  })
+
+  it('UX17 목소리가 들리면 소리 막대를 보이고 보낸다. 브라우저가 소리 재기를 멈춰 두면 조용하다고 보지 않는다', async () => {
+    stubAudio(0.1)
+    const loud = await record(5_000)
+    expect(loud.find('[data-voice-level]').exists()).toBe(true)
+    expect(loud.find('[data-voice-quiet]').exists()).toBe(false)
+    await loud.find('[data-action="voice-stop"]').trigger('click')
+    await flushPromises()
+    expect(loud.emitted('transcribed')[0][0].sample).toBe(true)
+
+    stubAudio(0, 'suspended')
+    const paused = await record(5_000)
+    await paused.find('[data-action="voice-stop"]').trigger('click')
+    await flushPromises()
+    expect(transcribeAnswer).toHaveBeenCalledTimes(2)
+  })
 })

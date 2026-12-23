@@ -13,6 +13,8 @@ const props = defineProps({
   projectId: { type: Number, required: true },
 })
 
+const emit = defineEmits(['status'])
+
 const result = ref(null)
 const loading = ref(true)
 
@@ -45,6 +47,8 @@ const status = computed(() => {
   if (value === 'UNKNOWN' && commit.value) return 'UNKNOWN'
   return null
 })
+// UX-17: 새 커밋이면 프로젝트 화면이 주황 판으로 크게 알린다
+watch(status, (value) => emit('status', value), { immediate: true })
 const tone = computed(
   () => ({ NEW_COMMIT: 'warning', UP_TO_DATE: 'success', UNKNOWN: 'neutral' })[status.value],
 )
@@ -61,15 +65,17 @@ const tone = computed(
     최신 커밋 확인 중…
   </p>
   <p v-else-if="status" class="flex flex-wrap items-center gap-2 text-sm" :data-commit="status">
-    <BaseBadge :tone="tone">
+    <strong v-if="status === 'NEW_COMMIT'" class="w-full text-xl leading-tight font-black"
+      >새 커밋이 있어요</strong
+    >
+    <BaseBadge v-else :tone="tone">
       <GitCommitHorizontal class="size-3.5" aria-hidden="true" />
-      <template v-if="status === 'NEW_COMMIT'">새 커밋이 있어요</template>
-      <template v-else-if="status === 'UP_TO_DATE'">최신 커밋을 분석했어요</template>
+      <template v-if="status === 'UP_TO_DATE'">최신 커밋을 분석했어요</template>
       <template v-else>최신 커밋</template>
     </BaseBadge>
-    <span v-if="status !== 'UP_TO_DATE' && commit.message" class="wrap-anywhere text-text">
+    <span v-if="status !== 'UP_TO_DATE' && commit.message" class="font-semibold wrap-anywhere">
       {{ commit.message }}
     </span>
-    <span v-if="status !== 'UP_TO_DATE' && when" class="text-text-muted">· {{ when }}</span>
+    <span v-if="status !== 'UP_TO_DATE' && when">· {{ when }}</span>
   </p>
 </template>

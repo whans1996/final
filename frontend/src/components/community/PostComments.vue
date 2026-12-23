@@ -206,12 +206,15 @@ function onEdit(id) {
 </script>
 
 <template>
-  <section class="mt-10" data-role="comments">
-    <h2 class="mt-0 mb-4 text-xl font-bold tracking-[-0.02em]">
+  <section
+    class="flex min-w-0 flex-col gap-4 rounded-md bg-surface-2 p-5 sm:p-7"
+    data-role="comments"
+  >
+    <h2 class="m-0 text-lg font-bold sm:text-[1.5rem]">
       댓글{{ loading || loadError ? '' : ` ${total}` }}
     </h2>
 
-    <div class="mb-4">
+    <div>
       <template v-if="auth.isLoggedIn">
         <CommentForm
           v-model="draft"
@@ -229,7 +232,12 @@ function onEdit(id) {
           {{ formError }}
         </p>
       </template>
-      <RouterLink v-else :to="loginLink" class="text-primary" data-action="login-to-comment">
+      <RouterLink
+        v-else
+        :to="loginLink"
+        class="inline-flex min-h-13 items-center rounded-full bg-surface px-6 font-bold text-text no-underline hover:bg-primary-soft"
+        data-action="login-to-comment"
+      >
         로그인하고 댓글 남기기
       </RouterLink>
     </div>
@@ -245,7 +253,7 @@ function onEdit(id) {
       <p v-if="hiddenCount > 0" class="text-text-muted" data-role="comments-truncated">
         이전 댓글 {{ hiddenCount }}개는 보이지 않아요
       </p>
-      <ul class="m-0 list-none border-t border-border p-0" data-role="comment-list">
+      <ul class="m-0 flex list-none flex-col gap-2 p-0" data-role="comment-list">
         <template v-for="comment in items" :key="comment.id">
           <CommentItem
             :comment="comment"
@@ -263,7 +271,7 @@ function onEdit(id) {
           />
           <li
             v-if="replyAfterId === comment.id"
-            class="border-b border-border py-3 ps-6"
+            class="motion-drop ms-6 rounded-[22px] bg-surface p-4"
             data-role="reply-form"
           >
             <CommentForm

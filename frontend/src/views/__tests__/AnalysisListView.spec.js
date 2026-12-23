@@ -161,17 +161,17 @@ describe('AnalysisListView (F-05a AC16)', () => {
   })
 
   // UX-8 AC41: 내 프로젝트 묶음에 내 프로젝트(/analyses)와 분석 요청(/analyses/new)이 따로 있어, 분석 요청 화면에서는 분석 요청이 지금 위치다
-  it('AC16 AC41 로그인 메뉴(옆 메뉴, F-29b)에 내 프로젝트(/analyses) 링크가 있고 분석 요청 화면에서는 분석 요청이 강조된다', async () => {
+  it('AC16 AC41 로그인 메뉴(레일·헤더 탭, UX-17)에 내 프로젝트·분석 요청 링크가 있고 분석 요청 화면에서는 분석 요청이 강조된다', async () => {
     // /(랜딩)는 셸 없는 화면이라(LP-1 AC1) 회원 셸이 있는 화면에서 본다
     const { wrapper } = await mountAt(App, '/analyses/new', { beforeNavigate: login })
     await flushPromises()
 
-    const links = wrapper
-      .findAll('aside nav a')
-      .map((a) => [a.attributes('aria-label'), a.attributes('href')])
-    expect(links).toContainEqual(['내 프로젝트', '/analyses'])
-    expect(links).toContainEqual(['분석 요청', '/analyses/new'])
-    expect(wrapper.find('aside nav a[aria-current="page"]').attributes('aria-label')).toBe(
+    expect(wrapper.get('aside a[data-nav-group="project"]').attributes('href')).toBe('/analyses')
+    const tabs = wrapper.findAll('header nav[data-shell-tabs] a')
+    expect(tabs.map((a) => a.attributes('href'))).toEqual(
+      expect.arrayContaining(['/analyses', '/analyses/new']),
+    )
+    expect(wrapper.get('header nav[data-shell-tabs] a[aria-current="page"]').text()).toBe(
       '분석 요청',
     )
   })
@@ -292,7 +292,7 @@ describe('AnalysisListView 프로젝트 진입 (P-1a 5절)', () => {
         { signal: expect.any(AbortSignal) },
       )
       expect(wrapper.find('input[name="keyword"]').element.value).toBe('결제')
-      expect(wrapper.find('select[name="status"]').element.value).toBe('DONE')
+      expect(wrapper.get('[role="tab"][aria-selected="true"]').text()).toBe('완료')
     })
 
     it('AC4 검색하면 주소에 조건을 쓰고 1쪽부터 부른다', async () => {
@@ -309,7 +309,11 @@ describe('AnalysisListView 프로젝트 진입 (P-1a 5절)', () => {
         { signal: expect.any(AbortSignal) },
       )
 
-      await wrapper.find('select[name="status"]').setValue('FAILED')
+      // UX-17: 상태는 알약 탭으로 거른다 (전체·완료·분석 중·실패)
+      await wrapper
+        .findAll('[role="tab"]')
+        .find((t) => t.text() === '실패')
+        .trigger('click')
       await flushPromises()
       expect(router.currentRoute.value.query).toEqual({ keyword: '결제', status: 'FAILED' })
     })
@@ -400,7 +404,7 @@ describe('AnalysisListView 물음길 (NU-1e AC-E6)', () => {
     const observers = mockIntersectionObserver()
     const { wrapper } = await mountList()
 
-    const list = wrapper.get('ul')
+    const list = wrapper.get('ul[data-list="analyses"]')
     const io = observers.find((o) => o.targets.has(list.element))
     const glow = () => wrapper.get('[data-role="progress-glow"]').attributes('style')
     // 관찰 전(아직 콜백 없음)은 멈춤
@@ -430,5 +434,50 @@ describe('AnalysisListView 물음길 (NU-1e AC-E6)', () => {
     expect(running.get('[data-section="memo"]').text()).toBe('발표 전에')
     expect(running.get('[data-status="badge"]').text()).toBe('설명 생성 중')
     expect(wrapper.find('[data-section="analysis-filters"]').exists()).toBe(true)
+  })
+})
+
+describe('AnalysisListView 흐름 길 (UX-17 시안 Projects)', () => {
+  beforeEach(() => vi.resetAllMocks())
+
+  it('끝난 분석 중 맨 위 하나만 흐름 길을 펼치고, 흐름을 누르면 배우기 방 단원으로 간다', async () => {
+    analysesApi.fetchAnalyses.mockResolvedValue(
+      page([item({ id: 43, status: 'QUIZ', progress: 90 }), item({ id: 42 }), item({ id: 41 })]),
+    )
+    analysesApi.fetchFlowUnits.mockResolvedValue({
+      summary: { total: 2, explained: 1 },
+      units: [
+        { id: 5, title: '로그인', progress: { explained: true }, nextStage: 'INTERVIEW' },
+        { id: 6, title: '회원가입', progress: {}, nextStage: 'READ' },
+      ],
+    })
+    analysesApi.fetchFlowUnit.mockResolvedValue({
+      steps: [
+        { layer: 'controller', path: 'a/AuthController.java' },
+        { layer: 'service', path: 'a/AuthService.java' },
+      ],
+    })
+
+    const { wrapper } = await mountList()
+    await flushPromises()
+
+    expect(analysesApi.fetchFlowUnits).toHaveBeenCalledTimes(1)
+    expect(analysesApi.fetchFlowUnits).toHaveBeenCalledWith(42)
+    const rows = wrapper.findAll('[data-flow-route]')
+    expect(rows.map((r) => r.attributes('data-state'))).toEqual(['done', 'now'])
+    expect(rows[0].text()).toContain('설명할 수 있어요')
+    expect(rows[1].text()).toContain('시작하기')
+    expect(rows[1].attributes('href')).toBe('/analyses/42/learn/6')
+    expect(rows[0].text().replaceAll('\u200b', '')).toContain('AuthService')
+  })
+
+  it('흐름을 못 불러와도 목록은 그대로다', async () => {
+    analysesApi.fetchAnalyses.mockResolvedValue(page([item({ id: 42 })]))
+    analysesApi.fetchFlowUnits.mockRejectedValue(new Error('끊김'))
+
+    const { wrapper } = await mountList()
+
+    expect(wrapper.find('[data-analysis-id="42"]').exists()).toBe(true)
+    expect(wrapper.find('[data-role="flow-routes"]').exists()).toBe(false)
   })
 })

@@ -62,16 +62,16 @@ onBeforeUnmount(() => clearTimeout(timer))
 
 <template>
   <div
-    class="min-w-0 rounded-sm border border-night-line bg-night text-night-text [--vn-highlight-line:var(--vn-highlight-night)]"
+    class="min-w-0 overflow-hidden rounded-md bg-night text-night-text [--vn-highlight-line:var(--vn-highlight-night)]"
   >
-    <div class="flex items-center gap-2 border-b border-night-line px-3 py-1.5 text-sm">
+    <div class="flex items-center gap-2 ps-5 pe-2 pt-2 text-sm">
       <span class="me-auto font-mono text-xs text-night-muted" data-role="code-lang">
         {{ label || '코드' }}
       </span>
       <span v-if="failed" class="text-danger" role="alert">복사하지 못했어요.</span>
       <button
         type="button"
-        class="cursor-pointer rounded-sm border border-night-line bg-night-2 px-2 py-0.5 text-xs text-night-text hover:bg-night-2 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+        class="min-h-11 cursor-pointer rounded-full border-0 bg-night-2 px-4 text-sm font-semibold text-night-text transition-colors hover:bg-night-line focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
         data-action="copy-code"
         @click="copy"
       >
@@ -79,7 +79,7 @@ onBeforeUnmount(() => clearTimeout(timer))
       </button>
     </div>
     <pre
-      class="m-0 overflow-x-auto p-3 font-mono text-sm leading-relaxed whitespace-pre"
+      class="m-0 overflow-x-auto px-5 pt-1 pb-5 font-mono text-sm leading-relaxed whitespace-pre max-sm:wrap-anywhere max-sm:whitespace-pre-wrap"
     ><code><template v-if="rows"><span
       v-for="(row, r) in rows"
       :key="r"

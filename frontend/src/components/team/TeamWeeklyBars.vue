@@ -21,9 +21,12 @@ function pct(n) {
 </script>
 
 <template>
-  <section class="flex min-w-0 flex-col gap-3" data-section="team-weekly">
-    <h2 class="m-0 text-lg">주간 추이</h2>
-    <ul class="m-0 flex list-none flex-col gap-2 ps-0">
+  <section
+    class="flex min-w-0 flex-col gap-3 rounded-md bg-surface p-5 sm:p-7"
+    data-section="team-weekly"
+  >
+    <h2 class="m-0 text-lg font-bold">주간 추이</h2>
+    <ul class="m-0 flex list-none flex-col gap-3 ps-0">
       <li
         v-for="(week, i) in weeks"
         :key="week.weekStart"
@@ -31,7 +34,7 @@ function pct(n) {
         :data-week="week.weekStart"
       >
         <span class="font-num text-text-muted">{{ label(week.weekStart, i) }}</span>
-        <span class="flex h-3 min-w-0 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+        <span class="flex h-3 min-w-0 overflow-hidden rounded-full bg-field" aria-hidden="true">
           <span class="h-full bg-primary" :style="{ width: pct(week.quiz) }" data-role="quiz-bar" />
           <span
             class="h-full bg-success"
@@ -44,7 +47,7 @@ function pct(n) {
         </span>
       </li>
     </ul>
-    <p class="m-0 flex gap-3 text-xs text-text-muted">
+    <p class="m-0 flex gap-3 text-sm text-text-muted">
       <span class="inline-flex items-center gap-1"
         ><span class="size-2.5 rounded-full bg-primary" aria-hidden="true" />퀴즈</span
       >

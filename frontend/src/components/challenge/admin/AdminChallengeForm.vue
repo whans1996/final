@@ -77,7 +77,7 @@ function removeImage() {
       >
       <input
         name="title"
-        class="rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger disabled:cursor-not-allowed disabled:bg-bg disabled:text-text-muted"
+        class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 text-text aria-invalid:ring-2 aria-invalid:ring-danger disabled:cursor-not-allowed disabled:text-text-muted"
         type="text"
         :maxlength="TITLE_MAX"
         :value="modelValue.title"
@@ -95,7 +95,7 @@ function removeImage() {
       >
       <textarea
         name="description"
-        class="rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger disabled:cursor-not-allowed disabled:bg-bg disabled:text-text-muted"
+        class="rounded-[26px] border-0 bg-field px-5 py-4 text-text aria-invalid:ring-2 aria-invalid:ring-danger disabled:cursor-not-allowed disabled:text-text-muted"
         rows="4"
         :maxlength="DESCRIPTION_MAX"
         :value="modelValue.description"
@@ -109,7 +109,7 @@ function removeImage() {
 
     <p
       v-if="locked"
-      class="m-0 rounded-sm bg-warning-soft px-4 py-3 text-warning"
+      class="m-0 rounded-[22px] bg-warning-soft px-5 py-3 text-warning"
       role="note"
       data-testid="lock-notice"
     >
@@ -121,7 +121,7 @@ function removeImage() {
         <span class="font-semibold">시작일</span>
         <input
           name="startDate"
-          class="rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger disabled:cursor-not-allowed disabled:bg-bg disabled:text-text-muted"
+          class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 text-text aria-invalid:ring-2 aria-invalid:ring-danger disabled:cursor-not-allowed disabled:text-text-muted"
           type="date"
           :value="modelValue.startDate"
           :disabled="locked"
@@ -138,7 +138,7 @@ function removeImage() {
         >
         <input
           name="endDate"
-          class="rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger disabled:cursor-not-allowed disabled:bg-bg disabled:text-text-muted"
+          class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 text-text aria-invalid:ring-2 aria-invalid:ring-danger disabled:cursor-not-allowed disabled:text-text-muted"
           type="date"
           :value="modelValue.endDate"
           :aria-invalid="invalid('endDate')"
@@ -155,7 +155,7 @@ function removeImage() {
         <span class="font-semibold">목표 유형</span>
         <select
           name="goalType"
-          class="rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger disabled:cursor-not-allowed disabled:bg-bg disabled:text-text-muted"
+          class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 text-text aria-invalid:ring-2 aria-invalid:ring-danger disabled:cursor-not-allowed disabled:text-text-muted"
           :value="modelValue.goalType"
           :disabled="locked"
           :aria-invalid="invalid('goalType')"
@@ -177,7 +177,7 @@ function removeImage() {
         >
         <input
           name="goalValue"
-          class="rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger disabled:cursor-not-allowed disabled:bg-bg disabled:text-text-muted"
+          class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 text-text aria-invalid:ring-2 aria-invalid:ring-danger disabled:cursor-not-allowed disabled:text-text-muted"
           type="number"
           inputmode="numeric"
           :min="GOAL_VALUE_MIN"
@@ -202,14 +202,14 @@ function removeImage() {
       <div class="flex flex-wrap items-end gap-3">
         <img
           v-if="previewUrl"
-          class="aspect-[16/10] w-60 max-w-full rounded-sm border border-border object-cover"
+          class="aspect-[16/10] w-60 max-w-full rounded-[22px] object-cover"
           :src="previewUrl"
           alt="대표 이미지 미리보기"
           data-testid="image-preview"
         />
         <div class="flex gap-2">
           <label
-            class="relative cursor-pointer rounded-sm border border-border bg-surface px-3 py-2 text-text focus-within:outline-2 focus-within:outline-primary"
+            class="relative inline-flex min-h-11 cursor-pointer items-center rounded-full bg-field px-5 py-2 font-semibold text-text hover:bg-primary-soft focus-within:outline-2 focus-within:outline-primary"
           >
             {{ previewUrl ? '이미지 바꾸기' : '이미지 선택' }}
             <input
@@ -225,7 +225,7 @@ function removeImage() {
           <button
             v-if="previewUrl"
             type="button"
-            class="cursor-pointer rounded-sm border border-danger bg-surface px-3 py-2 text-danger hover:bg-danger-soft"
+            class="min-h-11 rounded-full border-0 bg-danger-soft px-5 py-2 cursor-pointer text-danger"
             data-action="remove-image"
             @click="removeImage"
           >

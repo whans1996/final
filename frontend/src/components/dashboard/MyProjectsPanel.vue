@@ -92,7 +92,10 @@ const percent = (part, total) => (total > 0 ? Math.round((Math.min(part, total) 
   <div class="flex flex-col gap-3">
     <div class="flex flex-wrap items-baseline justify-between gap-2">
       <h2 class="m-0">내 프로젝트</h2>
-      <RouterLink to="/analyses" class="text-sm" data-action="all-projects"
+      <RouterLink
+        to="/analyses"
+        class="inline-flex min-h-11 items-center text-sm"
+        data-action="all-projects"
         >내 프로젝트 전체</RouterLink
       >
     </div>
@@ -112,15 +115,17 @@ const percent = (part, total) => (total > 0 ? Math.round((Math.min(part, total) 
       <li
         v-for="p in projects"
         :key="p.projectId"
-        class="flex flex-col gap-2 border-b border-border py-3 last:border-b-0 sm:flex-row sm:items-center sm:gap-4"
+        class="flex flex-col gap-3 border-t-2 border-border py-5 first:border-t-0 last:pb-0 lg:flex-row lg:items-center lg:gap-8"
         :data-project-row="p.projectId"
       >
-        <div class="flex min-w-0 flex-col gap-1 sm:w-56 sm:shrink-0">
-          <strong class="wrap-anywhere">{{ p.projectName }}</strong>
+        <div
+          class="flex min-w-0 flex-row flex-wrap items-center gap-x-3 gap-y-1 lg:w-72 lg:shrink-0 lg:flex-col lg:items-start"
+        >
+          <strong class="text-lg leading-snug wrap-anywhere">{{ p.projectName }}</strong>
           <RouterLink
             v-if="p.analysisId"
             :to="`/analyses/${p.analysisId}`"
-            class="self-start text-sm no-underline"
+            class="inline-flex min-h-11 items-center self-start text-sm no-underline hover:opacity-80 lg:min-h-0"
             data-action="open-analysis"
           >
             <BaseBadge :tone="statusTone(p.analysisStatus)">
@@ -143,15 +148,15 @@ const percent = (part, total) => (total > 0 ? Math.round((Math.min(part, total) 
             :aria-valuemax="p.questionCount"
             :aria-valuenow="Math.min(p.goodCount, p.questionCount)"
             :aria-valuetext="`질문 ${p.questionCount}개 중 답한 질문 ${p.answeredCount}개, 잘 답한 질문 ${p.goodCount}개`"
-            class="relative h-2 w-full max-w-72 overflow-hidden rounded-full border border-border-input bg-surface"
+            class="relative h-2.5 w-full max-w-96 overflow-hidden rounded-full bg-border"
           >
             <span
-              class="absolute inset-y-0 left-0 bg-primary-soft"
+              class="absolute inset-y-0 left-0 bg-rail"
               data-role="answered-fill"
               :style="{ width: `${percent(p.answeredCount, p.questionCount)}%` }"
             />
             <span
-              class="absolute inset-y-0 left-0 bg-evidence"
+              class="absolute inset-y-0 left-0 bg-ink"
               data-role="good-fill"
               :style="{ width: `${percent(p.goodCount, p.questionCount)}%` }"
             />
@@ -159,7 +164,7 @@ const percent = (part, total) => (total > 0 ? Math.round((Math.min(part, total) 
           <!-- UX-7 AC63: 학습 길 지금 단계와 다음 할 일 -->
           <p
             v-if="journeyLines[p.projectId]"
-            class="m-0 flex flex-wrap items-baseline gap-x-2 text-sm"
+            class="m-0 flex flex-wrap items-center gap-x-3 text-sm"
             data-role="journey-line"
           >
             <span class="text-text-muted" data-role="journey-step"
@@ -169,7 +174,7 @@ const percent = (part, total) => (total > 0 ? Math.round((Math.min(part, total) 
             <RouterLink
               v-if="journeyLines[p.projectId].action"
               :to="journeyLines[p.projectId].action.to"
-              class="font-semibold"
+              class="inline-flex min-h-11 items-center font-semibold wrap-anywhere lg:min-h-8"
               data-action="journey-next"
               >{{ journeyLines[p.projectId].action.label }} →</RouterLink
             >
@@ -180,14 +185,14 @@ const percent = (part, total) => (total > 0 ? Math.round((Math.min(part, total) 
         <RouterLink
           v-if="p.analysisStatus === 'DONE' && p.questionCount > 0"
           :to="`/projects/${p.projectId}/interview`"
-          class="shrink-0 text-sm font-semibold"
+          class="inline-flex min-h-12 shrink-0 items-center self-start rounded-full bg-field px-5 text-sm font-semibold text-text no-underline transition-colors hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:self-center"
           data-action="practice-interview"
           >면접 연습 →</RouterLink
         >
         <RouterLink
           v-else-if="p.analysisStatus === 'DONE'"
           :to="`/projects/${p.projectId}/interview`"
-          class="shrink-0 text-sm font-semibold"
+          class="inline-flex min-h-12 shrink-0 items-center self-start rounded-full bg-field px-5 text-sm font-semibold text-text no-underline transition-colors hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:self-center"
           data-action="make-questions"
           >면접 준비 →</RouterLink
         >

@@ -52,6 +52,7 @@ async function startAnalysis(h, page, ctx) {
   ctx.analysisId = ctx.fallback; // 이 장면을 도중에 넘겨도 뒤 장면은 사전 분석을 쓴다 (Codex #620)
   await ensureLogin(h, page, ctx);
 
+  await h.nav('내 프로젝트', '/analyses'); // 분석 요청·팀은 "내 프로젝트"의 탭이다 (UX-17)
   await h.nav('분석 요청', '/analyses/new');
   await h.click(page.locator('input[name=source][value=URL]'));
   await h.type(page.locator('input[name=sourceUrl]'), ctx.url);
@@ -113,7 +114,7 @@ async function workspace(h, page, ctx) {
     // 리허설로 이미 읽은 흐름은 다음 단계(확인·내 말로)로 열린다 → 읽기 단계를 골라 같은 화면에서 시작한다 (Codex #620)
     await unit.locator('[data-stage-panel]').waitFor();
     const read = unit.locator('[data-section=flow-read]');
-    if (!(await read.isVisible().catch(() => false))) await h.click(unit.locator('[data-flow-stage=read]'));
+    if (!(await read.isVisible().catch(() => false))) await h.click(page.locator('[data-flow-stage=read]'));
     await read.waitFor();
     for (let i = 0; i < 2 && (await unit.locator('[data-action=read-next]').count()); i++) {
       await h.dwell(3_500);
@@ -189,7 +190,7 @@ async function coverLetter(h, page, ctx) {
   await ensureLogin(h, page, ctx);
   if (ctx.projectId == null) await openAnalysis(h, page, ctx);
   if (ctx.projectId == null) throw new Error(`분석 #${ctx.analysisId}의 프로젝트를 찾지 못했습니다`);
-  await h.nav('면접 질문', '/interview');
+  await h.nav('면접 준비', '/interview');
   await h.click(page.locator(`a[data-project-id="${ctx.projectId}"]`));
   await page.waitForURL(/\/projects\/\d+\/interview/);
   // 이 화면은 최신 DONE 분석을 기본으로 고른다 → 준비한 기록이 붙은 사전 분석으로 바꾼다 (Codex #620)
@@ -218,6 +219,7 @@ async function coverLetter(h, page, ctx) {
 /** 장면 6: 팀 메뉴 → 팀 현황 → 대시보드 */
 async function teamDashboard(h, page, ctx) {
   await ensureLogin(h, page, ctx);
+  await h.nav('내 프로젝트', '/analyses');
   await h.nav('팀', '/teams');
   await h.click(page.locator('a[data-team-card]'));
   await h.click(page.locator('[data-action=open-status]'));

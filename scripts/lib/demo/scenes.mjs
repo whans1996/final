@@ -236,7 +236,7 @@ async function flowUnitWalk(page) {
     await check.locator('[data-role=one-done]').waitFor();
   }
   // 내 말로: 단계 버튼으로 옮겨 글을 보내고 첨삭 결과를 기다린다
-  await unit.locator('[data-flow-stage=explain]').click();
+  await page.locator('[data-flow-stage=explain]').click();
   const explain = unit.locator('[data-section=flow-explain]');
   await explain.locator('[data-field=flow-explain-text]').fill(
     '요청이 컨트롤러로 들어오면 서비스가 입력을 검사하고 저장소에 저장한 뒤 결과를 응답으로 돌려준다.',

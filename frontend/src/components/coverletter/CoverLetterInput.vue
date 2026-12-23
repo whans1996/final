@@ -47,57 +47,81 @@ const canSubmit = computed(
 <template>
   <div class="flex flex-col gap-4" data-section="cover-letter-input">
     <div class="flex flex-col gap-2">
-      <label for="cover-letter-text" class="font-semibold">자소서</label>
-      <textarea
-        id="cover-letter-text"
-        v-model="text"
-        rows="10"
-        class="w-full rounded-sm border border-border bg-surface px-3 py-2 text-text"
-        :aria-invalid="textError ? 'true' : undefined"
-        aria-describedby="cover-letter-counts cover-letter-text-hint"
-        placeholder="확인할 자소서 문단을 붙여 넣어 주세요. 문장마다 내 코드에서 근거를 찾아요."
-        data-input="text"
-      />
-      <p id="cover-letter-counts" class="m-0 flex gap-3 font-mono text-xs text-text-muted">
-        <span data-count="chars">{{ length }} / {{ TEXT_MAX }}</span>
-        <span data-count="sentences">문장 {{ sentenceCount }}개</span>
-      </p>
-      <p id="cover-letter-text-hint" class="m-0 text-sm text-danger" data-hint="text">
+      <div class="relative">
+        <label for="cover-letter-text" class="sr-only">자소서</label>
+        <textarea
+          id="cover-letter-text"
+          v-model="text"
+          rows="8"
+          class="block w-full resize-y rounded-md border-0 bg-field px-5 pt-5 pb-14 text-base leading-relaxed text-text placeholder:text-text-muted focus-visible:outline-3 focus-visible:outline-primary sm:px-7 sm:pt-7"
+          :aria-invalid="textError ? 'true' : undefined"
+          aria-describedby="cover-letter-counts cover-letter-text-hint"
+          placeholder="확인할 자소서 문단을 붙여 넣어 주세요. 문장마다 내 코드에서 근거를 찾아요."
+          data-input="text"
+        />
+        <p
+          id="cover-letter-counts"
+          class="pointer-events-none absolute right-5 bottom-4 m-0 flex gap-3 rounded-full bg-field px-2 font-num text-sm text-text-muted sm:right-7"
+        >
+          <span data-count="sentences">문장 {{ sentenceCount }}개</span>
+          <span data-count="chars" :class="length > TEXT_MAX ? 'font-semibold text-danger' : ''"
+            >{{ length }} / {{ TEXT_MAX }}</span
+          >
+        </p>
+      </div>
+      <p
+        id="cover-letter-text-hint"
+        class="m-0 px-2 text-sm text-danger empty:hidden"
+        data-hint="text"
+      >
         {{ textError }}
       </p>
     </div>
 
-    <label class="flex items-start gap-2">
-      <input v-model="saveOriginal" type="checkbox" class="mt-1" data-input="save-original" />
-      <span class="flex flex-col">
-        <span>원문 저장</span>
-        <span class="text-sm text-text-muted">끄면 확인이 끝난 뒤 원문을 지워요</span>
-      </span>
-    </label>
-
-    <label class="flex items-start gap-2">
-      <input v-model="consent" type="checkbox" class="mt-1" data-input="consent" />
-      <span>자소서가 AI(외부 LLM)로 보내져요. 결과는 나만 봐요</span>
-    </label>
-    <p v-if="fieldErrors.consent" class="m-0 text-sm text-danger" data-hint="consent">
-      {{ fieldErrors.consent }}
-    </p>
+    <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
+      <div class="flex min-w-0 flex-col">
+        <label class="flex min-h-11 cursor-pointer items-center gap-3">
+          <input
+            v-model="consent"
+            type="checkbox"
+            class="size-5 shrink-0 accent-primary"
+            data-input="consent"
+          />
+          <span>자소서가 AI(외부 LLM)로 보내져요. 결과는 나만 봐요</span>
+        </label>
+        <p v-if="fieldErrors.consent" class="m-0 ps-8 text-sm text-danger" data-hint="consent">
+          {{ fieldErrors.consent }}
+        </p>
+        <label class="flex min-h-11 cursor-pointer items-center gap-3">
+          <input
+            v-model="saveOriginal"
+            type="checkbox"
+            class="size-5 shrink-0 accent-primary"
+            data-input="save-original"
+          />
+          <span class="flex flex-wrap items-baseline gap-x-2">
+            <span>원문 저장</span>
+            <span class="text-sm text-text-muted">끄면 확인이 끝난 뒤 원문을 지워요</span>
+          </span>
+        </label>
+      </div>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 max-sm:w-full">
+        <AiRemainingNote id="cover-letter-remaining" kind="COVER_LETTER" fresh />
+        <BaseButton
+          class="max-sm:w-full"
+          :loading="submitting"
+          :disabled="!canSubmit"
+          aria-describedby="cover-letter-remaining"
+          data-action="submit"
+          @click="emit('submit')"
+        >
+          확인하기
+        </BaseButton>
+      </div>
+    </div>
 
     <p class="m-0 text-sm text-text-muted" data-notice="limits">
       AI 확인은 틀릴 수 있어요. 문장을 고쳐 주거나 대신 쓰지 않아요
     </p>
-
-    <div class="flex flex-col items-start gap-2">
-      <BaseButton
-        :loading="submitting"
-        :disabled="!canSubmit"
-        aria-describedby="cover-letter-remaining"
-        data-action="submit"
-        @click="emit('submit')"
-      >
-        확인하기
-      </BaseButton>
-      <AiRemainingNote id="cover-letter-remaining" kind="COVER_LETTER" fresh />
-    </div>
   </div>
 </template>

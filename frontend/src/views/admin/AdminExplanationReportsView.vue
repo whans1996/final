@@ -28,9 +28,9 @@ const totalReports = computed(() =>
 const percent = (rate) => `${Math.round(rate * 1000) / 10}%`
 
 // 시안 Q-Settings-Admin 표: 둥근 1px 선 상자, 머리 줄은 surface-2 바탕의 작은 글자 (NU-1h AC-H3)
-const CELL = 'border-t border-border px-5 py-3 text-left align-middle'
-const HEAD = 'bg-surface-2 px-5 py-2.5 text-left text-xs font-semibold text-text-muted'
-const TABLE_BOX = 'overflow-x-auto rounded-md border border-border bg-surface'
+const CELL = 'border-t border-border px-5 py-3 text-left whitespace-nowrap align-middle'
+const HEAD = 'px-5 py-3 text-left text-sm font-semibold whitespace-nowrap text-text-muted'
+const TABLE_BOX = 'overflow-x-auto rounded-md bg-surface px-2 py-2 sm:px-3'
 
 async function load() {
   const request = latest.begin()
@@ -60,13 +60,13 @@ onMounted(load)
     <!-- NU-1h AC-H3: 신고 3종이 같은 탭 머리를 쓴다 (탭 = RouterLink, 라우트 그대로) -->
     <ReportTabs />
     <header class="flex flex-col gap-3">
-      <h2 class="m-0 text-xl">설명 신고·수준 지표</h2>
-      <p class="m-0 max-w-[44em] text-base text-text-muted">
+      <h2 class="m-0 text-lg font-bold">설명 신고·수준 지표</h2>
+      <p class="m-0 max-w-[52em] text-text-muted">
         수준별로 만든 설명 묶음과 "틀렸어요" 신고를 봐요. 수준 안 맞음 비율은 "수준이 안 맞아요"
         신고가 하나라도 있는 묶음의 비율이에요.
       </p>
       <div
-        class="inline-flex gap-1 self-start rounded-sm bg-surface-2 p-1"
+        class="flex w-max max-w-full gap-0.5 overflow-x-auto rounded-full bg-field p-1"
         role="group"
         aria-label="기간"
       >
@@ -74,7 +74,7 @@ onMounted(load)
           v-for="period in PERIODS"
           :key="period"
           type="button"
-          class="min-h-11 min-w-16 cursor-pointer rounded-sm border-0 bg-transparent text-sm text-text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-pressed:bg-surface aria-pressed:font-bold aria-pressed:text-text aria-pressed:shadow-[inset_0_0_0_1.5px_var(--color-evidence)]"
+          class="min-h-11 cursor-pointer rounded-full border-0 bg-transparent px-5 text-sm font-semibold text-text transition-colors hover:bg-primary-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary aria-pressed:bg-ink aria-pressed:text-bg"
           :aria-pressed="period === days ? 'true' : 'false'"
           :data-days="period"
           @click="choose(period)"
@@ -91,7 +91,7 @@ onMounted(load)
         </p>
 
         <section class="flex flex-col gap-3" data-section="level-stats">
-          <h3 class="m-0 text-lg">수준별</h3>
+          <h3 class="m-0 text-lg font-bold">수준별</h3>
           <div :class="TABLE_BOX">
             <table class="w-full border-collapse text-sm">
               <thead>
@@ -131,7 +131,7 @@ onMounted(load)
                         aria-hidden="true"
                       >
                         <span
-                          class="block h-full rounded-full bg-evidence"
+                          class="block h-full rounded-full bg-primary"
                           :style="{
                             width: `${Math.min(100, Math.round(row.levelMismatchRate * 100))}%`,
                           }"
@@ -148,8 +148,8 @@ onMounted(load)
           </div>
         </section>
 
-        <section class="mt-6 flex flex-col gap-3" data-section="switch-stats">
-          <h3 class="m-0 text-lg">수준 전환 방향</h3>
+        <section class="mt-2 flex flex-col gap-3" data-section="switch-stats">
+          <h3 class="m-0 text-lg font-bold">수준 전환 방향</h3>
           <p v-if="!stats.switches.length" class="text-sm text-text-muted">
             이 기간에 만든 수준 전환이 없어요
           </p>

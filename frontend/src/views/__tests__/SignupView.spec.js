@@ -4,11 +4,7 @@ import SignupView from '@/views/SignupView.vue'
 import * as authApi from '@/api/auth'
 import { useAuthStore } from '@/stores/auth'
 import { routes } from '@/router'
-import {
-  REDUCED,
-  mockMatchMedia,
-  restoreBrowserMocks,
-} from '@/components/motion/__tests__/motionEnv'
+import { restoreBrowserMocks } from '@/components/motion/__tests__/motionEnv'
 import { apiError, fill, mountAt, submit } from './viewTestUtils'
 
 vi.mock('@/api/auth')
@@ -276,12 +272,7 @@ describe('SignupView 물음길 모양 (NU-1h AC-H2)', () => {
   })
   afterEach(restoreBrowserMocks)
 
-  const states = (wrapper) =>
-    wrapper.findAll('[data-step]').map((s) => s.attributes('data-step-state'))
-  const fills = (wrapper) =>
-    wrapper.findAll('[data-role="step-fill"]').map((f) => f.classes('scale-y-100'))
-
-  it('NU1h AC-H2 셸 없는 2단(bare)이고 칸이 초대 코드→이메일→비밀번호→닉네임→동의 길 위에 놓인다', async () => {
+  it('NU1h AC-H2 셸 없는 2단(bare)이고 칸이 초대 코드→이메일→비밀번호→닉네임→동의 순서로 놓인다', async () => {
     expect(routes.find((r) => r.name === 'signup').meta.layout).toBe('bare')
     const { wrapper } = await mountAt(SignupView, '/signup')
     await flushPromises()
@@ -295,46 +286,12 @@ describe('SignupView 물음길 모양 (NU-1h AC-H2)', () => {
       'nickname',
       'consent',
     ])
-    // 마지막 칸 아래에는 잇는 선이 없다. 점·선은 장식
-    expect(wrapper.findAll('[data-role="step-fill"]')).toHaveLength(4)
-    wrapper
-      .findAll('[data-role="step-dot"]')
-      .forEach((dot) => expect(dot.attributes('aria-hidden')).toBe('true'))
-    expect(wrapper.findAll('[data-role="signup-flow"] li')).toHaveLength(4)
+    expect(wrapper.find('[data-role="auth-aside"]').exists()).toBe(true)
+    expect(wrapper.get('h1').text()).toBe('내 코드를 설명하러 가요')
     // 그대로 둔 선택자
     expect(wrapper.find('[data-role="terms-link"]').exists()).toBe(true)
     expect(wrapper.find('#signup-submit-missing[data-message="submit-missing"]').exists()).toBe(
       true,
     )
-  })
-
-  it('NU1h AC-H2 연출: 칸에 포커스하면 그 칸까지 길이 따라 내려간다 (지나온 칸은 채움, 지금 칸은 current)', async () => {
-    mockMatchMedia({})
-    const { wrapper } = await mountAt(SignupView, '/signup')
-    await flushPromises()
-
-    // FR-1b AC20: 수준 칸이 빠져 다섯 칸이다
-    expect(states(wrapper)).toEqual(['current', 'todo', 'todo', 'todo', 'todo'])
-    expect(fills(wrapper)).toEqual([false, false, false, false])
-
-    await wrapper.find('input[name="password"]').trigger('focusin')
-    expect(states(wrapper)).toEqual(['done', 'done', 'current', 'todo', 'todo'])
-    expect(fills(wrapper)).toEqual([true, true, false, false])
-    expect(wrapper.find('[data-role="step-fill"]').classes()).toContain('transition-transform')
-
-    await wrapper.find('input[name="agreeTerms"]').trigger('focusin')
-    expect(states(wrapper)).toEqual(['done', 'done', 'done', 'done', 'current'])
-  })
-
-  it('NU1h AC-H2 동작 줄이기면 길이 움직이지 않고 끝 상태로 바로 바뀐다', async () => {
-    mockMatchMedia(REDUCED)
-    const { wrapper } = await mountAt(SignupView, '/signup')
-    await flushPromises()
-
-    await wrapper.find('input[name="nickname"]').trigger('focusin')
-    expect(fills(wrapper)).toEqual([true, true, true, false])
-    wrapper
-      .findAll('[data-role="step-fill"]')
-      .forEach((f) => expect(f.classes()).not.toContain('transition-transform'))
   })
 })

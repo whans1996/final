@@ -21,6 +21,7 @@ import {
   UserSearch,
   Users,
 } from 'lucide-vue-next'
+import WayIcon from '@/components/shell/WayIcon.vue'
 
 export const NAV_ICONS = {
   LayoutDashboard,
@@ -41,6 +42,7 @@ export const NAV_ICONS = {
   Compass,
   UserSearch,
   Newspaper,
+  Way: WayIcon,
 }
 
 /** 아이콘 이름을 Lucide 컴포넌트로 바꾼다. 모르는 이름·빈 값은 Circle */

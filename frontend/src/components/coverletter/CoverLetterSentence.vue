@@ -17,18 +17,18 @@ const def = computed(() => labelDef(props.sentence.label))
 
 <template>
   <li
-    class="border-b border-border border-l-[3px]"
-    :class="selected ? 'border-l-text bg-primary-soft' : 'border-l-transparent'"
+    class="overflow-hidden rounded-sm transition-colors"
+    :class="selected ? 'bg-primary-soft' : 'hover:bg-field'"
     :aria-current="selected ? 'true' : undefined"
     :data-sentence="sentence.no"
   >
     <button
       type="button"
-      class="flex w-full items-start gap-3 px-3 py-3 text-start text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-text"
+      class="flex w-full items-start gap-3 rounded-sm px-4 py-4 text-start text-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary max-sm:flex-wrap"
       data-action="select"
       @click="emit('select', sentence.no)"
     >
-      <span class="w-6 shrink-0 font-mono text-xs text-text-muted">{{ sentence.no }}</span>
+      <span class="w-5 shrink-0 font-num text-sm leading-7 text-text-muted">{{ sentence.no }}</span>
       <span class="flex min-w-0 flex-1 flex-col gap-1">
         <span
           class="wrap-anywhere"

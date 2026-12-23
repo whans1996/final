@@ -160,7 +160,7 @@ describe('AdminQuizReportsView (NU-1h AC-H3)', () => {
     const current = wrapper.find('nav[aria-label="신고 종류"] a[aria-current="page"]')
     expect(current.text()).toBe('퀴즈 신고')
     expect(wrapper.find('h2').text()).toBe('퀴즈 신고')
-    expect(rows(wrapper)[0].classes()).toEqual(expect.arrayContaining(['rounded-md', 'border']))
+    expect(rows(wrapper)[0].classes()).toEqual(expect.arrayContaining(['rounded-md', 'bg-surface']))
   })
 
   it('NU1h AC-H3 목록이 들어오면 표시된 정답에 빨간 펜 동그라미를 한 번 그린다', async () => {

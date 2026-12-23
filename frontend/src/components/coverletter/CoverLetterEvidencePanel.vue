@@ -15,15 +15,19 @@ defineProps({
 
 <template>
   <section
-    class="flex flex-col gap-3 border border-border bg-surface px-4 py-4"
+    class="flex flex-col gap-4 rounded-md bg-surface p-5 sm:p-7"
     aria-live="polite"
     data-section="evidence-panel"
   >
-    <h3 class="m-0 flex flex-wrap items-baseline gap-2 text-base">
-      <span class="font-mono text-xs text-text-muted">{{ sentence.no }}번 문장</span>
+    <h3 class="m-0 flex flex-wrap items-baseline gap-2 text-lg leading-snug font-bold">
+      <span class="font-num text-sm font-normal text-text-muted">{{ sentence.no }}번 문장</span>
       <span class="min-w-0 wrap-anywhere">{{ sentence.claim }}</span>
     </h3>
-    <EvidenceMark :kind="labelDef(sentence.label).kind" :label="labelDef(sentence.label).label" />
+    <EvidenceMark
+      class="self-start"
+      :kind="labelDef(sentence.label).kind"
+      :label="labelDef(sentence.label).label"
+    />
 
     <p v-if="sentence.warning" class="m-0 text-sm text-warning wrap-anywhere" data-warning>
       {{ warningText(sentence.warning) }}
@@ -33,6 +37,7 @@ defineProps({
       v-if="sentence.evidence.length"
       :evidence="sentence.evidence"
       :analysis-id="analysisId"
+      panel
     />
     <p v-else class="m-0 text-sm text-text-muted" data-message="no-evidence">
       {{
@@ -48,7 +53,7 @@ defineProps({
         v-for="concept in sentence.concepts"
         :key="concept.id"
         :to="{ name: 'concept-detail', params: { id: concept.id } }"
-        class="rounded-sm border border-border px-2 py-0.5 text-xs font-semibold text-text no-underline hover:bg-primary-soft"
+        class="inline-flex min-h-11 items-center rounded-full bg-primary-soft px-4 text-sm font-semibold text-primary no-underline transition-colors hover:bg-primary hover:text-on-solid focus-visible:outline-2 focus-visible:outline-primary"
         :data-concept="concept.id"
         >{{ concept.name }}</RouterLink
       >

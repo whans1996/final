@@ -27,19 +27,14 @@ function isCurrent(tab) {
     <nav aria-label="관리 메뉴" data-role="admin-tabs">
       <ul
         v-if="tabs.length > 0"
-        class="m-0 flex list-none flex-wrap gap-x-1 border-b border-border p-0"
+        class="m-0 flex w-fit max-w-full list-none flex-wrap gap-0.5 rounded-md bg-surface p-1"
       >
         <li v-for="tab in tabs" :key="tab.to.name" class="shrink-0">
           <RouterLink
             :to="tab.to"
             :aria-current="isCurrent(tab) ? 'page' : undefined"
             :data-admin-tab="tab.to.name"
-            :class="[
-              '-mb-px flex min-h-11 items-center border-b-2 px-3 text-sm whitespace-nowrap no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-10',
-              isCurrent(tab)
-                ? 'border-text font-bold text-text'
-                : 'border-transparent text-text-muted hover:text-text',
-            ]"
+            class="flex min-h-11 items-center rounded-full px-5 text-sm font-semibold whitespace-nowrap text-text no-underline transition-colors hover:bg-primary-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary aria-[current=page]:bg-ink aria-[current=page]:text-bg"
           >
             {{ tab.label }}
           </RouterLink>

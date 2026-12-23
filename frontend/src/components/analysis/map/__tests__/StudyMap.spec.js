@@ -133,12 +133,13 @@ describe('StudyMap 선 얽힘 줄이기 (UX-3)', () => {
     expect(w.get('.sr-only').text()).toContain('stores/auth.js → api/auth.js')
   })
 
-  it('UX-3 거꾸로 가는 선(라우터 → 화면)은 점선이고 범례에 점선 뜻이 보인다', () => {
+  it('UX-3 거꾸로 가는 선(라우터 → 화면)은 점선이고 범례에 점선 뜻이 보인다', async () => {
     const w = mount(StudyMap, { props: { structure: linked } })
     const back = edge(w, 3, 1)
     expect(back.attributes('data-kind')).toBe('back')
     expect(back.get('path').attributes('stroke-dasharray')).toBe('6 4')
     expect(edge(w, 1, 4).get('path').attributes('stroke-dasharray')).toBeUndefined()
+    await w.get('[data-role="legend-fold"] button').trigger('click')
     expect(w.find('[data-role="legend-back"]').exists()).toBe(true)
   })
 
@@ -154,6 +155,27 @@ describe('StudyMap 선 얽힘 줄이기 (UX-3)', () => {
 
     await w.get('[data-study-node="4"]').trigger('mouseleave')
     expect(w.findAll('[data-state="normal"]')).toHaveLength(3)
+  })
+
+  it('UX-17 파일마다 하는 일을 상자와 지도 아래에 보이고, 올린 파일의 부르는 곳·불리는 곳을 알린다', async () => {
+    const structure = {
+      ...linked,
+      nodes: linked.nodes.map((n) =>
+        n.fileId === 4
+          ? { ...n, role: '요청을 처음 받는 곳', summary: '주소를 보고 나눠요.\n- 둘째 줄' }
+          : n,
+      ),
+    }
+    const w = mount(StudyMap, { props: { structure } })
+    expect(w.get('[data-study-node="4"] [data-field="node-dir"]').text()).toBe(
+      '요청을 처음 받는 곳',
+    )
+    await w.get('[data-study-node="4"]').trigger('mouseenter')
+    const told = w.get('[data-section="study-told"]')
+    expect(told.attributes('data-told')).toBe('4')
+    expect(told.text()).toContain('주소를 보고 나눠요.')
+    expect(told.text()).not.toContain('둘째 줄')
+    expect(told.text()).toContain('이 파일을 부르는 곳')
   })
 
   it('UX-3 옆 패널에 연 파일이 있으면 그 파일의 선을 강조하고, 키보드 초점도 같다', async () => {

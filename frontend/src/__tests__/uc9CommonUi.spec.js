@@ -13,7 +13,7 @@ import baseButtonSource from '@/components/common/BaseButton.vue?raw'
 import guestShellSource from '@/layouts/GuestShell.vue?raw'
 import commonCodeBlockSource from '@/components/common/CodeBlock.vue?raw'
 import conceptCodeBlockSource from '@/components/concept/CodeBlock.vue?raw'
-import appHeaderSource from '@/components/shell/AppHeader.vue?raw'
+import paletteButtonSource from '@/components/shell/CommandPaletteButton.vue?raw'
 import themeToggleSource from '@/components/shell/ThemeToggle.vue?raw'
 import bellSource from '@/components/notification/NotificationBell.vue?raw'
 import navDrawerSource from '@/components/shell/NavDrawer.vue?raw'
@@ -37,26 +37,28 @@ describe('UC-9 셸·공통 부품', () => {
   })
 
   it('UC-9 AC8 셸 아이콘 버튼과 sm 버튼은 640px 미만에서 44px이다', () => {
+    // UX-17: 헤더 단추(찾기·테마·알림·내 메뉴·햄버거)와 BaseButton sm은 어느 폭에서나 44px
     for (const source of [
-      appHeaderSource,
+      paletteButtonSource,
       themeToggleSource,
       bellSource,
-      navDrawerSource,
-      memberDrawerSource,
-      threadListSource,
+      userMenuSource,
       guestShellSource,
     ]) {
+      expect(source).toMatch(/size-11/)
+      expect(source).not.toMatch(/sm:size-9/)
+    }
+    for (const source of [navDrawerSource, memberDrawerSource, threadListSource]) {
       expect(source).toMatch(/size-11 [^"']*sm:size-9/)
     }
-    expect(userMenuSource).toMatch(/h-11 [^"]*sm:h-9/)
     // UX-12: 고정 높이 대신 최소 높이 (긴 글이 두 줄이 되어도 넘치지 않게)
-    expect(baseButtonSource).toMatch(/sm: 'min-h-11 [^']*sm:min-h-9/)
+    expect(baseButtonSource).toMatch(/sm: 'min-h-11 /)
   })
 
   it('UC-9 AC8 코드 복사 버튼은 키보드 포커스 테두리가 있다', () => {
     for (const source of [commonCodeBlockSource, conceptCodeBlockSource]) {
       expect(source).toMatch(/data-action="copy-code"/)
-      expect(source).toMatch(/hover:bg-(?:bg|night-2) focus-visible:outline-2/)
+      expect(source).toMatch(/focus-visible:outline-2/)
     }
   })
 
@@ -94,7 +96,7 @@ describe('UC-9 셸·공통 부품', () => {
   it('UC-9 AC9 설정·프로젝트 화면 제목은 메뉴·탭 제목과 같다', () => {
     const titleOf = (path) => routes.find((r) => r.path === path)?.meta?.title
     expect(titleOf('/me/settings')).toBe('설정')
-    expect(settingsSource).toMatch(/<h1>설정<\/h1>/)
-    expect(projectListSource).toMatch(/<h1>저장소별 버전<\/h1>/)
+    expect(settingsSource).toMatch(/<h1[^>]*>설정<\/h1>/)
+    expect(projectListSource).toMatch(/<h1[^>]*>저장소별 버전<\/h1>/)
   })
 })

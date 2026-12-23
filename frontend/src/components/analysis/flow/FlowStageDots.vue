@@ -1,13 +1,14 @@
 <script setup>
-// UX-8 AC24 흐름 목록 행의 4단계 점 (읽기·확인·내 말로·면접). 모양(StateIcon)과 글자로 끝남을 말한다 (색만으로 알리지 않는다).
+// UX-8 AC24 흐름 목록 행의 4단계 길 (읽기·확인·내 말로·면접, 시안 Learn). 채운 역 = 끝남, 빈 역 = 남음. 글자는 aria-label로도 말한다.
 import { computed } from 'vue'
-import StateIcon from '@/components/common/StateIcon.vue'
 import { FLOW_STAGES, stagesDone } from './flowStages'
 
 const props = defineProps({
   progress: { type: Object, default: null },
   /** 비주인은 읽기만 (AC33) */
   readOnly: { type: Boolean, default: false },
+  /** 지금 이어 갈 흐름이면 길이 주황, 아니면 잉크 */
+  now: { type: Boolean, default: false },
 })
 
 const items = computed(() => {
@@ -21,16 +22,33 @@ const summary = computed(
 </script>
 
 <template>
-  <span class="inline-flex items-center gap-1.5" data-role="stage-dots" :aria-label="summary">
+  <span class="flex w-full min-w-0" data-role="stage-dots" role="img" :aria-label="summary">
     <span
-      v-for="s in items"
+      v-for="(s, i) in items"
       :key="s.key"
-      class="inline-flex items-center gap-0.5 text-xs text-text-muted"
+      class="relative flex min-w-0 flex-1 flex-col items-center gap-1 text-xs text-text-muted"
       aria-hidden="true"
       :data-stage-dot="s.key"
       :data-done="s.done ? 'true' : 'false'"
     >
-      <StateIcon :state="s.done ? 'done' : 'todo'" class="size-3.5" />{{ s.label }}
+      <span
+        v-if="i > 0"
+        class="absolute top-2 right-1/2 h-2 w-full"
+        :class="s.done ? (now ? 'bg-way' : 'bg-ink') : 'bg-rail'"
+      />
+      <span
+        class="relative z-1 size-6 rounded-full border-[5px]"
+        :class="
+          s.done
+            ? now
+              ? 'border-way bg-way'
+              : 'border-ink bg-ink'
+            : now && (i === 0 || items[i - 1].done)
+              ? 'border-way bg-surface'
+              : 'border-rail bg-surface'
+        "
+      />
+      {{ s.label }}
     </span>
   </span>
 </template>

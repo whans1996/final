@@ -77,7 +77,7 @@ const item = (wrapper, id) => wrapper.find(`[data-plan-id="${id}"]`)
 /** 항목이 완료(DONE)로 흐리게 보이는지: 상태 속성과 카드 흐림을 함께 본다 */
 const isDimmedDone = (wrapper, id) =>
   item(wrapper, id).attributes('data-status') === 'DONE' &&
-  item(wrapper, id).get('[data-role="plan-card"]').classes().includes('opacity-55')
+  item(wrapper, id).get('[data-role="plan-card"]').classes().includes('opacity-75')
 
 describe('ReviewPlanView (F-15 SC-11)', () => {
   beforeEach(() => {
@@ -111,10 +111,7 @@ describe('ReviewPlanView (F-15 SC-11)', () => {
     ])
 
     const days = wrapper.findAll('[data-date]')
-    expect(days.map((d) => d.find('h2').text())).toEqual([
-      '11월 20일 (금) · 오늘',
-      '11월 22일 (일)',
-    ])
+    expect(days.map((d) => d.find('h2').text())).toEqual(['오늘 11월 20일', '일요일 11월 22일'])
     expect(days[0].findAll('[data-plan-id]')).toHaveLength(2)
     expect(item(wrapper, 3).find('[data-reason]').text()).toBe('직접')
     expect(item(wrapper, 4).find('[data-reason]').text()).toBe('찜')

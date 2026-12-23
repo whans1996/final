@@ -55,10 +55,10 @@ describe('WrongNoteItem 근거 링크·틀린 횟수 (NU-3 AC5)', () => {
     endLine: 32,
   }
 
-  it('AC5 evidence가 있으면 "이 문항 다시 풀기" 옆에 근거 링크가 있다', () => {
+  it('AC5 evidence가 있으면 해설 아래에 근거 링크가, 문항 위에 "이 문항 다시 풀기"가 있다 (UX-17)', () => {
     const wrapper = mountItem({ evidence: EVIDENCE })
     const actions = wrapper.get('[data-role="wrong-actions"]')
-    expect(actions.find('[data-action="retry-quiz"]').exists()).toBe(true)
+    expect(wrapper.find('[data-action="retry-quiz"]').exists()).toBe(true)
     const link = actions.get('[data-action="open-evidence"]')
     expect(link.text()).toContain('StudyService.java:31–32')
     const to = wrapper

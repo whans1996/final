@@ -147,12 +147,12 @@ function evidenceTitle(e) {
 
 <template>
   <section
-    class="flex flex-col gap-3"
+    class="flex flex-col gap-4 rounded-md bg-surface p-5 sm:p-7"
     aria-labelledby="cover-letter-interview-title"
     data-section="cover-letter-interview"
     :data-question-status="status ?? 'NONE'"
   >
-    <h3 id="cover-letter-interview-title" class="m-0 text-lg font-semibold">
+    <h3 id="cover-letter-interview-title" class="m-0 text-lg font-bold">
       자소서 ↔ 코드 ↔ 면접 답변
     </h3>
 

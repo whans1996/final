@@ -282,11 +282,11 @@ describe('AdminSignupInvitesView (NU-1h AC-H3)', () => {
     return wrapper.find('[data-role="new-invite-code-text"]')
   }
 
-  it('NU1h AC-H3 만들기는 카드 폼이고 목록은 1px 선 표다 (data-form·data-field·data-action 그대로)', async () => {
+  it('NU1h AC-H3 만들기는 카드 폼이고 목록은 표다 (data-form·data-field·data-action 그대로)', async () => {
     const { wrapper } = await mountView()
 
     const card = wrapper.find('section[aria-labelledby="create-invite-title"]')
-    expect(card.classes()).toEqual(expect.arrayContaining(['rounded-md', 'border', 'bg-surface']))
+    expect(card.classes()).toEqual(expect.arrayContaining(['rounded-md', 'bg-surface']))
     expect(card.find('form[data-form="create-invite"]').exists()).toBe(true)
     for (const field of ['label', 'maxUses', 'validDays']) {
       expect(card.find(`[data-field="${field}"]`).exists()).toBe(true)
