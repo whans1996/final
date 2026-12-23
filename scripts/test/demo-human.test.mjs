@@ -55,6 +55,8 @@ test('DM1 AC4 실제 시간 요약: 장면별·합계, 3분 45초~4분 15초 안
   assert.match(s.text, /2 분석 시작 214s \/ 예산 215s \(넘김\)/);
   assert.match(s.text, /합계 3:59 \(목표 4:00, 범위 안\)/);
   assert.equal(timingSummary([{ no: 1, name: 'x', budgetSec: 1, sec: TOTAL_RANGE_SEC[1] + 1 }]).within, false);
+  // 동작 시간(머무는 시간을 뺀 것)이 있으면 함께 적는다: 장면 예산을 정할 때 본다
+  assert.match(timingSummary([{ no: 7, name: '면접', budgetSec: 65, sec: 65, bodySec: 52.3, skipped: false }]).text, /7 면접 65s \/ 예산 65s \(동작 52\.3s\)/);
 });
 
 /** 가짜 페이지: 마우스·대기만 기록 */

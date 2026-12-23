@@ -93,7 +93,7 @@ async function why(h, page, ctx) {
   await h.moveTo(300, 300);
   await h.click(quiz.locator('[data-answer=right]'));
   await page.locator('[data-role=way-hero][data-state=hit]').waitFor();
-  await h.dwell(8_000);
+  await h.dwell(7_000);
   await h.optional('첫 화면 내리기', async () => {
     await h.scroll(840);
     await h.dwell(3_000);
@@ -101,11 +101,21 @@ async function why(h, page, ctx) {
   });
 }
 
-/** 장면 2: 로그인 → 내 길 → 새 분석에 저장소 주소. 요청은 누르지 않는다 (AI 요금 없음) */
+/**
+ * 장면 2: 로그인 → 내 길 → 새 분석에 저장소 주소. 요청은 누르지 않는다 (AI 요금 없음).
+ * 시연 창은 새 브라우저라 끝난 분석이 둘 이상이면 내 길이 프로젝트부터 묻는다: 시연 저장소를 골라 길이 보이게 한다
+ */
 async function start(h, page, ctx) {
   await ensureLogin(h, page, ctx);
   await page.locator('section[data-section=today-panel]').waitFor();
-  await h.dwell(6_000);
+  const repo = String(ctx.url || '').replace(/\/+$/, '').split('/').pop();
+  const mine = page.locator('[data-action=choose-project]').filter({ hasText: repo });
+  if (repo && (await appears(mine, 1_500))) {
+    await h.dwell(1_500);
+    await h.click(mine);
+    await appears(page.locator('section[data-section=continue-card]'), 5_000);
+    await h.dwell(4_500);
+  } else await h.dwell(6_000);
   await h.click(page.locator('[data-action=dashboard-new-analysis], [data-action=new-analysis]'));
   await h.click(page.locator('input[name=source][value=URL]'));
   await h.type(page.locator('input[name=sourceUrl]'), ctx.url);
@@ -183,14 +193,14 @@ async function check(h, page, ctx) {
   if (!(await seen(choice)) && (await seen(again))) await h.click(again);
   await choice.first().waitFor();
   for (let i = 0; i < 2; i++) {
-    await h.dwell(4_000);
+    await h.dwell(3_000);
     const pick = panel.locator(`[data-choice="${(ctx.picks?.[i] ?? 1) - 1}"]`).filter({ visible: true });
     await h.click((await seen(pick)) ? pick : choice);
     await h.dwell(1_200);
     const next = panel.locator('[data-action=one-next]').filter({ visible: true });
     await h.click(next); // 확인하기
     await panel.locator('[data-result]').first().waitFor();
-    await h.dwell(4_000);
+    await h.dwell(3_500);
     if (i === 1 || !(await seen(next))) break;
     let moved = false;
     await h.optional('확인 두 번째 문제', async () => {
@@ -265,7 +275,15 @@ async function interview(h, page, ctx) {
   if (!(await seen(panel.locator('[data-latest][data-status=DONE]')))) {
     return openEarlierResult(h, panel, ctx, 'AI 채점이 늦어');
   }
+  // 내 말 ↔ 내 코드: 시연에서 가장 보여 주고 싶은 화면이라 판정을 읽고 근거를 천천히 내려 본다
   await latest.scrollIntoViewIfNeeded();
+  await h.dwell(4_000);
+  for (const name of ['채점 근거 내려 보기', '채점 근거 더 내려 보기']) {
+    await h.optional(name, async () => {
+      await h.scroll(380);
+      await h.dwell(3_500);
+    });
+  }
 }
 
 /** 장면 8: 길 완성 → 복습 → 내 길로 돌아와 루프를 닫는다 */
@@ -294,14 +312,14 @@ async function finish(h, page, ctx) {
   await page.locator('section[data-section=today-panel]').waitFor();
 }
 
-/** 합계 240초 (spec 7절 표) */
+/** 합계 240초 (spec 7절 표). 12-24: 채점 결과를 볼 시간이 없어 장면 7을 50→65초로, 그만큼 장면 1·3·5에서 5초씩 줄였다 */
 export const LOOP_PLAN = [
-  { no: 1, name: '랜딩: 왜? 문제', budgetSec: 30, body: why },
+  { no: 1, name: '랜딩: 왜? 문제', budgetSec: 25, body: why },
   { no: 2, name: '시작: 내 길·새 분석', budgetSec: 30, body: start },
-  { no: 3, name: '지도 걷기', budgetSec: 30, body: map },
+  { no: 3, name: '지도 걷기', budgetSec: 25, body: map },
   { no: 4, name: '읽기', budgetSec: 30, body: read },
-  { no: 5, name: '개념 카드', budgetSec: 20, body: concept },
+  { no: 5, name: '개념 카드', budgetSec: 15, body: concept },
   { no: 6, name: '확인', budgetSec: 25, body: check },
-  { no: 7, name: '면접: 말로 답하기', budgetSec: 50, body: interview },
+  { no: 7, name: '면접: 말로 답하기', budgetSec: 65, body: interview },
   { no: 8, name: '길 완성·복습·내 길', budgetSec: 25, body: finish },
 ];
