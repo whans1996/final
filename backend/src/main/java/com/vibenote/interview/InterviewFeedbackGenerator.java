@@ -93,14 +93,16 @@ public class InterviewFeedbackGenerator {
                         Objects.requireNonNullElse(
                                 answer.getFollowUpQuestion(), question.get().getQuestion());
                 InterviewMatch match =
-                        matchService
-                                .match(
-                                        answer,
-                                        asked,
-                                        analysisId,
-                                        analysis.getLevel(),
-                                        coverLetterSentence(question.get()))
-                                .orElse(null);
+                        FeedbackAgreement.apply(
+                                matchService
+                                        .match(
+                                                answer,
+                                                asked,
+                                                analysisId,
+                                                analysis.getLevel(),
+                                                coverLetterSentence(question.get()))
+                                        .orElse(null),
+                                parsed.get().conceptErrors());
                 saveService.complete(answerId, analysisId, parsed.get(), attempt, match);
             } else {
                 log.warn("면접 답 {}: 형식 오류가 두 번 나 FAILED", answerId);

@@ -28,6 +28,9 @@ test('UX-17 형식을 지키지 못한 답과 틀린 답을 따로 센다', () =
   const s = scoreInterview([wrong, row({ feedback: null })]);
   assert.equal(s['형식을 지킨 비율'], 0.5);
   assert.equal(s['틀린 답의 오류를 찾은 비율'], 0);
+  assert.equal(s['틀린 답의 주장을 모두 코드에서 확인됐다고 한 수'], 0);
+  const agreed = { ...wrong, match: { ...wrong.match, claims: [{ verdict: 'SUPPORTED' }] } };
+  assert.equal(scoreInterview([agreed])['틀린 답의 주장을 모두 코드에서 확인됐다고 한 수'], 1);
   assert.match(formatTable(['a'], [s]), /\| 형식을 지킨 비율 \| 50\.0% \|/);
 });
 

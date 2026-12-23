@@ -7,7 +7,8 @@
     {
       "quote": "트랜잭션이 걸려 있으면 어떤 예외든 모두 되돌아갑니다",
       "correction": "@Transactional은 기본으로 RuntimeException과 Error일 때만 되돌립니다. 체크 예외까지 되돌리려면 rollbackFor를 지정해야 합니다.",
-      "conceptId": null
+      "conceptId": null,
+      "kind": "WRONG"
     }
   ],
   "missedConceptIds": [],

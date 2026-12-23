@@ -10,11 +10,12 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["quote", "correction", "conceptId"],
+        "required": ["quote", "correction", "conceptId", "kind"],
         "properties": {
           "quote": { "type": "string" },
           "correction": { "type": "string" },
-          "conceptId": { "type": ["integer", "null"] }
+          "conceptId": { "type": ["integer", "null"] },
+          "kind": { "type": "string", "enum": ["WRONG", "INCOMPLETE", "STYLE"] }
         }
       }
     },

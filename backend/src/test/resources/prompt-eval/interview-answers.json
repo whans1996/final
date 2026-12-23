@@ -759,7 +759,7 @@
       "category": "STRUCTURE",
       "file": "src/main/java/com/vibenote/follow/FollowService.java",
       "start": "public FollowStatusResponse follow(",
-      "lines": 27,
+      "lines": 23,
       "question": "이미 팔로우한 사람을 다시 팔로우하면 어떻게 되나요?",
       "keyPoints": [
         "insertIgnore라 이미 팔로우 중이면 행이 새로 생기지 않고 오류도 나지 않는다",

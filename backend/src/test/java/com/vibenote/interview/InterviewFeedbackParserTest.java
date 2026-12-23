@@ -91,6 +91,35 @@ class InterviewFeedbackParserTest {
     }
 
     @Test
+    void UX17_AC19_맞는_말에_덧붙인_설명은_개념_오류로_세지_않는다() {
+        InterviewFeedbackParser.Parsed p =
+                InterviewFeedbackParser.parse(
+                        json(
+                                """
+                                {"coveredPoints":[1,2,3],"advice":"a","conceptErrors":[
+                                  {"quote":"a","correction":"정확히는 이렇다","kind":"INCOMPLETE"},
+                                  {"quote":"b","correction":"배경부터 말했다","kind":"STYLE"}]}
+                                """),
+                        INPUT);
+        assertThat(p.conceptErrors()).isEmpty();
+        assertThat(p.grade()).isEqualTo(FeedbackGrade.GOOD);
+
+        InterviewFeedbackParser.Parsed wrong =
+                InterviewFeedbackParser.parse(
+                        json(
+                                """
+                                {"coveredPoints":[1,2,3],"advice":"a","conceptErrors":[
+                                  {"quote":"a","correction":"정확히는 이렇다","kind":"INCOMPLETE"},
+                                  {"quote":"b","correction":"반대다","kind":"WRONG"}]}
+                                """),
+                        INPUT);
+        assertThat(wrong.conceptErrors())
+                .extracting(StoredFeedback.ConceptError::correction)
+                .containsExactly("반대다");
+        assertThat(wrong.grade()).isEqualTo(FeedbackGrade.PARTIAL);
+    }
+
+    @Test
     void UX17_AC19_코드에_대해_말한_것이_없는_답에는_꼬리_질문을_하지_않는다() {
         String template =
                 """

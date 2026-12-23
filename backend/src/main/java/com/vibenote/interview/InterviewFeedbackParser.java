@@ -139,7 +139,8 @@ public final class InterviewFeedbackParser {
             if (errors.size() >= MAX_CONCEPT_ERRORS) {
                 break;
             }
-            if (!n.isObject()) {
+            // UX-17: 맞는 말에 덧붙인 설명(INCOMPLETE·STYLE)은 틀린 부분으로 보이지 않게 버린다. kind가 없는 이전 형식은 그대로 둔다
+            if (!n.isObject() || !"WRONG".equals(n.path("kind").asString("WRONG"))) {
                 continue;
             }
             String correction = string(n, "correction");

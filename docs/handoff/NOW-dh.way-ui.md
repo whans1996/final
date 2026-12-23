@@ -2,7 +2,7 @@
 
 > 레인 `way-ui`(worktree `.claude/worktrees/way-ui`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-23 13:20 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/UX-17-way-ui
+갱신: 2026-12-23 13:35 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/UX-17-way-ui
 
 ## 현재 기능
 
@@ -15,8 +15,8 @@
 - 실행 중: BE 8081(DB `vibenote_way_ui_real`), FE 5184(빌드본 `vite preview`)
 
 ## 바로 다음 할 일
-1. 면접 채점 2차 고침: `interview_feedback` `kind`, `interview_match` `reasonQuote`·`otherWay`·`whyNot`·이유 먼저 쓰기(`InterviewMatchService.whyScore`·`tradeoffScore`, 미커밋). `v3-tune`·`v3-holdout` 결과(`node scripts/interview-eval.mjs final v3-tune`)를 보고 괜찮으면 `fresh`를 한 번만 `-Pname=v2-after-fresh`(전 값 `v2-before-fresh`, 결과 행은 열지 않는다) → 산출물 08 6차 절·보고서 10·발표수치·PR 설명 갱신
-2. 화살표가 근거 줄을 가리킴(`FlowCodePointer.vue`, AC26)·독립 리뷰 지적은 커밋함 → 채점까지 커밋·push → `node scripts/codex-review.mjs 628 --request --wait` COMPLETE → 완료 표시 커밋 → 사람이 머지
+1. PR #628 push 뒤 `node scripts/codex-review.mjs 628 --request --wait` COMPLETE + `gh pr checks 628` 초록 확인 (면접 채점 2차·화살표·독립 리뷰 지적까지 커밋함. 수치는 산출물 08 1.3절 6차 "2차")
+2. 초록이면 완료 표시 커밋(WBS 04·간트 05의 UX-17 행 ✅, spec DONE) → push → 사람이 GitHub에서 머지
 3. 머지 뒤 재배포(`deploy/README.md` 9절). V91~V94는 테이블을 다시 쓰므로 서비스를 멈추고 적용한다. 발표장은 `AUTH_SIGNUP_LIMIT` 30 이상, `DEMO_TEAM_REPOS`로 팀 화면 채우기
 
 ## 막힌 점 / 결정 필요

@@ -204,7 +204,14 @@ class InterviewEvalRunner {
                             .orElse(null));
             rows.add(row);
         }
-        rows.get(0).put("match", match(llm, q, a, path, content));
+        InterviewFeedbackParser.Parsed first =
+                (InterviewFeedbackParser.Parsed) rows.get(0).get("feedback");
+        rows.get(0)
+                .put(
+                        "match",
+                        FeedbackAgreement.apply(
+                                match(llm, q, a, path, content),
+                                first == null ? List.of() : first.conceptErrors()));
         if (judge != null) {
             judge(judge, rows, input, text, round);
         }
@@ -212,7 +219,7 @@ class InterviewEvalRunner {
     }
 
     /** 점수(왜·트레이드오프)는 수준과 상관없는 프롬프트라 답마다 한 번만 잰다. */
-    private Object match(
+    private InterviewMatch match(
             LlmClient llm, InterviewQuestionRow q, JsonNode a, String path, String content) {
         AnalysisSourceService sources = mock(AnalysisSourceService.class);
         when(sources.findAllFiles(anyLong()))

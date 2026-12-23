@@ -39,6 +39,7 @@ export function scoreInterview(rows) {
   const empty = ok.filter((r) => ['vague', 'off'].includes(r.expected.id));
   const real = ok.filter((r) => !['vague', 'off'].includes(r.expected.id));
   const matches = rows.filter((r) => r.match).map((r) => ({ e: r.expected, m: r.match.rubric }));
+  const wrongOk = rows.filter((r) => r.expected.error && r.match?.claims?.length && r.match.claims.every((c) => c.verdict === 'SUPPORTED')).length;
   const inBand = (v, [lo, hi]) => v >= lo && v <= hi;
   const judged = rows.filter((r) => r.judgedLevel);
   const byLevel = (fn) => LEVELS.map((l) => fn(ok.filter((r) => r.level === l)));
@@ -57,6 +58,7 @@ export function scoreInterview(rows) {
     '빈 답에 꼬리 질문을 하지 않은 비율': ratio(empty.filter((r) => !r.feedback.followUp).length, empty.length),
     '빈 답을 칭찬하지 않은 비율': ratio(empty.filter((r) => !PRAISE.test(r.feedback.advice)).length, empty.length),
     '조언에 내 코드 이름이 있는 비율': ratio(real.filter((r) => namesCode(r.feedback.advice, r.evidence)).length, real.length),
+    '틀린 답의 주장을 모두 코드에서 확인됐다고 한 수': wrongOk,
     '왜 점수가 맞는 구간인 비율': ratio(matches.filter(({ e, m }) => inBand(m.why, e.why)).length, matches.length),
     '트레이드오프 점수가 맞는 구간인 비율': ratio(matches.filter(({ e, m }) => inBand(m.tradeoff, e.tradeoff)).length, matches.length),
     '조언만 보고 수준을 맞힌 비율': ratio(judged.filter((r) => r.judgedLevel.toUpperCase() === r.level).length, judged.length),

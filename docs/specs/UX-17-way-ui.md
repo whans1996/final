@@ -48,7 +48,7 @@
 | AC16 | 5 분석 | 대표 흐름을 고를 때 | 로그인·가입이 있으면 | 먼저 나오고, 관리자·로그아웃·비밀번호 바꾸기가 앞서지 않는다 |
 | AC17 | 5 음성 | 면접에서 음성으로 답할 때 | 녹음하면 | 질문과 코드 이름을 함께 보내 받아쓰고, 소리가 없으면 보내지 않으며, 예시 글이면 예시라고 알린다 |
 | AC18 | 6 설명 | 파일을 세 수준으로 설명할 때 | 같은 파일의 설명을 견주면 | 입문은 용어를 그 자리에서 풀고 한 줄에 한 가지만, 주니어는 메서드를 부르는 순서, 숙련은 고른 방식과 대안을 말한다. 비어 있거나 설정뿐인 파일의 이유는 지어내지 않고, 글자 "null"이 화면에 나오지 않는다 |
-| AC19 | 6 면접 | 면접 답을 채점할 때 | 답에 코드에 대한 내용이 없으면 | 꼬리 질문을 하지 않는다. 소리 나는 대로 받아쓴 코드 이름은 같은 이름으로 보고, 왜·트레이드오프 점수는 칸마다 정한 기준으로 매긴다. 맞는 말에 덧붙인 설명은 틀린 곳으로 세지 않는다. 까닭을 말하지 않았거나 주장이 모두 코드와 반대면 "왜"는 2점까지, 다른 방법을 말하지 않았으면 트레이드오프는 1점까지다 |
+| AC19 | 6 면접 | 면접 답을 채점할 때 | 답에 코드에 대한 내용이 없으면 | 꼬리 질문을 하지 않는다. 소리 나는 대로 받아쓴 코드 이름은 같은 이름으로 보고, 왜·트레이드오프 점수는 칸마다 정한 기준으로 매긴다. 맞는 말에 덧붙인 설명은 틀린 곳으로 세지 않는다. 까닭을 말하지 않았거나 주장이 모두 코드와 반대면 "왜"는 2점까지, 다른 방법을 말하지 않았으면 트레이드오프는 1점까지다. 첨삭이 틀렸다고 짚은 말을 코드 대조가 "확인됨"으로 보이지 않는다 |
 | AC20 | 6 면접 | 면접 답을 채점할 때 | 첫 문장이 물은 것에 바로 답하면 (내용이 틀려도) | "결론부터 말했다"로 본다. AI는 첫 문장의 종류만 고르고 판정은 코드가 한다 |
 | AC21 | 7 점검 | 회원이 25개 화면을 | 320·390·768·1280·1440·1920 폭으로 열면 | 글자끼리·누르는 것끼리 겹치지 않고, 화면 끝에 붙거나 밖으로 나간 글자가 없으며, 이웃한 둥근 칸은 6px 이상 떨어져 있다 |
 | AC22 | 7 점검 | 개념 카드에 그림이 있을 때 | "그림으로 보기"를 보면 | 칸·화살표가 앱의 길 모양(주황 길 + 번호)이고 카드 폭에 맞춰 가로·세로가 정해진다. 이름 붙은 화살표가 있으면 같은 번호의 한 줄 설명이 옆이나 아래에 있고, 한 줄을 가리키면 그 길만 진하게 남는다. 문법 낱말(alt·else)은 "갈림길"·"아니면"으로 보인다. 줄여도 넘치면 옆으로 밀라고 적는다 |
@@ -102,7 +102,7 @@
 | AC16 | `FlowUnitPickerTest#UX17_*` |
 | AC17 | `TranscriptionServiceTest`, `OpenAiSpeechToTextClientTest`, `VoiceAnswerRecorder.spec.js` |
 | AC18 | `FileExplainerTest#UX17_AC18_*` + 실제 LLM 전후 비교 (산출물 08 1.3절 6차) |
-| AC19 | `InterviewFeedbackParserTest#UX17_AC19_*`, `InterviewMatchServiceTest#UX17_AC19_*` + `interviewEval` 전후 비교 (산출물 08 1.3절 6차) |
+| AC19 | `InterviewFeedbackParserTest#UX17_AC19_*`, `InterviewMatchServiceTest#UX17_AC19_*`, `FeedbackAgreementTest` + `interviewEval` 전후 비교 (산출물 08 1.3절 6차) |
 | AC20 | `InterviewFeedbackParserTest#UX17_AC20_*` + `interviewEval` 전후 비교 |
 | AC24 | `AppHeader.spec.js`, `LandingView.spec.js` |
 | AC25 | `tokens.spec.js`(글자 크기), `ContinueCard.spec.js`·`AnalysisListView.spec.js`(지금 흐름·단계), `techStack.spec.js`, `InlineCode.spec.js`·`ExplanationParagraph.spec.js`(코드 글씨), `auth.refreshLock.spec.js`(여러 탭) + 6개 폭 화면 측정 |

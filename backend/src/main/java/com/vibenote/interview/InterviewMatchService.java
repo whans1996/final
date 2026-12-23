@@ -301,8 +301,8 @@ public class InterviewMatchService {
         }
         JsonNode why = object(root, "why");
         JsonNode tradeoff = object(root, "tradeoff");
-        int whyScore = score(why);
-        int tradeoffScore = score(tradeoff);
+        int whyScore = whyScore(why, result);
+        int tradeoffScore = tradeoffScore(tradeoff);
         Double evidenceScore = AnswerScoring.evidence(result);
         Integer deliveryScore = AnswerScoring.delivery(source, delivery);
         AnswerRubric rubric =
@@ -379,6 +379,53 @@ public class InterviewMatchService {
             throw new InvalidResponseException(field + "가 객체가 아님");
         }
         return node;
+    }
+
+    /** 까닭을 말하지 않았거나 주장이 모두 코드와 반대인 답이 받을 수 있는 가장 높은 "왜" 점수 (UX-17). */
+    static final int MAX_WHY_WITHOUT_REASON = 2;
+
+    /**
+     * "왜" 점수 (UX-17). 모델이 코드를 보고 짐작한 까닭으로 높은 점수를 주지 않게, 답에서 까닭을 말한 부분({@code reasonQuote})이 없거나 확인한
+     * 주장이 모두 코드와 반대면 {@value #MAX_WHY_WITHOUT_REASON}점까지만 준다. {@code reasonQuote}가 없는 이전 형식은 그대로
+     * 둔다.
+     */
+    private static int whyScore(JsonNode why, List<AnswerClaim> claims) {
+        int score = score(why);
+        boolean noReason = why.has("reasonQuote") && !quoted(why, "reasonQuote");
+        return noReason ? Math.min(score, MAX_WHY_WITHOUT_REASON) : capWhy(score, claims);
+    }
+
+    /** 확인한 주장이 모두 코드와 반대면 {@value #MAX_WHY_WITHOUT_REASON}점까지만 준다. */
+    static int capWhy(int score, List<AnswerClaim> claims) {
+        boolean allWrong =
+                !claims.isEmpty()
+                        && claims.stream().allMatch(c -> c.verdict() == ClaimVerdict.CONTRADICTED);
+        return allWrong ? Math.min(score, MAX_WHY_WITHOUT_REASON) : score;
+    }
+
+    /** 다른 방법을 말하지 않은 답이 받을 수 있는 가장 높은 점수와, 고르지 않은 이유까지 말한 답이 받을 가장 낮은 점수 (UX-17). */
+    static final int MAX_TRADEOFF_WITHOUT_OTHER = 1;
+
+    static final int MIN_TRADEOFF_WITH_REASON = 4;
+
+    /**
+     * 트레이드오프 점수 (UX-17). 가운데 점수로 몰리지 않게 답에서 옮긴 두 부분으로 구간을 정한다: 다른 방법({@code otherWay})이 없으면 {@value
+     * #MAX_TRADEOFF_WITHOUT_OTHER}점까지, 고르지 않은 이유({@code whyNot})까지 있으면 {@value
+     * #MIN_TRADEOFF_WITH_REASON}점부터다. 두 값이 없는 이전 형식은 그대로 둔다.
+     */
+    private static int tradeoffScore(JsonNode tradeoff) {
+        int score = score(tradeoff);
+        if (!tradeoff.has("otherWay")) {
+            return score;
+        }
+        if (!quoted(tradeoff, "otherWay")) {
+            return Math.min(score, MAX_TRADEOFF_WITHOUT_OTHER);
+        }
+        return quoted(tradeoff, "whyNot") ? Math.max(score, MIN_TRADEOFF_WITH_REASON) : score;
+    }
+
+    private static boolean quoted(JsonNode node, String field) {
+        return !node.path(field).asString("").isBlank();
     }
 
     private static int score(JsonNode node) {
