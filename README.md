@@ -40,7 +40,7 @@ SSAFY Final Project (Java Track, 자율 주제) · 2026-11-17 ~ 2026-12-24
 | | 활용 데이터 셋 | [docs/산출물/09-데이터셋.md](docs/산출물/09-데이터셋.md) |
 | | REST API 명세 (Swagger) | [docs/산출물/07-REST-API-명세.md](docs/산출물/07-REST-API-명세.md) (openapi.json에서 생성, `node scripts/export-api-doc.mjs`) |
 | 결과 정리 자료 | 최종 보고서 | [docs/산출물/10-최종보고서.md](docs/산출물/10-최종보고서.md) |
-| | 발표 자료 (PPT/PDF) | (제출 단계에서 추가) |
+| | 발표 자료 (HTML/PDF) | [발표 화면 (HTML)](docs/산출물/발표/왜이코드-발표.html) · [PDF](docs/산출물/발표/왜이코드-발표.pdf) (HTML은 내려받아 브라우저로 연다. →로 넘김, F 전체 화면) |
 | | 외부 API 및 생성형 AI 활용 | [docs/산출물/08-외부API-생성형AI-활용.md](docs/산출물/08-외부API-생성형AI-활용.md) |
 
 기획 전체(기능 명세, 아키텍처, 일정, 역할 분담)는 [docs/기획서.md](docs/기획서.md)에, 결정 기록은 [docs/결정로그.md](docs/결정로그.md)에 있다.
