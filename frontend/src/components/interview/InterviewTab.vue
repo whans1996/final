@@ -199,7 +199,19 @@ const stopStart = watch(
   },
 )
 
-function endRehearsal() {
+// 리허설에서 보낸 답을 먼저 목록에 넣는다. 다시 받기 전에 답 칸이 열리면 남긴 꼬리 초안이 원래 답을 못 찾아 맥락을 버린다
+function endRehearsal(sent = []) {
+  if (interview.value && sent.length) {
+    interview.value = {
+      ...interview.value,
+      questions: interview.value.questions.map((q) => {
+        const known = new Set((q.answers ?? []).map((a) => a.id))
+        const added = sent.filter((a) => a.questionId === q.id && !known.has(a.id))
+        if (!added.length) return q
+        return { ...q, answers: [...added, ...(q.answers ?? [])].sort((a, b) => b.id - a.id) }
+      }),
+    }
+  }
   rehearsing.value = false
   reload()
 }

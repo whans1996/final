@@ -2,7 +2,7 @@
 
 > 레인 `way-ui`(worktree `.claude/worktrees/way-ui`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-23 14:04 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/UX-17-way-ui
+갱신: 2026-12-23 14:23 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/UX-17-way-ui
 
 ## 현재 기능
 
@@ -15,7 +15,7 @@
 - 실행 중: BE 8081(DB `vibenote_way_ui_real`), FE 5184(빌드본 `vite preview`)
 
 ## 바로 다음 할 일
-1. Codex 지적 3개(FeedbackAgreement·HttpLinker 인터셉터·TranscriptionHint) 고침. PR #628 push 뒤 `node scripts/codex-review.mjs 628 --request --wait` COMPLETE + `gh pr checks 628` 초록 확인 (면접 채점 2차·화살표·독립 리뷰 지적까지 커밋함. 수치는 산출물 08 1.3절 6차 "2차")
+1. Codex 지적 4개(FeedbackAgreement·HttpLinker 인터셉터·TranscriptionHint·리허설 꼬리 초안 맥락) 고침. PR #628 push 뒤 `node scripts/codex-review.mjs 628 --request --wait` COMPLETE + `gh pr checks 628` 초록 확인 (면접 채점 2차·화살표·독립 리뷰 지적까지 커밋함. 수치는 산출물 08 1.3절 6차 "2차")
 2. 초록이면 완료 표시 커밋(WBS 04·간트 05의 UX-17 행 ✅, spec DONE) → push → 사람이 GitHub에서 머지
 3. 머지 뒤 재배포(`deploy/README.md` 9절). V91~V94는 테이블을 다시 쓰므로 서비스를 멈추고 적용한다. 발표장은 `AUTH_SIGNUP_LIMIT` 30 이상, `DEMO_TEAM_REPOS`로 팀 화면 채우기
 

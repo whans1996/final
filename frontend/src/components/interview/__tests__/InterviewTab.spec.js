@@ -755,6 +755,37 @@ describe('InterviewTab 리허설 시작 (NU-3 AC32)', () => {
     wrapper.unmount()
   })
 
+  it('UX-17 리허설에서 보낸 답의 꼬리 초안은 목록을 다시 받기 전에 돌아와도 맥락이 남는다', async () => {
+    const done = doneInterview()
+    const target = done.questions[0]
+    let arrive
+    interviewsApi.fetchInterview
+      .mockResolvedValueOnce(done)
+      .mockReturnValueOnce(new Promise((resolve) => (arrive = resolve)))
+    const wrapper = await mountTab()
+    await wrapper.get('[data-action="start-rehearsal"]').trigger('click')
+    await flushPromises()
+    const sent = answer({ id: 990, questionId: target.id, feedback: feedback() })
+    const context = { of: 990, question: '어떻게 확인했나요?', no: 1 }
+    sessionStorage.setItem(
+      `vibenote.interviewDraft.${target.id}`,
+      JSON.stringify({ text: '통합 테스트로 확인했어요.', followUp: context }),
+    )
+
+    wrapper.getComponent(RehearsalMode).vm.$emit('close', [sent])
+    await flushPromises()
+    expect(wrapper.get('[data-section="follow-up-question"]').text()).toContain(context.question)
+
+    arrive({
+      ...done,
+      questions: done.questions.map((q) => (q.id === target.id ? { ...q, answers: [sent] } : q)),
+    })
+    await flushPromises()
+    expect(wrapper.get('[data-section="follow-up-question"]').text()).toContain(context.question)
+    sessionStorage.clear()
+    wrapper.unmount()
+  })
+
   it('AC32 질문이 1개면 "리허설 시작"이 비활성이고 이유를 적는다', async () => {
     interviewsApi.fetchInterview.mockResolvedValue(doneInterview({ questions: [question()] }))
     const wrapper = await mountTab()

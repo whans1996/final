@@ -44,6 +44,7 @@ const props = defineProps({
   noteId: { type: String, default: null },
 })
 
+/** close는 이 리허설에서 보낸 답을 함께 준다. 목록을 다시 받기 전에도 남긴 꼬리 초안의 원래 답을 알 수 있게 (Codex 리뷰) */
 const emit = defineEmits(['close'])
 
 const aiUsage = useAiUsageStore()
@@ -51,6 +52,8 @@ onBeforeMount(() => aiUsage.load())
 
 // 질문 id → { answer, followUpAnswer(마지막 꼬리 답), elapsed, followUpElapsed, saved, asked(물은 꼬리: 'feedback'·번호) }
 const entries = reactive({})
+// 이 리허설에서 보낸 답 (다시 답해 entries에서 밀려난 것까지)
+const sent = new Map()
 const index = ref(0)
 // 'answer' | 'feedback' | 'follow-up' | 'summary'
 const phase = ref('answer')
@@ -244,6 +247,7 @@ async function submit() {
       ...(followUpNo != null ? { followUpNo } : {}),
       elapsedSeconds: seconds,
     })
+    sent.set(created.id, created)
     aiUsage.refresh()
     if (asking) {
       target.followUpAnswer = created
@@ -314,6 +318,7 @@ function pendingAnswers() {
 }
 
 function replace(answer) {
+  if (sent.has(answer.id)) sent.set(answer.id, answer)
   const target =
     entries[answer.questionId] ??
     Object.values(entries).find(
@@ -475,7 +480,7 @@ focusHeading()
       :total-seconds="totalSeconds"
       :limited="limited"
       @retry="retry"
-      @close="emit('close')"
+      @close="emit('close', [...sent.values()])"
     />
 
     <template v-else-if="current">
