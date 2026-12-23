@@ -1,4 +1,4 @@
-// 발표 20장과 예비 4장의 글과 자리. 쪽 순서와 글은 발표 초안(24장)과 같게 둔다. 글을 고치면 `node build.mjs`로 HTML을 다시 만든다.
+// 발표 21장과 예비 4장의 글과 자리. 쪽 순서와 글은 발표 초안(24장)과 같게 두고, 시연 뒤에 결과와 한계 장 하나를 더했다 (12-24). 글을 고치면 `node build.mjs`로 HTML을 다시 만든다.
 // data-buddy: x(발이 서는 가로 자리) h(키) mood pose prop act(도착한 뒤 동작) tour(표지판을 지나 끝까지 걷기) none(없음)
 import { readFileSync } from 'node:fs'
 const icons = JSON.parse(readFileSync(new URL('./icons.json', import.meta.url), 'utf8'))
@@ -40,7 +40,7 @@ export const slides = [
     sky: 'night', cls: 'cover', buddy: 'x=430 h=640 mood=idle act=right', title: '표지',
     html: `<div class="txt"><h1 class="r" style="--d:.3s">왜이코드</h1><p class="en r" style="--d:.5s"><span class="o">Way</span>Code</p>
 <p class="sub r" style="--d:.8s">AI가 만든 내 프로젝트, 면접에서 설명할 수 있게</p><p class="names r" style="--d:1s"><span>김동환</span><span>김준섭</span></p></div>`,
-    notes: '왜이코드입니다. AI가 만든 내 프로젝트를 면접에서 설명할 수 있게 돕는 서비스입니다.',
+    notes: '안녕하세요, 왜이코드입니다.',
   },
   {
     sky: 'night', buddy: 'x=1690 h=330 mood=wow', title: '회사도, 개인도 AI를 씁니다',
@@ -48,13 +48,13 @@ export const slides = [
 ${stat(0.4, 'b', 90.5, 1, 'SW 기업의<br>에이전틱 AI 활용률', 'SW 공급기업 137곳 · 수요기업 50곳은 90.0%')}
 ${stat(0.65, 'o', 84, 0, 'AI를 쓰고 있거나<br>쓸 계획인 개발자', '33,662명 응답 · 현업 개발자 50.6%는 매일')}</div>
 <p class="src">SW정책연구소(SPRi) 「AI토큰 경제가 촉발하는 SW산업의 변화」 2026.12 · Stack Overflow Developer Survey 2025</p>`,
-    notes: '회사도, 개인도 AI를 씁니다. 에이전틱 AI를 쓰는 소프트웨어 기업이 90.5%이고, 개발자 84%가 AI를 쓰고 있거나 쓸 계획입니다.',
+    notes: '회사도, 개인도 AI를 씁니다. 소프트웨어 기업 열 곳 중 아홉 곳이 쓰고 있습니다.',
   },
   {
     sky: 'night', cls: 'hero', buddy: 'x=1540 h=520 mood=think pose=tilt', title: '내 프로젝트, 설명할 수 있나요?',
     html: `<p class="sub r">저도 AI를 씁니다.</p><h2 class="r" style="--d:.5s;font-size:100px;margin-top:26px">내 프로젝트,</h2>
 <h2 class="xl r o" style="--d:.9s">설명할 수 있나요?</h2>`,
-    notes: '저도 AI를 씁니다. 그런데 한 가지를 물어보겠습니다. 내 프로젝트, 설명할 수 있나요?',
+    notes: '저도 AI를 씁니다. 그런데 하나만 묻겠습니다. 내 프로젝트, 설명할 수 있나요?',
   },
   {
     sky: 'night', buddy: 'x=1660 h=300 mood=worry act=wrong delay=1700', title: '저는, 답하지 못했습니다',
@@ -67,7 +67,7 @@ ${stat(0.65, 'o', 84, 0, 'AI를 쓰고 있거나<br>쓸 계획인 개발자', '3
       '<span class="a">&lt;/insert&gt;</span>',
     ])}</div><p class="type" style="margin-top:34px" data-type="“왜, 이 코드지?”">“왜, 이 코드지?”</p></div>
 <p class="src">우리 서비스의 코드 · 퀴즈를 틀리면 복습 계획을 저장하는 부분</p>`,
-    notes: '실제로 저희 서비스에 있는 코드입니다. 퀴즈를 틀리면 복습 계획을 저장합니다. 왜 그냥 INSERT가 아니라 INSERT IGNORE일까요? 만들고 나서 이 질문에 바로 답하지 못했습니다.',
+    notes: '저는, 답하지 못했습니다. 저희 서비스에 실제로 있는 코드입니다. 퀴즈를 틀리면 복습 계획을 저장합니다. 그런데 왜 그냥 INSERT가 아니라 INSERT IGNORE일까요? 만들어 놓고도 이 질문에 바로 답하지 못했습니다.',
   },
   {
     sky: 'night', buddy: 'x=1690 h=330 mood=worry', title: '저만 그런 게 아니었습니다',
@@ -75,7 +75,7 @@ ${stat(0.65, 'o', 84, 0, 'AI를 쓰고 있거나<br>쓸 계획인 개발자', '3
 ${stat(0.4, 'b', 26, 0, 'AI 코드를 충분히 이해한다고<br>확신한 개발자', '개발자·리더 377명 설문')}
 ${stat(0.65, 'o', 43.2, 1, 'AI를 못 쓰게 하자<br>신입 지원자 10명 중 4명이 0점', '한 패션 기업의 개발자 채용 시험 · 1,300여 명')}</div>
 <p class="src">LeadDev AI Code Review Report 2026 (CodeRabbit 후원) · 서울신문 2026.12.6</p>`,
-    notes: '저만 그런 게 아니었습니다. AI 코드를 충분히 이해한다고 확신한 개발자는 26%였습니다. 한 기업의 채용 시험에서 AI를 못 쓰게 하자, 신입 지원자 10명 중 4명이 0점을 받았습니다.',
+    notes: '저만 그런 게 아니었습니다. 채용 시험에서 AI를 못 쓰게 하자, 신입 지원자 열 명 중 네 명이 0점이었습니다.',
   },
   {
     sky: 'night', buddy: 'x=1600 h=330 mood=sad pose=droop', title: '이해하지 못하면, 고치지 못합니다',
@@ -83,7 +83,7 @@ ${stat(0.65, 'o', 43.2, 1, 'AI를 못 쓰게 하자<br>신입 지원자 10명 �
 <div class="cols r" style="--d:.5s">${col(77, 0, '%', 255, 'AI에 맡긴 그룹', true)}${col(39, 0, '%', 129, '설명하게 한 그룹')}</div>
 <p class="step line">코드를 설명하게 했더니, 실패가 <span class="o">절반</span>으로 줄었습니다</p>
 <p class="src">Sankaranarayanan, arXiv 2602.20206 (2026, 동료 심사 전) · 초보 개발자 78명, 30분 수정 과제</p>`,
-    notes: 'AI에 맡긴 그룹은 AI 없이 고치게 하자 77%가 실패했습니다. (한 번 누르면 아래 문장이 나옵니다) 코드를 설명하게 한 그룹은 39%로, 실패가 절반으로 줄었습니다.',
+    notes: '이해하지 못하면, 고치지 못합니다. AI에 맡긴 그룹은 AI 없이 고치게 하자 77%가 실패했습니다. (한 번 누르면 아래 문장이 나옵니다) 코드를 설명하게 한 그룹은 실패가 절반으로 줄었습니다.',
   },
   {
     sky: 'night', buddy: 'x=1640 h=300 mood=worry pose=tilt', title: '면접관은 “왜”를 묻습니다',
@@ -91,7 +91,7 @@ ${stat(0.65, 'o', 43.2, 1, 'AI를 못 쓰게 하자<br>신입 지원자 10명 �
 <p class="reply r" style="--d:.9s">“복사해왔거나 <b>AI가 짜준 코드</b>는<br>답을 못하는 경우가 너무 많다”</p>
 <p class="sub r" style="--d:1.2s;font-size:30px;margin-top:30px">넥슨에서 10년 넘게 기술 면접을 맡아온 오윤호 실장 · NDC 26</p></div>
 <p class="src">천지일보 2026.6.17</p>`,
-    notes: '그리고 면접관은 "왜"를 묻습니다. 넥슨에서 10년 넘게 기술 면접을 맡아 온 오윤호 실장은, 복사해 왔거나 AI가 짜준 코드는 답을 못하는 경우가 너무 많다고 했습니다.',
+    notes: '그리고 면접관은 "왜"를 묻습니다. AI가 짜 준 코드는 답을 못 하는 경우가 너무 많다고 합니다.',
   },
   {
     sky: 'night', cls: 'hero', buddy: 'x=1560 h=520 mood=sad pose=droop', title: '만들 수는 있는데, 설명하지 못합니다',
@@ -105,7 +105,7 @@ ${stat(0.65, 'o', 43.2, 1, 'AI를 못 쓰게 하자<br>신입 지원자 10명 �
 <svg id="curl" viewBox="0 0 1920 1080" width="1920" height="1080"><path fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle/></svg>
 ${sign(280, '화면', '버튼을 누르면', 1.1)}${sign(700, 'API', '요청이 들어와', 1.25)}${sign(1120, '업무 처리', '규칙을 거쳐', 1.4)}${sign(1540, 'DB', '저장됩니다', 1.55)}
 <span class="step"></span>`,
-    notes: '"왜 이 코드일까?"에서 출발했습니다. (한 번 누르면 물음표가 펴집니다) 물음표를 펴면 길이 됩니다. 버튼을 누르면 요청이 들어와, 규칙을 거쳐, 저장됩니다. 그래서 Way + Code, 왜이코드입니다.',
+    notes: '"왜 이 코드일까?"에서 출발했습니다. (한 번 누르면 물음표가 펴집니다) 물음표를 펴면 길이 됩니다. 왜이코드는 저장소를 올리면 AI가 쓴 내 코드를 설명하고, 퀴즈로 확인하고, 면접 답까지 코드와 맞춰 보는 학습 플랫폼입니다.',
   },
   {
     sky: 'day', buddy: 'x=1760 h=128 mood=smile', title: '다른 서비스와 뭐가 다를까요?',
@@ -114,25 +114,33 @@ ${sign(280, '화면', '버튼을 누르면', 1.1)}${sign(700, 'API', '요청이 
 ${row('내 코드가 교재', 'ynny')}${row('근거 파일·줄 표시', 'ynny')}${row('내 수준에 맞춘 설명', 'npny')}${row('퀴즈 · 복습', 'npny')}${row('면접 답을 코드와 대조', 'nnny', true)}</div></div>
 <div class="legend r" style="--d:.7s">${mark.y}<span>있음</span>${mark.p}<span>일부</span>${mark.n}<span>없음</span></div>
 <p class="src">자체 조사: 유사 서비스 68개 (2026.12.11), 유형별 대표 기능 기준</p>`,
-    notes: '비슷한 서비스 68개를 조사했습니다. 코드를 설명해 주는 곳, 가르쳐 주는 곳, 면접을 돕는 곳은 따로 있었습니다. 내 코드로 배우고, 내 코드로 면접 답까지 확인하는 곳은 없었습니다.',
+    notes: '비슷한 서비스 68개를 조사했습니다. 설명, 강의, 면접은 따로 있었고, 내 코드 하나로 이 셋을 잇는 곳은 없었습니다.',
   },
   {
     sky: 'day', cls: 'many', buddy: 'x=90 h=230 mood=happy tour=1 prop=bag', title: '내 코드로 읽고, 풀고, 설명합니다',
     html: `<h2 class="r">내 코드로 읽고, 풀고, 설명합니다.</h2><p class="sub r" style="--d:.25s;margin-top:18px">설명은 <span class="o">입문 · 주니어 · 숙련</span>, 내 수준에 맞춰</p>
 ${[['올리기', '저장소 주소<br>또는 ZIP'], ['분석', 'AI가 읽고<br>코드로 확인'], ['한눈에·지도', '구조와 흐름<br>파악'], ['배우기', '흐름 따라 읽고<br>퀴즈'], ['복습', '틀린 개념은<br>내일 다시'], ['말하기', '면접 답을<br>코드와 대조']].map(([a, b], i) => sign(175 + i * 268, a, b, 0.4 + i * 0.12)).join('')}`,
-    notes: '저장소 주소나 ZIP을 올리면 AI가 읽고, 코드로 확인합니다. 한눈에와 지도로 구조와 흐름을 파악하고, 흐름을 따라 읽고, 퀴즈를 풉니다. 틀린 개념은 내일 다시 봅니다. 마지막에는 면접 답을 말하고 코드와 맞춰 봅니다.',
+    notes: '쓰는 순서입니다. 올리고, 지도로 보고, 읽고, 풀고, 복습하고, 말로 설명합니다. 직접 보여 드리겠습니다.',
   },
   {
     sky: 'day', cls: 'demo center', buddy: 'x=960 h=360 mood=happy act=right', title: 'DEMO',
     html: `<h2 class="r"><span class="o">D</span><span class="b">E</span><span class="o">M</span><span class="b">O</span></h2>`,
-    notes: '시연 약 4분. 왜? 문제 → 로그인·분석 요청 → 지도 → 읽기 → 개념 카드 → 확인 → 면접 답을 말로 → 복습과 내 길.',
+    notes: '시연 약 4분. 장면마다 할 말은 시연 대본(시연-대본.md)에 있습니다. 왜? 문제 → 로그인·분석 요청 → 지도 → 읽기 → 개념 카드 → 확인 → 면접 답을 말로 → 복습과 내 길.',
+  },
+  {
+    sky: 'day', buddy: 'x=1760 h=128 mood=smile', title: '여기까지 왔고, 갈 길이 남았습니다',
+    html: `<h2 class="r">여기까지 왔고, 갈 길이 남았습니다.</h2><div class="body cards two">
+${use(0.35, 'b', '만든 것', [['필수 기능', '13개 모두 구현'], ['자동 테스트', '7,780개 · 커버리지 95.3%'], ['분석 정확도', 'API 263개 · 지어낸 것 0'], ['협업', 'PR 331개 · 둘이서 5주']])}
+${use(0.55, 'o', '남은 것 → 다음', [['학습 효과', '외부 사용자로 재기'], ['퀴즈 정답', '하나뿐인 정답 100%까지'], ['지원 언어', 'Python · Kotlin 등으로']])}</div>
+<p class="src">왜이코드 최종 보고서 2026.12 · 테스트는 선언한 수, 커버리지는 서버 줄 기준 · 분석 정확도는 우리 저장소를 분석해 정답과 대조</p>`,
+    notes: '여기까지 왔습니다. 필수 기능 13개를 모두 구현했고, 자동 테스트 7,780개를 두었습니다. 저희 저장소를 직접 분석해 API 263개를 모두 찾았고, 지어낸 것은 없었습니다. 남은 것도 있습니다. 외부 사용자의 학습 효과는 아직 재지 못했고, 퀴즈에는 정답이 하나뿐이 아닌 문항이 남아 있으며, Java와 JavaScript 계열만 읽습니다. 다음에는 효과를 재고, 언어를 넓히겠습니다.',
   },
   {
     sky: 'day', buddy: 'x=1760 h=128 mood=focus prop=helmet', title: '우리는 AI를 이렇게 썼습니다',
     html: `<h2 class="r">우리는 AI를 이렇게 썼습니다.</h2><div class="body cards two">
 ${use(0.35, 'b', '서비스 안에서', [['설명', '내 수준에 맞게'], ['퀴즈', '내 코드로 출제'], ['코드 질문', '근거 있는 답만'], ['면접', '답을 코드와 대조']])}
 ${use(0.55, 'o', '만들 때', [['구현', 'Claude Code'], ['리뷰', '에이전트 + Codex'], ['개념 카드', '공식 문서와 대조'], ['안전장치', '명령 가드']])}</div>`,
-    notes: '서비스 안에서는 설명, 퀴즈, 코드 질문, 면접에 AI를 씁니다. 만들 때는 구현과 리뷰에 쓰되, 개념 카드는 공식 문서와 대조하고, 위험한 명령은 명령 가드가 막았습니다.',
+    notes: 'AI는 서비스 안에서 설명, 퀴즈, 질문, 면접에 쓰고, 만들 때는 구현과 리뷰에 썼습니다. 위험한 명령은 가드가 막았습니다.',
   },
   {
     sky: 'day', buddy: 'x=1760 h=128 mood=think prop=helmet', title: 'AI 관련 트러블슈팅이 있었습니다',
@@ -142,7 +150,7 @@ ${trouble(0.45, '퀴즈 정답이 틀림', '코드는 200, 해설은 201', 'AI�
 ${trouble(0.7, '문제가 한곳에 몰림', '개념·퀴즈가 컨트롤러에 집중', '모델이 아니라 넣는 순서<br>글자 한도에서 뒤가 잘림', '계층별로 돌아가며 넣기<br>(라운드로빈)')}
 ${trouble(0.95, '동시 요청에 데이터가 어긋남', 'AI와 짠 코드 · 탈퇴 중 생긴 팀을 못 봄', 'DB가 잠금 전의<br>옛 화면(스냅샷)을 읽음', '행을 먼저 잠그고 읽기<br>(FOR UPDATE)')}</div>
 <p class="src">왜이코드 개발 기록 (작업로그 · 생성형 AI 활용 문서, 2026.12)</p>`,
-    notes: '첫째, 코드는 200인데 해설은 201이라고 했습니다. 근거 줄을 반드시 인용하게 하고 두 번 검수했습니다. 둘째, 문제가 컨트롤러에만 몰렸습니다. 모델이 아니라 넣는 순서 탓이라 계층별로 돌아가며 넣었습니다. 셋째, 동시에 요청하면 데이터가 어긋났습니다. 행을 먼저 잠그고 읽도록 바꿨습니다.',
+    notes: '그런데 AI에 맡기자 문제가 생겼습니다. 하나만 말씀드리면, 퀴즈 정답이 틀렸습니다. 코드는 200을 돌려주는데 해설은 201이라고 했습니다. AI가 코드를 보지 않고 짐작으로 쓴 것입니다. 그래서 근거가 되는 코드 줄을 반드시 인용하게 하고, 한 번 더 검수하게 했습니다. 나머지 둘의 원인은 입력 한도와 DB 잠금이었습니다. 맡겼더니 틀렸고, 틀린 것을 알아채고 고치는 데는 지식이 필요했습니다.',
   },
   {
     sky: 'day', buddy: 'x=1600 h=330 mood=focus', title: 'AI를 잘 쓰는 데도, 기본기가 필요합니다',
@@ -150,7 +158,7 @@ ${trouble(0.95, '동시 요청에 데이터가 어긋남', 'AI와 짠 코드 · 
 <div class="cols r" style="--d:.5s">${col(12.5, 1, '%', 260, '전공 지식 (CS)', true)}${col(5.9, 1, '%', 123, '글쓰기')}</div>
 <p class="line r" style="--d:.9s">전공 지식의 몫이 글쓰기의 <span class="o">약 2배</span>였습니다</p>
 <p class="src">ETH Zürich, CHI 2026 (arXiv 2603.14133) · 대학생 100명, AI에게 말로만 시켜 만드는 과제 · 상관 연구</p>`,
-    notes: 'AI를 잘 쓰는 데도 기본기가 필요합니다. AI 코딩 점수 차이 가운데 전공 지식으로 설명되는 몫이 글쓰기의 약 2배였습니다.',
+    notes: 'AI를 잘 쓰는 데도 기본기가 필요합니다. 한 연구에서 전공 지식의 몫이 글쓰기의 약 두 배였습니다.',
   },
   {
     sky: 'day', buddy: 'x=1760 h=128 mood=wow', title: '결국 필요한 건, 지식입니다',
@@ -158,23 +166,23 @@ ${trouble(0.95, '동시 요청에 데이터가 어긋남', 'AI와 짠 코드 · 
 ${know(0.3, 'b', 'CS', 'DB · 네트워크<br>알고리즘')}${know(0.42, '', 'AI', '프롬프트 · 환각<br>입력 한도')}${know(0.54, 'o', '검증', '테스트<br>코드 리뷰')}${know(0.66, '', '보안', '인코딩 · 권한<br>비밀값')}${know(0.78, 'b', '설계', '요구사항 · 도메인<br>시스템 구조')}</div>
 <div class="card poll r" style="--d:1s"><small>AI 시대에 가장 중요해질 역량 · 개발자 1,149명</small><div>${[['AI 코드 검증', 47, 'o'], ['프롬프트', 42], ['도메인 지식', 27], ['설계', 25], ['보안', 24]].map(([a, b, c = '']) => `<span>${a} <b class="${c}">${b}%</b></span>`).join('')}</div></div></div>
 <p class="src">Sonar, State of Code Developer Survey 2026 (2025년 10월 조사, 복수 선택)</p>`,
-    notes: '결국 필요한 건 지식입니다. CS, AI, 검증, 보안, 설계. 개발자들도 앞으로 가장 중요해질 역량으로 AI 코드 검증을 가장 많이 꼽았습니다.',
+    notes: '결국 필요한 건 지식입니다. 개발자들이 가장 중요해질 역량으로 꼽은 것도 AI 코드 검증이었습니다.',
   },
   {
     sky: 'day', cls: 'wide', buddy: 'x=90 h=230 mood=happy tour=1', title: '그래서, 왜이코드가 필요합니다',
     html: `<h2 class="xl r">그래서, 왜이코드가</h2><h2 class="xl r o" style="--d:.5s">필요합니다.</h2><p class="sub r" style="--d:.9s;margin-top:22px">개념 카드 350장 · CS · DB · 웹 · 보안 · 언어와 프레임워크 · 도구</p>
 ${['AI와 짠 내 코드', '필요한 지식', '설명 · 퀴즈 · 복습', '내가 고치고 설명'].map((a, i) => sign(330 + i * 400, a, '', 1 + i * 0.15)).join('')}`,
-    notes: '그래서 왜이코드가 필요합니다. AI와 짠 내 코드에서 필요한 지식을 찾고, 설명과 퀴즈와 복습으로 익혀, 내가 고치고 설명합니다. 개념 카드는 350장입니다.',
+    notes: '그래서 왜이코드가 필요합니다. 내 코드에서 필요한 지식을 찾아, 내가 고치고 설명하게 합니다.',
   },
   {
     sky: 'day', cls: 'hero', buddy: 'x=1560 h=560 mood=star act=done', title: '코드는 AI가 써도, 설명은 내가 합니다',
     html: `<h2 class="xl r">코드는 AI가 써도,</h2><h2 class="xl r" style="--d:.7s"><span class="o">설명은 내가</span> 합니다.</h2><p class="sub r" style="--d:1.3s;margin-top:40px;font-size:48px">“왜, 이 코드인가요?”</p>`,
-    notes: '코드는 AI가 써도, 설명은 내가 합니다. "왜, 이 코드인가요?" 이제 답할 수 있습니다.',
+    notes: '코드는 AI가 써도, 설명은 내가 합니다. 처음의 질문에 이제 답하겠습니다. 왜 INSERT IGNORE였을까요? 같은 날 같은 개념의 복습 계획이 두 번 생기지 않게, 중복이면 조용히 넘기기 위해서입니다. 먼저 있는지 확인하고 넣는 방법은, 동시에 제출하면 데드락이 났습니다.',
   },
   {
     sky: 'day', cls: 'center', buddy: 'x=960 h=470 mood=happy act=right paved=1', title: '감사합니다',
     html: `<h1 class="r" style="margin-top:20px">감사합니다.</h1><p class="names r" style="--d:.4s;justify-content:center;margin-top:16px"><span>김동환</span><span>김준섭</span></p>`,
-    notes: '감사합니다.',
+    notes: '왜이코드였습니다. 감사합니다.',
   },
   {
     sky: 'day', id: 'qa', cls: 'qa', buddy: 'x=440 h=470 mood=curious pose=tilt paved=1', title: 'Q&A',
