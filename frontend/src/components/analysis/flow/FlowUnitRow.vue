@@ -30,7 +30,12 @@ const label = computed(() => (props.readOnly ? '읽어 보기' : continueLabel(p
 
 <template>
   <li
-    class="grid min-w-0 items-center gap-x-8 gap-y-4 rounded-md bg-surface px-5 py-5 sm:px-7 lg:grid-cols-[minmax(0,1.4fr)_minmax(15rem,1fr)_11.5rem]"
+    class="grid min-w-0 items-center gap-x-8 gap-y-4 rounded-md bg-surface px-5 py-5 sm:px-7"
+    :class="
+      readOnly
+        ? 'sm:grid-cols-[minmax(0,1fr)_11.5rem]'
+        : 'lg:grid-cols-[minmax(0,1.4fr)_minmax(15rem,1fr)_11.5rem]'
+    "
     :data-flow-unit="unit.id"
     :data-role="next ? 'next-recommended' : undefined"
   >
@@ -56,7 +61,8 @@ const label = computed(() => (props.readOnly ? '읽어 보기' : continueLabel(p
         {{ route }}
       </p>
     </div>
-    <FlowStageDots :progress="unit.progress" :read-only="readOnly" :now="next" />
+    <!-- 비회원·남의 분석은 읽기 한 단계뿐이라 점 하나만 남는다: 진행 표시를 그리지 않는다 -->
+    <FlowStageDots v-if="!readOnly" :progress="unit.progress" :now="next" />
     <BaseButton
       :variant="next ? 'primary' : 'secondary'"
       class="w-full"

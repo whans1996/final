@@ -1017,10 +1017,10 @@ describe('AnalysisStructureTab 코드 지도 2차 (UX-7 7b)', () => {
 
   beforeEach(() => localStorage.clear())
 
-  it('AC38 보기 탭은 "코드 지도"·"목록 보기"이고 나머지 보기는 "다른 보기 ▾" 안에 있다', async () => {
+  it('AC38 보기 탭은 "그림"·"목록"(UX-17 AC29)이고 나머지 보기는 "다른 보기 ▾" 안에 있다', async () => {
     const wrapper = mountStudy()
     await flushPromises()
-    expect(wrapper.findAll('[role="tab"]').map((t) => t.text())).toEqual(['코드 지도', '목록 보기'])
+    expect(wrapper.findAll('[role="tab"]').map((t) => t.text())).toEqual(['그림', '목록'])
     const other = wrapper.get('[data-role="other-views"]')
     expect(other.get('summary').text()).toContain('다른 보기')
     expect(other.findAll('[data-view]').map((b) => b.text())).toEqual([
@@ -1039,7 +1039,7 @@ describe('AnalysisStructureTab 코드 지도 2차 (UX-7 7b)', () => {
     const order = panel
       .findAll('[data-section], [data-fold]')
       .map((el) => el.attributes('data-section') ?? el.attributes('data-fold'))
-    expect(order).toEqual(['calls', 'called-by', 'file-concepts', 'code'])
+    expect(order).toEqual(['calls', 'called-by', 'symbols', 'file-concepts', 'code'])
     expect(panel.get('[data-section="calls"]').text()).toContain('TodoService.java')
     expect(panel.get('[data-section="called-by"]').text()).toContain('todoApi.js')
     expect(panel.get('[data-section="file-concepts"]').text()).toContain('REST API')
@@ -1057,6 +1057,7 @@ describe('AnalysisStructureTab 코드 지도 2차 (UX-7 7b)', () => {
   it('AC34·AC36 선 종류마다 모양이 다르고, 선을 누르면 "왜 연결됐나" 카드가 근거 줄·쉬운 문장·관련 개념을 보인다', async () => {
     const wrapper = mountStudy()
     await flushPromises()
+    await wrapper.get('[data-action="toggle-all-lines"]').trigger('click')
     const http = wrapper.get('[data-key="105-101"] path[data-type="HTTP"]')
     expect(http.classes()).toContain('stroke-info')
     expect(wrapper.get('[data-key="101-102"] path[data-type="IMPORT"]').classes()).toContain(
@@ -1084,7 +1085,8 @@ describe('AnalysisStructureTab 코드 지도 2차 (UX-7 7b)', () => {
     await wrapper.get('[data-action="tour-next"]').trigger('click')
     await flushPromises()
     expect(wrapper.get('[data-key="106-105"]').attributes('data-state')).toBe('on')
-    expect(wrapper.get('[data-key="101-102"]').attributes('data-state')).toBe('off')
+    // UX-17 AC30: 그 단계의 선 말고는 그리지 않는다
+    expect(wrapper.findAll('[data-study-edge]')).toHaveLength(1)
     await wrapper.get('[data-action="tour-end"]').trigger('click')
     expect(wrapper.find('[data-role="tour-step"]').exists()).toBe(false)
   })

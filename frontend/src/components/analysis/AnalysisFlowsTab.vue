@@ -8,7 +8,7 @@
 // WP-5 AC23·AC24: API마다 정상·실패 경로를 따로 고르고(같은 API의 두 시나리오는 다른 흐름), 상한(FAILED 제외)은 서버 설정값 maxFlows다.
 // AX-1 AC24: 맨 위 "모든 요청 경로" 접힘을 열면 찾은 API 전부의 코드 경로(RouteList)를 불러오고, 항목의 "자세한 흐름 만들기"는
 // 그 API의 정상 경로 흐름을 만든다 (이미 있으면 그 흐름을 고른다).
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { API_PAGE, prettyApiPath } from '@/utils/apiPath'
 import { filterApis, groupApis, recommendApis } from '@/utils/apiPicker'
 import { computed, onMounted, ref, watch } from 'vue'
@@ -27,6 +27,9 @@ import MethodBadge from '@/components/analysis/MethodBadge.vue'
 import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
 import { useAiUsageStore } from '@/stores/aiUsage'
 import AiRemainingNote from '@/components/usage/AiRemainingNote.vue'
+import { keepRoomQuery } from '@/utils/codeLink'
+
+const route = useRoute()
 
 const POLL_INTERVAL_MS = 3000
 // 요청 한 번에 보낼 수 있는 (API, 시나리오) 수 (BE CreateFlowsRequest @Size(max = 3), PR③ Codex)
@@ -362,7 +365,11 @@ async function confirmDelete() {
       class="grid grid-cols-1 items-start gap-6"
       :class="{ 'min-[769px]:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]': !readonly }"
     >
-      <section v-if="!readonly" class="flex min-w-0 flex-col gap-3" aria-label="API 선택">
+      <section
+        v-if="!readonly"
+        class="flex min-w-0 flex-col gap-3 rounded-md bg-surface p-5 min-[769px]:sticky min-[769px]:top-32 min-[769px]:max-h-[calc(100dvh-9rem)] min-[769px]:overflow-y-auto"
+        aria-label="API 선택"
+      >
         <h2 class="text-base">API 고르기</h2>
         <p v-if="apis.length === 0" class="text-text-muted" data-message="no-apis">
           탐지된 API가 없어 실행 흐름을 만들 수 없어요.
@@ -511,7 +518,9 @@ async function confirmDelete() {
           <p class="m-0 text-text-muted">아직 만든 실행 흐름이 없어요.</p>
           <p class="m-0 text-sm text-text-muted">
             먼저 코드 지도에서 요청이 지나가는 길을 따라가 보세요.
-            <RouterLink :to="{ query: { tab: 'structure', tour: '1' } }" data-action="empty-tour"
+            <RouterLink
+              :to="{ query: { ...keepRoomQuery(route?.query), tab: 'structure', tour: '1' } }"
+              data-action="empty-tour"
               >지도 따라 읽기 →</RouterLink
             >
           </p>

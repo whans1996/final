@@ -91,7 +91,9 @@ describe('SampleQuiz', () => {
     expect(wrapper.find('[data-action="sample-quiz-cta"]').text()).toBe(
       '가입하고 내 코드로 분석하기',
     )
-    expect(wrapper.find('[data-action="sample-quiz-cta"]').attributes('href')).toBe('/signup')
+    expect(wrapper.find('[data-action="sample-quiz-cta"]').attributes('href')).toBe(
+      '/signup?redirect=/analyses/new',
+    )
     expect(wrapper.find('[data-action="other-samples"]').attributes('href')).toBe('/samples')
     expect(post).not.toHaveBeenCalled()
   })

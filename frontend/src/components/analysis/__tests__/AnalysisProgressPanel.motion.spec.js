@@ -5,6 +5,7 @@ import { flushPromises, mount, RouterLinkStub } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
 import { ref } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
+import { rerunAnalysis } from '@/api/analyses'
 import AnalysisProgressPanel from '@/components/analysis/AnalysisProgressPanel.vue'
 import { setMotionPreference } from '@/composables/useReducedMotion'
 
@@ -224,5 +225,33 @@ describe('대기 화면 지도 노드 등장 (FR-1a AC13, #579)', () => {
     await mountPanel({ analysis: analysis({ overview: overview({ apis: [{}] }) }) })
     expect(wrapper.findAll('[data-preview-layer]')).toHaveLength(2)
     expect(wrapper.get('[data-field="preview-apis"]').text()).toContain('API 1개')
+  })
+})
+
+describe('AnalysisProgressPanel 다시 실행 (UX-17 AC39)', () => {
+  const failed = {
+    status: status({ status: 'FAILED', overviewReady: false, errorMessage: '실패했어요' }),
+    analysis: analysis({ sourceType: 'URL' }),
+  }
+
+  it('UX-17 AC39 다시 실행을 기다리다 화면을 떠났으면 새 분석으로 끌고 가지 않는다', async () => {
+    let finish
+    vi.mocked(rerunAnalysis).mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    const w = await mountPanel(failed, { path: '/analyses/42' })
+    const replace = vi.spyOn(w.vm.$router, 'replace')
+    await w.get('[data-action="rerun"]').trigger('click')
+
+    w.unmount()
+    finish({ analysisId: 43 })
+    await flushPromises()
+    expect(replace).not.toHaveBeenCalled()
+  })
+
+  it('UX-17 AC39 그대로 있으면 새 분석으로 옮겨 간다', async () => {
+    vi.mocked(rerunAnalysis).mockResolvedValue({ analysisId: 43 })
+    const w = await mountPanel(failed, { path: '/analyses/42' })
+    await w.get('[data-action="rerun"]').trigger('click')
+    await flushPromises()
+    expect(w.vm.$router.currentRoute.value.path).toBe('/analyses/43')
   })
 })

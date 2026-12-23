@@ -9,6 +9,7 @@ import { errorCode, errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useRoomMemory } from '@/composables/useAnalysisRoom'
 import BaseButton from '@/components/common/BaseButton.vue'
+import { SIGNUP_TO } from '@/views/landing/links'
 import CodeBlock from '@/components/common/CodeBlock.vue'
 import InlineCode from '@/components/common/InlineCode.vue'
 
@@ -100,15 +101,15 @@ watch(() => props.analysisId, load, { immediate: true })
     <p v-else-if="questions.length === 0" class="m-0 text-text-muted">이 샘플에는 퀴즈가 없어요</p>
     <template v-else>
       <p class="m-0 text-sm text-text-muted">결과는 이 화면에서만 채점하고 저장하지 않아요.</p>
-      <ol class="m-0 flex list-none flex-col gap-6 p-0">
+      <ol class="m-0 flex list-none flex-col gap-4 p-0">
         <li
           v-for="(q, qi) in questions"
           :key="q.id"
-          class="flex flex-col gap-2"
+          class="flex flex-col gap-3 rounded-md bg-surface p-5 sm:p-7"
           :data-question-id="q.id"
         >
           <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
-            <legend class="mb-1 font-semibold wrap-anywhere">
+            <legend class="mb-3 text-lg font-bold wrap-anywhere">
               {{ qi + 1 }}. <InlineCode :text="q.question" />
             </legend>
             <!-- 유형 (WP-7 AC18, #415): CODE_BLANK는 코드 상자, OX는 두 칸을 한 줄에 (QuizQuestion.vue와 같은 모양) -->
@@ -120,7 +121,7 @@ watch(() => props.analysisId, load, { immediate: true })
               <label
                 v-for="(choice, ci) in q.choices"
                 :key="ci"
-                class="flex cursor-pointer items-start gap-2 rounded-sm border border-border px-3 py-2 has-[:checked]:border-text has-[:checked]:font-semibold"
+                class="flex min-h-12 cursor-pointer items-start gap-3 rounded-sm bg-field px-4 py-3 has-[:checked]:bg-primary-soft has-[:checked]:font-semibold data-[result=answer]:bg-success-soft! data-[result=wrong]:bg-danger-soft!"
                 :data-choice="ci"
                 :data-result="
                   graded
@@ -175,7 +176,7 @@ watch(() => props.analysisId, load, { immediate: true })
         </p>
         <div class="flex flex-wrap items-center gap-3">
           <BaseButton
-            :to="guest ? { name: 'signup' } : { name: 'analysis-new' }"
+            :to="guest ? SIGNUP_TO : { name: 'analysis-new' }"
             data-action="sample-quiz-cta"
           >
             {{ guest ? '가입하고 내 코드로 분석하기' : '내 코드로 분석하기' }}

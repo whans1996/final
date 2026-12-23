@@ -42,6 +42,10 @@ function page(items, { page = 1, total = items.length } = {}) {
   return { items, page, size: 20, total }
 }
 
+// App을 띄운 채 두면 그 안의 확인창이 뒤 테스트의 askConfirm을 받는다
+const apps = []
+afterEach(() => apps.splice(0).forEach((app) => app.unmount()))
+
 async function mountList() {
   const mounted = await mountAt(AnalysisListView, '/analyses', { beforeNavigate: login })
   await flushPromises()
@@ -164,6 +168,7 @@ describe('AnalysisListView (F-05a AC16)', () => {
   it('AC16 AC41 로그인 메뉴(레일·헤더 탭, UX-17)에 내 프로젝트·분석 요청 링크가 있고 분석 요청 화면에서는 분석 요청이 강조된다', async () => {
     // /(랜딩)는 셸 없는 화면이라(LP-1 AC1) 회원 셸이 있는 화면에서 본다
     const { wrapper } = await mountAt(App, '/analyses/new', { beforeNavigate: login })
+    apps.push(wrapper)
     await flushPromises()
 
     expect(wrapper.get('aside a[data-nav-group="project"]').attributes('href')).toBe('/analyses')
@@ -179,6 +184,7 @@ describe('AnalysisListView (F-05a AC16)', () => {
   it('AC16 비로그인 헤더에는 분석 링크가 없다', async () => {
     // /(랜딩)·/login(NU-1h 2단)은 셸 없는 화면이라 비회원 셸이 있는 화면에서 본다
     const { wrapper } = await mountAt(App, '/terms')
+    apps.push(wrapper)
     await flushPromises()
 
     expect(wrapper.find('header').text()).toContain('개념 카드')
@@ -519,5 +525,65 @@ describe('AnalysisListView 흐름 길 (UX-17 시안 Projects)', () => {
 
     expect(wrapper.find('[data-analysis-id="42"]').exists()).toBe(true)
     expect(wrapper.find('[data-role="flow-routes"]').exists()).toBe(false)
+  })
+})
+
+describe('AnalysisListView 목록에서 삭제 (UX-17 AC27)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('UX-17 AC27 끝났거나 실패한 분석만 삭제 버튼이 있고, 이름을 알려 준다', async () => {
+    analysesApi.fetchAnalyses.mockResolvedValue(
+      page([
+        item({ id: 1, title: 'done' }),
+        item({ id: 2, title: 'failed', status: 'FAILED' }),
+        item({ id: 3, title: 'running', status: 'EXPLAINING', progress: 40 }),
+      ]),
+    )
+    const { wrapper } = await mountList()
+
+    const buttons = wrapper.findAll('[data-action="delete-analysis"]')
+    expect(buttons.map((b) => b.attributes('aria-label'))).toEqual(['done 삭제', 'failed 삭제'])
+    // 카드 링크 안에 버튼을 넣지 않는다 (누르면 분석이 열리지 않게)
+    expect(wrapper.find('a [data-action="delete-analysis"]').exists()).toBe(false)
+  })
+
+  it('UX-17 AC27 확인하면 지우고 같은 쪽을 다시 부르고, 취소하면 지우지 않는다', async () => {
+    analysesApi.fetchAnalyses.mockResolvedValue(page([item({ id: 7, title: 'old' })]))
+    analysesApi.deleteAnalysis.mockResolvedValue(undefined)
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+    const { wrapper } = await mountList()
+
+    await wrapper.get('[data-action="delete-analysis"]').trigger('click')
+    await flushPromises()
+    expect(confirm.mock.calls[0][0]).toContain('old')
+    expect(analysesApi.deleteAnalysis).not.toHaveBeenCalled()
+
+    analysesApi.fetchAnalyses.mockResolvedValue(page([]))
+    await wrapper.get('[data-action="delete-analysis"]').trigger('click')
+    await flushPromises()
+    expect(analysesApi.deleteAnalysis).toHaveBeenCalledWith(7)
+    expect(analysesApi.fetchAnalyses).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-action="delete-analysis"]').exists()).toBe(false)
+    expect(wrapper.get('[data-message="deleted"]').text()).toContain('old')
+  })
+
+  it('UX-17 AC27 삭제에 실패하면 서버 문구를 보이고 목록은 그대로 둔다', async () => {
+    analysesApi.fetchAnalyses.mockResolvedValue(page([item({ id: 7 })]))
+    analysesApi.deleteAnalysis.mockRejectedValue(
+      apiError(409, { code: 'ANALYSIS_005', message: '진행 중인 분석은 삭제할 수 없습니다.' }),
+    )
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const { wrapper } = await mountList()
+
+    await wrapper.get('[data-action="delete-analysis"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-error="delete"]').text()).toContain('진행 중인 분석은')
+    expect(wrapper.get('[data-analysis-id="7"]').exists()).toBe(true)
+    expect(analysesApi.fetchAnalyses).toHaveBeenCalledTimes(1)
   })
 })

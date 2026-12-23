@@ -7,7 +7,7 @@ import * as aiUsageApi from '@/api/aiUsage'
 import { useAuthStore } from '@/stores/auth'
 import { resetJourneys } from '@/composables/useJourney'
 import { usage } from '@/components/usage/__tests__/fixtures'
-import FlowGlance from '@/components/analysis/flow/FlowGlance.vue'
+import FlowUnitHome from '@/components/analysis/flow/FlowUnitHome.vue'
 import { flowList, flowUnit } from '@/components/analysis/flow/__tests__/fixtures'
 import { apiError, mountAt, RouterViewHost } from './viewTestUtils'
 
@@ -198,7 +198,19 @@ describe('한눈에 방 대표 흐름 (FR-1a AC1)', () => {
 })
 
 describe('배우기 방 흐름 단원 (UX-8 AC23·AC24)', () => {
-  it('AC23 흐름이 있으면 배우기 방 첫 보기는 한눈에 카드와 흐름 목록이다', async () => {
+  it('AC23 흐름이 있으면 배우기 방 첫 보기는 흐름 목록이고, 한눈에 방과 같은 요약은 되풀이하지 않는다 (UX-17 AC33)', async () => {
+    const { wrapper } = await mountDetail('/analyses/42/learn')
+
+    expect(wrapper.find('[data-section="flow-glance"]').exists()).toBe(false)
+    expect(wrapper.findAll('[data-flow-unit]')).toHaveLength(2)
+    expect(wrapper.get(`${LEARN_TABS} [aria-selected="true"]`).text()).toBe('흐름 따라가기')
+    wrapper.unmount()
+  })
+
+  it('AC23 아직 흐름이 없으면 한눈에 카드로 프로젝트를 먼저 보인다', async () => {
+    analysesApi.fetchFlowUnits.mockResolvedValue(
+      flowList({ status: 'RUNNING', units: [], summary: { total: 0, explained: 0 } }),
+    )
     const { wrapper } = await mountDetail('/analyses/42/learn')
 
     const glance = wrapper.get('[data-section="flow-glance"]')
@@ -208,8 +220,6 @@ describe('배우기 방 흐름 단원 (UX-8 AC23·AC24)', () => {
     expect(glance.get('[data-field="glance-stack"]').text()).toContain('Spring Boot')
     expect(glance.findAll('[data-glance-layer]')).toHaveLength(3)
     expect(glance.get('[data-field="read-time"]').text()).toBe('다 읽는 데 약 3분')
-    expect(wrapper.findAll('[data-flow-unit]')).toHaveLength(2)
-    expect(wrapper.get(`${LEARN_TABS} [aria-selected="true"]`).text()).toBe('흐름 따라가기')
     wrapper.unmount()
   })
 
@@ -260,20 +270,20 @@ describe('배우기 방 흐름 단원 (UX-8 AC23·AC24)', () => {
 })
 
 describe('보조 도구·고르는 중 (UX-8 AC25·AC26)', () => {
-  it('AC25 보조 도구 코드 지도는 지도 방으로, 개념은 배우기 방 개념 보기로 간다', async () => {
+  it('AC25 보조 도구 기능 지도는 지도 방으로, 개념은 배우기 방 개념 보기로 간다', async () => {
     const { wrapper, router } = await mountDetail('/analyses/42/learn')
 
     const tools = wrapper.get('[data-section="flow-tools"]')
     expect(tools.findAll('[data-tool]').map((t) => t.attributes('data-tool'))).toEqual([
-      'structure',
+      'features',
       'concepts',
       'quiz',
       'files',
       'flows',
     ])
-    await tools.get('[data-tool="structure"]').trigger('click')
+    await tools.get('[data-tool="features"]').trigger('click')
     await flushPromises()
-    expect(router.currentRoute.value.fullPath).toBe('/analyses/42/map?tab=structure')
+    expect(router.currentRoute.value.fullPath).toBe('/analyses/42/map?tab=features')
     expect(wrapper.find(MAP_TABS).exists()).toBe(true)
     // 길잡이 버튼은 어느 방에나 (FR-1a AC5)
     expect(wrapper.find('[data-action="open-drawer"]').exists()).toBe(true)
@@ -323,8 +333,7 @@ describe('보조 도구·고르는 중 (UX-8 AC25·AC26)', () => {
       .mockResolvedValue(flowList())
     analysesApi.fetchFullRun.mockResolvedValue({ status: 'RUNNING', phases: [] })
     const { wrapper } = await mountDetail('/analyses/42/learn')
-    // 접힌 칸 안에 있어 값만 본다
-    const shown = () => wrapper.getComponent(FlowGlance).props('analysis').stackDepths[0].depth
+    const shown = () => wrapper.getComponent(FlowUnitHome).props('analysis').stackDepths[0].depth
     expect(shown()).toBe('STRUCTURE')
     const before = analysesApi.fetchAnalysis.mock.calls.length
 
@@ -364,6 +373,25 @@ describe('흐름이 없을 때 (UX-8 AC27 → FR-1 결정 5: 되돌리기 없음
 
     expect(wrapper.get(`${LEARN_TABS} [aria-selected="true"]`).text()).toBe('개념')
     expect(wrapper.find('[data-section="flow-home"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('UX-17 AC39 목록 API가 실패하면 배우기 방과 한눈에 방이 까닭과 "다시 시도"를 보이고, 누르면 흐름이 돌아온다', async () => {
+    analysesApi.fetchFlowUnits.mockRejectedValue(apiError(500, { code: 'COMMON_500' }))
+    const { wrapper, router } = await mountDetail('/analyses/42/learn')
+    expect(wrapper.get('[data-message="flow-list-failed"]').text()).toContain('불러오지 못했어요')
+
+    await router.push('/analyses/42')
+    await flushPromises()
+    const notice = wrapper.get('[data-section="top-flows"] [data-message="flow-list-failed"]')
+    expect(notice.text()).toContain('불러오지 못했어요')
+    expect(wrapper.find('[data-message="flow-none"]').exists()).toBe(false)
+
+    analysesApi.fetchFlowUnits.mockResolvedValue(flowList())
+    await notice.get('[data-action="retry-flows"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-message="flow-list-failed"]').exists()).toBe(false)
+    expect(wrapper.findAll('[data-top-flow]')).toHaveLength(2)
     wrapper.unmount()
   })
 

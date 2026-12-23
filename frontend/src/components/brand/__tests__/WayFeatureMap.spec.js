@@ -43,12 +43,20 @@ describe('WayFeatureMap (UX-10 첫 입장 기능 지도)', () => {
       .map((a) => a.attributes('href'))
     expect(new Set(others)).toEqual(new Set(['/samples']))
   })
+})
 
-  it('FR-1b AC21 첫 로그인 홈의 "분석" 칸이 말풍선 도움말 첫 번째 자리다 (랜딩에는 자리가 없다)', async () => {
-    const member = await mountMap()
-    expect(member.get('[data-station="analyze"]').attributes('data-coach')).toBe('analyze-start')
-    expect(member.findAll('[data-coach]')).toHaveLength(1)
-    const guest = await mountMap({ guest: true })
-    expect(guest.find('[data-coach]').exists()).toBe(false)
+describe('WayFeatureMap 아직 분석이 없는 회원 (UX-17 AC39)', () => {
+  it('UX-17 AC39 분석이 있어야 하는 칸은 빈 목록 대신 샘플 체험으로 간다', async () => {
+    const w = await mountMap({ empty: true })
+    const href = (selector) => w.get(selector).attributes('href')
+    expect(href('[data-station="analyze"]')).toBe('/analyses/new')
+    expect(href('[data-station="read"]')).toBe('/try')
+    expect(href('[data-station="check"]')).toBe('/try?stage=check')
+    expect(href('[data-station="explain"]')).toBe('/try?stage=explain')
+    expect(href('[data-tool="map"]')).toBe('/samples')
+    expect(href('[data-tool="ask"]')).toBe('/samples')
+    // 분석이 없어도 쓸 수 있는 곳은 그대로
+    expect(href('[data-tool="concepts"]')).toBe('/concepts')
+    expect(href('[data-station="interview"]')).toBe('/interview')
   })
 })

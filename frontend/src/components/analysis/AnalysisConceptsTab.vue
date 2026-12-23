@@ -219,44 +219,16 @@ async function link(concept) {
           <li
             v-for="item in section.items"
             :key="item.concept.id"
-            class="flex min-w-0 flex-col gap-2"
+            class="flex min-w-0 flex-col gap-3 rounded-md bg-surface p-3"
             data-concept-item
           >
-            <label
-              v-if="canAddReview"
-              class="flex cursor-pointer items-center gap-2 self-start text-sm text-text-muted"
-            >
-              <input
-                v-model="selected"
-                type="checkbox"
-                :value="item.concept.id"
-                :aria-label="`${item.concept.name} 고르기`"
-              />
-              복습에 담기
-            </label>
-            <ConceptCard :concept="item.concept" hide-empty-rating />
-            <div
-              v-if="item.source === 'MANUAL' || owner"
-              class="flex flex-wrap items-center gap-x-3 text-sm text-text-muted"
-            >
-              <span v-if="item.source === 'MANUAL'" data-role="manual-link">직접 연결</span>
-              <button
-                v-if="owner"
-                type="button"
-                class="min-h-11 cursor-pointer text-sm text-text-muted underline hover:text-text disabled:cursor-not-allowed disabled:opacity-50"
-                :disabled="busyId !== null"
-                data-action="hide-concept"
-                @click="setHidden(item.concept.id, true)"
-              >
-                이 개념 빼기
-              </button>
-            </div>
-            <JobBadge v-if="jobConceptIds.includes(item.concept.id)" class="self-start" />
+            <ConceptCard :concept="item.concept" class="h-auto! bg-field!" hide-empty-rating />
+            <JobBadge v-if="jobConceptIds.includes(item.concept.id)" class="mx-2 self-start" />
             <!-- 카드 아래 위치 링크라 BaseButton(버튼 모양) 대신 링크 모양 버튼으로 둔다 -->
             <button
               v-if="item.fileId"
               type="button"
-              class="max-w-full cursor-pointer self-start text-left text-sm text-primary wrap-anywhere hover:underline"
+              class="mx-2 max-w-full cursor-pointer self-start text-left text-sm text-primary wrap-anywhere hover:underline"
               data-action="open-file"
               :data-e2e="item.startLine != null ? 'concept-lines' : undefined"
               @click="emit('select-file', item.fileId, linesQuery(item.startLine, item.endLine))"
@@ -265,9 +237,38 @@ async function link(concept) {
                 · {{ item.lineHint }}</span
               >
             </button>
-            <p v-if="item.contextNote" class="text-sm wrap-anywhere" data-role="note">
+            <p v-if="item.contextNote" class="mx-2 text-sm wrap-anywhere" data-role="note">
               <InlineCode :text="item.contextNote" />
             </p>
+            <div
+              v-if="item.source === 'MANUAL' || owner || canAddReview"
+              class="mx-2 mt-auto flex flex-wrap items-center gap-x-4 border-t border-border pt-1 text-sm text-text-muted"
+              data-role="concept-actions"
+            >
+              <label
+                v-if="canAddReview"
+                class="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-text-muted"
+              >
+                <input
+                  v-model="selected"
+                  type="checkbox"
+                  :value="item.concept.id"
+                  :aria-label="`${item.concept.name} 고르기`"
+                />
+                복습에 담기
+              </label>
+              <span v-if="item.source === 'MANUAL'" data-role="manual-link">직접 연결</span>
+              <button
+                v-if="owner"
+                type="button"
+                class="ms-auto min-h-11 cursor-pointer text-sm text-text-muted underline hover:text-text disabled:cursor-not-allowed disabled:opacity-50"
+                :disabled="busyId !== null"
+                data-action="hide-concept"
+                @click="setHidden(item.concept.id, true)"
+              >
+                이 개념 빼기
+              </button>
+            </div>
           </li>
         </ul>
       </section>

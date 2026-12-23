@@ -176,7 +176,8 @@ describe('AnalysisDetailView 비회원 공개 분석 (WP-1 AC6)', () => {
     expect(banner.exists()).toBe(true)
     const signup = banner.find('a[data-action="guest-signup"]')
     expect(signup.text()).toBe('가입하고 내 코드로 분석하기')
-    expect(signup.attributes('href')).toBe('/signup')
+    // UX-17 AC39: 가입하면 약속한 분석 요청으로 간다
+    expect(signup.attributes('href')).toBe('/signup?redirect=/analyses/new')
     expect(banner.text()).toContain('지금 보는 것은 공개된 분석이에요.')
   })
 
@@ -302,8 +303,8 @@ describe('AnalysisDetailView 비회원 직무로 보기 (WP-8 AC24)', () => {
   })
 
   it('AC24 비회원이면 개요(프로젝트 한눈에) 자리에 "직무로 보기" 선택(6개)만 있고 배지·한 줄은 없다', async () => {
-    // FR-1a: 직무 고르기는 지도 방 코드 지도 아래
-    const { wrapper } = await mountGuest('/analyses/42/map')
+    // FR-1a: 직무 고르기는 지도 방 파일 연결 아래
+    const { wrapper } = await mountGuest('/analyses/42/map?tab=structure')
 
     expect(jobsApi.fetchJobFocus).toHaveBeenCalledWith(42, undefined, expect.anything())
     const select = wrapper.find('select[data-role="job-select"]')

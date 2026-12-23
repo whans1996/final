@@ -109,6 +109,20 @@ describe('PostWriteView (F-17 AC17·AC18)', () => {
     vi.restoreAllMocks()
   })
 
+  it('UX-17 AC39 글을 올린 뒤 뒤로 가면 빈 글쓰기 폼이 아니라 그 앞 화면이다', async () => {
+    postsApi.createPost.mockResolvedValue({ id: 42 })
+    const { wrapper, router } = await mountWrite('/terms')
+    await router.push('/community/write')
+    await fillForm(wrapper)
+    await submitForm(wrapper)
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/community/42'), {
+      timeout: 5000,
+    })
+
+    router.back()
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/terms'))
+  })
+
   it('AC17 게시판(기본 Q&A)·제목·본문을 입력해 등록하면 createPost 후 그 글로 간다', async () => {
     postsApi.createPost.mockResolvedValue({ id: 42 })
     const { wrapper, router } = await mountWrite()

@@ -8,6 +8,7 @@ import { RouterLink } from 'vue-router'
 import { useAnalysisRoomContext } from '@/composables/useAnalysisRoom'
 import InterviewTab from '@/components/interview/InterviewTab.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import { SIGNUP_TO } from '@/views/landing/links'
 import FactBadge from '@/components/analysis/room/FactBadge.vue'
 
 const ctx = useAnalysisRoomContext()
@@ -31,7 +32,17 @@ const PILL =
       class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3"
       data-coach="talk-room"
     >
-      <h2 class="m-0 text-xl">내 프로젝트를 내 말로 설명해 봐요</h2>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
+        <h2 class="m-0 text-lg">내 프로젝트를 내 말로 설명해 봐요</h2>
+        <!-- AC9: 다른 방과 같은 표시로 AI가 쓴 글임을 알린다 (#582) -->
+        <p
+          v-if="mine"
+          class="m-0 flex flex-wrap items-center gap-2 text-sm text-text-muted"
+          data-message="talk-ai-note"
+        >
+          면접 질문과 피드백 글 <FactBadge kind="ai" />
+        </p>
+      </div>
       <nav
         v-if="mine && projectId != null"
         class="flex flex-wrap gap-2"
@@ -58,7 +69,7 @@ const PILL =
         면접 질문에 답하고 피드백을 받으려면 가입해 주세요. 내 코드로 분석하면 내 프로젝트 질문이
         만들어져요.
       </p>
-      <BaseButton :to="{ name: 'signup' }" data-action="talk-signup">가입하고 답해 보기</BaseButton>
+      <BaseButton :to="SIGNUP_TO" data-action="talk-signup">가입하고 답해 보기</BaseButton>
     </div>
     <div
       v-else-if="!mine"
@@ -73,13 +84,6 @@ const PILL =
       </BaseButton>
     </div>
     <template v-else>
-      <!-- AC9: 다른 방과 같은 표시로 AI가 쓴 글임을 알린다 (#582) -->
-      <p
-        class="m-0 flex flex-wrap items-center gap-2 text-sm text-text-muted"
-        data-message="talk-ai-note"
-      >
-        면접 질문과 피드백 글 <FactBadge kind="ai" />
-      </p>
       <InterviewTab :key="analysis.id" :analysis-id="analysis.id" />
     </template>
   </div>

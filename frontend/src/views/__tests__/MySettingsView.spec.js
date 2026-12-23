@@ -41,10 +41,10 @@ function login() {
 
 let mounted
 
-async function mountSettings() {
+async function mountSettings(path = '/me/settings') {
   usersApi.fetchMe.mockResolvedValue(ME)
   usersApi.fetchNotificationSettings.mockResolvedValue({ settings: [] })
-  mounted = await mountAt(MySettingsView, '/me/settings', {
+  mounted = await mountAt(MySettingsView, path, {
     beforeNavigate: login,
     attachTo: document.body,
   })
@@ -677,5 +677,34 @@ describe('MySettingsView 목차 (NU-1h AC-H3)', () => {
     const style = dot(wrapper).attributes('style')
     expect(style).toContain('translateY(364px)')
     expect(style).toContain('transition: none')
+  })
+})
+
+describe('MySettingsView 절로 바로 가는 링크 (UX-17 AC39)', () => {
+  let scrolled
+  const original = Element.prototype.scrollIntoView
+  beforeEach(() => {
+    vi.resetAllMocks()
+    scrolled = []
+    Element.prototype.scrollIntoView = function () {
+      scrolled.push(this.id)
+    }
+  })
+  afterEach(() => {
+    Element.prototype.scrollIntoView = original
+  })
+
+  it('UX-17 AC39 #notifications로 열면 내 정보를 불러온 뒤 알림 절로 가고, 주소의 절이 바뀌면 그 절로 간다', async () => {
+    const { router } = await mountSettings('/me/settings#notifications')
+    expect(scrolled).toEqual(['notifications'])
+
+    await router.push('/me/settings#settings-job')
+    await flushPromises()
+    expect(scrolled).toEqual(['notifications', 'settings-job'])
+  })
+
+  it('UX-17 AC39 절이 없거나 모르는 절이면 움직이지 않는다', async () => {
+    await mountSettings('/me/settings#nowhere')
+    expect(scrolled).toEqual([])
   })
 })

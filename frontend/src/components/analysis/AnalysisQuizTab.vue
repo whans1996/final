@@ -12,7 +12,7 @@
 // #589: 한 문항씩 풀기를 시작했는지는 방 메모리(useRoomMemory)에 두어, 지도 방에서 코드를 보고 돌아오면 풀던 문항에서 잇는다
 // (풀던 답·지금 문항은 QuizOneByOne이 sessionStorage에, 제출 뒤 정답 보기는 같은 방 메모리에 둔다).
 import { computed, onMounted, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { fetchAnalysisQuiz, regenerateQuiz } from '@/api/quizzes'
 import { fetchAnalysis, fetchAnalysisStatus } from '@/api/analyses'
 import { errorCode, errorMessage } from '@/api/http'
@@ -27,6 +27,9 @@ import QuizQuestionManager from '@/components/quiz/QuizQuestionManager.vue'
 import QuizOneByOne from '@/components/analysis/QuizOneByOne.vue'
 import { attemptTime } from '@/utils/quizFormat'
 import { QUIZ_RELOADED } from '@/utils/quizDraft'
+import { keepRoomQuery } from '@/utils/codeLink'
+
+const route = useRoute()
 
 const POLL_INTERVAL_MS = 2000
 // 6분. LLM 응답 상한(180초) × 형식 오류 재시도 1회보다 길다. 넘으면 서버가 멈춘 것으로 보고 조회를 멈춘다
@@ -301,7 +304,9 @@ const flowCount = computed(
         </p>
         <!-- UC-5 U17: 퀴즈 없이도 이어서 배울 곳 -->
         <span class="flex flex-wrap gap-x-4 gap-y-1 text-sm" data-section="quiz-empty-actions">
-          <RouterLink :to="{ query: { tab: 'concepts' } }" data-action="quiz-empty-concepts"
+          <RouterLink
+            :to="{ query: { ...keepRoomQuery(route?.query), tab: 'concepts' } }"
+            data-action="quiz-empty-concepts"
             >개념 탭에서 복습하기</RouterLink
           >
           <RouterLink :to="{ name: 'today-review' }" data-action="quiz-empty-today"
@@ -314,7 +319,9 @@ const flowCount = computed(
     <EmptyState v-else-if="missing" message="이 분석은 퀴즈를 만들지 못했어요.">
       <template #action>
         <span class="flex flex-wrap gap-x-4 gap-y-1 text-sm" data-section="quiz-empty-actions">
-          <RouterLink :to="{ query: { tab: 'concepts' } }" data-action="quiz-empty-concepts"
+          <RouterLink
+            :to="{ query: { ...keepRoomQuery(route?.query), tab: 'concepts' } }"
+            data-action="quiz-empty-concepts"
             >개념 탭에서 복습하기</RouterLink
           >
           <RouterLink :to="{ name: 'today-review' }" data-action="quiz-empty-today"
@@ -335,8 +342,13 @@ const flowCount = computed(
     </div>
 
     <template v-else-if="quiz">
-      <div class="flex flex-col items-start gap-3">
-        <p class="font-bold" data-message="count">객관식 {{ quiz.questions.length }}문항</p>
+      <section
+        class="flex flex-col items-start gap-3 rounded-md bg-surface p-5 sm:p-7"
+        aria-label="퀴즈 풀기"
+      >
+        <p class="m-0 text-xl font-bold" data-message="count">
+          객관식 {{ quiz.questions.length }}문항
+        </p>
         <p
           v-if="expandedCount > 0"
           class="m-0 text-sm text-text-muted"
@@ -391,7 +403,7 @@ const flowCount = computed(
             {{ quiz.lastAttempt ? '다시 풀기' : '퀴즈 풀기' }}
           </BaseButton>
         </template>
-      </div>
+      </section>
       <!-- "한 번에 보기"로 바꿔도 풀던 답이 사라지지 않게 숨기기만 한다 (PR #561 Codex) -->
       <QuizOneByOne
         v-if="solving && quiz.questions.length > 0"
@@ -408,55 +420,66 @@ const flowCount = computed(
       <p v-if="moreResult" class="m-0 text-sm" role="status" data-message="more-result">
         {{ moreResult }}
       </p>
-      <BaseDisclosure v-if="quiz.owner" label="문항 관리" data-disclosure="question-manager">
-        <QuizQuestionManager :analysis-id="analysisId" :quiz="quiz" @updated="quiz = $event" />
-      </BaseDisclosure>
-      <BaseDisclosure
-        v-if="quiz.owner && left > 0"
-        :label="`문항 더 만들기 (남은 ${left}회)`"
-        data-disclosure="more-questions"
+      <div
+        v-if="quiz.owner"
+        class="flex flex-col gap-2 rounded-md bg-surface px-5 py-3 sm:px-7"
+        data-section="quiz-manage"
       >
-        <form class="flex flex-col gap-3" data-form="more-questions" @submit.prevent="requestMore">
-          <label class="flex items-center gap-2 text-sm">
-            <span class="font-semibold">문항 수</span>
-            <select
-              v-model.number="more.count"
-              name="count"
-              class="rounded-sm border border-border bg-surface px-2 py-1 text-text"
-            >
-              <option v-for="n in MORE_COUNTS" :key="n" :value="n">{{ n }}개</option>
-            </select>
-          </label>
-          <fieldset class="m-0 flex flex-wrap items-center gap-3 border-0 p-0 text-sm">
-            <legend class="float-left me-2 font-semibold">난이도</legend>
-            <label v-for="d in DIFFICULTIES" :key="d.value" class="flex items-center gap-1">
-              <input
-                v-model="more.difficulty"
-                type="radio"
-                name="difficulty"
-                :value="d.value"
-                class="accent-primary"
-              />
-              {{ d.label }}
-            </label>
-          </fieldset>
-          <p class="m-0 text-xs text-text-muted">
-            지금 문항과 겹치지 않게 덧붙여요. 지난 풀이·오답 기록은 그대로이고, 다시 만들기 횟수를
-            1회 써요.
-          </p>
-          <BaseButton
-            type="submit"
-            size="sm"
-            class="self-start"
-            :loading="requesting"
-            loading-label="요청 중…"
-            data-action="request-more"
-            >문항 더 만들기</BaseButton
+        <BaseDisclosure label="문항 관리" data-disclosure="question-manager">
+          <QuizQuestionManager :analysis-id="analysisId" :quiz="quiz" @updated="quiz = $event" />
+        </BaseDisclosure>
+        <BaseDisclosure
+          v-if="left > 0"
+          :label="`문항 더 만들기 (남은 ${left}회)`"
+          data-disclosure="more-questions"
+        >
+          <form
+            class="flex flex-col gap-3"
+            data-form="more-questions"
+            @submit.prevent="requestMore"
           >
-        </form>
-      </BaseDisclosure>
+            <label class="flex items-center gap-2 text-sm">
+              <span class="font-semibold">문항 수</span>
+              <select
+                v-model.number="more.count"
+                name="count"
+                class="rounded-sm border border-border bg-surface px-2 py-1 text-text"
+              >
+                <option v-for="n in MORE_COUNTS" :key="n" :value="n">{{ n }}개</option>
+              </select>
+            </label>
+            <fieldset class="m-0 flex flex-wrap items-center gap-3 border-0 p-0 text-sm">
+              <legend class="float-left me-2 font-semibold">난이도</legend>
+              <label v-for="d in DIFFICULTIES" :key="d.value" class="flex items-center gap-1">
+                <input
+                  v-model="more.difficulty"
+                  type="radio"
+                  name="difficulty"
+                  :value="d.value"
+                  class="accent-primary"
+                />
+                {{ d.label }}
+              </label>
+            </fieldset>
+            <p class="m-0 text-xs text-text-muted">
+              지금 문항과 겹치지 않게 덧붙여요. 지난 풀이·오답 기록은 그대로이고, 다시 만들기 횟수를
+              1회 써요.
+            </p>
+            <BaseButton
+              type="submit"
+              size="sm"
+              class="self-start"
+              :loading="requesting"
+              loading-label="요청 중…"
+              data-action="request-more"
+              >문항 더 만들기</BaseButton
+            >
+          </form>
+        </BaseDisclosure>
+      </div>
       <QuizAttemptHistory
         v-if="quiz.lastAttempt"
+        class="rounded-md bg-surface p-5 sm:p-7"
         :key="quiz.lastAttempt.attemptId"
         :quiz-id="quiz.quizId"
       />

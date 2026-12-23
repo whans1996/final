@@ -108,7 +108,9 @@ const segments = computed(() => {
     if (!item.quote) continue
     const at = body.indexOf(item.quote)
     if (at < 0) continue
-    const end = at + item.quote.length
+    let end = at + item.quote.length
+    // 문장 끝 부호까지 함께 표시한다. 두면 표시 뒤에서 줄이 바뀌어 다음 줄이 "."으로 시작한다
+    while (/[.,!?]/.test(body[end] ?? '')) end += 1
     if (marks.some((m) => at < m.end && end > m.start)) continue
     marks.push({ start: at, end, verdict: item.verdict })
   }

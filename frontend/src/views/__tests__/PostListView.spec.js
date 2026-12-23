@@ -88,7 +88,7 @@ describe('PostListView (F-17 AC13·AC14)', () => {
     postsApi.fetchPosts.mockResolvedValue(page([]))
     const { wrapper, router } = await mountList('/community?boardType=FREE&keyword=없는글')
 
-    expect(wrapper.text()).toContain('게시글이 없어요')
+    expect(wrapper.text()).toContain("'없는글'에 맞는 글이 없어요")
     await wrapper.find('[data-action="reset-search"]').trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.query).toEqual({ boardType: 'FREE' })

@@ -158,6 +158,10 @@ describe('AnalysisDetailView 샘플 체험 (WP-4 AC16·AC17)', () => {
     const drawer = wrapper.get('aside[data-role="side-drawer"]')
     expect(drawer.findAll('[role="tab"]').map((t) => t.text())).toEqual(['개념 카드'])
     expect(drawer.find('[data-message="drawer-signup"]').exists()).toBe(true)
+    // UX-17 AC39: 가입하면 보던 분석으로 돌아온다
+    expect(drawer.get('[data-action="drawer-signup"]').attributes('href')).toMatch(
+      /^\/signup\?redirect=\/analyses\/42/,
+    )
     expect(wrapper.findComponent({ name: 'CodeQaPanel' }).exists()).toBe(false)
 
     for (const room of ['OVERVIEW', 'MAP', 'LEARN']) {

@@ -50,6 +50,7 @@ const closeLink = computed(() => {
   const query = { ...route.query }
   delete query.team
   delete query.teamProject
+  query.tab ??= 'structure' // 보기가 주소에 없으면 겹쳐 보던 파일 연결에 그대로 둔다
   return { query }
 })
 </script>

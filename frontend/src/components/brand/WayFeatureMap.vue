@@ -2,7 +2,6 @@
 // UX-10 첫 입장 기능 지도: 왜이코드로 하는 일을 노선 하나로 (UX-17 시안 S-First). 정거장 5개(순서대로) + 길 옆 도구 4개.
 // 첫 로그인 홈과 도움말 "처음 시작하기"가 같은 부품을 쓴다. 넓으면 가로 노선, 좁으면 세로 노선이다.
 // FR-1b (FR-1-ui 10절): 비회원의 "따라 읽기" 역은 샘플 흐름 체험(/try)의 시작점이고,
-// 첫 로그인 홈의 "분석" 역은 말풍선 도움말 첫 번째(분석 시작)가 가리키는 자리다 (data-coach).
 import { RouterLink } from 'vue-router'
 import {
   BookOpen,
@@ -19,6 +18,8 @@ import {
 const props = defineProps({
   /** 비회원이면 모든 역이 샘플 체험으로 간다 ("따라 읽기"는 샘플 흐름 체험 /try, 나머지는 샘플 목록) */
   guest: { type: Boolean, default: false },
+  /** 아직 분석이 없는 회원이면 분석이 있어야 하는 칸은 빈 목록 대신 샘플 체험으로 간다 (UX-17 AC39) */
+  empty: { type: Boolean, default: false },
   title: { type: String, default: '왜이코드로 하는 일, 한눈에' },
 })
 
@@ -65,8 +66,15 @@ const TOOLS = [
   { key: 'review', icon: RotateCcw, label: '복습', to: '/review' },
   { key: 'ask', icon: MessageCircle, label: 'AI에게 묻기', to: '/analyses' },
 ]
+const WITHOUT_ANALYSIS = {
+  read: '/try',
+  check: '/try?stage=check',
+  explain: '/try?stage=explain',
+  map: '/samples',
+  ask: '/samples',
+}
 const linkTo = (to, key) => {
-  if (!props.guest) return to
+  if (!props.guest) return (props.empty && WITHOUT_ANALYSIS[key]) || to
   return key === 'read' ? '/try' : '/samples'
 }
 </script>
@@ -96,7 +104,6 @@ const linkTo = (to, key) => {
           :to="linkTo(s.to, s.key)"
           class="group relative flex items-center gap-4 rounded-md text-text no-underline focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-primary lg:flex-col lg:items-start lg:gap-3 lg:pe-4"
           :data-station="s.key"
-          :data-coach="!guest && s.key === 'analyze' ? 'analyze-start' : undefined"
         >
           <span
             class="relative grid size-14 shrink-0 place-items-center rounded-full border-4 bg-surface transition-colors duration-200 group-hover:border-primary group-hover:bg-primary group-hover:text-on-solid"

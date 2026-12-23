@@ -15,7 +15,7 @@
 // AU-1 AC22: 지도 안내는 mapNotice 한 줄만. AC23: 파일 더블클릭·"메서드 보기"는 지도를 두고 옆 패널(MapMethodPanel)을 연다.
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { ChevronRight } from 'lucide-vue-next'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseDisclosure from '@/components/common/BaseDisclosure.vue'
 import FilterTabs from '@/components/common/FilterTabs.vue'
@@ -46,6 +46,9 @@ import { commonDir, projectOverlay, startTrail, zoomView } from '@/utils/structu
 import { splitGenerated } from '@/utils/unresolvedGroups'
 import { edgeTypeLabel, unresolvedReasonLabel } from '@/utils/structure'
 import { flowKey, scenarioLabel, scenarioOf } from '@/utils/flowScenario'
+import { keepRoomQuery } from '@/utils/codeLink'
+
+const route = useRoute()
 
 const props = defineProps({
   analysisId: { type: Number, required: true },
@@ -82,8 +85,8 @@ const FullRunMap = defineAsyncComponent(() => import('@/components/analysis/map/
 // AX-1 AC18: 층 지도(기본) / 파일 관계 그래프. 흐름을 겹쳐 열었으면 그래프부터 보인다
 // UX-7 AC38: 탭은 "코드 지도"(공부용)·"목록 보기" 둘이고, 나머지 보기는 "다른 보기 ▾" 안에 둔다
 const VIEW_ITEMS = [
-  { value: 'study', label: '코드 지도', attrs: { 'data-view': 'study' } },
-  { value: 'list', label: '목록 보기', attrs: { 'data-view': 'list' } },
+  { value: 'study', label: '그림', attrs: { 'data-view': 'study' } },
+  { value: 'list', label: '목록', attrs: { 'data-view': 'list' } },
 ]
 const OTHER_VIEWS = [
   { value: 'layers', label: '층별로 보기' },
@@ -536,7 +539,7 @@ function fileName(fileId) {
 }
 
 function fileLink(fileId) {
-  return { query: { tab: 'files', file: String(fileId) } }
+  return { query: { ...keepRoomQuery(route?.query), tab: 'files', file: String(fileId) } }
 }
 </script>
 
@@ -547,7 +550,7 @@ function fileLink(fileId) {
       <FilterTabs
         :model-value="mapMode"
         :items="VIEW_ITEMS"
-        label="코드 지도 보기"
+        label="파일 연결 보기"
         @update:model-value="chooseMode"
       />
       <!-- UX-7 AC38: 자주 안 쓰는 보기는 한 단계 안에 -->
@@ -564,7 +567,7 @@ function fileLink(fileId) {
           {{ otherLabel }} ▾
         </summary>
         <ul
-          class="absolute right-0 z-10 m-0 mt-1 flex w-44 list-none flex-col rounded-md border border-border bg-surface p-1 ps-1 shadow-1"
+          class="absolute right-0 z-10 m-0 mt-1 flex w-44 list-none flex-col rounded-md bg-surface p-1 ps-1 shadow-2"
         >
           <li v-for="v in OTHER_VIEWS" :key="v.value">
             <button
@@ -599,7 +602,11 @@ function fileLink(fileId) {
         </BaseButton>
       </div>
 
-      <CodeMapTable v-else-if="structure && mapMode === 'table'" :structure="structure" />
+      <CodeMapTable
+        v-else-if="structure && mapMode === 'table'"
+        :structure="structure"
+        :base-query="keepRoomQuery(route?.query)"
+      />
 
       <!-- AU-1 AC19 공부용 지도 + AC23 옆 패널 -->
       <template v-else-if="structure && mapMode === 'study'">
@@ -689,9 +696,9 @@ function fileLink(fileId) {
             </div>
           </div>
         </div>
-        <div class="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-start">
+        <!-- UX-17 AC30: 파일을 골라도 지도가 좁아지지 않게 설명은 지도 아래 한 칸에만 연다 -->
+        <div class="flex min-w-0 flex-col gap-3">
           <StudyMap
-            class="min-w-0 flex-1"
             :structure="structure"
             :open-file-id="methodFile?.fileId ?? null"
             :edge-labels="edgeLabels"
@@ -702,6 +709,7 @@ function fileLink(fileId) {
           />
           <MapMethodPanel
             v-if="methodFile"
+            wide
             :analysis-id="analysisId"
             :file="methodFile"
             :structure="structure"

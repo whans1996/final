@@ -35,7 +35,10 @@ async function onSubmit() {
   try {
     await auth.login({ email: form.email, password: form.password })
     // 가입은 됐지만 자동 로그인이 실패해 여기로 온 회원(joined)은 3질문부터 (FR-1b AC18)
-    await router.push(route.query.joined ? welcomeRoute(route.query) : redirectTarget(route.query))
+    // 뒤로 가기에 로그인 화면이 남지 않게 바꿔 쓴다 (UX-17 AC39)
+    await router.replace(
+      route.query.joined ? welcomeRoute(route.query) : redirectTarget(route.query),
+    )
   } catch (error) {
     fieldErrors.value = errorDetails(error)
     formError.value = errorMessage(error)

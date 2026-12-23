@@ -63,7 +63,9 @@ describe('SampleListView', () => {
     expect(rows[0].attributes('href')).toBe('/analyses/3?sample=1')
     expect(rows[0].text()).toContain('샘플3')
     expect(rows[0].text()).toContain('파일 5 · 개념 3 · 퀴즈 4')
-    expect(wrapper.find('[data-action="sample-cta"]').attributes('href')).toBe('/signup')
+    expect(wrapper.find('[data-action="sample-cta"]').attributes('href')).toBe(
+      '/signup?redirect=/analyses/new',
+    )
   })
 
   it('AC16 샘플이 없으면 "준비된 샘플이 없어요"', async () => {

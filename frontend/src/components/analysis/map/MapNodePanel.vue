@@ -4,7 +4,7 @@
 // AC26 이 파일을 확인하는 테스트(누르면 그 파일 패널), AC27 마이그레이션이 바꾼 테이블·열,
 // AC32 바뀐 파일이면 "이전 요약 → 지금 요약", AC33 "줄 비교 보기"로 바뀐 부분 탭과 같은 줄 차이(FileDiffView)를 펼친다.
 import { ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import FileDiffView from '@/components/analysis/FileDiffView.vue'
@@ -12,6 +12,9 @@ import { fetchFileDigest } from '@/api/analyses'
 import { errorCode, errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import InlineCode from '@/components/common/InlineCode.vue'
+import { keepRoomQuery } from '@/utils/codeLink'
+
+const route = useRoute()
 
 const props = defineProps({
   analysisId: { type: Number, required: true },
@@ -68,7 +71,14 @@ function lines(e) {
 }
 
 function evidenceLink(e) {
-  return { query: { tab: 'files', file: String(props.file.fileId), lines: lines(e) } }
+  return {
+    query: {
+      ...keepRoomQuery(route?.query),
+      tab: 'files',
+      file: String(props.file.fileId),
+      lines: lines(e),
+    },
+  }
 }
 </script>
 
