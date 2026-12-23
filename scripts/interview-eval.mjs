@@ -13,7 +13,7 @@ if (!names.length) {
 }
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 const reports = names.map((n) => JSON.parse(readFileSync(join(ROOT, '.harness', 'prompt-eval', `interview-${n}.json`), 'utf8')));
-for (const [split, title] of [['tune', '다듬을 때 본 문제'], ['holdout', '끝까지 보지 않은 문제']]) {
+for (const [split, title] of [['tune', '다듬을 때 본 문제'], ['holdout', '끝까지 보지 않은 문제 (1차)'], ['fresh', '새로 만든 문제 (2차)']]) {
   if (!reports.every((r) => r.rows.some((x) => x.split === split))) continue;
   console.log(`\n### ${title}\n`);
   console.log(formatTable(names, reports.map((r) => scoreInterview(r.rows.filter((x) => x.split === split)))));
