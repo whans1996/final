@@ -221,7 +221,7 @@ describe('방을 오가도 풀던 답이 남는다 (#589)', () => {
     await wrapper.get('[data-question-id="1"] [data-choice="1"] input').trigger('change')
 
     await go(router, '/analyses/43/learn?sample=1&tab=quiz')
-    expect(samplesApi.fetchSampleQuiz).toHaveBeenCalledWith(43)
+    expect(samplesApi.fetchSampleQuiz).toHaveBeenCalledWith(43, undefined)
     expect(checked(wrapper, 1, 1)).toBe(false)
 
     // 돌아와도 앞 분석에서 고른 답은 없다 (분석 화면을 떠난 것과 같다)

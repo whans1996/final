@@ -17,6 +17,7 @@ function inNoteQueue(conceptId, task) {
 <script setup>
 // 코드 Q&A 답 하나의 출처 (WP-11 AC30, 종류는 FR-1c AC29·AC30). CODE는 `path:L12-30` 버튼(누르면 open-code), CARD는 카드 화면 링크,
 // NCS·RECORD는 이름표. 카드 출처가 있으면 "복습에 넣기"(AC35, 기존 복습 담기 API)와 "카드로 저장"(AC36, 카드 내 메모 뒤에 질문·답 요약을 붙임)을 보인다.
+// UX-17 AC36: 답 아래 한 묶음(bg 바탕 + 이름)으로 보인다. bg-bg라 안의 보조 버튼은 흰 바탕이 된다.
 // 답 본문의 [k]는 CODE 출처의 k번째라 CODE만 번호를 단다.
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -42,6 +43,11 @@ const code = computed(() => props.turn.citations.filter((c) => (c.kind ?? 'CODE'
 const cards = computed(() => props.turn.citations.filter((c) => c.kind === 'CARD'))
 const others = computed(() =>
   props.turn.citations.filter((c) => c.kind === 'NCS' || c.kind === 'RECORD'),
+)
+
+/** 묶음의 이름: 코드만이면 "근거", 카드·NCS·기록이 섞이면 관련 자료까지 */
+const title = computed(() =>
+  cards.value.length || others.value.length ? '근거와 관련 자료' : '근거',
 )
 
 const reviewBusy = ref(false)
@@ -113,12 +119,19 @@ async function saveNote() {
 </script>
 
 <template>
-  <div v-if="turn.citations.length" class="flex flex-col gap-2" data-citations>
+  <section
+    v-if="turn.citations.length"
+    class="flex min-w-0 flex-col gap-3 rounded-sm bg-bg p-4 text-sm"
+    :aria-label="title"
+    data-citations
+    data-role="answer-sources"
+  >
+    <h3 class="m-0 text-sm font-bold">{{ title }}</h3>
     <ul v-if="code.length" class="m-0 flex list-none flex-wrap gap-2 ps-0">
       <li v-for="(citation, i) in code" :key="`code-${i}`">
         <button
           type="button"
-          class="rounded-sm border border-border px-2 py-0.5 text-start font-mono text-xs wrap-anywhere hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
+          class="min-h-11 rounded-sm bg-surface px-3 py-1 text-start font-mono text-sm wrap-anywhere text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
           data-action="open-citation"
           @click="emit('open-code', citation)"
         >
@@ -133,7 +146,7 @@ async function saveNote() {
       <li v-for="card in cards" :key="`card-${card.conceptId}`" data-kind="CARD">
         <RouterLink
           :to="`/concepts/${card.conceptId}`"
-          class="rounded-sm border border-border px-2 py-0.5 text-xs text-text no-underline hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
+          class="inline-flex min-h-11 items-center rounded-sm bg-surface px-3 text-sm text-text no-underline hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
         >
           개념 카드 · {{ card.ref }}
         </RouterLink>
@@ -141,7 +154,7 @@ async function saveNote() {
       <li
         v-for="(item, i) in others"
         :key="`other-${i}`"
-        class="rounded-sm bg-surface-2 px-2 py-0.5 text-xs text-text-muted"
+        class="px-1 text-sm text-text-muted"
         :data-kind="item.kind"
       >
         {{ item.kind === 'NCS' ? `NCS · ${item.ref}` : item.ref }}
@@ -168,10 +181,10 @@ async function saveNote() {
       >
         카드로 저장
       </BaseButton>
-      <p v-if="reviewDone || noteDone" class="m-0 text-xs text-text-muted" role="status">
+      <p v-if="reviewDone || noteDone" class="m-0 text-sm text-text-muted" role="status">
         {{ [reviewDone, noteDone].filter(Boolean).join(' ') }}
       </p>
     </div>
-    <p v-if="actionError" class="m-0 text-xs text-danger" role="alert">{{ actionError }}</p>
-  </div>
+    <p v-if="actionError" class="m-0 text-sm text-danger" role="alert">{{ actionError }}</p>
+  </section>
 </template>

@@ -87,6 +87,9 @@ const sources = import.meta.glob(
     '../components/analysis/AnalysisStructureTab.vue',
     '../components/analysis/CodeQaPanel.vue',
     '../components/analysis/CodeQaThreadList.vue',
+    '../components/analysis/CodeQaAnswerText.vue', // UX-17 AC36
+    '../components/analysis/CodeQaPresets.vue',
+    '../components/analysis/CodeQaCitations.vue',
     '../components/analysis/FilePath.vue',
     '../components/analysis/MethodBadge.vue',
     '../components/challenge/ChallengeCard.vue',
@@ -253,6 +256,10 @@ const sources = import.meta.glob(
     '../views/onboarding/WelcomeView.vue',
     '../components/onboarding/ChoiceCards.vue',
     '../components/onboarding/CoachHost.vue',
+    // UX-17 길잡이 안내·프로젝트 고르기
+    '../components/onboarding/GuideTour.vue',
+    '../components/shell/GuideButton.vue',
+    '../components/dashboard/ProjectChooser.vue',
   ],
   { query: '?raw', import: 'default', eager: true },
 )
@@ -287,8 +294,8 @@ describe('Tailwind 이전 (CD-1a AC9, CD-1b AC1, AM-1 AC1·AC2)', () => {
     }
   })
 
-  it('AC9·CD-1b AC1·#243·AM-1 AC2·WP-6·WP-8·WP-13a·WP-13b·WP-7·WP-7b·WP-10·WP-9·O-1a·WP-15·UC-2·NU-1h·NU-3·AX-1·UX-4·UX-7·FR-1a·FR-1h·FR-1b·FR-1d·FR-1f 대상 233개 파일을 모두 읽는다', () => {
-    expect(Object.keys(sources)).toHaveLength(232)
+  it('AC9·CD-1b AC1·#243·AM-1 AC2·WP-6·WP-8·WP-13a·WP-13b·WP-7·WP-7b·WP-10·WP-9·O-1a·WP-15·UC-2·NU-1h·NU-3·AX-1·UX-4·UX-7·FR-1a·FR-1h·FR-1b·FR-1d·FR-1f·UX-17 대상 238개 파일을 모두 읽는다', () => {
+    expect(Object.keys(sources)).toHaveLength(238)
   })
 
   for (const [path, source] of Object.entries(sources)) {

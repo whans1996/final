@@ -175,7 +175,7 @@ async function onRename() {
 
 <template>
   <section class="flex flex-col gap-5 pt-3 pb-8 sm:gap-6">
-    <BackLink class="-mb-3" :to="{ name: 'projects' }" data-action="back">내 프로젝트</BackLink>
+    <BackLink class="-mb-3" :to="{ name: 'analyses' }" data-action="back">내 프로젝트</BackLink>
 
     <p
       v-if="notFound"

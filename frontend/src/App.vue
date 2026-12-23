@@ -15,11 +15,13 @@ import {
   useRouter,
 } from 'vue-router'
 import ChunkReloadNotice from '@/components/common/ChunkReloadNotice.vue'
+import GuideTour from '@/components/onboarding/GuideTour.vue'
 import CommandPalette from '@/components/shell/CommandPalette.vue'
 import ConfirmHost from '@/components/common/ConfirmHost.vue'
 import HotkeyHelpDialog from '@/components/shell/HotkeyHelpDialog.vue'
 import AppShell from '@/layouts/AppShell.vue'
 import GuestShell from '@/layouts/GuestShell.vue'
+import { screenKey } from '@/composables/useOpenLink'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
@@ -48,12 +50,14 @@ const shell = computed(() => {
 
 <template>
   <component :is="shell" v-if="shell" :wide="Boolean(route.meta.wide)">
-    <RouterView />
+    <RouterView :key="screenKey" />
   </component>
-  <RouterView v-else />
+  <RouterView v-else :key="screenKey" />
   <!-- 셸 밖에 한 번: 랜딩(bare)에서도 동작한다 (WP-12b AC9·AC12·AC16) -->
   <CommandPalette />
   <ConfirmHost />
   <HotkeyHelpDialog />
+  <!-- UX-17 AC34 따라가는 도움말 (화면을 옮겨 다니므로 셸 밖에 한 번) -->
+  <GuideTour />
   <ChunkReloadNotice />
 </template>

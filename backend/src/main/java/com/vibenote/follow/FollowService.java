@@ -90,27 +90,27 @@ public class FollowService {
         return statusOf(targetId, following);
     }
 
-    /** 대상 회원을 팔로우하는 사람, 팔로우한 시각 최신순 (AC5). */
+    /** 대상 회원을 팔로우하는 사람, 팔로우한 시각 최신순 (AC5). viewerId는 보는 사람, 비로그인이면 null (UX-17 AC38). */
     @Transactional(readOnly = true)
-    public PageResponse<FollowUserResponse> followers(long userId, PageQuery page) {
+    public PageResponse<FollowUserResponse> followers(long userId, Long viewerId, PageQuery page) {
         userService.getPublicMember(userId);
         long total = followMapper.countFollowers(userId);
         List<FollowUser> rows =
                 total == 0
                         ? List.of()
-                        : followMapper.findFollowers(userId, page.size(), page.offset());
+                        : followMapper.findFollowers(userId, viewerId, page.size(), page.offset());
         return PageResponse.of(rows.stream().map(FollowUserResponse::from).toList(), page, total);
     }
 
-    /** 대상 회원이 팔로우하는 사람, 팔로우한 시각 최신순 (AC5). */
+    /** 대상 회원이 팔로우하는 사람, 팔로우한 시각 최신순 (AC5). viewerId는 보는 사람, 비로그인이면 null (UX-17 AC38). */
     @Transactional(readOnly = true)
-    public PageResponse<FollowUserResponse> followings(long userId, PageQuery page) {
+    public PageResponse<FollowUserResponse> followings(long userId, Long viewerId, PageQuery page) {
         userService.getPublicMember(userId);
         long total = followMapper.countFollowings(userId);
         List<FollowUser> rows =
                 total == 0
                         ? List.of()
-                        : followMapper.findFollowings(userId, page.size(), page.offset());
+                        : followMapper.findFollowings(userId, viewerId, page.size(), page.offset());
         return PageResponse.of(rows.stream().map(FollowUserResponse::from).toList(), page, total);
     }
 

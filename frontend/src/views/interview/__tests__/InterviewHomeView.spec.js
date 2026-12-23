@@ -270,3 +270,46 @@ describe('InterviewHomeView (I-1b AC16)', () => {
     })
   })
 })
+
+describe('InterviewHomeView 같은 화면에서 메뉴 이동 (UX-17 AC39)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
+  it('UX-17 AC39 "포트폴리오·자소서"로 들어왔다가 "면접 질문"을 누르면 내 코드 질문이 펼쳐진다', async () => {
+    projectsApi.fetchProjects.mockResolvedValue({
+      items: [projectSummary()],
+      page: 1,
+      size: 20,
+      total: 1,
+    })
+    usersApi.fetchInterviewReadiness.mockResolvedValue({
+      projects: [
+        {
+          projectId: 12,
+          projectName: 'todo-app',
+          analysisId: 42,
+          analysisStatus: 'DONE',
+          questionCount: 1,
+          answeredCount: 0,
+          goodCount: 0,
+        },
+      ],
+    })
+    interviewsApi.fetchInterview.mockResolvedValue(doneInterview())
+    pitchesApi.fetchPitch.mockResolvedValue(null)
+    const { wrapper, router } = await mountHome('/interview?tab=cover-letter')
+    expect(interviewsApi.fetchInterview).not.toHaveBeenCalled()
+
+    await router.push('/interview')
+    await flushPromises()
+    expect(interviewsApi.fetchInterview).toHaveBeenCalledWith(42)
+    expect(wrapper.find('[data-section="featured"]').exists()).toBe(true)
+
+    // 다시 오가도 한 번만 부른다
+    await router.push('/interview?tab=cover-letter')
+    await router.push('/interview')
+    await flushPromises()
+    expect(interviewsApi.fetchInterview).toHaveBeenCalledTimes(1)
+  })
+})

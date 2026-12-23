@@ -10,7 +10,7 @@ const props = defineProps({
 const emit = defineEmits(['tool'])
 
 const TOOLS = [
-  { tab: 'structure', label: '코드 지도' },
+  { tab: 'features', label: '코드 지도' },
   { tab: 'concepts', label: '개념 카드' },
   { tab: 'quiz', label: '퀴즈 전체', owner: true },
   { tab: 'files', label: '파일' },

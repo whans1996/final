@@ -31,6 +31,20 @@ describe('ConceptFilterBar (K-2a AC14)', () => {
   })
 })
 
+describe('ConceptFilterBar 검색어 공백 (UX-17 AC37)', () => {
+  it('UX-17 AC37 쓰는 도중 주소가 바뀌어도 낱말 사이 공백이 지워지지 않고, 다른 검색어로 바뀌면 따라간다', async () => {
+    const wrapper = mount(ConceptFilterBar, { props: { filters: FILTERS } })
+    const input = wrapper.get('input[name="keyword"]')
+    await input.setValue('spring ')
+
+    await wrapper.setProps({ filters: { ...FILTERS, keyword: 'spring' } })
+    expect(input.element.value).toBe('spring ')
+
+    await wrapper.setProps({ filters: { ...FILTERS, keyword: 'jwt' } })
+    expect(input.element.value).toBe('jwt')
+  })
+})
+
 describe('ConceptFilterBar 능력단위 칸 (NU-3 AC24)', () => {
   const UNITS = [
     {

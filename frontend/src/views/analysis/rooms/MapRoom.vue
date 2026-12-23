@@ -1,7 +1,9 @@
 <script setup>
-// FR-1a 지도 방 (/analyses/:id/map). 하위 보기 ?tab=structure(기본, 코드 지도)·files(파일)·flows(실행 흐름).
+// FR-1a 지도 방 (/analyses/:id/map). 하위 보기 ?tab=features(기본, 기능 지도)·structure(파일 연결)·files(파일)·flows(실행 흐름).
+// UX-17 AC29: 기능이 지나는 길과 파일끼리의 연결을 한 쪽에 쌓지 않고 보기를 나눈다. 기능 지도에 그릴 것이 없거나(API 없음),
+// 흐름 겹치기·바뀐 파일·둘러보기·팀 겹치기 주소로 왔으면 파일 연결이 기본이다.
 // 예전 분석 화면의 탭 세 개를 그대로 넣는다 (AC12: 탭 컴포넌트는 고치지 않는다):
-// - 코드 지도(WP-5 AC5): ?flow= 겹친 흐름, ?tour=1 둘러보기, ?changed=1&base= 바뀐 파일만(AX-1 AC42), 개념 다시 뽑기 안내(WP-5 AC35·AC36),
+// - 파일 연결(WP-5 AC5): ?flow= 겹친 흐름, ?tour=1 둘러보기, ?changed=1&base= 바뀐 파일만(AX-1 AC42), 개념 다시 뽑기 안내(WP-5 AC35·AC36),
 //   지도 아래 "더 보기: 내 직무에서 먼저 볼 파일"(UX-7 AC10, ?job=이면 펼침).
 // - 파일(F-06): ?file=&lines= 줄 강조(I-1a AC12·AC15), 다른 파일을 고르면 lines를 지운다. 위에 코드 검색(WP-11 AC14),
 //   줄을 칠했으면 "이 줄에 대해 묻기"로 서랍 묻기를 연다 (맥락은 서랍이 주소에서 읽는다, FR-1 0.2절).
@@ -29,12 +31,12 @@ import CustomUnitPicker from '@/components/analysis/flow/CustomUnitPicker.vue'
 import { keepRoomQuery, roomLink } from '@/utils/codeLink'
 import { markMapSeen } from '@/utils/firstJourney'
 
-const VIEWS = [
-  { name: 'structure', label: '코드 지도' },
+const ALL_VIEWS = [
+  { name: 'features', label: '기능 지도' },
+  { name: 'structure', label: '파일 연결' },
   { name: 'files', label: '파일' },
   { name: 'flows', label: '실행 흐름' },
 ]
-const DEFAULT_VIEW = 'structure'
 const DATA_DEPENDENT = new Set(['files', 'flows'])
 
 const route = useRoute()
@@ -51,14 +53,29 @@ watch(
   { immediate: true },
 )
 
-const activeView = computed(() =>
-  VIEWS.some((v) => v.name === route.query.tab) ? route.query.tab : DEFAULT_VIEW,
+/** 기능 지도에 그릴 것이 있는가. 샘플 둘러보기는 파일 연결 하나로 설명한다 */
+const hasFeatures = computed(
+  () =>
+    !sampleMode.value &&
+    (flowUnits.value.length > 0 ||
+      ctx.flowPicking.value ||
+      (analysis.value?.overview?.apis?.length ?? 0) > 0),
 )
-const tabItems = VIEWS.map((v) => ({
-  value: v.name,
-  label: v.label,
-  attrs: { 'data-tab': v.name },
-}))
+const VIEWS = computed(() => ALL_VIEWS.filter((v) => v.name !== 'features' || hasFeatures.value))
+const defaultView = computed(() => {
+  const q = route.query
+  return hasFeatures.value && !(q.flow || q.team || q.changed || q.tour) ? 'features' : 'structure'
+})
+const activeView = computed(() =>
+  VIEWS.value.some((v) => v.name === route.query.tab) ? route.query.tab : defaultView.value,
+)
+const tabItems = computed(() =>
+  VIEWS.value.map((v) => ({
+    value: v.name,
+    label: v.label,
+    attrs: { 'data-tab': v.name },
+  })),
+)
 // 화살표 키로 옮길 때는 기록을 쌓지 않는다 (WP-5 리뷰)
 let keyNav = false
 const viewModel = computed({
@@ -147,7 +164,7 @@ const teamOverlay = computed(() => {
 })
 
 function selectFlow(flowId, { step = null, replace = false } = {}) {
-  const query = { ...route.query }
+  const query = { ...route.query, tab: route.query.tab ?? activeView.value }
   delete query.step
   if (flowId == null) delete query.flow
   else {
@@ -193,6 +210,16 @@ const {
 
 <template>
   <div class="flex min-w-0 flex-col gap-3" data-section="map-room">
+    <!-- 다시 할 것(개념 추출 실패·설명 못 만든 파일)은 어느 보기에서나 먼저 보인다 -->
+    <AnalysisConceptRerun
+      v-if="mine && activeView !== 'files'"
+      :analysis-id="analysis.id"
+      :concept-status="analysis.conceptStatus ?? null"
+      :reruns-left="analysis.conceptRerunsLeft ?? 0"
+      :failed-file-count="ctx.failedFileCount.value"
+      @updated="ctx.onUpdated"
+      @open-files="selectView('files')"
+    />
     <BaseTabs
       v-model="viewModel"
       :items="tabItems"
@@ -211,26 +238,15 @@ const {
           class="flex min-w-0 flex-col gap-5 pt-3"
           :data-panel="view.name"
         >
-          <template v-if="view.name === 'structure'">
-            <AnalysisConceptRerun
-              v-if="mine"
-              class="mb-4"
-              :analysis-id="analysis.id"
-              :concept-status="analysis.conceptStatus ?? null"
-              :reruns-left="analysis.conceptRerunsLeft ?? 0"
-              :failed-file-count="ctx.failedFileCount.value"
-              @updated="ctx.onUpdated"
-              @open-files="selectView('files')"
-            />
-            <TeamMapOverlay
-              v-if="teamOverlay"
-              class="mb-4"
-              :team-id="teamOverlay.teamId"
-              :project-id="teamOverlay.projectId"
-            />
-            <!-- UX-17 노선도: 기능이 지나는 길을 먼저, 파일끼리의 연결은 그 아래 -->
+          <template v-if="view.name === 'features'">
+            <!-- data-coach: FR-1b AC22 이 방을 처음 열 때 한 번 뜨는 말풍선 자리 -->
+            <p
+              class="m-0 flex flex-wrap items-center gap-2 text-sm text-text-muted"
+              data-coach="map-room"
+            >
+              기능을 고르면 요청이 어느 파일을 지나는지 보여요. <FactBadge kind="code" />
+            </p>
             <FeatureMap
-              v-if="!sampleMode && selectedFlowId == null && !teamOverlay"
               :analysis-id="analysis.id"
               :units="flowUnits"
               :mine="mine"
@@ -238,11 +254,20 @@ const {
               :picking="ctx.flowPicking.value"
               @select-file="selectFile"
               @replay="selectView('flows')"
+              :waiting="ctx.flowListLoading.value"
+              @links="selectView('structure')"
             />
-            <!-- data-coach: FR-1b AC22 이 방을 처음 열 때 한 번 뜨는 말풍선 자리 -->
+          </template>
+          <template v-else-if="view.name === 'structure'">
+            <TeamMapOverlay
+              v-if="teamOverlay"
+              class="mb-4"
+              :team-id="teamOverlay.teamId"
+              :project-id="teamOverlay.projectId"
+            />
             <p
               class="m-0 flex flex-wrap items-center gap-2 text-sm text-text-muted"
-              data-coach="map-room"
+              :data-coach="hasFeatures ? null : 'map-room'"
             >
               층·API·연결 <FactBadge kind="code" /> 파일 설명 글 <FactBadge kind="ai" />
             </p>

@@ -821,6 +821,25 @@ describe('QuizView WP-7 틀린 문항만 다시 풀기·풀이 보존 (AC16·AC1
     expect(wrapper.find('[data-message="score"]').text()).toBe('1문항 중 1문항 맞혔어요')
   })
 
+  it('UX-17 AC39 틀린 문항을 다시 풀다가 뒤로 가면 풀던 답을 지우기 전에 묻는다', async () => {
+    const { wrapper, router } = await mountQuiz()
+    await router.push('/analyses/42/quiz?only=22')
+    await flushPromises()
+    await choose(wrapper, 22, 1)
+
+    router.back()
+    await vi.waitFor(() => expect(document.querySelector('[role="dialog"]')).not.toBeNull())
+    expect(router.currentRoute.value.query.only).toBe('22')
+    const stay = [...document.querySelectorAll('[role="dialog"] button')].find(
+      (b) => b.textContent.trim() === '머물기',
+    )
+    stay.click()
+    await flushPromises()
+    expect(router.currentRoute.value.query.only).toBe('22')
+    expect(wrapper.find('input[name="q-22"][value="1"]').element.checked).toBe(true)
+    wrapper.unmount()
+  })
+
   it('AC16 only의 문항이 퀴즈에 하나도 없으면 전체 문항이다', async () => {
     const { wrapper } = await mountAt(QuizView, '/analyses/42/quiz?only=abc,999')
     await flushPromises()

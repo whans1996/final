@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { CORE_KEYS, SCREEN_COACHES, coachText } from '@/components/onboarding/coachMarks'
+import { SCREEN_COACHES, coachText } from '@/components/onboarding/coachMarks'
+import { guideSteps } from '@/components/onboarding/guideSteps'
 
 // 말풍선 자리(data-coach)는 화면 파일이 달고 글은 coachMarks.js에 있다 (spec 0.6절). 둘이 어긋나면 말풍선이 뜨지 않으므로 소스로 맞춰 본다
 const sources = import.meta.glob(
@@ -17,22 +18,33 @@ function spots() {
     for (const m of source.matchAll(/data-coach="([a-z0-9.-]+)"/g)) {
       found.set(m[1], [...(found.get(m[1]) ?? []), path])
     }
-    // 묶어서 다는 곳 (OnboardingSteps COACH_OF, WayFeatureMap 삼항)
-    for (const m of source.matchAll(/'((?:analyze-start|map|first-flow|today-path))'/g)) {
-      if (source.includes('data-coach')) found.set(m[1], [...(found.get(m[1]) ?? []), path])
-    }
   }
   return found
 }
 
 describe('말풍선 자리와 글 (FR-1b AC21·AC22)', () => {
-  it('AC21 핵심 4개(분석 시작 → 지도 → 첫 흐름 → 오늘의 길)는 모두 화면에 자리가 있다', () => {
-    expect(CORE_KEYS).toEqual(['analyze-start', 'map', 'first-flow', 'today-path'])
-    const found = spots()
-    expect(CORE_KEYS.filter((key) => !found.has(key))).toEqual([])
+  it('UX-17 AC34 따라가는 도움말이 짚는 자리는 모두 화면 소스에 있다', () => {
+    const all = Object.values(sources).join('\n')
+    const own = guideSteps({ member: true, own: true, analysisId: 8, unitId: 3 })
+    expect(own.map((s) => s.key)).toEqual([
+      'today',
+      'request',
+      'overview',
+      'map',
+      'read',
+      'check',
+      'explain',
+      'interview',
+      'review',
+    ])
+    const names = own.flatMap((s) => [...s.target.matchAll(/\[([a-z-]+)(?:="([^"]+)")?\]/g)])
+    const missing = names.filter(([, attr, value]) =>
+      value ? !all.includes(`${attr}="${value}"`) : !all.includes(attr),
+    )
+    expect(missing.map((m) => m[0])).toEqual([])
   })
 
-  it('AC21 대시보드는 자리를 다 그린 뒤 data-coach-ready를 단다 (없으면 CoachHost가 자리 없는 핵심 key를 넘기지 못한다)', () => {
+  it('AC21 대시보드는 자리를 다 그린 뒤 data-coach-ready를 단다 (없으면 CoachHost가 도움말을 시작하지 못한다)', () => {
     const dashboard = Object.entries(sources).find(([path]) =>
       path.endsWith('/views/dashboard/DashboardView.vue'),
     )?.[1]

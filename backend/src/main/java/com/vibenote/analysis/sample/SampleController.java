@@ -4,6 +4,7 @@ import com.vibenote.analysis.sample.dto.SampleQuizResponse;
 import com.vibenote.analysis.sample.dto.SampleResponse;
 import com.vibenote.common.exception.ErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -13,6 +14,7 @@ import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @Tag(name = "샘플 체험", description = "비회원이 가입 전에 미리 만든 분석으로 설명 → 개념 카드 → 퀴즈를 체험한다 (WP-4 B3·P1)")
@@ -50,7 +52,13 @@ public class SampleController {
             description = "샘플 목록에 없음, 비공개·미완료·삭제·주인 탈퇴, 퀴즈 READY 아님 (ANALYSIS_404)",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @GetMapping("/{analysisId:\\d+}/quiz")
-    public SampleQuizResponse quiz(@PathVariable long analysisId) {
-        return sampleService.quiz(analysisId);
+    public SampleQuizResponse quiz(
+            @PathVariable long analysisId,
+            @Parameter(
+                            description = "흐름 단원 ID. 주면 그 흐름의 확인 문항을 주고, 보여 줄 것이 없으면 분석 전체 문항을 준다",
+                            example = "1")
+                    @RequestParam(required = false)
+                    Long unitId) {
+        return sampleService.quiz(analysisId, unitId);
     }
 }

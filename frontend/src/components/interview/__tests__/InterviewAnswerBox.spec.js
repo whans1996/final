@@ -807,6 +807,20 @@ describe('InterviewAnswerBox 음성 답 (FR-1e AC60·AC61)', () => {
     wrapper.unmount()
   })
 
+  it('UX-17 AC31 녹음 중이거나 받아쓰는 중에는 보내지 못한다 (말한 내용이 빠진 답이 나가지 않게)', async () => {
+    const wrapper = await mountBox()
+    await wrapper.find('[data-input="answer"]').setValue('컨트롤러가 요청을 받아 서비스에 넘겨요')
+    const send = () => wrapper.find('[data-action="send"]').attributes('disabled')
+    const recorder = wrapper.findComponent(VoiceAnswerRecorder)
+    recorder.vm.$emit('working', true)
+    await flushPromises()
+    expect(send()).toBeDefined()
+    recorder.vm.$emit('working', false)
+    await flushPromises()
+    expect(send()).toBeUndefined()
+    wrapper.unmount()
+  })
+
   it('AC60 받아쓰기를 기다리는 동안 고친 답 칸은 덮어쓰지 않고 받아쓴 글을 아래에 붙인다 (Codex 리뷰)', async () => {
     interviewsApi.submitAnswer.mockResolvedValue(pendingAnswer({ id: 953 }))
     interviewsApi.fetchAnswer.mockResolvedValue(pendingAnswer({ id: 953 }))
@@ -845,7 +859,8 @@ describe('InterviewAnswerBox 음성 답 (FR-1e AC60·AC61)', () => {
     recorder.vm.$emit('transcribed', { text: '다시 말한 답이에요', durationSeconds: 4, delivery })
     await flushPromises()
     expect(input.element.value).toBe('다시 말한 답이에요')
-    expect(wrapper.find('[data-message="transcript-merged"]').exists()).toBe(false)
+    // UX-17 AC31: 받아쓴 글은 틀릴 수 있어 보내기 전에 늘 확인하게 한다
+    expect(wrapper.get('[data-message="transcript-merged"]').text()).toContain('다르게 적힌 곳')
 
     recorder.vm.$emit('started')
     recorder.vm.$emit('transcribed', { text: '  ', durationSeconds: 2, delivery })

@@ -80,9 +80,23 @@ describe('renderMarkdown (F-10 AC14)', () => {
     expect(renderMarkdown('`a**b**c`')).toEqual([{ type: 'p', inline: [code('a**b**c')] }])
   })
 
-  it('AC14 링크·표·번호 목록·인용·# 제목은 글자 그대로 둔다', () => {
-    const source = '# 큰 제목\n[문서](https://x.y)\n| a | b |\n1. 첫째\n> 인용'
+  it('AC14 링크·표·인용·# 제목은 글자 그대로 둔다', () => {
+    const source = '# 큰 제목\n[문서](https://x.y)\n| a | b |\n> 인용'
     expect(renderMarkdown(source)).toEqual([{ type: 'p', inline: [text(source)] }])
+  })
+
+  it('UX-17 AC40 "1. 2."로 시작하는 줄은 번호 목록이 된다', () => {
+    expect(renderMarkdown('순서\n1. 첫째\n2. `둘째`\n\n끝')).toEqual([
+      { type: 'p', inline: [text('순서')] },
+      {
+        type: 'ol',
+        items: [
+          { inline: [text('첫째')], children: [] },
+          { inline: [{ type: 'code', text: '둘째' }], children: [] },
+        ],
+      },
+      { type: 'p', inline: [text('끝')] },
+    ])
   })
 
   it('AC14 HTML은 태그로 바꾸지 않고 글자로 둔다', () => {

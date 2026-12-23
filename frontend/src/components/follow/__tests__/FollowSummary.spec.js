@@ -74,25 +74,11 @@ describe('FollowSummary (F-04 AC9)', () => {
     await flushPromises()
 
     expect(button(wrapper).attributes('disabled')).toBeUndefined()
-    expect(button(wrapper).text()).toBe('팔로잉')
+    expect(button(wrapper).text()).toBe('팔로우 취소')
     expect(wrapper.find('[data-link="followers"]').text()).toBe('팔로워 13')
   })
 
-  it('AC9 마우스를 올린 채 팔로우하면 응답 뒤에는 "언팔로우"가 아니라 "팔로잉"이다', async () => {
-    followsApi.follow.mockResolvedValue({ following: true, followerCount: 13, followingCount: 3 })
-    const { wrapper } = await mountSummary({ userId: 7, isMe: false }, { asUser: 1 })
-
-    await button(wrapper).trigger('mouseenter')
-    await button(wrapper).trigger('click')
-    await flushPromises()
-
-    expect(button(wrapper).text()).toBe('팔로잉')
-    await button(wrapper).trigger('mouseleave')
-    await button(wrapper).trigger('mouseenter')
-    expect(button(wrapper).text()).toBe('언팔로우')
-  })
-
-  it('AC9 팔로잉 버튼에 마우스를 올리면 "언팔로우"이고 누르면 언팔로우한다', async () => {
+  it('UX-17 AC38 팔로우 중이면 마우스를 올리지 않아도 "팔로우 취소"가 보이고 누르면 취소한다', async () => {
     followsApi.fetchFollowStatus.mockResolvedValue({
       following: true,
       followerCount: 13,
@@ -105,11 +91,8 @@ describe('FollowSummary (F-04 AC9)', () => {
     })
     const { wrapper } = await mountSummary({ userId: 7, isMe: false }, { asUser: 1 })
 
-    expect(button(wrapper).text()).toBe('팔로잉')
-    await button(wrapper).trigger('mouseenter')
-    expect(button(wrapper).text()).toBe('언팔로우')
-    await button(wrapper).trigger('mouseleave')
-    expect(button(wrapper).text()).toBe('팔로잉')
+    expect(button(wrapper).text()).toBe('팔로우 취소')
+    expect(wrapper.find('[data-role="following"]').text()).toBe('팔로우 중')
 
     await button(wrapper).trigger('click')
     await flushPromises()
@@ -117,6 +100,57 @@ describe('FollowSummary (F-04 AC9)', () => {
     expect(followsApi.unfollow).toHaveBeenCalledWith(7)
     expect(button(wrapper).text()).toBe('팔로우')
     expect(wrapper.find('[data-link="followers"]').text()).toBe('팔로워 12')
+    expect(wrapper.find('[data-role="following"]').exists()).toBe(false)
+  })
+
+  it('UX-17 AC38 결과를 글자로 알리고, 팔로우하면 소식으로 가는 길을 둔다', async () => {
+    followsApi.follow.mockResolvedValue({ following: true, followerCount: 13, followingCount: 3 })
+    followsApi.unfollow.mockResolvedValue({
+      following: false,
+      followerCount: 12,
+      followingCount: 3,
+    })
+    const { wrapper } = await mountSummary(
+      { userId: 7, isMe: false, nickname: '뷰린이' },
+      { asUser: 1 },
+    )
+    const message = () => wrapper.find('[data-message="follow"]')
+    expect(message().exists()).toBe(false)
+
+    await button(wrapper).trigger('click')
+    await flushPromises()
+    expect(message().attributes('role')).toBe('status')
+    expect(message().text()).toContain('뷰린이님을 팔로우했어요')
+    expect(message().find('a').attributes('href')).toBe('/feed')
+
+    await button(wrapper).trigger('click')
+    await flushPromises()
+    expect(message().text()).toBe('뷰린이님 팔로우를 취소했어요.')
+  })
+
+  it('UX-17 AC38 늦게 로그인이 복원되면 내가 팔로우 중인지 다시 부른다', async () => {
+    const { wrapper } = await mountSummary({ userId: 7, isMe: false })
+    followsApi.fetchFollowStatus.mockResolvedValue({
+      following: true,
+      followerCount: 12,
+      followingCount: 3,
+    })
+    login(1)
+    await flushPromises()
+
+    expect(followsApi.fetchFollowStatus).toHaveBeenCalledTimes(2)
+    expect(button(wrapper).text()).toBe('팔로우 취소')
+  })
+
+  it('UX-17 AC38 요청이 끝나기 전에 다른 회원으로 옮기면 새 회원 버튼을 막지 않는다', async () => {
+    followsApi.follow.mockReturnValue(deferred().promise)
+    const { wrapper } = await mountSummary({ userId: 7, isMe: false }, { asUser: 1 })
+    await button(wrapper).trigger('click')
+    await wrapper.setProps({ userId: 8 })
+    await flushPromises()
+
+    expect(followsApi.fetchFollowStatus).toHaveBeenLastCalledWith(8)
+    expect(button(wrapper).attributes('disabled')).toBeUndefined()
   })
 
   it('AC9 비로그인이 누르면 로그인 화면으로 보낸다', async () => {
@@ -151,8 +185,18 @@ describe('FollowSummary (F-04 AC9)', () => {
     )
     const { wrapper } = await mountSummary({ userId: 7, isMe: false })
 
-    expect(wrapper.find('[role="alert"]').text()).toBe('서버에서 오류가 발생했습니다.')
+    expect(wrapper.find('[role="alert"]').text()).toContain('서버에서 오류가 발생했습니다.')
     expect(button(wrapper).exists()).toBe(false)
+
+    // UX-17 AC38: 새로고침하지 않고 여기서 다시 부른다
+    followsApi.fetchFollowStatus.mockResolvedValue({
+      following: false,
+      followerCount: 12,
+      followingCount: 3,
+    })
+    await wrapper.find('[data-action="retry-follow"]').trigger('click')
+    await flushPromises()
+    expect(button(wrapper).text()).toBe('팔로우')
   })
 })
 

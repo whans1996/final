@@ -161,7 +161,7 @@ async function finish() {
       auth.updateUser({ level: me?.level ?? level.value })
     }
     await coach.save({ welcomeDone: true, hasProject: hasProject.value })
-    await router.push(nextAfterWelcome())
+    await router.replace(nextAfterWelcome())
   } catch (e) {
     error.value = errorMessage(e)
   } finally {
@@ -176,7 +176,7 @@ async function skip() {
   error.value = ''
   try {
     await coach.save({ welcomeDone: true })
-    await router.push(cameFrom.value ?? { name: 'dashboard' })
+    await router.replace(cameFrom.value ?? { name: 'dashboard' })
   } catch (e) {
     error.value = errorMessage(e)
   } finally {

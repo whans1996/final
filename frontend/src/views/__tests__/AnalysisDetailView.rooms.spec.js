@@ -133,6 +133,22 @@ describe('옆 서랍 (FR-1a AC5·AC6)', () => {
     expect(document.activeElement).toBe(wrapper.get('[data-action="open-drawer"]').element)
     wrapper.unmount()
   })
+
+  it('UX-17 AC39 서랍을 닫고 뒤로 가도 닫은 서랍이 다시 열리지 않는다', async () => {
+    const { wrapper, router } = await mountDetail('/analyses/42/learn?tab=concepts', {
+      attachTo: document.body,
+    })
+    await wrapper.get('[data-action="open-drawer"]').trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.query.drawer).toBe('ask')
+    await wrapper.get('[data-action="close-drawer"]').trigger('click')
+    await flushPromises()
+
+    router.back()
+    await flushPromises()
+    expect(router.currentRoute.value.fullPath).toBe('/analyses/42/learn?tab=concepts')
+    wrapper.unmount()
+  })
 })
 
 describe('개념 이름은 서랍 카드로 (FR-1a AC7)', () => {

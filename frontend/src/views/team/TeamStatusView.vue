@@ -2,7 +2,7 @@
 // SC-41 팀 현황 (WP-10 AC10~AC12). 순위표가 아니라 "팀이 이 코드를 얼마나 함께 이해하고 있나"를 보인다.
 // 기간 토글(7·30일, ?days=), 팀 요약 카드, 멤버 행(서버 순서 그대로, 정렬 없음), 팀 프로젝트를 고르면 담당 지도(?project=).
 // 프로젝트가 1개면 자동으로 고르고, 0개면 팀 상세(SC-23)에서 등록하라고 안내한다.
-// 기간·프로젝트를 빨리 바꿀 때 늦게 온 응답은 버린다 (useLatestRequest). 404 TEAM_404면 팀 목록으로 간다.
+// 기간·프로젝트를 빨리 바꿀 때 늦게 온 응답은 버린다 (useLatestRequest). 404 TEAM_404면 까닭과 팀 목록 링크를 보인다 (UX-17 AC39).
 // 탭 "현황"·"질문"(P13 AC26, ?tab=questions). 담당 지도의 "이 폴더 담당자에게 질문하기"는 질문 탭에 채워진 쓰기 창을 연다.
 // 현황 탭 순서(UX-17 시안 TeamStatus): 요약 4칸(AC19) → 약한 곳(AC18, 같은 응답의 담당 지도 폴더)·주간 추이 → 멤버 한 줄(AC20) → 담당 지도.
 // 팀 프로젝트 화면의 "담당자에게 묻기"(AC21)는 ?tab=questions&ask=<userId>&path=<폴더>로 와서 채워진 쓰기 창을 열고 ask·path를 지운다.
@@ -46,6 +46,7 @@ const drawerMember = ref(null)
 const data = ref(null)
 const loading = ref(true)
 const loadError = ref('')
+const notFound = ref(false)
 
 const me = computed(() => data.value?.members.find((m) => m.me) ?? null)
 const others = computed(() =>
@@ -85,6 +86,7 @@ async function load() {
   const request = latest.begin()
   loading.value = data.value === null
   loadError.value = ''
+  notFound.value = false
   try {
     const result = await fetchTeamStatus(teamId.value, {
       days: days.value,
@@ -101,7 +103,7 @@ async function load() {
     if (!request.isCurrent()) return
     const code = errorCode(error)
     if (code === 'TEAM_404') {
-      await router.replace('/teams')
+      notFound.value = true
     } else if (code === 'TEAM_016') {
       // 지워졌거나 남의 팀 프로젝트 링크: 프로젝트 없이 다시 본다
       await replaceQuery({ project: null })
@@ -138,7 +140,9 @@ function onProjectChange(event) {
 
 <template>
   <article class="flex min-w-0 flex-col gap-4 pt-4 pb-8 sm:gap-5 sm:pt-5">
-    <BackLink class="-mb-3" :to="`/teams/${teamId}`" data-action="back-to-team">팀으로</BackLink>
+    <BackLink v-if="!notFound" class="-mb-3" :to="`/teams/${teamId}`" data-action="back-to-team"
+      >팀으로</BackLink
+    >
 
     <header class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex flex-col gap-1">
@@ -148,6 +152,7 @@ function onProjectChange(event) {
         </p>
       </div>
       <div
+        v-if="!notFound"
         class="flex w-max max-w-full gap-0.5 overflow-x-auto rounded-full bg-field p-1"
         role="group"
         aria-label="기간"
@@ -167,7 +172,15 @@ function onProjectChange(event) {
       </div>
     </header>
 
-    <AsyncState :loading="loading" :error="loadError" @retry="load">
+    <div
+      v-if="notFound"
+      class="flex flex-wrap items-center gap-3 rounded-md bg-surface p-5 sm:p-7"
+      data-message="team-not-found"
+    >
+      <p class="m-0">팀을 찾을 수 없어요. 팀이 지워졌거나 이 팀의 팀원이 아니에요.</p>
+      <RouterLink to="/teams" data-action="back-to-teams">내 팀으로</RouterLink>
+    </div>
+    <AsyncState v-else :loading="loading" :error="loadError" @retry="load">
       <BaseTabs v-if="data" v-model="tab" :items="TABS" label="팀 현황 보기">
         <template #status>
           <div class="flex min-w-0 flex-col gap-4 sm:gap-5">

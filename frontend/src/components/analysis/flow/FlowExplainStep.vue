@@ -4,14 +4,20 @@
 // FAILED면 "다시 시도"(오늘 횟수에 세지 않음), 429면 한도 문구(서버 메시지).
 import { computed, onMounted, ref, watch } from 'vue'
 import { fetchFlowSelfExplanations, requestFlowSelfExplanation } from '@/api/analyses'
+import { transcribeFlowExplanation } from '@/api/interviews'
 import { errorMessage } from '@/api/http'
 import { usePolling } from '@/composables/usePolling'
+import { LEAVE_DIALOG, useLeaveGuard } from '@/composables/useLeaveGuard'
 import { useSessionDraft } from '@/composables/useSessionDraft'
 import { useAuthStore } from '@/stores/auth'
 import { ArrowRight, Check, Plus, X } from 'lucide-vue-next'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import RedPen from '@/components/motion/RedPen.vue'
+import VoiceAnswerRecorder from '@/components/interview/voice/VoiceAnswerRecorder.vue'
+import CodeNameChips from '@/components/interview/voice/CodeNameChips.vue'
+import { codeNames } from '@/utils/codeNames'
 import FlowBar from './FlowBar.vue'
 import FlowCelebration from './FlowCelebration.vue'
 import FactBadge from '@/components/analysis/room/FactBadge.vue'
@@ -20,6 +26,8 @@ import InlineCode from '@/components/common/InlineCode.vue'
 const props = defineProps({
   analysisId: { type: Number, required: true },
   unitId: { type: Number, required: true },
+  /** 이 흐름이 지나는 파일 경로. 받아쓴 코드 이름을 고칠 때 이름으로 보인다 */
+  paths: { type: Array, default: () => [] },
 })
 const emit = defineEmits(['next', 'go-step', 'explained'])
 
@@ -35,9 +43,9 @@ const VERDICT = {
 // 쓰던 글은 sessionStorage vibenote.flowExplain.{회원 id}.{분석 id}.{흐름 id}에 두어, 읽기 단계로 코드를 다시 보러 갔다 와도 남는다 (Codex P2).
 // 제출에 성공하면 지운다
 const auth = useAuthStore()
-const { text, reload: reloadDraft } = useSessionDraft(
-  () => `vibenote.flowExplain.${auth.user?.id ?? 0}.${props.analysisId}.${props.unitId}`,
-)
+const draftKey = () =>
+  `vibenote.flowExplain.${auth.user?.id ?? 0}.${props.analysisId}.${props.unitId}`
+const { text, reload: reloadDraft, discard: discardDraft } = useSessionDraft(draftKey)
 const sending = ref(false)
 const error = ref('')
 const loadError = ref('')
@@ -48,8 +56,38 @@ const loaded = ref(false)
 const rewriting = ref(text.value.trim() !== '')
 let waitingId = null
 
+// UX-17 AC32: 말로 설명하면 받아쓴 글을 쓰던 글 아래에 붙인다 (쓰던 글은 지우지 않는다)
+const recording = ref(false)
+/** 녹음 중·받아쓰는 중. 보내지 못한 녹음만 남았으면 거짓이라 글로 쓴 설명은 보낼 수 있다 */
+const speaking = ref(false)
+const {
+  open: leaveOpen,
+  stay: leaveStay,
+  leave: leaveGo,
+} = useLeaveGuard(recording, { queryKeys: ['stage'] })
+const leaveDialog = {
+  ...LEAVE_DIALOG,
+  title: '녹음이 사라져요',
+  message: '아직 글로 받아쓰지 않은 녹음이 있어요. 떠나면 녹음은 되돌릴 수 없어요.',
+}
+const voiceNote = ref('')
+const textarea = ref(null)
+const names = computed(() => codeNames(props.paths))
+const transcribe = (blob, seconds) =>
+  transcribeFlowExplanation(props.analysisId, props.unitId, blob, seconds)
+function onTranscribed({ text: said, sample }) {
+  if (!said.trim()) return
+  const before = text.value.trim()
+  text.value = before ? `${before}\n${said.trim()}` : said.trim()
+  voiceNote.value = sample
+    ? '연습용 서버라 실제 목소리 대신 예시 글을 넣었어요. 배포된 사이트에서는 말한 내용을 받아써요.'
+    : '말한 대로 받아쓴 글이에요. 다르게 적힌 곳이 있으면 고친 뒤 첨삭을 받아 보세요.'
+}
+
 const length = computed(() => [...text.value.trim()].length)
-const canSend = computed(() => length.value >= MIN && length.value <= MAX && !sending.value)
+const canSend = computed(
+  () => length.value >= MIN && length.value <= MAX && !sending.value && !speaking.value,
+)
 const pending = computed(() => latest.value?.status === 'PENDING')
 const result = computed(() => (latest.value?.status === 'DONE' ? latest.value.result : null))
 const passed = computed(() => latest.value?.status === 'DONE' && latest.value.passed === true)
@@ -84,7 +122,9 @@ const segments = computed(() => {
     if (!item.quote) continue
     const at = body.indexOf(item.quote)
     if (at < 0) continue
-    const end = at + item.quote.length
+    let end = at + item.quote.length
+    // 문장 끝 부호까지 함께 표시한다. 두면 표시 뒤에서 줄이 바뀌어 다음 줄이 "."으로 시작한다
+    while (/[.,!?]/.test(body[end] ?? '')) end += 1
     if (marks.some((m) => at < m.end && end > m.start)) continue
     marks.push({ start: at, end, verdict: item.verdict })
   }
@@ -145,12 +185,16 @@ async function send() {
   sending.value = true
   error.value = ''
   const body = text.value.trim()
+  const sentKey = draftKey()
   try {
     const accepted = await requestFlowSelfExplanation(props.analysisId, props.unitId, body)
+    // 기다리는 사이 다른 흐름으로 옮겼거나 단계를 떠났어도 보낸 글의 초안은 지운다. 고친 글은 남긴다
+    const moved = sentKey !== draftKey()
+    if (moved || text.value.trim() === body) discardDraft(sentKey)
+    if (moved) return
     waitingId = accepted.id
     latest.value = { id: accepted.id, status: 'PENDING', text: body, result: null, passed: null }
     rewriting.value = false
-    text.value = ''
     polling.start()
   } catch (e) {
     error.value = errorMessage(e)
@@ -205,10 +249,11 @@ watch(
             class="text-center text-xl leading-snug sm:text-2xl font-bold tracking-tight break-keep"
             :for="`flow-explain-${unitId}`"
           >
-            요청이 들어와서 돌아갈 때까지, 내 말로 써 보세요
+            요청이 들어와서 돌아갈 때까지, 내 말로 쓰거나 말해 보세요
           </label>
           <textarea
             :id="`flow-explain-${unitId}`"
+            ref="textarea"
             v-model="text"
             rows="7"
             :maxlength="MAX + 50"
@@ -216,7 +261,20 @@ watch(
             placeholder="예: 버튼을 누르면 화면이 어떤 주소로 무엇을 보내고, 컨트롤러는 무엇을 검사하고, 서비스는 무엇을 확인한 뒤 DB에서 무엇을 읽거나 저장하는지 차례로 써 보세요."
             data-field="flow-explain-text"
           />
-          <div class="flex flex-wrap items-center justify-between gap-2">
+          <p v-if="voiceNote" class="m-0 text-base" role="status" data-message="transcript">
+            {{ voiceNote }}
+          </p>
+          <CodeNameChips v-if="voiceNote" v-model="text" :names="names" :input="textarea" />
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <VoiceAnswerRecorder
+              :transcribe="transcribe"
+              label="말로 설명하기"
+              :disabled="sending"
+              @started="voiceNote = ''"
+              @transcribed="onTranscribed"
+              @busy="recording = $event"
+              @working="speaking = $event"
+            />
             <p v-if="error" class="m-0 text-sm text-danger" role="alert" data-error="flow-explain">
               {{ error }}
             </p>
@@ -264,9 +322,11 @@ watch(
                   :tone="VERDICT[s.verdict].tone"
                   :label="VERDICT[s.verdict].label"
                   play
-                  >{{ s.text }}</RedPen><sup class="text-pen" aria-hidden="true">{{
-                  VERDICT[s.verdict].mark
-                }}</sup>
+                  >{{ s.text
+                  }}<sup class="text-pen" aria-hidden="true">{{
+                    `\u2060${VERDICT[s.verdict].mark}`
+                  }}</sup></RedPen
+                >
               </span>
               <template v-else>{{ s.text }}</template>
             </template>
@@ -348,5 +408,11 @@ watch(
         </BaseButton>
       </template>
     </FlowBar>
+    <ConfirmDialog
+      v-model:open="leaveOpen"
+      v-bind="leaveDialog"
+      @confirm="leaveGo"
+      @cancel="leaveStay"
+    />
   </div>
 </template>

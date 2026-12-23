@@ -1,5 +1,5 @@
 <script setup>
-// 대시보드 ② 내 프로젝트 (NU-3 AC17). GET /api/users/me/interview-readiness?limit=3 한 번으로
+// 대시보드 ② 내 프로젝트 (NU-3 AC17). GET /api/users/me/interview-readiness?limit=10 한 번으로
 // 최근 프로젝트 최대 3개를 행으로 보인다: 프로젝트 이름 · 최근 분석 상태(분석 결과 링크) · 설명 준비도
 // "질문 n · 답한 질문 m · 잘 답한 질문 k"와 막대 하나(옅은 칸 = 답한 질문, 진한 칸 = 잘 답한 질문) · "면접 연습 →".
 // 질문이 없으면 막대 없이 "면접 질문 만들기 →". 실패는 이 구역에만 오류와 다시 시도를 보인다.
@@ -17,7 +17,9 @@ import { loadJourney } from '@/composables/useJourney'
 import { STATUS_LABELS, statusTone } from '@/utils/analysisStatus'
 import { journeyAction, journeyStep } from '@/utils/journeyNext'
 
-const LIMIT = 3
+const SHOWN = 3
+// UX-17 AC35: 대시보드에서 공부할 프로젝트를 고를 수 있게 BE 상한까지 받아 'loaded'로 모두 알린다
+const LIMIT = 10
 // AC63: 학습 길을 부르는 행 수 상한
 const JOURNEY_ROWS = 5
 
@@ -37,8 +39,12 @@ async function load() {
     if (!request.isCurrent()) return
     data.value = result
     loading.value = false
-    await loadJourneys(projects.value)
-    if (request.isCurrent()) emit('loaded', projects.value)
+    await loadJourneys(rows.value)
+    if (request.isCurrent())
+      emit(
+        'loaded',
+        rows.value.map((p) => ({ ...p, next: lineOf(p)?.action?.label ?? null })),
+      )
   } catch (e) {
     if (!request.isCurrent()) return
     error.value = errorMessage(e)
@@ -49,13 +55,14 @@ async function load() {
 }
 load()
 
-const projects = computed(() => (data.value?.projects ?? []).slice(0, LIMIT))
+const rows = computed(() => data.value?.projects ?? [])
+const projects = computed(() => rows.value.slice(0, SHOWN))
 
 // 분석 ID → 학습 길 (못 불러오면 null이라 줄을 그리지 않는다)
 const journeys = reactive({})
 
-async function loadJourneys(rows) {
-  const ids = rows
+async function loadJourneys(list) {
+  const ids = list
     .slice(0, JOURNEY_ROWS)
     .filter((p) => p.analysisStatus === 'DONE' && p.analysisId != null)
     .map((p) => p.analysisId)
@@ -70,18 +77,22 @@ async function loadJourneys(rows) {
   )
 }
 
+function lineOf(p) {
+  const journey = p.analysisStatus === 'DONE' && p.analysisId != null && journeys[p.analysisId]
+  if (!journey) return null
+  return {
+    // 다음 할 일이 흐름이면 그 단계가 버튼 글에 있다. 분석 전체 단계(읽기·정리하기…)를 함께 적으면 서로 어긋나 보인다 (UX-8 AC48)
+    step: journey.next?.kind === 'FLOW_UNIT' ? null : journeyStep(journey),
+    action: journeyAction(p.analysisId, journey.next, p.projectId),
+  }
+}
+
 /** 프로젝트 ID → 지금 단계·다음 할 일. 끝난 분석이 아니거나 진행이 없으면 없다 */
 const journeyLines = computed(() => {
   const lines = {}
   for (const p of projects.value) {
-    if (p.analysisStatus !== 'DONE' || p.analysisId == null) continue
-    const journey = journeys[p.analysisId]
-    if (!journey) continue
-    lines[p.projectId] = {
-      // 다음 할 일이 흐름이면 그 단계가 버튼 글에 있다. 분석 전체 단계(읽기·정리하기…)를 함께 적으면 서로 어긋나 보인다 (UX-8 AC48)
-      step: journey.next?.kind === 'FLOW_UNIT' ? null : journeyStep(journey),
-      action: journeyAction(p.analysisId, journey.next, p.projectId),
-    }
+    const line = lineOf(p)
+    if (line) lines[p.projectId] = line
   }
   return lines
 })

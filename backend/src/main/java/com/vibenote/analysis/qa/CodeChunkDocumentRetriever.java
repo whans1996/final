@@ -18,8 +18,9 @@ import org.springframework.stereotype.Component;
  * 맨 앞 → 키워드 상위 40조각 → 임베딩 재정렬 → 프롬프트 상한(조각 6개·12,000자). 주인이 아니면 선정 파일만 (AC20). 전체 실행이 미리 임베딩한
  * 분석(AX-1 AC31)은 전체 조각 벡터 후보와 요약 문장 후보를 더해 줄 세운다.
  *
- * <p>이어지는 질문은 검색어를 <b>이번 질문 + 같은 대화 직전 질문</b>으로 잡는다 (spec 1.2절 3). 직전 질문은 기억 advisor가 앞에 붙인 대화
- * 기록({@link Query#history()})에서 읽으므로 LLM을 더 부르지 않는다.
+ * <p>같은 대화의 다음 질문은 <b>이번 질문만으로 찾은 조각</b>과 <b>이번 질문 + 직전 질문으로 찾은 조각</b>을 번갈아 넣는다 (spec 1.2절 3, UX-17
+ * AC36). 합친 검색어만 쓰면 주제를 바꿔 물을 때 앞 주제의 코드가 자리를 다 차지해 근거를 놓친다. 직전 질문은 기억 advisor가 앞에 붙인 대화 기록({@link
+ * Query#history()})에서 읽으므로 LLM을 더 부르지 않는다.
  */
 @Component
 public class CodeChunkDocumentRetriever implements DocumentRetriever {
@@ -52,12 +53,34 @@ public class CodeChunkDocumentRetriever implements DocumentRetriever {
                 ctx.get(QaChat.PINNED) instanceof List<?> list ? (List<CodeChunk>) list : List.of();
 
         String previous = QaChat.previousQuestion(query.history());
-        String search = previous == null ? query.text() : query.text() + "\n" + previous;
-        return ChunkRetriever.forPrompt(
-                        candidates(userId, analysisId, selectedOnly, search, presetKey, pinned))
-                .stream()
-                .map(QaChat::document)
-                .toList();
+        List<CodeChunk> found =
+                candidates(userId, analysisId, selectedOnly, query.text(), presetKey, pinned);
+        if (previous != null) {
+            found =
+                    alternate(
+                            found,
+                            candidates(
+                                    userId,
+                                    analysisId,
+                                    selectedOnly,
+                                    query.text() + "\n" + previous,
+                                    presetKey,
+                                    pinned));
+        }
+        return ChunkRetriever.forPrompt(found).stream().map(QaChat::document).toList();
+    }
+
+    /** 두 목록을 앞에서부터 번갈아, 같은 조각은 한 번만. 붙인 조각은 두 목록의 맨 앞에 같은 순서로 있어 그대로 맨 앞에 남는다. */
+    static List<CodeChunk> alternate(List<CodeChunk> first, List<CodeChunk> second) {
+        List<CodeChunk> out = new ArrayList<>();
+        for (int i = 0; i < Math.max(first.size(), second.size()); i++) {
+            for (List<CodeChunk> list : List.of(first, second)) {
+                if (i < list.size() && out.stream().noneMatch(list.get(i)::sameRange)) {
+                    out.add(list.get(i));
+                }
+            }
+        }
+        return out;
     }
 
     /** 붙인 조각(AC27, FR-1c AC28 맥락 파일·흐름 단계)을 맨 앞에, 나머지는 키워드 상위 40조각을 임베딩으로 다시 줄 세운 순서. */

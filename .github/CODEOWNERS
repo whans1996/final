@@ -73,6 +73,7 @@
 /frontend/src/components/shell/              @whans1996 @JoonseobKim
 /frontend/src/components/explore/            @whans1996 @JoonseobKim
 /frontend/src/utils/**/switchClass.*         @whans1996 @JoonseobKim
+/frontend/src/views/__tests__/searchFlow.spec.js @whans1996 @JoonseobKim
 /frontend/src/components/brand/              @whans1996 @JoonseobKim
 /frontend/src/components/motion/             @whans1996 @JoonseobKim
 /frontend/src/components/feed/               @whans1996 @JoonseobKim
@@ -187,6 +188,8 @@
 /frontend/src/utils/**/studyMap.*            @whans1996
 /frontend/src/utils/**/apiPath.*             @whans1996
 /frontend/src/utils/**/codeHeader.*          @whans1996
+/frontend/src/utils/**/codeNames.*           @whans1996
+/frontend/src/utils/**/chosenProject.*       @whans1996
 /frontend/src/utils/**/analysisEstimate.*    @whans1996
 /frontend/src/utils/**/analysisPrediction.*  @whans1996
 /frontend/src/utils/**/quizGrounding.*  @whans1996

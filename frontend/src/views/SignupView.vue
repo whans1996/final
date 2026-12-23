@@ -101,10 +101,11 @@ async function onSubmit() {
   try {
     await auth.login({ email: form.email, password: form.password })
     // 막 가입한 회원은 3질문부터 (FR-1b AC18). 가던 곳(redirect)은 3질문을 마친 뒤 간다
-    await router.push(welcomeRoute(route.query))
+    // 뒤로 가기에 가입 화면이 남지 않게 바꿔 쓴다 (UX-17 AC39)
+    await router.replace(welcomeRoute(route.query))
   } catch {
     // 가입은 끝났으므로 다시 제출하게 두지 않고(409) 로그인 화면에서 이어 가게 한다
-    await router.push({ name: 'login', query: { ...route.query, joined: '1' } })
+    await router.replace({ name: 'login', query: { ...route.query, joined: '1' } })
   } finally {
     submitting.value = false
   }

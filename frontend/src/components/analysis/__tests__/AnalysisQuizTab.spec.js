@@ -490,6 +490,9 @@ describe('AnalysisQuizTab 푸는 방식 (UX-7 AC59·AC60)', () => {
     expect(wrapper.find('[data-section="quiz-one"]').exists()).toBe(true)
     expect(wrapper.findAll('[data-question]')).toHaveLength(1)
     expect(wrapper.find('[data-action="start-quiz"]').exists()).toBe(false)
+    // UX-17 AC33: 푸는 동안에는 안내가 한 줄이라 문제가 바로 보인다
+    expect(wrapper.get('[data-message="count"]').classes()).not.toContain('text-xl')
+    expect(wrapper.find('[data-role="quiz-mode"]').exists()).toBe(true)
   })
 
   it('UX-7 AC59 "한 번에 보기"를 고르면 기존 풀이 화면 링크로 바뀌고 vibenote.quizMode에 기억한다', async () => {

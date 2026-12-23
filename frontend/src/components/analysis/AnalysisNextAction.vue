@@ -36,7 +36,7 @@ const ACTIONS = {
   flow: { label: '실행 흐름 하나 만들기 →', to: { query: { tab: 'flows' } } },
   quiz: { label: '확인 퀴즈 풀기 →', to: { query: { tab: 'quiz' } } },
   review: { label: '오늘 복습하기 →', to: '/review' },
-  map: { label: '코드 지도 보기 →', to: { query: { tab: 'structure' } } },
+  map: { label: '코드 지도 보기 →', to: { query: { tab: 'features' } } },
 }
 const action = computed(() => (kind.value ? ACTIONS[kind.value] : null))
 // NU-1e AC-E1: 부모(분석 상세)가 탭 바 오른쪽 알약에 같은 행동을 보인다 (흐름·퀴즈를 두 번 부르지 않게)

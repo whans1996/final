@@ -164,6 +164,43 @@ describe('AnalysisRequestView (F-05a AC14)', () => {
     })
   })
 
+  it('UX-17 AC39 올리는 중에 다른 화면으로 떠났으면 끝나도 분석 화면으로 끌고 가지 않는다', async () => {
+    const { wrapper, router } = await mountRequest()
+    let finish
+    analysesApi.createAnalysis.mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    await chooseFile(wrapper, zipFile())
+    await wrapper.find('input[name="consent"]').setValue(true)
+    await submitForm(wrapper)
+
+    await router.push('/terms')
+    wrapper.unmount()
+    // 마운트를 내리면 라우터가 처음 위치로 돌아가므로 이동 호출로 본다
+    const push = vi.spyOn(router, 'push')
+    const replace = vi.spyOn(router, 'replace')
+    finish({ analysisId: 42, status: 'FETCHING' })
+    await flushPromises()
+    expect(push).not.toHaveBeenCalled()
+    expect(replace).not.toHaveBeenCalled()
+  })
+
+  it('UX-17 AC39 요청한 뒤 뒤로 가면 빈 요청 폼이 아니라 그 앞 화면이다', async () => {
+    const { wrapper, router } = await mountAt(AnalysisRequestView, '/terms', {
+      beforeNavigate: () => login(),
+    })
+    await router.push('/analyses/new')
+    await flushPromises()
+    analysesApi.createAnalysis.mockResolvedValue({ analysisId: 42, status: 'FETCHING' })
+    await chooseFile(wrapper, zipFile())
+    await wrapper.find('input[name="consent"]').setValue(true)
+    await submitForm(wrapper)
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/analyses/42'), {
+      timeout: 5000,
+    })
+
+    router.back()
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/terms'))
+  })
+
   it('WP5_AC32 중점(선택)을 적으면 다듬어 focus로 보내고, 글자 수를 n/200으로 보인다', async () => {
     const { wrapper } = await mountRequest()
     analysesApi.createAnalysis.mockResolvedValue({ analysisId: 42, status: 'FETCHING' })

@@ -8,6 +8,6 @@ import { scoreSpeech } from './lib/speech-eval.mjs';
 
 const ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..');
 const rows = JSON.parse(readFileSync(join(ROOT, '.harness', 'prompt-eval', 'speech.json'), 'utf8'));
-console.log('| 모델 | 질문·코드 이름 알려 줌 | 녹음 | 글자 오류율 | 코드 이름 그대로 | 무음에 지어낸 글 | 실패 |\n|---|---|---|---|---|---|---|');
+console.log('| 모델 | 도움 글 | 녹음 | 글자 오류율 | 코드 이름 그대로 | 무음에 지어낸 글 | 다른 말·잡음에 지어낸 글 | 실패 |\n|---|---|---|---|---|---|---|---|');
 for (const s of scoreSpeech(rows))
-  console.log(`| ${s.model} | ${s.hinted ? '예' : '아니요'} | ${s.clips} | ${(s.cer * 100).toFixed(1)}% | ${s.names}/${s.namesAll} (${((s.names / s.namesAll) * 100).toFixed(1)}%) | ${s.silence} | ${s.errors} |`);
+  console.log(`| ${s.model} | ${s.hinted} | ${s.clips} | ${(s.cer * 100).toFixed(1)}% | ${s.names}/${s.namesAll} (${((s.names / s.namesAll) * 100).toFixed(1)}%) | ${s.silence} | ${s.madeUp}/${s.off} | ${s.errors} |`);

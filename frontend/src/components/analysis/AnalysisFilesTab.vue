@@ -603,7 +603,7 @@ watch(
       class="grid grid-cols-1 items-start gap-6"
       :class="
         listOpen
-          ? 'sm:grid-cols-[minmax(200px,300px)_minmax(0,1fr)] lg:grid-cols-[216px_minmax(0,1fr)]'
+          ? 'sm:grid-cols-[minmax(200px,300px)_minmax(0,1fr)] lg:grid-cols-[20rem_minmax(0,1fr)]'
           : ''
       "
     >
@@ -611,7 +611,7 @@ watch(
         v-show="listOpen"
         :id="listId"
         ref="listRoot"
-        class="flex min-w-0 scroll-mt-28 flex-col gap-4"
+        class="flex min-w-0 scroll-mt-28 flex-col gap-4 rounded-md bg-surface p-4 sm:sticky sm:top-32 sm:max-h-[calc(100dvh-9rem)] sm:overflow-y-auto"
         aria-label="파일 목록"
         data-section="file-list"
       >
@@ -719,9 +719,21 @@ watch(
           ↑ 목록으로
         </button>
         <p class="sr-only" role="status" data-notice="explained">{{ explainNotice }}</p>
-        <p v-if="selectedFileId == null" class="text-text-muted">
-          목록에서 파일을 고르면 설명과 코드를 보여 줘요.
-        </p>
+        <div
+          v-if="selectedFileId == null"
+          class="flex flex-col items-start gap-4 rounded-md bg-surface p-5 sm:p-7"
+          data-state="no-file"
+        >
+          <p class="m-0">목록에서 파일을 고르면 설명과 코드를 보여 줘요.</p>
+          <BaseButton
+            v-if="groups[0]?.items.length"
+            variant="secondary"
+            data-action="open-first-file"
+            @click="selectFromList(groups[0].items[0].id)"
+          >
+            {{ fileName(groups[0].items[0].path) }}부터 보기
+          </BaseButton>
+        </div>
         <p v-else-if="fileLoading" class="text-text-muted">파일을 불러오는 중…</p>
         <!-- 남·비회원에게는 선별 밖 파일도 ANALYSIS_001이다 (WP-1 AC3·AC6) -->
         <p v-else-if="fileNotFound && !mine" class="text-text-muted" data-message="file-outside">

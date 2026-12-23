@@ -752,9 +752,11 @@ describe('CodeQaPanel (WP-11 AC30~AC32, WP-15 AC15·AC16)', () => {
       attach: { fileId: 9, startLine: 42, endLine: 60 },
       context: { room: 'MAP', fileId: 9, startLine: 42, endLine: 60, nodeId: 'module:auth' },
     })
+    // UX-17 AC36: 같은 파일을 가리키는 칩 두 개를 하나로 합쳤다 (붙인 파일 칩만 보인다)
     expect(wrapper.find('[data-attach]').exists()).toBe(true)
+    expect(wrapper.find('[data-context-chip="file"]').exists()).toBe(false)
 
-    await wrapper.find('[data-action="clear-context-file"]').trigger('click')
+    await wrapper.find('[data-action="clear-attach"]').trigger('click')
     expect(wrapper.emitted('clear-attach')).toHaveLength(1)
     expect(wrapper.find('[data-context-chip="file"]').exists()).toBe(false)
     expect(wrapper.find('[data-attach]').exists()).toBe(false)
@@ -1030,6 +1032,185 @@ describe('CodeQaPanel (WP-11 AC30~AC32, WP-15 AC15·AC16)', () => {
     await vi.waitFor(() => expect(stored).toContain('둘째 질문'))
     expect(stored).toContain('[AI에게 물은 것] 첫 질문')
     expect(stored.startsWith('내 메모')).toBe(true)
+  })
+})
+
+describe('CodeQaPanel 읽는 칸·쓰는 칸 (UX-17 AC36)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
+    fetchAiUsage.mockResolvedValue(usage())
+    analysesApi.fetchConversations.mockResolvedValue({
+      items: threads,
+      page: 1,
+      size: 20,
+      total: 1,
+    })
+    analysesApi.fetchConversation.mockResolvedValue([firstTurn, notFound])
+  })
+
+  it('UX-17 AC36 대화는 혼자 스크롤되는 읽는 칸에, 입력은 그 밖의 쓰는 칸에 있다', async () => {
+    const wrapper = await mountPanel({ conversationId: 70 })
+    const reading = wrapper.get('[data-role="qa-reading"]')
+    const writing = wrapper.get('[data-role="qa-writing"]')
+
+    expect(reading.classes()).toContain('overflow-y-auto')
+    expect(reading.findAll('[data-question]')).toHaveLength(2)
+    expect(reading.find('textarea').exists()).toBe(false)
+    expect(writing.find('textarea[name="question"]').exists()).toBe(true)
+    expect(writing.find('[data-remaining="QA"]').exists()).toBe(true)
+  })
+
+  it('UX-17 AC36 추천 질문은 빈 화면에만 바로 보이고, 대화 중에는 한 번 접어 둔다', async () => {
+    const empty = await mountPanel()
+    expect(empty.findAll('[data-empty="turns"] [data-preset]')).toHaveLength(3)
+    expect(empty.find('[data-role="more-presets"]').exists()).toBe(false)
+
+    const wrapper = await mountPanel({ conversationId: 70 })
+    expect(wrapper.findAll('[data-preset]')).toHaveLength(0)
+    await wrapper.get('[data-role="more-presets"] button').trigger('click')
+    expect(wrapper.findAll('[data-preset]')).toHaveLength(3)
+    await wrapper.get('[data-preset="errors"]').trigger('click')
+    expect(wrapper.get('textarea').element.value).toBe('오류는 어떻게 처리하나요?')
+    expect(analysesApi.askQuestion).not.toHaveBeenCalled()
+  })
+
+  it('UX-17 AC36 근거는 답 아래 한 묶음이고, 출처가 없으면 묶음도 없다', async () => {
+    analysesApi.fetchConversation.mockResolvedValue([{ ...answered, conversationId: 70 }, notFound])
+    const wrapper = await mountPanel({ conversationId: 70 })
+
+    const sources = wrapper.get('[data-question="77"] [data-role="answer-sources"]')
+    expect(sources.get('h3').text()).toBe('근거')
+    expect(sources.findAll('[data-action="open-citation"]')).toHaveLength(1)
+    expect(wrapper.find('[data-question="78"] [data-role="answer-sources"]').exists()).toBe(false)
+  })
+
+  it('UX-17 AC36 답 본문의 [1]을 누르면 그 근거 줄을 연다', async () => {
+    analysesApi.fetchConversation.mockResolvedValue([{ ...answered, conversationId: 70 }])
+    const wrapper = await mountPanel({ conversationId: 70 })
+
+    await wrapper.get('[data-action="open-inline-citation"]').trigger('click')
+    expect(wrapper.emitted('select-file')).toEqual([[4120, '41-55']])
+  })
+
+  it('UX-17 AC36 기다리는 동안 무엇을 하는지 글로 알린다', async () => {
+    analysesApi.askQuestion.mockReturnValue(new Promise(() => {}))
+    const wrapper = await mountPanel()
+    await type(wrapper, '질문')
+    await submit(wrapper)
+
+    expect(wrapper.get('[data-pending] [role="status"]').text()).toContain('근거로 답을 써요')
+    expect(wrapper.find('[data-empty="turns"]').exists()).toBe(false)
+  })
+
+  it('UX-17 AC36 실패하면 이유 옆 "다시 보내기"로 같은 질문을 다시 보내고, 한도를 다 썼으면 버튼이 없다', async () => {
+    const wrapper = await mountPanel()
+    analysesApi.askQuestion.mockRejectedValueOnce(apiError(502, { code: 'QA_502', message: 'x' }))
+    await wrapper.get('[data-preset="entry"]').trigger('click')
+    await submit(wrapper)
+
+    analysesApi.askQuestion.mockRejectedValueOnce(apiError(429, { code: 'QA_429', message: 'x' }))
+    await wrapper.get('[data-action="resend-question"]').trigger('click')
+    await flushPromises()
+    expect(analysesApi.askQuestion).toHaveBeenCalledTimes(2)
+    expect(analysesApi.askQuestion.mock.calls[1]).toEqual(analysesApi.askQuestion.mock.calls[0])
+    expect(wrapper.get('[data-error="ask"]').text()).toContain('모두 썼어요')
+    expect(wrapper.find('[data-action="resend-question"]').exists()).toBe(false)
+  })
+
+  it('UX-17 AC36 답을 기다리다 다른 대화로 옮겼으면 앞 대화의 실패에 "다시 보내기"를 붙이지 않는다', async () => {
+    const wrapper = await mountPanel({ conversationId: 70 })
+    let fail
+    analysesApi.askQuestion.mockReturnValueOnce(new Promise((_, reject) => (fail = reject)))
+    await type(wrapper, '질문')
+    await submit(wrapper)
+    await wrapper.setProps({ conversationId: 71 })
+    fail(apiError(502, { code: 'QA_502', message: 'x' }))
+    await flushPromises()
+    expect(wrapper.get('[data-error="ask"]').text()).toContain('앞 대화')
+    expect(wrapper.find('[data-action="resend-question"]').exists()).toBe(false)
+  })
+
+  it('UX-17 AC36 답이 늦어 끊겼으면 다시 보내기 대신 답이 왔는지 다시 본다 (횟수를 두 번 쓰지 않게)', async () => {
+    const wrapper = await mountPanel({ conversationId: 70 })
+    analysesApi.askQuestion.mockRejectedValueOnce(new Error('timeout'))
+    await type(wrapper, '질문')
+    await submit(wrapper)
+    expect(wrapper.find('[data-action="resend-question"]').exists()).toBe(false)
+
+    const saved = { ...answered, id: 79, conversationId: 70 }
+    analysesApi.fetchConversation.mockResolvedValueOnce([firstTurn, notFound, saved])
+    await wrapper.get('[data-action="check-answer"]').trigger('click')
+    await flushPromises()
+    expect(analysesApi.askQuestion).toHaveBeenCalledTimes(1)
+    expect(wrapper.find('[data-question="79"]').exists()).toBe(true)
+    expect(wrapper.find('[data-error="ask"]').exists()).toBe(false)
+  })
+
+  it('UX-17 AC36 새 답이 오면 답의 시작이 보이게 스크롤하고, 질문이 길면 질문보다 답을 먼저 보인다', async () => {
+    const tops = { 79: { turn: 900, answer: 960 }, 80: { turn: 900, answer: 1500 } }
+    const rect = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function () {
+        const id = this.closest('[data-question]')?.dataset.question
+        const top = !tops[id] ? 0 : this.dataset.bubble ? tops[id].answer : tops[id].turn
+        return { top, left: 0, right: 0, bottom: 0, width: 0, height: 0 }
+      })
+    const wrapper = await mountPanel({ conversationId: 70 })
+    const box = wrapper.get('[data-role="qa-reading"]').element
+    Object.defineProperty(box, 'clientHeight', { value: 400 })
+
+    box.scrollTop = 0
+    analysesApi.askQuestion.mockResolvedValueOnce({ ...answered, id: 79, conversationId: 70 })
+    await type(wrapper, '짧은 질문')
+    await submit(wrapper)
+    expect(box.scrollTop).toBe(900 - 16)
+
+    box.scrollTop = 0
+    Object.defineProperty(box, 'scrollHeight', { value: 0, configurable: true })
+    analysesApi.askQuestion.mockResolvedValueOnce({ ...answered, id: 80, conversationId: 70 })
+    await type(wrapper, '긴 질문')
+    await submit(wrapper)
+    expect(box.scrollTop).toBe(1500 - 400 * 0.3 - 16)
+    rect.mockRestore()
+  })
+
+  it('UX-17 AC36 쓰던 글이 있을 때 추천 질문을 누르면 되돌릴 수 있고, 추천 질문끼리 바꿀 때는 처음 쓰던 글을 지킨다', async () => {
+    const wrapper = await mountPanel()
+    await type(wrapper, '내가 쓰던 긴 질문')
+    await wrapper.get('[data-preset="entry"]').trigger('click')
+    await wrapper.get('[data-preset="storage"]').trigger('click')
+    expect(wrapper.get('textarea').element.value).toBe('데이터는 어디에 저장되나요?')
+
+    await wrapper.get('[data-action="restore-draft"]').trigger('click')
+    expect(wrapper.get('textarea').element.value).toBe('내가 쓰던 긴 질문')
+    expect(wrapper.find('[data-action="restore-draft"]').exists()).toBe(false)
+
+    // 되돌린 글은 추천 질문이 아니다
+    analysesApi.askQuestion.mockResolvedValue(answered)
+    await submit(wrapper)
+    expect(analysesApi.askQuestion.mock.lastCall[1]).toEqual({
+      question: '내가 쓰던 긴 질문',
+      presetKey: null,
+    })
+  })
+
+  it('UX-17 AC36 빈 입력칸이거나 추천 질문을 고쳐 쓰기 시작했으면 되돌리기를 보이지 않는다', async () => {
+    const wrapper = await mountPanel()
+    await wrapper.get('[data-preset="entry"]').trigger('click')
+    expect(wrapper.find('[data-action="restore-draft"]').exists()).toBe(false)
+
+    await type(wrapper, '내 글')
+    await wrapper.get('[data-preset="entry"]').trigger('click')
+    expect(wrapper.find('[data-action="restore-draft"]').exists()).toBe(true)
+    await type(wrapper, '이 프로젝트는 어디서 시작하나요? 자세히')
+    expect(wrapper.find('[data-action="restore-draft"]').exists()).toBe(false)
+  })
+
+  it('UX-17 AC36 줄을 고르지 않은 파일은 칩에 파일 이름만 보인다 (Lnull이 붙던 것)', async () => {
+    analysesApi.fetchAnalysisFile.mockResolvedValue({ id: 9, path: 'src/auth/AuthService.java' })
+    const wrapper = await mountPanel({ attach: { fileId: 9, startLine: null, endLine: null } })
+    expect(wrapper.get('[data-attach]').text()).toBe('src/auth/AuthService.java')
   })
 })
 

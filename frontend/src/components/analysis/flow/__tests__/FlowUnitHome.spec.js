@@ -101,4 +101,11 @@ describe('FlowUnitHome (FR-1d AC41·AC48)', () => {
       '흐름 2',
     )
   })
+
+  it('UX-17 AC28 대표 흐름 밖의 기능은 지도에서 볼 수 있다고 알리고, 누르면 지도로 보낸다', async () => {
+    const wrapper = mountHome([unit(1, 1, 'READ')])
+    await wrapper.get('[data-action="more-flows"]').trigger('click')
+    expect(wrapper.emitted('tool')).toEqual([['features']])
+    expect(mountHome([]).find('[data-section="more-flows"]').exists()).toBe(false)
+  })
 })

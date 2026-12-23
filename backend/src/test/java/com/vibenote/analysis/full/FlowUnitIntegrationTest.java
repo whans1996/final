@@ -3,6 +3,7 @@ package com.vibenote.analysis.full;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.BDDMockito.given;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -13,6 +14,7 @@ import com.vibenote.common.IntegrationTestBase;
 import com.vibenote.common.TestBlobs;
 import com.vibenote.common.TestProjects;
 import com.vibenote.common.security.JwtTokenProvider;
+import com.vibenote.interview.AudioSamples;
 import com.vibenote.llm.LlmBudget;
 import com.vibenote.user.UserService;
 import com.vibenote.user.dto.SignupRequest;
@@ -28,10 +30,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder;
 
 /**
  * UX-8a 흐름 단원 통합 테스트 (AC1·AC4·AC6·AC8~AC19·AC21). 입력은 {@link StaticRouteBuilderTest}의 가짜 할 일
@@ -691,6 +695,61 @@ class FlowUnitIntegrationTest extends IntegrationTestBase {
     }
 
     // ── AC18 면접 ──
+
+    @Test
+    void UX17_AC32_흐름_설명을_녹음하면_받아쓴_글을_주고_남의_분석과_없는_흐름은_404다() throws Exception {
+        long me = user("ux17a");
+        long other = user("ux17b");
+        long id = sample(me, false, true);
+        runNow(id);
+        long unitId = unitId(id);
+        byte[] audio = AudioSamples.webmOpus(4);
+
+        send(recording(id, unitId, audio), me)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.text").isNotEmpty())
+                .andExpect(jsonPath("$.durationSeconds").value(4.0));
+        send(recording(id, unitId, audio), other)
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_404"));
+        send(recording(id, 999999L, audio), me)
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_037"));
+        send(recording(id, unitId, audio), null).andExpect(status().isUnauthorized());
+        send(recording(id, unitId, "text".getBytes()), me)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("SPEECH_400"));
+
+        // 받아쓰기만으로는 설명이 저장되지 않는다: 고친 뒤 직접 제출한다
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT COUNT(*) FROM self_explanations WHERE user_id = ?",
+                                Integer.class,
+                                me))
+                .isZero();
+
+        jdbc.update("UPDATE analyses SET status = 'EXPLAINING' WHERE id = ?", id);
+        send(recording(id, unitId, audio), me)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_033"));
+    }
+
+    private MockMultipartHttpServletRequestBuilder recording(long id, long unitId, byte[] audio) {
+        MockMultipartHttpServletRequestBuilder req =
+                multipart("/api/analyses/{id}/flow-units/{u}/transcriptions", id, unitId);
+        req.file(new MockMultipartFile("audio", "explain.webm", "audio/webm;codecs=opus", audio));
+        req.param("durationSeconds", "4");
+        return req;
+    }
+
+    private ResultActions send(MockMultipartHttpServletRequestBuilder req, Long userId)
+            throws Exception {
+        if (userId != null) {
+            req.header(
+                    "Authorization", "Bearer " + tokenProvider.createAccessToken(userId, "USER"));
+        }
+        return mockMvc.perform(req);
+    }
 
     @Test
     void AC18_흐름_질문만_있으면_면접은_NONE이고_질문에_flowUnitId가_붙는다() throws Exception {

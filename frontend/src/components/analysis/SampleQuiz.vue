@@ -9,20 +9,31 @@ import { errorCode, errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useRoomMemory } from '@/composables/useAnalysisRoom'
 import BaseButton from '@/components/common/BaseButton.vue'
+import { SIGNUP_TO } from '@/views/landing/links'
 import CodeBlock from '@/components/common/CodeBlock.vue'
 import InlineCode from '@/components/common/InlineCode.vue'
 
 const props = defineProps({
   analysisId: { type: Number, required: true },
   guest: { type: Boolean, default: true },
+  /** 체험 중인 흐름. 주면 그 흐름의 확인 문항만 푼다 (UX-17 AC41) */
+  unitId: { type: Number, default: undefined },
 })
+
+/** 코드를 보고 푸는 유형 (QuizQuestion.vue와 같다). 흐름 문항에는 다음 단계 맞히기가 온다 */
+const CODE_TYPES = ['CODE_BLANK', 'PREDICT_NEXT']
 
 const questions = ref([])
 const loading = ref(true)
 const loadError = ref('')
 // 설정한 샘플이 아닌 분석에 ?sample=1을 붙여 들어왔다 (404, 리뷰 반영)
 const notSample = ref(false)
-const fresh = () => ({ analysisId: props.analysisId, answers: {}, graded: false })
+const fresh = () => ({
+  analysisId: props.analysisId,
+  unitId: props.unitId,
+  answers: {},
+  graded: false,
+})
 const memory = useRoomMemory('sampleQuiz', fresh)
 const answers = computed(() => memory.value.answers)
 const graded = computed(() => memory.value.graded)
@@ -40,10 +51,11 @@ async function load() {
   loading.value = true
   loadError.value = ''
   notSample.value = false
-  // 다른 분석의 답은 버린다. 같은 분석이면 방을 다녀온 것이라 그대로 둔다
-  if (memory.value.analysisId !== props.analysisId) memory.value = fresh()
+  // 다른 분석·다른 흐름의 답은 버린다. 같으면 방을 다녀온 것이라 그대로 둔다
+  if (memory.value.analysisId !== props.analysisId || memory.value.unitId !== props.unitId)
+    memory.value = fresh()
   try {
-    const result = await fetchSampleQuiz(props.analysisId)
+    const result = await fetchSampleQuiz(props.analysisId, props.unitId)
     if (!request.isCurrent()) return
     questions.value = result.questions ?? []
     keepKnownAnswers()
@@ -81,7 +93,7 @@ function retry() {
   memory.value = fresh()
 }
 
-watch(() => props.analysisId, load, { immediate: true })
+watch([() => props.analysisId, () => props.unitId], load, { immediate: true })
 </script>
 
 <template>
@@ -100,19 +112,23 @@ watch(() => props.analysisId, load, { immediate: true })
     <p v-else-if="questions.length === 0" class="m-0 text-text-muted">이 샘플에는 퀴즈가 없어요</p>
     <template v-else>
       <p class="m-0 text-sm text-text-muted">결과는 이 화면에서만 채점하고 저장하지 않아요.</p>
-      <ol class="m-0 flex list-none flex-col gap-6 p-0">
+      <ol class="m-0 flex list-none flex-col gap-4 p-0">
         <li
           v-for="(q, qi) in questions"
           :key="q.id"
-          class="flex flex-col gap-2"
+          class="flex flex-col gap-3 rounded-md bg-surface p-5 sm:p-7"
           :data-question-id="q.id"
         >
           <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
-            <legend class="mb-1 font-semibold wrap-anywhere">
+            <legend class="mb-3 text-lg font-bold wrap-anywhere">
               {{ qi + 1 }}. <InlineCode :text="q.question" />
             </legend>
-            <!-- 유형 (WP-7 AC18, #415): CODE_BLANK는 코드 상자, OX는 두 칸을 한 줄에 (QuizQuestion.vue와 같은 모양) -->
-            <CodeBlock v-if="q.type === 'CODE_BLANK' && q.code" :code="q.code" data-part="code" />
+            <!-- 유형 (WP-7 AC18, #415): CODE_BLANK·PREDICT_NEXT는 코드 상자, OX는 두 칸을 한 줄에 (QuizQuestion.vue와 같은 모양) -->
+            <CodeBlock
+              v-if="CODE_TYPES.includes(q.type) && q.code"
+              :code="q.code"
+              data-part="code"
+            />
             <div
               :class="q.type === 'OX' ? 'grid grid-cols-2 gap-2' : 'flex flex-col gap-2'"
               data-choices
@@ -120,7 +136,7 @@ watch(() => props.analysisId, load, { immediate: true })
               <label
                 v-for="(choice, ci) in q.choices"
                 :key="ci"
-                class="flex cursor-pointer items-start gap-2 rounded-sm border border-border px-3 py-2 has-[:checked]:border-text has-[:checked]:font-semibold"
+                class="flex min-h-12 cursor-pointer items-start gap-3 rounded-sm bg-field px-4 py-3 has-[:checked]:bg-primary-soft has-[:checked]:font-semibold data-[result=answer]:bg-success-soft! data-[result=wrong]:bg-danger-soft!"
                 :data-choice="ci"
                 :data-result="
                   graded
@@ -175,7 +191,7 @@ watch(() => props.analysisId, load, { immediate: true })
         </p>
         <div class="flex flex-wrap items-center gap-3">
           <BaseButton
-            :to="guest ? { name: 'signup' } : { name: 'analysis-new' }"
+            :to="guest ? SIGNUP_TO : { name: 'analysis-new' }"
             data-action="sample-quiz-cta"
           >
             {{ guest ? '가입하고 내 코드로 분석하기' : '내 코드로 분석하기' }}

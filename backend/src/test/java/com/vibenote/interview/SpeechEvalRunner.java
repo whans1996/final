@@ -16,6 +16,7 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.config.ConfigDataEnvironmentPostProcessor;
@@ -29,8 +30,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * 받아쓰기 평가 러너 (UX-17 AC17). <b>사람이 요청할 때만</b> {@code ./gradlew interviewEval -Pkind=speech}로 실행한다
- * (실제 OpenAI 요금). {@code .harness/speech-eval/<질문>-<답>.wav}(면접 답안을 합성 음성으로 읽은 것)를 질문·코드 이름을 알려 줄 때와
- * 아닐 때로 나눠 받아쓰고 {@code .harness/prompt-eval/speech.json}에 원문과 함께 남긴다. 집계는 {@code
+ * (실제 OpenAI 요금). {@code .harness/speech-eval/<질문>-<답>.wav}(면접 답안을 합성 음성으로 읽은 것)를 코드 이름을 알려 줄 때와 아닐
+ * 때로 나눠 받아쓰고 {@code .harness/prompt-eval/speech.json}에 원문과 함께 남긴다. 집계는 {@code
  * scripts/speech-eval.mjs}.
  */
 @Tag("prompt-eval")
@@ -78,8 +79,9 @@ class SpeechEvalRunner {
                         add(jobs, pool, props, wav, id, a.path("answer").asString(), hint);
                     }
                 }
-                if (jobs.size() < 10) {
+                if (c.path("id").asString().equals("login")) {
                     add(jobs, pool, props, dir.resolve("silence.wav"), "silence", "", hint);
+                    addOffTopic(jobs, pool, props, dir, hint);
                 }
             }
             for (Future<Map<String, Object>> job : jobs) {
@@ -92,6 +94,43 @@ class SpeechEvalRunner {
         System.out.printf("[speech-eval] rows=%d → %s%n", rows.size(), out);
     }
 
+    /**
+     * 질문과 다른 말·틀린 답·잡음만 있는 녹음 ({@code off-<이름>-<소리>.wav}, 말한 글은 {@code off.json}). 도움 글이 하지 않은
+     * 말(정답)을 지어내게 하는지 본다. 정답을 읽은 녹음만으로는 드러나지 않는다.
+     */
+    private static void addOffTopic(
+            List<Future<Map<String, Object>>> jobs,
+            ExecutorService pool,
+            LlmProperties.OpenAi props,
+            Path dir,
+            String hint)
+            throws Exception {
+        Path said = dir.resolve("off.json");
+        if (!Files.exists(said)) {
+            return;
+        }
+        JsonNode texts = JSON.readTree(Files.readString(said));
+        try (Stream<Path> files = Files.list(dir)) {
+            for (Path wav : files.filter(f -> f.toString().endsWith(".wav")).sorted().toList()) {
+                String id = wav.getFileName().toString().replace(".wav", "");
+                if (id.startsWith("off-")) {
+                    String text = texts.path(id.split("-")[1]).asString("");
+                    for (int i = 0; i < 3; i++) {
+                        add(jobs, pool, props, wav, id, text, hint);
+                    }
+                }
+            }
+        }
+    }
+
+    /** 도움 글 없이 / 서비스가 보내는 도움 글({@link TranscriptionHint})로. */
+    private static Map<String, String> hints(String hint) {
+        Map<String, String> all = new LinkedHashMap<>();
+        all.put("none", null);
+        all.put("names", hint);
+        return all;
+    }
+
     private static void add(
             List<Future<Map<String, Object>>> jobs,
             ExecutorService pool,
@@ -101,7 +140,7 @@ class SpeechEvalRunner {
             String reference,
             String hint) {
         for (String model : MODELS) {
-            for (boolean hinted : List.of(false, true)) {
+            for (Map.Entry<String, String> kind : hints(hint).entrySet()) {
                 jobs.add(
                         pool.submit(
                                 () -> {
@@ -119,14 +158,14 @@ class SpeechEvalRunner {
                                     Map<String, Object> row = new LinkedHashMap<>();
                                     row.put("id", id);
                                     row.put("model", model);
-                                    row.put("hinted", hinted);
+                                    row.put("hinted", kind.getKey());
                                     row.put("reference", reference);
                                     try {
                                         String text =
                                                 client.transcribe(
                                                                 Files.readAllBytes(wav),
                                                                 "wav",
-                                                                hinted ? hint : null,
+                                                                kind.getValue(),
                                                                 1L)
                                                         .text();
                                         row.put("text", text);

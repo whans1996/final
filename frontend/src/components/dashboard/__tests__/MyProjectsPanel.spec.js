@@ -72,11 +72,11 @@ describe('MyProjectsPanel (NU-3 C3 내 프로젝트)', () => {
     })
   })
 
-  it('AC17 설명 준비도를 한 번(limit 3) 불러 최근 프로젝트 최대 3개를 행으로 보인다', async () => {
+  it('AC17 설명 준비도를 한 번(limit 10, UX-17 AC35) 불러 최근 프로젝트 최대 3개를 행으로 보인다', async () => {
     const wrapper = await mountPanel()
 
     expect(usersApi.fetchInterviewReadiness).toHaveBeenCalledTimes(1)
-    expect(usersApi.fetchInterviewReadiness.mock.calls[0][0]).toEqual({ limit: 3 })
+    expect(usersApi.fetchInterviewReadiness.mock.calls[0][0]).toEqual({ limit: 10 })
     expect(wrapper.get('h2').text()).toBe('내 프로젝트')
     const rows = wrapper.findAll('[data-project-row]')
     expect(rows.map((r) => r.attributes('data-project-row'))).toEqual(['1', '2', '3'])

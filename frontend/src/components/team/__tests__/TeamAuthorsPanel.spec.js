@@ -373,7 +373,7 @@ describe('TeamAuthorsPanel FR-1h', () => {
   it('AC97 내 분석이 있으면 지도 방에 겹쳐 보는 링크를 보이고, 없으면 보이지 않는다', async () => {
     const withMine = await mountPanel({ myAnalysisId: 42 })
     expect(withMine.find('[data-action="open-map-overlay"]').attributes('href')).toBe(
-      '/analyses/42/map?team=12&teamProject=7',
+      '/analyses/42/map?tab=structure&team=12&teamProject=7',
     )
 
     const without = await mountPanel()

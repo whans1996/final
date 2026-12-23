@@ -17,7 +17,7 @@
 // 요청 버튼 바로 위에 오도록 폼이 격자 전체를 감싸고 칸 순서를 입력 → 확인 → 버튼 → 지원 코드로 둔다.
 import { ArrowRight } from 'lucide-vue-next'
 import StateIcon from '@/components/common/StateIcon.vue'
-import { computed, nextTick, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useAiUsageStore } from '@/stores/aiUsage'
@@ -373,6 +373,11 @@ function onScopeInput(name) {
   fieldErrors.value = { ...fieldErrors.value, [name]: undefined }
 }
 
+let left = false
+onBeforeUnmount(() => {
+  left = true
+})
+
 async function onSubmit() {
   if (!canSubmit.value) return
   formError.value = ''
@@ -398,7 +403,9 @@ async function onSubmit() {
       : { onUploadProgress: (percent) => (uploadPercent.value = percent) }
     const { analysisId } = await createAnalysis(payload, options)
     aiUsage.refresh()
-    await router.push({ name: 'analysis-overview', params: { id: analysisId } })
+    // 올리는 동안 다른 화면으로 떠났으면 끌고 가지 않는다. 뒤로 가기에 빈 요청 폼이 남지 않게 바꿔 쓴다 (UX-17 AC39)
+    if (left) return
+    await router.replace({ name: 'analysis-overview', params: { id: analysisId } })
   } catch (error) {
     formError.value = errorMessage(error)
     fieldErrors.value = errorDetails(error)

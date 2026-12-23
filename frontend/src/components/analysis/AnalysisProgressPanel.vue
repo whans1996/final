@@ -5,7 +5,7 @@
 // 예측 질문 하나("API가 몇 개일까?")를 고르면 이 브라우저에 남겨 두었다가 끝난 뒤 한눈에 방이 정답과 비교한다 (analysisPrediction).
 // FR-1a AC13(#579): 채워진 지도 노드(층 → API 줄)는 처음 그려질 때 화면 순서대로 하나씩 나타난다 (growNode, 동작 줄이기면 바로).
 // FAILED: 취소·크기 초과·URL 다시 실행(남은 횟수, F-28a AC11)·ZIP 다시 올리기 (L-1a AC9, AU-1 AC18).
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { rerunAnalysis } from '@/api/analyses'
 import { errorCode, errorMessage } from '@/api/http'
@@ -73,6 +73,10 @@ function pick(value) {
 
 const rerunning = ref(false)
 const rerunError = ref('')
+let left = false
+onBeforeUnmount(() => {
+  left = true
+})
 async function rerun() {
   if (exhausted.value) return
   rerunning.value = true
@@ -80,6 +84,8 @@ async function rerun() {
   try {
     const result = await rerunAnalysis(props.status.analysisId)
     aiUsage.refresh()
+    // 기다리는 동안 다른 화면으로 떠났으면 끌고 가지 않는다 (UX-17 AC39)
+    if (left) return
     await router.replace(roomLink(result.analysisId))
   } catch (error) {
     rerunError.value = errorMessage(error)

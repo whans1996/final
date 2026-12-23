@@ -55,6 +55,22 @@ describe('SignupView (F-01 AC7)', () => {
     expect(button().attributes('aria-describedby')).toBeUndefined()
   })
 
+  it('UX-17 AC39 가입한 뒤 뒤로 가면 가입 화면이 아니라 그 앞 화면이다', async () => {
+    authApi.signup.mockResolvedValue({ id: 1 })
+    authApi.login.mockResolvedValue(SESSION)
+    const { wrapper, router } = await mountAt(SignupView, '/terms')
+    await router.push('/signup')
+    await fill(wrapper, VALID)
+    await consent(wrapper)
+    await submit(wrapper)
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/welcome'), {
+      timeout: 8000,
+    })
+
+    router.back()
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/terms'))
+  })
+
   it('AC7 클라이언트 검증에 실패하면 요청하지 않고 필드 아래에 사유를 보여 준다', async () => {
     const { wrapper } = await mountAt(SignupView, '/signup')
 

@@ -16,4 +16,11 @@ public interface SampleMapper {
 
     /** 조건을 만족하고 퀴즈가 READY인 샘플의 문항 (문항 id 순). 아니면 빈 목록. */
     List<SampleQuestion> findQuizQuestions(long analysisId);
+
+    /**
+     * 샘플의 흐름 하나의 확인 문항 (UX-17 AC41, 단계 순). 단계 파일이 모두 선별 파일인 흐름만 주고(UX-8a AC11), 글에 선별 밖 파일 이름이 든
+     * 문항은 뺀다.
+     */
+    List<SampleQuestion> findFlowQuestions(
+            @Param("analysisId") long analysisId, @Param("unitId") long unitId);
 }

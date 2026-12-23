@@ -29,7 +29,7 @@
 | AC2 | 로그인한 회원이 B를 팔로우 중일 때 | `DELETE /api/users/{B}/follow` | 200 `{following: false, followerCount, followingCount}`. 행이 지워진다. **팔로우하지 않은 상태면** 같은 200 (멱등) |
 | AC3 | | 자기 자신에게 `POST`·`DELETE` / 없거나 탈퇴한 회원에게 `POST`·`DELETE` / 토큰 없이 `POST`·`DELETE` / 탈퇴한 회원의 남은 Access 토큰으로 `POST`·`DELETE` | 각각 400 `USER_002` / 404 `USER_404` / 401 `AUTH_401` / 401 `AUTH_401` (F-12와 같은 방식). 어느 경우든 `follows`는 바뀌지 않는다 |
 | AC4 | 누구나 (비로그인 포함) | `GET /api/users/{B}/follow` | 200 `{following, followerCount, followingCount}`. `following`은 로그인한 내가 B를 팔로우 중일 때만 `true`(비로그인·내 프로필이면 `false`). 없거나 탈퇴한 B면 404 `USER_404` |
-| AC5 | 누구나 | `GET /api/users/{B}/followers`, `GET /api/users/{B}/followings` (`?page=&size=`, 기본 20) | 200 `PageResponse` `{items: [{id, nickname, level, followedAt}], page, size, total}`. 팔로우한 시각 최신순(같으면 회원 id 내림차순). 없거나 탈퇴한 B면 404 `USER_404`, page·size가 범위 밖이면 400 `COMMON_400` |
+| AC5 | 누구나 | `GET /api/users/{B}/followers`, `GET /api/users/{B}/followings` (`?page=&size=`, 기본 20) | 200 `PageResponse` `{items: [{id, nickname, level, followedAt, following}], page, size, total}`(`following` = 내가 팔로우 중인지, 비로그인·나 자신은 false, UX-17 AC38). 팔로우한 시각 최신순(같으면 회원 id 내림차순). 없거나 탈퇴한 B면 404 `USER_404`, page·size가 범위 밖이면 400 `COMMON_400` |
 
 ### 피드 (BE)
 
@@ -43,8 +43,8 @@
 
 | ID | Given | When | Then |
 |---|---|---|---|
-| AC9 | SC-18 프로필을 열면 | | 닉네임 아래 "팔로워 N · 팔로잉 N" 링크(각각 `/users/:id/follows?tab=followers`·`followings`)가 보인다. **남의 프로필**이면 로그인한 회원에게 "팔로우"(팔로우 중이면 "팔로잉", 마우스를 올리면 "언팔로우") 버튼이 보이고, 누르면 요청 중 비활성 → 응답의 `following`·수로 버튼과 숫자를 바꾼다. 비로그인이 누르면 `/login?redirect=/users/:id`로 간다. 내 프로필에는 버튼이 없다. 요청이 실패하면 버튼 옆에 서버 `message`를 보이고 상태는 그대로다 |
-| AC10 | `/users/:id/follows?tab=followers\|followings` (SC-18 팔로우 목록) | 화면을 열거나 탭을 바꾸면 | 제목 "{닉네임}님의 팔로우", 탭 "팔로워 N"·"팔로잉 N"(탭은 `?tab=`과 동기화, 잘못된 값이면 followers), 항목은 이니셜·닉네임(누르면 SC-18)·수준 배지. 20명씩 "더 보기"(이미 보인 id는 거름). 0명이면 "아직 팔로워가 없습니다."·"아직 팔로우한 사람이 없습니다.", `USER_404`면 "탈퇴했거나 없는 사용자입니다.", 그 밖의 에러는 서버 `message`. "← 프로필로" 링크 |
+| AC9 | SC-18 프로필을 열면 | | 닉네임 아래 "팔로워 N · 팔로잉 N" 링크(각각 `/users/:id/follows?tab=followers`·`followings`)가 보인다. **남의 프로필**이면 로그인한 회원에게 "팔로우"(팔로우 중이면 "팔로우 중" 표시와 "팔로우 취소" 버튼, UX-17 AC38) 버튼이 보이고, 누르면 요청 중 비활성 → 응답의 `following`·수로 버튼과 숫자를 바꾼다. 비로그인이 누르면 `/login?redirect=/users/:id`로 간다. 내 프로필에는 버튼이 없다. 요청이 실패하면 버튼 옆에 서버 `message`를 보이고 상태는 그대로다 |
+| AC10 | `/users/:id/follows?tab=followers\|followings` (SC-18 팔로우 목록) | 화면을 열거나 탭을 바꾸면 | 제목 "{닉네임}님의 팔로우", 탭 "팔로워 N"·"팔로잉 N"(탭은 `?tab=`과 동기화, 잘못된 값이면 followers), 항목은 이니셜·닉네임(누르면 SC-18)·수준 배지, 로그인했으면 줄마다 "팔로우"·"팔로우 취소"(내 팔로잉에서 취소하면 줄이 빠지고 "되돌리기"가 나온다, UX-17 AC38). 20명씩 "더 보기"(이미 보인 id는 거름). 0명이면 "아직 팔로워가 없습니다."·"아직 팔로우한 사람이 없습니다.", `USER_404`면 "탈퇴했거나 없는 사용자입니다.", 그 밖의 에러는 서버 `message`. "← 프로필로" 링크 |
 | AC11 | 로그인한 회원이 `/feed` (SC-17)를 열면 | | 상단 nav "피드"(회원만)로 들어온다. 비로그인은 `/login?redirect=/feed`. 항목은 이니셜·닉네임(SC-18 링크)·상대 시각("방금 전"·"n분 전"·"n시간 전"·"어제"·"n일 전", 7일 넘으면 `YYYY-MM-DD`)과 종류별 문장·대상 링크(아래 표). 20개씩 "더 보기"는 이미 보인 활동 id를 거른다. 빈 피드면 내 `followingCount`(AC4, 내 id)가 0일 때 "아직 팔로우한 사람이 없어요" + "커뮤니티 둘러보기"(`/community`), 아니면 "새 활동이 없습니다". 에러는 서버 `message` |
 
 AC11 종류별 문장 (SC-17):
@@ -94,7 +94,7 @@ AC11 종류별 문장 (SC-17):
 ```json
 {
   "items": [
-    { "id": 7, "nickname": "java러버", "level": "JUNIOR", "followedAt": "2026-11-20T15:02:11+09:00" }
+    { "id": 7, "nickname": "java러버", "level": "JUNIOR", "followedAt": "2026-11-20T15:02:11+09:00", "following": false }
   ],
   "page": 1, "size": 20, "total": 12
 }

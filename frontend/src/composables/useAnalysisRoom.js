@@ -477,6 +477,9 @@ export function provideAnalysisRoom() {
     flowMode,
     flowPicking,
     flowListLoading,
+    // UX-17 AC39: 한 번도 못 받았을 때만 실패로 알린다 (이미 받은 목록은 그대로 보인다)
+    flowListError: computed(() => flowListFailed.value && flowList.value == null),
+    reloadFlows: () => flowPolling.start(),
     flowNone,
     onFlowChanged,
     flowStarting,

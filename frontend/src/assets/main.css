@@ -32,14 +32,16 @@
   /* 코드 줄 강조는 그대로 진한 노랑 (코드 바탕 위에서 연한 노랑은 거의 구분되지 않는다, UX-1 리뷰) */
   --vn-highlight-line: #ffd9c7;
   /* UX-9: 바탕을 한 단계 어둡게 해 흰 카드·목록 틀과 구분되게 (팀 의견 "블록 구분이 안 돼 읽기 어렵다") */
-  --vn-bg: #edf2f1;
+  /* UX-17 AC33 (12-23 사용자 의견 "각 칸이 구별이 어렵다"): 바탕을 더 진하게 하고 칸마다 가는 선(card-line)을 둔다 */
+  --vn-bg: #e4ecea;
+  --vn-card-line: #bccbca;
   --vn-surface: #ffffff;
   --vn-surface-raised: #ffffff;
   --vn-text: #10262e;
   --vn-text-muted: #4c6470;
   --vn-border: #e0e8e7;
   --vn-border-input: #7f969f;
-  --vn-code-bg: #e6eceb;
+  --vn-code-bg: #dbe5e3;
   --vn-code-text: #10262e;
   --vn-on-solid: #ffffff;
   --vn-success: #17664c;
@@ -98,6 +100,7 @@
   --vn-on-highlight: #ffd9c7;
   --vn-highlight-line: rgb(255 92 26 / 0.3);
   --vn-bg: #0b1a20;
+  --vn-card-line: #35525d;
   --vn-surface: #12262e;
   --vn-surface-raised: #19323b;
   --vn-text: #edf2f1;
@@ -146,6 +149,17 @@
 @layer base {
   .overflow-x-auto {
     position: relative;
+  }
+
+  /*
+   * UX-17 AC33 칸 구분: 판(surface)과 그 안의 칸(field·surface-2)은 바탕 차이에 더해 가는 선으로 나눈다.
+   * box-shadow라 크기가 바뀌지 않고, 떠 있는 판(shadow-2)·고른 칸(ring-*)·테두리가 있는 칸(border)은 자기 모양이 이긴다
+   */
+  :is(.bg-surface, .bg-field, .bg-surface-2):is(.rounded-sm, .rounded-md, .rounded-\[22px\]):not(
+      .border,
+      code
+    ) {
+    box-shadow: 0 0 0 1px var(--vn-card-line);
   }
 }
 
@@ -220,6 +234,7 @@
   --color-on-highlight: var(--vn-on-highlight);
   --color-highlight-line: var(--vn-highlight-line);
   --color-bg: var(--vn-bg);
+  --color-card-line: var(--vn-card-line);
   --color-surface: var(--vn-surface);
   --color-surface-raised: var(--vn-surface-raised);
   --color-surface-2: var(--vn-surface-2);
@@ -265,13 +280,13 @@
   --font-mono: 'JetBrains Mono', ui-monospace, Consolas, 'Pretendard Variable', monospace;
 
   --text-*: initial;
-  --text-xs: 0.875rem;
+  --text-xs: 0.9375rem;
   --text-xs--line-height: 1.5;
-  --text-sm: 0.9375rem;
+  --text-sm: 1rem;
   --text-sm--line-height: 1.55;
-  --text-base: 1.0625rem;
+  --text-base: 1.125rem;
   --text-base--line-height: 1.65;
-  --text-lg: 1.25rem;
+  --text-lg: 1.375rem;
   --text-lg--line-height: 1.4;
   --text-xl: 1.75rem;
   --text-xl--line-height: 1.3;

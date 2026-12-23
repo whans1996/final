@@ -121,7 +121,7 @@ describe('AnalysisDetailView 샘플 체험 (WP-4 AC16·AC17)', () => {
     expect(router.currentRoute.value.query).toMatchObject({ sample: '1', tab: 'quiz' })
     expect(tabNames(wrapper)).toContain('퀴즈')
     expect(wrapper.find('[data-section="sample-quiz"]').exists()).toBe(true)
-    expect(samplesApi.fetchSampleQuiz).toHaveBeenCalledWith(42)
+    expect(samplesApi.fetchSampleQuiz).toHaveBeenCalledWith(42, undefined)
 
     await wrapper.find('[data-question-id="1"] [data-choice="0"] input').trigger('change')
     await wrapper.find('[data-action="grade"]').trigger('click')
@@ -158,6 +158,10 @@ describe('AnalysisDetailView 샘플 체험 (WP-4 AC16·AC17)', () => {
     const drawer = wrapper.get('aside[data-role="side-drawer"]')
     expect(drawer.findAll('[role="tab"]').map((t) => t.text())).toEqual(['개념 카드'])
     expect(drawer.find('[data-message="drawer-signup"]').exists()).toBe(true)
+    // UX-17 AC39: 가입하면 보던 분석으로 돌아온다
+    expect(drawer.get('[data-action="drawer-signup"]').attributes('href')).toMatch(
+      /^\/signup\?redirect=\/analyses\/42/,
+    )
     expect(wrapper.findComponent({ name: 'CodeQaPanel' }).exists()).toBe(false)
 
     for (const room of ['OVERVIEW', 'MAP', 'LEARN']) {

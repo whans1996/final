@@ -47,6 +47,27 @@ class QaAnswerTest {
     }
 
     @Test
+    void UX17_AC36_붙어_있는_출처_표시도_모두_다시_매기고_없는_번호만_지운다() {
+        assertThat(answer("저장합니다 [2][1].", 2, 1).resolve(PROMPTED).answer())
+                .isEqualTo("저장합니다 [1][2].");
+        assertThat(answer("저장합니다[7][2]. 끝 [7][6]", 2).resolve(PROMPTED).answer())
+                .isEqualTo("저장합니다[1]. 끝");
+    }
+
+    @Test
+    void UX17_AC36_붙어_있는_같은_출처_번호는_한_번만_쓴다() {
+        assertThat(answer("저장합니다 [2][2].", 2).resolve(PROMPTED).answer()).isEqualTo("저장합니다 [1].");
+        assertThat(answer("저장합니다[1][2][1].", 1, 2).resolve(PROMPTED).answer())
+                .isEqualTo("저장합니다[1][2].");
+    }
+
+    @Test
+    void UX17_AC36_이차원_배열_인덱스는_붙어_있어도_출처로_보지_않는다() {
+        assertThat(answer("board[2][1]을 봅니다 [2]", 2).resolve(PROMPTED).answer())
+                .isEqualTo("board[2][1]을 봅니다 [1]");
+    }
+
+    @Test
     void AC21_아주_큰_대괄호_숫자도_예외_없이_그대로_둔다() {
         QaAnswer.Resolved resolved = answer("값은 [99999999999]입니다 [1]", 1).resolve(PROMPTED);
 

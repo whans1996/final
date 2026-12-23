@@ -12,8 +12,11 @@ export function fetchSamples() {
 
 /**
  * 샘플 퀴즈 (정답·해설 포함, 화면에서만 채점하고 서버에 아무것도 보내지 않는다). 샘플이 아니면 404 ANALYSIS_404.
+ * unitId를 주면 그 흐름의 확인 문항 (보여 줄 것이 없으면 서버가 분석 전체 문항을 준다, UX-17 AC41)
  * @returns {Promise<{ analysisId: number, questions: { id: number, question: string, choices: string[], answerIndex: number, explanation: string|null, conceptId: number|null }[] }>}
  */
-export function fetchSampleQuiz(analysisId) {
-  return http.get(`/samples/${analysisId}/quiz`).then((res) => res.data)
+export function fetchSampleQuiz(analysisId, unitId) {
+  return http
+    .get(`/samples/${analysisId}/quiz`, unitId ? { params: { unitId } } : undefined)
+    .then((res) => res.data)
 }

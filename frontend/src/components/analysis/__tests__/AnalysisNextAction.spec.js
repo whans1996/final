@@ -103,7 +103,7 @@ describe('AnalysisNextAction (WP-5 AC11)', () => {
   it('WP5_AC11 남의 공개 분석은 "코드 지도 보기 →"만 보이고 아무것도 부르지 않는다', async () => {
     const w = await mountAction({ mine: false })
     expect(link(w).text()).toBe('코드 지도 보기 →')
-    expect(link(w).props('to')).toEqual({ query: { tab: 'structure' } })
+    expect(link(w).props('to')).toEqual({ query: { tab: 'features' } })
     expect(analysesApi.fetchAnalysisFlows).not.toHaveBeenCalled()
   })
 

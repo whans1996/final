@@ -5,7 +5,7 @@
 // AC33 연결 항목을 누르면 그 파일을 고르고, AC36 "왜?"를 누르면 그 연결의 근거 줄·쉬운 문장·관련 개념 카드를 보인다.
 // AC35 이 파일의 원문으로 나가는 선의 이름표(호출 이름)를 뽑아 부모에 labels로 알린다.
 import { computed, nextTick, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { X } from 'lucide-vue-next'
 import BaseButton from '@/components/common/BaseButton.vue'
 import { fetchAnalysisFile, fetchFileSymbols } from '@/api/analyses'
@@ -13,6 +13,9 @@ import { errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { symbolLines } from '@/utils/structureZoom'
 import { EDGE_CONCEPT, EDGE_TYPE_LABELS, edgeLabelFromLine, whySentence } from '@/utils/mapEdges'
+import { keepRoomQuery } from '@/utils/codeLink'
+
+const route = useRoute()
 
 const props = defineProps({
   analysisId: { type: Number, required: true },
@@ -24,6 +27,8 @@ const props = defineProps({
   whyEdge: { type: Object, default: null },
   // UX-7 AC32: 이 분석의 개념 연결 [{ conceptId, name, fileId }]
   concepts: { type: Array, default: () => [] },
+  // UX-17 AC30: 지도 아래 온 폭에 놓일 때. 부르는 곳·불리는 곳·메서드를 세 칸으로 나눈다
+  wide: { type: Boolean, default: false },
 })
 const emit = defineEmits(['close', 'select-file', 'why', 'labels'])
 
@@ -63,8 +68,15 @@ const why = computed(() => {
     to,
     sentence: whySentence(e, from, to),
     evidence: e.line
-      ? { query: { tab: 'files', file: String(e.from), lines: `${e.line}-${e.line}` } }
-      : { query: { tab: 'files', file: String(e.from) } },
+      ? {
+          query: {
+            ...keepRoomQuery(route?.query),
+            tab: 'files',
+            file: String(e.from),
+            lines: `${e.line}-${e.line}`,
+          },
+        }
+      : { query: { ...keepRoomQuery(route?.query), tab: 'files', file: String(e.from) } },
     concept: EDGE_CONCEPT[e.type] ?? EDGE_CONCEPT.IMPORT,
     typeLabel: EDGE_TYPE_LABELS[e.type] ?? e.type,
   }
@@ -144,7 +156,11 @@ watch(picked, async (symbol) => {
 })
 
 function fileTabLink(symbol) {
-  const query = { tab: 'files', file: String(props.file.fileId) }
+  const query = {
+    ...keepRoomQuery(route?.query),
+    tab: 'files',
+    file: String(props.file.fileId),
+  }
   if (symbol) query.lines = symbolLines(symbol)
   return { query }
 }
@@ -152,7 +168,8 @@ function fileTabLink(symbol) {
 
 <template>
   <aside
-    class="flex min-w-0 flex-col gap-2 rounded-md bg-surface p-5 lg:w-96 lg:shrink-0"
+    class="flex min-w-0 flex-col gap-2 rounded-md bg-surface p-5"
+    :class="wide ? 'sm:px-6' : 'lg:w-96 lg:shrink-0'"
     :aria-label="`${file.name} 파일 설명과 연결`"
     data-section="methods"
   >
@@ -204,94 +221,102 @@ function fileTabLink(symbol) {
         </RouterLink>
       </section>
 
-      <section v-if="structure" class="flex flex-col gap-1" data-section="calls">
-        <h4 class="m-0 text-sm font-bold">이 파일이 부르는 곳 {{ outgoing.length }}</h4>
-        <p v-if="outgoing.length === 0" class="m-0 text-sm text-text-muted">없어요.</p>
-        <ul v-else class="m-0 flex list-none flex-col gap-0.5 ps-0">
-          <li
-            v-for="c in outgoing"
-            :key="`out-${c.node.fileId}`"
-            class="flex items-center gap-1"
-            :data-connection="c.node.fileId"
-          >
-            <span class="w-16 shrink-0 text-xs text-text-muted">{{
-              EDGE_TYPE_LABELS[c.edge.type] ?? c.edge.type
-            }}</span>
-            <button
-              type="button"
-              class="min-w-0 flex-1 truncate rounded-sm px-1 text-left font-mono text-sm hover:underline focus-visible:outline-2 focus-visible:outline-primary"
-              :title="c.node.path"
-              data-action="select-connection"
-              @click="emit('select-file', c.node)"
+      <div :class="wide ? 'grid gap-x-8 gap-y-4 pt-2 sm:grid-cols-2 lg:grid-cols-3' : 'contents'">
+        <section v-if="structure" class="flex min-w-0 flex-col gap-1" data-section="calls">
+          <h4 class="m-0 text-sm font-bold">이 파일이 부르는 곳 {{ outgoing.length }}</h4>
+          <p v-if="outgoing.length === 0" class="m-0 text-sm text-text-muted">없어요.</p>
+          <ul v-else class="m-0 flex list-none flex-col gap-0.5 ps-0">
+            <li
+              v-for="c in outgoing"
+              :key="`out-${c.node.fileId}`"
+              class="flex items-center gap-1"
+              :data-connection="c.node.fileId"
             >
-              {{ c.node.name }}
-            </button>
-            <button
-              type="button"
-              class="rounded-sm px-1 text-xs text-primary underline"
-              data-action="why-connection"
-              @click="emit('why', c.edge)"
+              <span class="w-16 shrink-0 text-xs text-text-muted">{{
+                EDGE_TYPE_LABELS[c.edge.type] ?? c.edge.type
+              }}</span>
+              <button
+                type="button"
+                class="min-w-0 flex-1 truncate rounded-sm px-1 text-left font-mono text-sm hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+                :title="c.node.path"
+                data-action="select-connection"
+                @click="emit('select-file', c.node)"
+              >
+                {{ c.node.name }}
+              </button>
+              <button
+                type="button"
+                class="rounded-sm px-1 text-xs text-primary underline"
+                data-action="why-connection"
+                @click="emit('why', c.edge)"
+              >
+                왜?
+              </button>
+            </li>
+          </ul>
+        </section>
+        <section v-if="structure" class="flex min-w-0 flex-col gap-1" data-section="called-by">
+          <h4 class="m-0 text-sm font-bold">이 파일을 부르는 곳 {{ incoming.length }}</h4>
+          <p v-if="incoming.length === 0" class="m-0 text-sm text-text-muted">없어요.</p>
+          <ul v-else class="m-0 flex list-none flex-col gap-0.5 ps-0">
+            <li
+              v-for="c in incoming"
+              :key="`in-${c.node.fileId}`"
+              class="flex items-center gap-1"
+              :data-connection="c.node.fileId"
             >
-              왜?
-            </button>
-          </li>
-        </ul>
-      </section>
-      <section v-if="structure" class="flex flex-col gap-1" data-section="called-by">
-        <h4 class="m-0 text-sm font-bold">이 파일을 부르는 곳 {{ incoming.length }}</h4>
-        <p v-if="incoming.length === 0" class="m-0 text-sm text-text-muted">없어요.</p>
-        <ul v-else class="m-0 flex list-none flex-col gap-0.5 ps-0">
-          <li
-            v-for="c in incoming"
-            :key="`in-${c.node.fileId}`"
-            class="flex items-center gap-1"
-            :data-connection="c.node.fileId"
-          >
-            <span class="w-16 shrink-0 text-xs text-text-muted">{{
-              EDGE_TYPE_LABELS[c.edge.type] ?? c.edge.type
-            }}</span>
-            <button
-              type="button"
-              class="min-w-0 flex-1 truncate rounded-sm px-1 text-left font-mono text-sm hover:underline focus-visible:outline-2 focus-visible:outline-primary"
-              :title="c.node.path"
-              data-action="select-connection"
-              @click="emit('select-file', c.node)"
-            >
-              {{ c.node.name }}
-            </button>
-            <button
-              type="button"
-              class="rounded-sm px-1 text-xs text-primary underline"
-              data-action="why-connection"
-              @click="emit('why', c.edge)"
-            >
-              왜?
-            </button>
-          </li>
-        </ul>
-      </section>
+              <span class="w-16 shrink-0 text-xs text-text-muted">{{
+                EDGE_TYPE_LABELS[c.edge.type] ?? c.edge.type
+              }}</span>
+              <button
+                type="button"
+                class="min-w-0 flex-1 truncate rounded-sm px-1 text-left font-mono text-sm hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+                :title="c.node.path"
+                data-action="select-connection"
+                @click="emit('select-file', c.node)"
+              >
+                {{ c.node.name }}
+              </button>
+              <button
+                type="button"
+                class="rounded-sm px-1 text-xs text-primary underline"
+                data-action="why-connection"
+                @click="emit('why', c.edge)"
+              >
+                왜?
+              </button>
+            </li>
+          </ul>
+        </section>
 
-      <h4 class="m-0 text-sm font-bold">핵심 메서드</h4>
-      <p v-if="symbols.length === 0" class="m-0 text-sm text-text-muted" data-message="no-symbols">
-        이 파일에서 메서드를 찾지 못했어요.
-      </p>
-      <ul v-else class="m-0 flex max-h-48 list-none flex-col overflow-y-auto ps-0">
-        <li v-for="symbol in symbols" :key="`${symbol.name}-${symbol.startLine}`">
-          <button
-            type="button"
-            class="w-full rounded-sm px-1 py-1 text-left hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-primary"
-            :aria-pressed="picked === symbol ? 'true' : 'false'"
-            :class="picked === symbol ? 'bg-primary-soft' : ''"
-            data-action="open-symbol"
-            @click="picked = symbol"
+        <section class="flex min-w-0 flex-col gap-1" data-section="symbols">
+          <h4 class="m-0 text-sm font-bold">핵심 메서드</h4>
+          <p
+            v-if="symbols.length === 0"
+            class="m-0 text-sm text-text-muted"
+            data-message="no-symbols"
           >
-            <span class="font-mono text-sm">{{ symbol.name }}</span>
-            <span class="text-xs text-text-muted">
-              · {{ KIND_LABELS[symbol.kind] ?? symbol.kind }} · L{{ symbolLines(symbol) }}</span
-            >
-          </button>
-        </li>
-      </ul>
+            이 파일에서 메서드를 찾지 못했어요.
+          </p>
+          <ul v-else class="m-0 flex max-h-48 list-none flex-col overflow-y-auto ps-0">
+            <li v-for="symbol in symbols" :key="`${symbol.name}-${symbol.startLine}`">
+              <button
+                type="button"
+                class="w-full rounded-sm px-1 py-1 text-left hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-primary"
+                :aria-pressed="picked === symbol ? 'true' : 'false'"
+                :class="picked === symbol ? 'bg-primary-soft' : ''"
+                data-action="open-symbol"
+                @click="picked = symbol"
+              >
+                <span class="font-mono text-sm">{{ symbol.name }}</span>
+                <span class="text-xs text-text-muted">
+                  · {{ KIND_LABELS[symbol.kind] ?? symbol.kind }} · L{{ symbolLines(symbol) }}</span
+                >
+              </button>
+            </li>
+          </ul>
+        </section>
+      </div>
       <section
         v-if="relatedConcepts.length"
         class="flex flex-col gap-1"
@@ -310,9 +335,9 @@ function fileTabLink(symbol) {
         <summary class="cursor-pointer text-sm font-bold">코드 보기</summary>
         <pre
           ref="previewEl"
-          class="m-0 max-h-72 overflow-auto rounded-sm bg-bg p-2 text-xs leading-5"
+          class="m-0 mt-2 max-h-72 overflow-auto rounded-sm bg-night p-4 text-xs leading-5 text-night-text [--vn-highlight-line:var(--vn-highlight-night)]"
           data-role="code-preview"
-        ><code><span v-for="line in preview" :key="line.no" class="block" :class="line.hl ? 'bg-highlight-line' : ''" :data-hl="line.hl ? '' : undefined"><span class="me-2 inline-block w-8 text-right text-text-muted select-none">{{ line.no }}</span>{{ line.text }}</span></code></pre>
+        ><code><span v-for="line in preview" :key="line.no" class="block" :class="line.hl ? 'bg-(--vn-highlight-line)' : ''" :data-hl="line.hl ? '' : undefined"><span class="me-2 inline-block w-8 text-right text-night-muted select-none">{{ line.no }}</span>{{ line.text }}</span></code></pre>
       </details>
       <RouterLink :to="fileTabLink(picked)" class="self-start text-sm" data-action="open-file-tab">
         파일 탭에서 열기

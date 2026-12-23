@@ -232,12 +232,17 @@ describe('TeamStatusView SC-41 팀 현황 (WP-10)', () => {
     expect(wrapper.find('[data-role="map-solo"]').text()).toBe('팀원을 초대하면 담당 지도가 생겨요')
   })
 
-  it('404 TEAM_404면 팀 목록으로, 그 밖의 실패는 메시지와 다시 시도', async () => {
+  it('UX-17 AC39 404 TEAM_404면 까닭과 팀 목록 링크를, 그 밖의 실패는 메시지와 다시 시도를 보인다', async () => {
     teamsApi.fetchTeamStatus.mockRejectedValueOnce(
       apiError(404, { code: 'TEAM_404', message: '팀을 찾을 수 없어요.' }),
     )
     const notFound = await mountView()
-    await vi.waitFor(() => expect(notFound.router.currentRoute.value.fullPath).toBe('/teams'))
+    expect(notFound.router.currentRoute.value.path).toBe('/teams/12/status')
+    expect(notFound.wrapper.get('[data-message="team-not-found"]').text()).toContain(
+      '팀을 찾을 수 없어요',
+    )
+    expect(notFound.wrapper.get('[data-action="back-to-teams"]').attributes('href')).toBe('/teams')
+    expect(notFound.wrapper.find('[data-days]').exists()).toBe(false)
 
     teamsApi.fetchTeamStatus
       .mockRejectedValueOnce(apiError(500, { code: 'COMMON_500', message: '서버 오류입니다.' }))

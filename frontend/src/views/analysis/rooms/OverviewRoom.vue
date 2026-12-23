@@ -13,6 +13,7 @@ import { keepRoomQuery, roomLink } from '@/utils/codeLink'
 import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
 import { continueLabel, flowTitle } from '@/components/analysis/flow/flowStages'
 import ProjectGlance from '@/components/analysis/ProjectGlance.vue'
+import FlowListFailed from '@/components/analysis/flow/FlowListFailed.vue'
 import AnalysisOverviewTab from '@/components/analysis/AnalysisOverviewTab.vue'
 import FactBadge from '@/components/analysis/room/FactBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -163,6 +164,7 @@ const chips = computed(() =>
             </RouterLink>
           </li>
         </ol>
+        <FlowListFailed v-else-if="ctx.flowListError.value" class="py-4" @retry="ctx.reloadFlows" />
         <div v-else class="flex flex-wrap items-center gap-3 py-4" data-section="flow-none">
           <p class="m-0 text-sm text-text-muted" data-message="flow-none">
             {{
@@ -250,18 +252,18 @@ const chips = computed(() =>
           내 예측 {{ prediction.label }}
           {{ prediction.correct ? '→ 맞혔어요' : `→ 실제는 ${prediction.actualGuess}` }}
         </p>
-        <div class="flex flex-wrap gap-3">
+        <div class="flex flex-col gap-3 sm:flex-row">
           <BaseButton
             variant="secondary"
-            class="min-h-15 flex-1"
+            class="min-h-15 whitespace-nowrap sm:flex-1"
             :to="roomLink(analysis.id, 'MAP', keep)"
             data-action="overview-map"
           >
-            지도 보기
+            {{ topFlows.length ? '모든 기능 흐름 보기' : '지도 보기' }}
           </BaseButton>
           <BaseButton
             v-if="nowUnit"
-            class="min-h-15 min-w-0 flex-[2_1_14rem] text-lg"
+            class="min-h-15 min-w-0 text-lg sm:flex-[2_1_14rem]"
             :to="unitTo(nowUnit)"
             data-action="overview-continue"
           >
