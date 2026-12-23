@@ -23,7 +23,8 @@ let gone = null // 짚은 자리가 화면에서 사라지는지 본다
 let timer = null
 let moving = false // 단계의 화면으로 옮겨 가는 중
 let arrived = null // 옮겨 간 화면의 경로 (다른 화면으로 옮겨지는 주소도 있어 실제 도착한 곳을 기억한다)
-let resumed = false // 새로고침 뒤 이어 가는 첫 단계: 보던 화면에서 끌어내지 않는다
+let resumed = false // 새로고침 뒤나 준비 중에 옮겨 간 뒤의 첫 단계: 보던 화면에서 끌어내지 않는다
+let preparedAt = null // 도움말 준비를 시작한 화면의 경로
 
 function find(selector) {
   for (const one of selector.split(',')) {
@@ -62,6 +63,11 @@ function look(id, now, left) {
   else if (left > 1) timer = setTimeout(() => look(id, now, left - 1), props.interval)
 }
 
+// 보여 줄 분석을 찾는 사이 다른 화면으로 갔으면 첫 단계로 끌어오지 않는다 (step을 보는 아래 watch보다 먼저 돈다)
+watch(preparing, (now) => {
+  if (now) preparedAt = route.path
+  else if (tour.value) resumed = route.path !== preparedAt
+})
 watch(step, show, { flush: 'post' })
 // 짚은 칸이 다른 칸으로 바뀌면(1단계에서 프로젝트를 고르면 이어서 하기로) 새 자리를 찾는다
 watch(spot, (now) => {

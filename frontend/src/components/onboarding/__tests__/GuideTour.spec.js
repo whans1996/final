@@ -172,6 +172,23 @@ describe('GuideTour 따라가는 도움말 (UX-17 AC34)', () => {
     expect(bubble()).toBeNull()
   })
 
+  it('UX-17 AC34 준비하는 사이 다른 화면으로 가면 끌어오지 않고 "이어서 보기"로 시작한다', async () => {
+    let answer
+    usersApi.fetchInterviewReadiness.mockReturnValue(new Promise((r) => (answer = r)))
+    const router = await mountAt('/dashboard')
+    useGuideTour().start()
+    await settle()
+    await router.push('/other')
+    answer({ projects: [] })
+    await settle()
+
+    expect(router.currentRoute.value.path).toBe('/other')
+    expect(bubble()).toBeNull()
+    await click('guide-resume')
+    expect(router.currentRoute.value.path).toBe('/dashboard')
+    expect(bubble()).not.toBeNull()
+  })
+
   it('UX-17 AC34 "건너뛰기"를 누르면 그 자리에서 끝난다', async () => {
     const router = await mountAt('/other')
     await click('open-guide')
