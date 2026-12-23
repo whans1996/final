@@ -2,6 +2,8 @@ package com.vibenote.analysis.sample;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -394,5 +396,41 @@ class SampleApiTest extends IntegrationTestBase {
         mockMvc.perform(get("/api/analyses/900001/files/" + fileId(900001, "C.java")))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("ANALYSIS_404"));
+    }
+
+    @Test
+    void UX17_AC42_대표_흐름과_같은_파일을_지나도_주인이_고른_단원은_가린다() throws Exception {
+        long owner = createUser("ux17s4");
+        analysis(900001, owner, "sample", true, "DONE");
+        long route = flowThroughUnselected(900001);
+        long custom = unit(900001, 2, "A.java", "C.java");
+        jdbc.update("UPDATE analysis_flow_units SET source = 'CUSTOM' WHERE id = ?", custom);
+        flowQuestion(900001, custom, "주인이 고른 단원의 질문", "해설");
+
+        mockMvc.perform(get("/api/analyses/900001/flow-units"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.units[*].id").value(contains((int) route)));
+        mockMvc.perform(get("/api/analyses/900001/flow-units/" + custom))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_037"));
+        mockMvc.perform(get("/api/samples/900001/quiz").param("unitId", "" + custom))
+                .andExpect(status().isOk())
+                .andExpect(
+                        jsonPath("$.questions[*].question").value(not(hasItem("주인이 고른 단원의 질문"))));
+    }
+
+    @Test
+    void UX17_AC42_흐름이_연_파일과_이름이_같은_숨은_파일이_있어도_문항을_준다() throws Exception {
+        long owner = createUser("ux17s5");
+        analysis(900001, owner, "sample", true, "DONE");
+        long unit = flowThroughUnselected(900001);
+        jdbc.update(
+                "INSERT INTO analysis_files (analysis_id, path, layer, content_hash, selected)"
+                        + " VALUES (900001, 'other/C.java', 'service', SHA2(?, 256), FALSE)",
+                TestBlobs.put(jdbc, "class Other {}"));
+
+        mockMvc.perform(get("/api/samples/900001/quiz").param("unitId", "" + unit))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.questions[*].question").value(contains("C.java가 저장하나요")));
     }
 }

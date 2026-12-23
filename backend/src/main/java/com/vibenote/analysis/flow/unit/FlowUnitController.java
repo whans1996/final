@@ -54,8 +54,8 @@ public class FlowUnitController {
             summary = "흐름 단원 목록",
             description =
                     "분석에서 코드가 고른 핵심 요청 흐름 3~5개와 내 진행 (UX-8a AC9·AC13). ui=CLASSIC이면 화면 스위치가 꺼진 것이다."
-                            + " 전체 실행을 끈 분석은 status=OFF. 비주인은 단계 파일이 모두 선별 파일인 흐름만, 비회원은 진행이 모두"
-                            + " false·0이다.")
+                        + " 전체 실행을 끈 분석은 status=OFF. 비주인은 단계 파일이 모두 선별 파일인 흐름만(공식 샘플의 대표 흐름은 모두),"
+                        + " 비회원은 진행이 모두 false·0이다.")
     @SecurityRequirements
     @ApiResponse(responseCode = "200", description = "조회 성공")
     @ApiResponse(

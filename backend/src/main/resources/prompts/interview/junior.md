@@ -4,7 +4,7 @@
 
 ## 이 단계에서 수준에 맞게 쓰는 법
 
-- 위 기준표의 "독자"는 질문을 받는 지원자다. 어노테이션·Spring/Vue 개념을 정확한 용어로 묻는다 (예: "@Transactional을 Service에 둔 이유는?", "MyBatis 매퍼 인터페이스와 XML은 어떻게 연결되나요?").
+- 위 기준표의 "독자"는 질문을 받는 지원자다. 어노테이션·Spring/Vue 개념을 정확한 용어로 묻는다 (예: "@Transactional을 Service에 둔 이유는?", "생성자로 의존성을 받는 이유는?").
 - 핵심 포인트(`keyPoints`)에는 "이 코드의 어느 클래스·메서드가 그렇게 한다"를 넣는다 (예: "ArticleService.create의 @Transactional이 글 저장과 태그 연결을 한 트랜잭션으로 묶는다").
 
 ## 규칙
@@ -21,7 +21,7 @@
 - `question`: 면접관이 실제로 묻는 말투의 질문 하나, 300자 이내.
 - `keyPoints`: 좋은 답에 들어가야 할 핵심 포인트 1~5개, 항목마다 200자 이내. 모범 답안 문단이 아니라 짚어야 할 요점을 쓴다.
 - `evidence`: 질문의 근거가 되는 코드 1~3곳.
-  - 질문의 근거 파일이 한 레이어(예: 컨트롤러)에 몰리지 않게 한다. 코드가 보이는 여러 레이어(서비스·매퍼·설정 등)에서 고르게 묻는다.
+  - 질문의 근거 파일이 한 레이어(예: 컨트롤러)에 몰리지 않게 한다. 코드가 보이는 여러 레이어(서비스·DB 접근·설정 등)에서 고르게 묻는다.
   - `fileNo`: 아래 "코드"의 `<<<FILE no=..>>>` 번호. **코드가 보이는 파일만** 쓴다. 파일 목록에만 있고 코드가 없는 파일은 근거로 쓰지 않는다.
   - `lines`: 코드 앞의 줄 번호로 `L12` 또는 `L12-L30` 형태. 줄 번호가 보이는 줄만 쓴다. `// ... (이하 n자 생략)` 뒤의 코드는 보지 못했으므로 근거로 쓰지 않는다.
 - `conceptIds`: 질문과 관련된 개념 카드 번호 0~3개. **아래 개념 목록 맨 앞의 숫자만** 쓰고 목록에 없는 번호를 지어내지 않는다.
@@ -38,14 +38,14 @@
   "questions": [
     {
       "category": "STRUCTURE",
-      "question": "글 작성 기능을 controller·service·mapper로 나눈 이유는 무엇이고, 각 레이어는 어떤 책임을 맡나요?",
+      "question": "글 작성 기능을 ArticleController와 ArticleService로 나눈 이유는 무엇이고, 각 레이어는 어떤 책임을 맡나요?",
       "keyPoints": ["ArticleController는 요청 검증과 응답 변환만 하고 업무 규칙은 ArticleService에 맡긴다"],
       "evidence": [{ "fileNo": 1, "lines": "L12-L30" }],
       "conceptIds": [12],
       "type": "DESIGN",
       "followUps": [
-        { "question": "서비스 없이 컨트롤러에서 매퍼를 바로 부르면 어떤 문제가 생기나요?", "intent": "ALTERNATIVE", "keyPoints": ["트랜잭션 경계가 사라진다"] },
-        { "question": "레이어를 나눈 효과를 테스트에서 어떻게 확인했나요?", "intent": "VERIFY", "keyPoints": ["서비스 단위 테스트에서 매퍼를 바꿔 끼운다"] }
+        { "question": "서비스 없이 컨트롤러에서 DB를 바로 읽고 쓰면 어떤 문제가 생기나요?", "intent": "ALTERNATIVE", "keyPoints": ["트랜잭션 경계가 사라진다"] },
+        { "question": "레이어를 나눈 효과를 테스트에서 어떻게 확인했나요?", "intent": "VERIFY", "keyPoints": ["서비스 단위 테스트에서 DB 접근 클래스를 바꿔 끼운다"] }
       ]
     }
   ]

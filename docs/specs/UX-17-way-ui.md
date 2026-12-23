@@ -71,6 +71,8 @@
 | AC39 | 8 배포 점검 | 어느 화면에서든 | 이동·뒤로·새로고침을 하거나 조회가 실패하면 | 보던 맥락(수준·서랍·탭)이 남고, 로그인 뒤 보던 곳으로 돌아가며, 까닭과 다시 시도할 길이 있다 |
 | AC40 | 8 배포 점검 | 개념 카드에서 | 카드를 열면 | 설명·확인 문제·실무·면접·내 기록·리뷰와 관련 카드가 탭으로 나뉘고, 설명 끝에서 확인 문제로 이어진다 |
 | AC41 | 8 배포 점검 | 비회원이 샘플 흐름을 체험하다가 | 확인 단계로 가면 | 방금 읽은 그 흐름의 확인 문항을 푼다(`GET /api/samples/{analysisId}/quiz?unitId=`, 비회원에게 보이는 흐름만 보고 선별 밖 파일 이름이 든 문항은 빼고, 없으면 분석 전체 문항). "내 코드로 해 보기"는 가입 뒤 분석 요청으로 간다 |
+| AC42 | 9 배포 뒤 점검 | 운영자가 `SAMPLE_ANALYSIS_IDS`로 고른 공개 샘플을 | 비주인이 보면 | 코드가 고른 다 만든 흐름(`source=ROUTE`)은 단계 파일이 선별 30개 밖이어도 보이고, 그 흐름이 지나는 파일의 코드와 확인 문항도 볼 수 있다. 로그인한 남은 그 파일을 챗봇에 물을 수도 있다. 어느 흐름도 지나지 않는 선별 밖 파일, 주인이 고른 단원(`CUSTOM`, 대표 흐름과 같은 파일을 지나도), 샘플이 아닌 공개 분석은 전과 같이 가린다(WP-1 AC3·UX-8 AC11) |
+| AC43 | 9 배포 뒤 점검 | JPA를 쓰는 저장소의 | 실행 흐름·면접 질문을 만들면 | 데이터를 읽고 쓰는 코드를 그 프로젝트의 이름("리포지토리")으로 부른다. MyBatis 저장소는 "매퍼" 그대로다 |
 | AC12 | 전체 | 구현을 마친 뒤 | `verify.mjs fe`와 `demo.mjs --ci`를 돌리면 | 모두 통과하고 콘솔 오류가 없다 |
 
 ## 3. API 계약
@@ -102,7 +104,7 @@
 
 ## 6. LLM
 
-바꾸지 않는다.
+새 단계는 없다. AC43에서 수준 기준표(`_levels`)와 `flow`·`flow_level`·`interview`·`interview_feedback`·`custom_unit` 지시문의 데이터 층 이름을 고친다.
 
 ## 7. 테스트 계획
 
@@ -137,6 +139,8 @@
 | AC39 | 화면별 `UX-17 AC39 …` 테스트 |
 | AC40 | `ConceptDetailView.spec.js`, `markdown.spec.js` |
 | AC41 | `SampleApiTest`, `TrialView.spec.js`, `SampleQuiz.spec.js` |
+| AC42 | `SampleApiTest#UX17_AC42_*`, `CodeQuestionContextTest#UX17_AC42_*` |
+| AC43 | `PromptTemplatesTest#UX17_AC43_*` + `promptEval -Pstage=interview`·`flow` 전후 비교 (산출물 08 1.3절 7차) |
 | AC12 | `node scripts/verify.mjs fe`, `node scripts/demo.mjs --ci` |
 
 ## 8. 범위 밖

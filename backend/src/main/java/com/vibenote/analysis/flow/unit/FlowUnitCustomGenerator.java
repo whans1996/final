@@ -32,7 +32,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class FlowUnitCustomGenerator {
 
-    public static final String PROMPT_VERSION = "custom-unit-v1";
+    public static final String PROMPT_VERSION = "custom-unit-v2";
 
     /** 파일 하나에 넣는 코드 글자 상한 (줄 번호 포함). 다섯 개면 약 15,000자. */
     static final int FILE_CHARS = 3000;

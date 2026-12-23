@@ -462,12 +462,20 @@ public class FlowUnitService {
             return done;
         }
         Set<Long> selected = fullRunService.selectedFileIds(analysis.getId());
-        // UX-17 AC42: 공식 샘플은 흐름이 지나는 선별 밖 파일도 보인다
-        selected.addAll(sampleFlowFiles.openFileIds(analysis.getId()));
+        // UX-17 AC42: 공식 샘플의 대표 흐름은 선별 밖 파일을 지나도 보인다. 주인이 고른 단원은 같은 파일을 지나도 전처럼 가린다
+        Set<Long> withOpen = new HashSet<>(selected);
+        withOpen.addAll(sampleFlowFiles.openFileIds(analysis.getId()));
         return done.stream()
-                .map(u -> u.withoutHiddenTail(selected))
-                .filter(u -> u.stepList().stream().allMatch(s -> selected.contains(s.fileId())))
+                .map(u -> visibleTo(u, FlowUnitRow.ROUTE.equals(u.source()) ? withOpen : selected))
+                .flatMap(Optional::stream)
                 .toList();
+    }
+
+    private static Optional<FlowUnitRow> visibleTo(FlowUnitRow unit, Set<Long> shown) {
+        FlowUnitRow u = unit.withoutHiddenTail(shown);
+        return u.stepList().stream().allMatch(s -> shown.contains(s.fileId()))
+                ? Optional.of(u)
+                : Optional.empty();
     }
 
     private FlowUnitRow visibleUnit(AnalysisViewer viewer, AnalysisDetail analysis, long unitId) {

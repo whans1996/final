@@ -88,7 +88,7 @@ public class StructureService {
         return cache.compute(() -> compute(analysisId, overview));
     }
 
-    /** 코드 지도 메서드 단계의 파일 선언 목록 (WP-5 AC16). 권한은 파일 하나 조회와 같다 (선별 밖 파일은 주인만). */
+    /** 코드 지도 메서드 단계의 파일 선언 목록 (WP-5 AC16). 권한은 파일 하나 조회와 같다. */
     public List<FileSymbol> fileSymbols(AnalysisViewer viewer, long analysisId, long fileId) {
         AnalysisFile file = analysisService.findViewableFile(viewer, analysisId, fileId);
         return FileSymbols.list(file.getContent(), file.getPath());

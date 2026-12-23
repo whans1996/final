@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -482,5 +483,35 @@ class PromptTemplatesTest {
         assertThat(templates.render(LlmStage.FILE, level, fileValues()))
                 .contains("\"whyThisWay\"", "\"commonMisconception\"")
                 .contains("1,200자 이내", "400자 이내", "250자 이내");
+    }
+
+    // ── UX-17 AC43: JPA 프로젝트의 리포지토리를 "매퍼"라고 부르지 않는다 ──
+
+    private static final String DATA_LAYER_RULE = "DB를 읽고 쓰는 코드는 **이 프로젝트의 이름**으로 부른다";
+
+    @ParameterizedTest
+    @EnumSource(Level.class)
+    void UX17_AC43_수준_기준표는_DB_접근_코드를_프로젝트의_이름으로_부르게_한다(Level level) {
+        assertThat(guide(level)).contains(DATA_LAYER_RULE, "리포지토리", "@Mapper");
+        // 규칙 줄 말고는 매퍼를 기본 이름처럼 쓰지 않는다
+        assertThat(guide(level).lines().filter(l -> !l.contains(DATA_LAYER_RULE)))
+                .noneMatch(l -> l.contains("매퍼") || l.contains("mapper"));
+    }
+
+    @ParameterizedTest
+    @EnumSource(Level.class)
+    void UX17_AC43_흐름과_면접_지시문의_예시는_매퍼를_기본_이름으로_쓰지_않는다(Level level) {
+        for (LlmStage stage : List.of(LlmStage.INTERVIEW, LlmStage.INTERVIEW_FEEDBACK)) {
+            assertThat(resource(PromptTemplates.path(stage, level)))
+                    .as(stage.key())
+                    .doesNotContain("매퍼", "mapper");
+        }
+        for (LlmStage stage : List.of(LlmStage.FLOW, LlmStage.FLOW_LEVEL)) {
+            assertThat(resource(PromptTemplates.path(stage, level)))
+                    .as(stage.key())
+                    .doesNotContain("매퍼", "→ mapper");
+        }
+        assertThat(resource(PromptTemplates.commonPath(LlmStage.CUSTOM_UNIT)))
+                .contains(DATA_LAYER_RULE);
     }
 }

@@ -59,10 +59,10 @@
          8자부터 낱말로 본다. 뒤에 한글 조사가 붙으므로 경계는 영문·숫자로만 잰다) -->
     <sql id="questionText">CONCAT_WS(' ', qq.question, CAST(qq.choices AS CHAR), qq.explanation, qq.code)</sql>
     <sql id="fileName">SUBSTRING_INDEX(f.path, '/', -1)</sql>
-    <!-- UX-17 AC42: 공식 샘플의 흐름이 지나는 선별 밖 파일 (SampleFlowFiles). 별칭 f에만 쓴다 -->
+    <!-- UX-17 AC42: 공식 샘플의 흐름이 지나는 선별 밖 파일 (SampleFlowFiles). 대표 흐름(ROUTE)에만 더하고 주인이 고른 단원은 선별 파일만 본다. 별칭 f와 fu를 쓴다 -->
     <sql id="orOpen">
         <if test="openFileIds != null and !openFileIds.isEmpty()">
-            OR f.id IN <foreach collection="openFileIds" item="openId" open="(" separator="," close=")">#{openId}</foreach>
+            OR fu.source = 'ROUTE' AND f.id IN <foreach collection="openFileIds" item="openId" open="(" separator="," close=")">#{openId}</foreach>
         </if>
     </sql>
     <sql id="flowSteps">
@@ -94,7 +94,11 @@
               WHERE f.analysis_id = a.id AND NOT (f.selected = TRUE <include refid="orOpen"/>)
                 AND NOT EXISTS (
                     SELECT 1 FROM analysis_files shown
-                    WHERE shown.analysis_id = a.id AND shown.selected = TRUE
+                    WHERE shown.analysis_id = a.id
+                      AND (shown.selected = TRUE
+                        <if test="openFileIds != null and !openFileIds.isEmpty()">
+                            OR fu.source = 'ROUTE' AND shown.id IN <foreach collection="openFileIds" item="openId" open="(" separator="," close=")">#{openId}</foreach>
+                        </if>)
                       AND SUBSTRING_INDEX(shown.path, '/', -1) = <include refid="fileName"/>)
                 AND (LOCATE(<include refid="fileName"/>, <include refid="questionText"/>) > 0
                      OR (CHAR_LENGTH(SUBSTRING_INDEX(<include refid="fileName"/>, '.', 1)) >= 8
