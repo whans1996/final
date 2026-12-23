@@ -220,7 +220,8 @@ async function onSubmit() {
   try {
     const id = isEdit ? (await updatePost(postId, body), postId) : (await createPost(body)).id
     submitted = true
-    await router.push(`/community/${id}`)
+    // 뒤로 가기에 빈 글쓰기 폼이 남지 않게 바꿔 쓴다 (UX-17 AC39)
+    await router.replace(`/community/${id}`)
   } catch (error) {
     const code = errorCode(error)
     const { conceptId, ...fields } = errorDetails(error)

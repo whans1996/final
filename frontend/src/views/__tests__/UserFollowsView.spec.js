@@ -3,6 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import UserFollowsView from '@/views/UserFollowsView.vue'
 import * as usersApi from '@/api/users'
 import * as followsApi from '@/api/follows'
+import { useAuthStore } from '@/stores/auth'
 import { apiError, deferred, mountAt } from './viewTestUtils'
 
 vi.mock('@/api/users')
@@ -11,6 +12,8 @@ vi.mock('@/api/follows', async (importOriginal) => ({
   fetchFollowStatus: vi.fn(),
   fetchFollowers: vi.fn(),
   fetchFollowings: vi.fn(),
+  follow: vi.fn(),
+  unfollow: vi.fn(),
 }))
 
 const person = (id, nickname = `회원${id}`, level = 'BEGINNER') => ({
@@ -24,8 +27,14 @@ function page(items, { page = 1, total = items.length } = {}) {
   return { items, page, size: 20, total }
 }
 
-async function open(path) {
-  const result = await mountAt(UserFollowsView, path)
+const loginAs = (id) => () =>
+  useAuthStore().setSession({
+    accessToken: 'access-1',
+    user: { id, nickname: '나', level: 'JUNIOR', role: 'USER' },
+  })
+
+async function open(path, options) {
+  const result = await mountAt(UserFollowsView, path, options)
   await flushPromises()
   return result
 }
@@ -76,7 +85,7 @@ describe('UserFollowsView (F-04 AC10)', () => {
   it('AC10 탭을 바꾸면 ?tab=과 맞추고 팔로잉 목록을 부른다', async () => {
     const { wrapper, router } = await open('/users/3/follows?tab=followers')
 
-    await wrapper.find('[data-tab="followings"]').trigger('click')
+    await wrapper.find('[data-tab="followings"]').trigger('mousedown')
     await flushPromises()
 
     expect(router.currentRoute.value.query.tab).toBe('followings')
@@ -117,7 +126,7 @@ describe('UserFollowsView (F-04 AC10)', () => {
     const { wrapper } = await open('/users/3/follows?tab=followers')
     expect(wrapper.text()).toContain('아직 팔로워가 없어요.')
 
-    await wrapper.find('[data-tab="followings"]').trigger('click')
+    await wrapper.find('[data-tab="followings"]').trigger('mousedown')
     await flushPromises()
     expect(wrapper.text()).toContain('아직 팔로우한 사람이 없어요.')
   })
@@ -146,7 +155,163 @@ describe('UserFollowsView (F-04 AC10)', () => {
 
     const { wrapper } = await open('/users/3/follows')
 
-    expect(wrapper.find('[role="alert"]').text()).toBe('서버에서 오류가 발생했습니다.')
+    expect(wrapper.find('[role="alert"]').text()).toContain('서버에서 오류가 발생했습니다.')
+
+    // UX-17 AC38: 그 자리에서 다시 부른다
+    followsApi.fetchFollowers.mockResolvedValue(page([person(7)]))
+    await wrapper.find('[role="alert"] button').trigger('click')
+    await flushPromises()
+    expect(ids(wrapper)).toEqual([7])
+  })
+})
+
+describe('UserFollowsView 목록에서 바로 팔로우·취소 (UX-17 AC38)', () => {
+  const ME = 3
+  const button = (wrapper, id) =>
+    wrapper.find(`[data-follow-user="${id}"] [data-action="toggle-follow"]`)
+  const message = (wrapper) => wrapper.find('[data-message="follow"]')
+  const tabText = (wrapper, tab) => wrapper.find(`[data-tab="${tab}"]`).text()
+  const followed = (id) => ({ ...person(id), following: true })
+  const range = (from, count) => Array.from({ length: count }, (_, i) => followed(from + i))
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    usersApi.fetchUser.mockResolvedValue({ id: ME, nickname: '나', level: 'JUNIOR' })
+    followsApi.fetchFollowStatus.mockResolvedValue({
+      following: false,
+      followerCount: 2,
+      followingCount: 2,
+    })
+    followsApi.fetchFollowers.mockResolvedValue(
+      page([followed(9), { ...person(8), following: false }]),
+    )
+    followsApi.fetchFollowings.mockResolvedValue(page([followed(9), followed(10)]))
+    followsApi.follow.mockResolvedValue({ following: true, followerCount: 5, followingCount: 0 })
+    followsApi.unfollow.mockResolvedValue({ following: false, followerCount: 4, followingCount: 0 })
+  })
+
+  it('UX-17 AC38 내 팔로잉 목록에서 취소하면 줄이 사라지고 수가 줄며, 되돌리기로 다시 팔로우한다', async () => {
+    const { wrapper } = await open('/users/3/follows?tab=followings', {
+      beforeNavigate: loginAs(ME),
+    })
+    expect(wrapper.find('h1').text()).toBe('내 팔로우')
+    expect(button(wrapper, 9).text()).toBe('팔로우 취소')
+
+    await button(wrapper, 9).trigger('click')
+    await flushPromises()
+    expect(followsApi.unfollow).toHaveBeenCalledWith(9)
+    expect(ids(wrapper)).toEqual([10])
+    expect(tabText(wrapper, 'followings')).toBe('팔로잉 1')
+    expect(message(wrapper).text()).toContain('회원9님 팔로우를 취소했어요')
+
+    await wrapper.find('[data-action="undo-unfollow"]').trigger('click')
+    await flushPromises()
+    expect(followsApi.follow).toHaveBeenCalledWith(9)
+    expect(ids(wrapper)).toEqual([9, 10])
+    expect(tabText(wrapper, 'followings')).toBe('팔로잉 2')
+    expect(message(wrapper).text()).toContain('회원9님을 팔로우했어요')
+  })
+
+  it('UX-17 AC38 마지막 한 명까지 취소하면 빈 안내와 사람 찾기 버튼이 보인다', async () => {
+    followsApi.fetchFollowings.mockResolvedValue(page([followed(9)]))
+    const { wrapper } = await open('/users/3/follows?tab=followings', {
+      beforeNavigate: loginAs(ME),
+    })
+    await button(wrapper, 9).trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('아직 팔로우한 사람이 없어요.')
+    expect(wrapper.find('[data-action="find-people"]').attributes('href')).toBe('/feed?tab=people')
+  })
+
+  it('UX-17 AC38 내 팔로워 목록에서는 줄을 남긴 채 맞팔로우·취소하고 팔로잉 수만 바뀐다', async () => {
+    const { wrapper } = await open('/users/3/follows?tab=followers', {
+      beforeNavigate: loginAs(ME),
+    })
+    expect(button(wrapper, 8).text()).toBe('팔로우')
+    await button(wrapper, 8).trigger('click')
+    await flushPromises()
+
+    expect(button(wrapper, 8).text()).toBe('팔로우 취소')
+    expect(ids(wrapper)).toEqual([9, 8])
+    expect(tabText(wrapper, 'followers')).toBe('팔로워 2')
+    expect(tabText(wrapper, 'followings')).toBe('팔로잉 3')
+  })
+
+  it('UX-17 AC38 남의 목록에서 취소하면 줄과 그 사람의 수는 그대로고, 나 자신에게는 버튼이 없다', async () => {
+    followsApi.fetchFollowings.mockResolvedValue(page([followed(9), person(1)]))
+    const { wrapper } = await open('/users/3/follows?tab=followings', {
+      beforeNavigate: loginAs(1),
+    })
+    expect(button(wrapper, 1).exists()).toBe(false)
+    expect(wrapper.find('[data-follow-user="1"] [data-role="me"]').text()).toBe('나')
+
+    await button(wrapper, 9).trigger('click')
+    await flushPromises()
+    expect(ids(wrapper)).toEqual([9, 1])
+    expect(button(wrapper, 9).text()).toBe('팔로우')
+    expect(tabText(wrapper, 'followings')).toBe('팔로잉 2')
+  })
+
+  it('UX-17 AC38 비회원이 누르면 이 목록으로 돌아오는 로그인 화면으로 간다', async () => {
+    const { wrapper, router } = await open('/users/3/follows?tab=followers')
+    await button(wrapper, 8).trigger('click')
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/login'))
+
+    expect(router.currentRoute.value.query.redirect).toBe('/users/3/follows?tab=followers')
+    expect(followsApi.follow).not.toHaveBeenCalled()
+  })
+
+  it('UX-17 AC38 실패하면 줄을 그대로 두고 그 줄에 까닭을 보인다', async () => {
+    followsApi.unfollow.mockRejectedValue(
+      apiError(500, { code: 'COMMON_500', message: '서버에서 오류가 발생했습니다.' }),
+    )
+    const { wrapper } = await open('/users/3/follows?tab=followings', {
+      beforeNavigate: loginAs(ME),
+    })
+    await button(wrapper, 9).trigger('click')
+    await flushPromises()
+
+    expect(ids(wrapper)).toEqual([9, 10])
+    expect(wrapper.find('[data-follow-user="9"] [role="alert"]').text()).toContain('서버에서 오류')
+    expect(tabText(wrapper, 'followings')).toBe('팔로잉 2')
+  })
+
+  it('UX-17 AC38 취소로 서버 목록이 당겨져도 "더 보기"가 사람을 빠뜨리지 않는다', async () => {
+    // 서버의 팔로잉 60명 (id 100~159). 취소하면 뒤가 앞으로 당겨진다
+    let server = range(100, 60)
+    followsApi.fetchFollowings.mockImplementation(async (_, p) => ({
+      items: server.slice((p - 1) * 20, p * 20),
+      page: p,
+      size: 20,
+      total: server.length,
+    }))
+    followsApi.unfollow.mockImplementation(async (id) => {
+      server = server.filter((u) => u.id !== id)
+      return { following: false, followerCount: 0, followingCount: 0 }
+    })
+    const { wrapper } = await open('/users/3/follows?tab=followings', {
+      beforeNavigate: loginAs(ME),
+    })
+    for (const id of [100, 101, 102]) {
+      await button(wrapper, id).trigger('click')
+      await flushPromises()
+    }
+    while (wrapper.find('[data-action="more"]').exists()) {
+      await wrapper.find('[data-action="more"]').trigger('click')
+      await flushPromises()
+    }
+
+    expect(ids(wrapper)).toEqual(server.map((u) => u.id))
+  })
+
+  it('UX-17 AC38 다른 회원의 목록으로 옮기면 머리와 목록을 다시 부른다', async () => {
+    const { router } = await open('/users/3/follows?tab=followers')
+    await router.push('/users/4/follows?tab=followers')
+    await flushPromises()
+
+    expect(usersApi.fetchUser).toHaveBeenLastCalledWith(4)
+    expect(followsApi.fetchFollowers).toHaveBeenLastCalledWith(4, 1)
   })
 })
 

@@ -41,6 +41,9 @@
     <select id="findLatest" resultMap="newsItem">
         SELECT <include refid="columns"/>
         FROM news_items
+        <!-- 외부 목록이라 학습 화면에 맞지 않는 성인물 제목은 빼고 보인다 (UX-17 AC39) -->
+        WHERE NOT REGEXP_LIKE(CONCAT(title, ' ', COALESCE(excerpt, '')),
+            '\\b(sex|sexual|nude|nudes|nudify|porn|porno|pornography|nsfw|onlyfans|escorts?)\\b|성인물|음란', 'i')
         ORDER BY COALESCE(published_at, created_at) DESC, id DESC
         LIMIT #{limit}
     </select>

@@ -134,6 +134,9 @@ describe('UserProfileView (F-03 AC9)', () => {
     await flushPromises()
 
     expect(wrapper.text()).toContain('탈퇴했거나 없는 사용자예요.')
+    // UX-17 AC38: 다시 해도 같으므로 다시 시도 없이 사람 찾기로 보낸다
+    expect(wrapper.find('[data-action="retry-profile"]').exists()).toBe(false)
+    expect(wrapper.find('[data-action="find-people"]').attributes('href')).toBe('/feed?tab=people')
     expect(wrapper.find('[data-stat="analysisCount"]').exists()).toBe(false)
   })
 
@@ -151,6 +154,24 @@ describe('UserProfileView (F-03 AC9)', () => {
     expect(wrapper.find('[role="alert"]').text()).toBe(
       '서버에서 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.',
     )
+  })
+
+  it('UX-17 AC38 불러오지 못하면 다시 시도와 사람 찾기가 있고, 다시 시도하면 프로필이 나온다', async () => {
+    usersApi.fetchUser.mockRejectedValueOnce(apiError(500, { code: 'COMMON_500', message: '오류' }))
+    usersApi.fetchUserStats.mockResolvedValue({
+      analysisCount: 0,
+      learnedConceptCount: 0,
+      quizAccuracy: null,
+    })
+    const { wrapper } = await mountAt(UserProfileView, '/users/3')
+    await flushPromises()
+    expect(wrapper.find('[data-action="find-people"]').attributes('href')).toBe('/feed?tab=people')
+
+    usersApi.fetchUser.mockResolvedValue(PROFILE)
+    await wrapper.find('[data-action="retry-profile"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('h1').text()).toBe('코딩초보')
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   })
 
   it('AC9 A→B→A로 빠르게 이동하면 마지막 요청의 응답만 보여 준다', async () => {

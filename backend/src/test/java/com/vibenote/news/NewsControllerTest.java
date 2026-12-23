@@ -148,6 +148,17 @@ class NewsControllerTest extends IntegrationTestBase {
     }
 
     @Test
+    void UX17_AC39_성인물_제목은_보이지_않고_비슷한_낱말이_든_개발_글은_남는다() throws Exception {
+        news("https://c.test/1", "Startup behind 'nudify' apps", "2026-12-21 09:00:00", "[]");
+        news("https://c.test/2", "AI Sex chatbots", "2026-12-21 10:00:00", "[]");
+        news("https://c.test/3", "Unisex sizing in Essex: CSS units", "2026-12-21 11:00:00", "[]");
+
+        mockMvc.perform(get("/api/news").header("Authorization", bearer()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].title", contains("Unisex sizing in Essex: CSS units")));
+    }
+
+    @Test
     void AC75_모은_글이_없으면_빈_배열이다() throws Exception {
         mockMvc.perform(get("/api/news").header("Authorization", bearer()))
                 .andExpect(status().isOk())

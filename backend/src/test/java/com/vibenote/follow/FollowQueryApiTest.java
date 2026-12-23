@@ -2,6 +2,7 @@ package com.vibenote.follow;
 
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.empty;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -197,5 +198,62 @@ class FollowQueryApiTest extends IntegrationTestBase {
         perform(get(FOLLOWINGS, target).param("size", "101"), null)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("COMMON_400"));
+    }
+
+    // ── UX-17 AC38: 목록에서 바로 팔로우·취소할 수 있게 항목마다 내가 팔로우 중인지 준다 ──
+
+    @Test
+    void UX17_AC38_목록_항목의_following은_보는_사람_기준이다() throws Exception {
+        long me = user();
+        long target = user();
+        long followed = user();
+        long stranger = user();
+        insertFollow(me, followed, BASE);
+        insertFollow(followed, target, BASE.plusMinutes(2));
+        insertFollow(stranger, target, BASE.plusMinutes(1));
+        insertFollow(me, target, BASE); // 목록에 나 자신이 있어도 false
+        insertFollow(target, followed, BASE.plusMinutes(2));
+        insertFollow(target, stranger, BASE.plusMinutes(1));
+
+        perform(get(FOLLOWERS, target), bearer(me))
+                .andExpect(status().isOk())
+                .andExpect(
+                        jsonPath("$.items[*].id")
+                                .value(contains((int) followed, (int) stranger, (int) me)))
+                .andExpect(jsonPath("$.items[*].following").value(contains(true, false, false)));
+        perform(get(FOLLOWINGS, target), bearer(me))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[*].following").value(contains(true, false)));
+    }
+
+    @Test
+    void UX17_AC38_비로그인이면_목록의_following은_모두_false다() throws Exception {
+        long target = user();
+        long a = user();
+        insertFollow(a, target, BASE);
+        insertFollow(target, a, BASE);
+
+        for (String path : new String[] {FOLLOWERS, FOLLOWINGS}) {
+            perform(get(path, target), null)
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.items[*].following").value(contains(false)));
+        }
+    }
+
+    @Test
+    void UX17_AC38_내_팔로잉_목록에서_언팔로우하면_목록과_수에서_빠진다() throws Exception {
+        long me = user();
+        long a = user();
+        long b = user();
+        insertFollow(me, a, BASE);
+        insertFollow(me, b, BASE.plusMinutes(1));
+
+        perform(get(FOLLOWINGS, me), bearer(me))
+                .andExpect(jsonPath("$.items[*].following").value(contains(true, true)));
+        perform(delete(FOLLOW, b), bearer(me)).andExpect(status().isOk());
+        perform(get(FOLLOWINGS, me), bearer(me))
+                .andExpect(jsonPath("$.items[*].id").value(contains((int) a)))
+                .andExpect(jsonPath("$.total").value(1));
+        perform(get(FOLLOW, me), bearer(me)).andExpect(jsonPath("$.followingCount").value(1));
     }
 }
