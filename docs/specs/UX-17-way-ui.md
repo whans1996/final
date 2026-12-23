@@ -104,7 +104,7 @@
 | AC19 | `InterviewFeedbackParserTest#UX17_AC19_*` + `interviewEval` 전후 비교 (산출물 08 1.3절 6차) |
 | AC20 | `InterviewFeedbackParserTest#UX17_AC20_*` + `interviewEval` 전후 비교 |
 | AC24 | `AppHeader.spec.js`, `LandingView.spec.js` |
-| AC25 | `tokens.spec.js`(글자 크기), `ContinueCard.spec.js`·`AnalysisListView.spec.js`(지금 흐름·단계), `techStack.spec.js`, `InlineCode.spec.js`·`ExplanationParagraph.spec.js`(코드 글씨), `authRefreshLock.spec.js`(여러 탭) + 6개 폭 화면 측정 |
+| AC25 | `tokens.spec.js`(글자 크기), `ContinueCard.spec.js`·`AnalysisListView.spec.js`(지금 흐름·단계), `techStack.spec.js`, `InlineCode.spec.js`·`ExplanationParagraph.spec.js`(코드 글씨), `auth.refreshLock.spec.js`(여러 탭) + 6개 폭 화면 측정 |
 | AC12 | `node scripts/verify.mjs fe`, `node scripts/demo.mjs --ci` |
 
 ## 8. 범위 밖
