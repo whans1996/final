@@ -622,14 +622,14 @@ AI는 턴마다 대화 전체를 다시 읽으므로 비용은 대화 길이에 
 
 ### 3.6 효과와 한계
 
-12-22 기준 수치 (GitHub `whans1996/final`, develop):
+12-22 기준 수치 (GitHub `whans1996/final`, develop. PR·이슈 수는 12-24 01:00 기준):
 
 | 항목 | 값 |
 |---|---|
-| develop에 머지한 PR | 331개 (김동환 209 · 김준섭 122). 11-26 브랜치 보호 뒤로는 CI 필수 검사 5개 초록과 Codex COMPLETE를 거쳐 영역 오너가 머지 (예외: 문서만 바꾼 PR은 Codex 생략, P2만 남으면 follow-up으로 넘기고 `--resolve`, `docs/conventions.md` 7절). 그 전 약 109개는 CI만 보고 머지 |
+| develop에 머지한 PR | 342개 (김동환 218 · 김준섭 124). 11-26 브랜치 보호 뒤로는 CI 필수 검사 5개 초록과 Codex COMPLETE를 거쳐 영역 오너가 머지 (예외: 문서만 바꾼 PR은 Codex 생략, P2만 남으면 follow-up으로 넘기고 `--resolve`, `docs/conventions.md` 7절). 그 전 약 109개는 CI만 보고 머지 |
 | develop 커밋 | 3,534개 (머지 커밋 포함) |
 | spec 문서 | 124개 (`docs/specs/`, 템플릿 제외. DONE 111, 사람 승인 뒤 구현) |
-| 이슈 (follow-up 포함 전체) | 290개 중 263개 닫힘 (미룬 일을 이슈로 남기고 다음 spec이나 `feature/issue-*` 브랜치에서 처리) |
+| 이슈 (follow-up 포함 전체) | 291개 중 267개 닫힘 (미룬 일을 이슈로 남기고 다음 spec이나 `feature/issue-*` 브랜치에서 처리) |
 | 가드 차단 (12/07~12/13 주 예, 기록 있는 PC 2대) | 14회 (재귀 검색이 `.env`까지 출력 9, `.env`·키 파일 읽기 2, worktree를 레인 스크립트 대신 직접 지우기 3), `docs/진행현황.md` 주간 집계 |
 
 효과:
