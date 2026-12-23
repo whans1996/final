@@ -276,7 +276,7 @@ async function interview(h, page, ctx) {
     return openEarlierResult(h, panel, ctx, 'AI 채점이 늦어');
   }
   // 내 말 ↔ 내 코드: 시연에서 가장 보여 주고 싶은 화면이라 판정을 읽고 근거를 천천히 내려 본다
-  await latest.scrollIntoViewIfNeeded();
+  await h.reveal(latest);
   await h.dwell(4_000);
   for (const name of ['채점 근거 내려 보기', '채점 근거 더 내려 보기']) {
     await h.optional(name, async () => {
@@ -293,7 +293,7 @@ async function finish(h, page, ctx) {
   const done = page.locator('[data-role=flow-complete]');
   // 채점이 끝난 뒤 진행을 다시 받아야 떠서 잠깐 기다린다
   if (await appears(done, 2_000)) {
-    await done.first().scrollIntoViewIfNeeded();
+    await h.reveal(done);
     await h.dwell(5_000);
   }
   const review = page.locator('[data-action=complete-review]');

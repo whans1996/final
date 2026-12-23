@@ -11,7 +11,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ROOT } from './lib/common.mjs';
-import { missingForDemo, onceAtATime, splitArgs } from './lib/demo/present.mjs';
+import { fillScreen, missingForDemo, onceAtATime, splitArgs } from './lib/demo/present.mjs';
 
 const argv = process.argv.slice(2);
 const deck = join(ROOT, 'docs', '산출물', '발표', '왜이코드-발표.html');
@@ -36,7 +36,7 @@ if (missing.length) console.log(`⚠️ 시연 준비가 덜 됐습니다: ${mis
 else console.log(`✅ 시연 준비 끝: ${base}`);
 if (argv.includes('--check') || !chromium) process.exit(missing.length ? 2 : 0);
 
-const browser = await chromium.launch({ headless: false, args: ['--start-fullscreen'], ignoreDefaultArgs: ['--enable-automation'] });
+const browser = await chromium.launch({ headless: false, ignoreDefaultArgs: ['--enable-automation'] });
 const context = await browser.newContext({ viewport: null, reducedMotion: 'no-preference', locale: 'ko-KR' });
 let child = null;
 const runDemo = onceAtATime(
@@ -59,6 +59,7 @@ await context.exposeFunction('__wayDemo', runDemo);
 const page = await context.newPage();
 const n = argv.includes('--slide') ? Number(argv[argv.indexOf('--slide') + 1]) || 1 : 1;
 await page.goto(`${pathToFileURL(deck).href}#${n}`);
+if (!(await fillScreen(page))) console.log('⚠️ 전체 화면으로 바꾸지 못했습니다. 자료에서 F를 누르세요');
 console.log('▶ 발표 시작. DEMO 장에서 다음을 누르면 시연이 켜집니다. 끝낼 때는 창을 닫으세요 (Alt+F4)');
 page.once('close', () => browser.close().catch(() => {}));
 await new Promise((r) => browser.once('disconnected', r));
