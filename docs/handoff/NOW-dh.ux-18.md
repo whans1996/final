@@ -2,7 +2,7 @@
 
 > 레인 `ux-18`(worktree `.claude/worktrees/ux-18`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-23 22:33 · 작업자: whans1996 · PC: dh-ssafy · 브랜치: feature/UX-18-way-map-ui
+갱신: 2026-12-23 22:55 · 작업자: whans1996 · PC: dh-ssafy · 브랜치: feature/UX-18-way-map-ui
 
 ## 현재 기능
 UX-18 새 UI "왜?를 따라 걷는 길" 앱 전체 적용 (`docs/specs/UX-18-way-map-ui.md`, 브랜치 `feature/UX-18-way-map-ui`)
@@ -27,4 +27,4 @@ UX-18 새 UI "왜?를 따라 걷는 길" 앱 전체 적용 (`docs/specs/UX-18-wa
 ## 주의
 
 - 시연 장면 7은 면접 피드백 하루 한도를 쓴다. 다 쓰면 대본이 예전 결과를 연다
-- 발표 자료는 `docs/산출물/발표/src/`에서 고치고 `build.mjs`(HTML)·`export.mjs`(PDF·PPT). PR 632와 충돌하면 이 브랜치 것을 남긴다
+- 발표 자료는 `docs/산출물/발표/src/`에서 고치고 `build.mjs`(HTML)·`export.mjs`(PDF·PPT). PR 632(19장 판)는 합쳤고 이 브랜치의 24장 판이 최신이다
