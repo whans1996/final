@@ -5,6 +5,7 @@ import com.vibenote.common.exception.ErrorCode;
 import com.vibenote.common.mybatis.LikeEscape;
 import com.vibenote.common.page.PageQuery;
 import com.vibenote.common.page.PageResponse;
+import com.vibenote.common.web.RequestValidator;
 import com.vibenote.feed.ActivityService;
 import com.vibenote.feed.ActivityType;
 import com.vibenote.post.domain.Post;
@@ -14,16 +15,12 @@ import com.vibenote.post.dto.PostRequest;
 import com.vibenote.post.dto.PostSearchRequest;
 import com.vibenote.post.dto.PostSummaryResponse;
 import com.vibenote.user.UserService;
-import jakarta.validation.ConstraintViolation;
-import jakarta.validation.Validator;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,19 +36,19 @@ public class PostService {
     private final PostMapper postMapper;
     private final UserService userService;
     private final ActivityService activityService;
-    private final Validator validator;
+    private final RequestValidator requestValidator;
     private final Clock clock;
 
     public PostService(
             PostMapper postMapper,
             UserService userService,
             ActivityService activityService,
-            Validator validator,
+            RequestValidator requestValidator,
             Clock clock) {
         this.postMapper = postMapper;
         this.userService = userService;
         this.activityService = activityService;
-        this.validator = validator;
+        this.requestValidator = requestValidator;
         this.clock = clock;
     }
 
@@ -105,7 +102,7 @@ public class PostService {
     public PostDetailResponse update(long postId, long userId, PostRequest request) {
         userService.getActiveMember(userId);
         checkAuthor(postId, userId);
-        validate(request);
+        requestValidator.validate(request);
         checkAttachments(userId, request, postMapper.findAnalysisId(postId));
         postMapper.update(
                 postId,
@@ -141,21 +138,6 @@ public class PostService {
         if (authorId != userId && !admin) {
             throw new BusinessException(ErrorCode.POST_403);
         }
-    }
-
-    /** {@code @Valid}와 같은 제약을 직접 검증하고 같은 형식({@code COMMON_400}, 필드별 details)으로 던진다. */
-    private void validate(PostRequest request) {
-        Set<ConstraintViolation<PostRequest>> violations = validator.validate(request);
-        if (violations.isEmpty()) return;
-        Map<String, String> details = new LinkedHashMap<>();
-        violations.stream()
-                .sorted(
-                        (a, b) ->
-                                a.getPropertyPath()
-                                        .toString()
-                                        .compareTo(b.getPropertyPath().toString()))
-                .forEach(v -> details.putIfAbsent(v.getPropertyPath().toString(), v.getMessage()));
-        throw new BusinessException(ErrorCode.COMMON_400, details);
     }
 
     /**

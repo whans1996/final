@@ -1,10 +1,10 @@
 <script setup>
 // 공통 탭 (F-29a AC11). Reka UI Tabs를 감싸 역할·aria·←/→ 키를 맡긴다.
-// v2 글자 탭 (WP-12a AC18): 지금 탭은 잉크 글자 + 2px 잉크 밑줄 + 굵게, 나머지는 흐린 글자. 상자·바탕색 없음.
+// UX-17 시안 알약 묶음: 한 칸 바탕(field) 안에서 지금 탭만 잉크 바탕이다 (FilterTabs·ShellTabs·SectionTabs와 같은 모양).
 // 탭 내용은 item.value 이름의 슬롯으로 넣는다: <BaseTabs v-model="level" :items="..."><template #easy>…</template></BaseTabs>
 // 탭 이름 칸을 바꾸려면 #trigger="{ item }" 슬롯을 쓴다 (없으면 item.label, CD-1a "내 수준" 배지)
 // item.attrs는 탭 버튼에 그대로 붙는다 (예: { 'data-board': 'QNA' }, WP-12b AC23)
-// bar(NU-1e AC-E1, 분석 상세): 탭 줄이 헤더 아래에 붙고(sticky) 지금 탭은 파란 길 밑줄 3px이며, #end 슬롯을 줄 오른쪽에 둔다
+// bar(NU-1e AC-E1, 분석 상세): 탭 줄이 헤더 아래에 붙고(sticky) #end 슬롯을 줄 오른쪽에 둔다
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { TabsContent, TabsIndicator, TabsList, TabsRoot, TabsTrigger } from 'reka-ui'
 
@@ -49,19 +49,14 @@ watch(() => props.items.length, updateFade, { flush: 'post' })
 <template>
   <TabsRoot v-model="model" :unmount-on-hide="!keepMounted" class="flex flex-col gap-4">
     <div
-      :class="
-        bar
-          ? 'sticky top-14 z-20 -mx-1 flex items-end gap-4 border-b border-border bg-bg px-1'
-          : undefined
-      "
+      :class="bar ? 'sticky top-16 z-20 -mx-1 flex items-center gap-4 bg-bg px-1 py-2' : undefined"
       :data-tabs-bar="bar ? '' : undefined"
     >
       <div class="relative min-w-0" :class="{ 'flex-1': bar }">
         <TabsList
           ref="listRef"
           :aria-label="label"
-          class="relative flex gap-1 overflow-x-auto overflow-y-hidden"
-          :class="bar ? '' : 'py-1'"
+          class="relative flex w-max max-w-full gap-0.5 overflow-x-auto overflow-y-hidden rounded-full bg-field p-1 [scrollbar-width:none]"
           @scroll.passive="updateFade"
         >
           <TabsTrigger
@@ -69,12 +64,7 @@ watch(() => props.items.length, updateFade, { flush: 'post' })
             :key="item.value"
             :value="item.value"
             v-bind="item.attrs"
-            class="shrink-0 border-transparent font-normal text-text-muted transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-primary data-[state=active]:font-bold data-[state=active]:text-text"
-            :class="
-              bar
-                ? 'min-h-12 border-b-[3px] px-3.5 text-base data-[state=active]:border-way'
-                : 'rounded-full border-0 px-4 py-1.5 text-sm data-[state=active]:bg-primary-soft'
-            "
+            class="min-h-11 shrink-0 rounded-full border-0 px-4 text-sm font-semibold text-text transition-colors hover:bg-primary-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary data-[state=active]:bg-ink data-[state=active]:text-bg sm:px-5"
           >
             <slot name="trigger" :item="item">{{ item.label }}</slot>
           </TabsTrigger>
@@ -83,13 +73,13 @@ watch(() => props.items.length, updateFade, { flush: 'post' })
         <span
           v-if="fadeStart"
           aria-hidden="true"
-          class="pointer-events-none absolute inset-y-0 left-0 w-6 bg-linear-to-r from-bg to-transparent"
+          class="pointer-events-none absolute inset-y-0 left-0 w-8 rounded-l-full bg-linear-to-r from-field to-transparent"
           data-tabs-fade="start"
         />
         <span
           v-if="fadeEnd"
           aria-hidden="true"
-          class="pointer-events-none absolute inset-y-0 right-0 w-6 bg-linear-to-l from-bg to-transparent"
+          class="pointer-events-none absolute inset-y-0 right-0 w-8 rounded-r-full bg-linear-to-l from-field to-transparent"
           data-tabs-fade="end"
         />
       </div>

@@ -3,6 +3,12 @@ import { getCurrentInstance, inject, onBeforeUnmount, unref, watch } from 'vue'
 /** 숨겨 두는 탭 패널(TabActiveScope)이 주는 "지금 보이는가" ref. 거짓이면 문서가 숨겨진 것처럼 멈춘다 (UC-5 D4) */
 export const TAB_ACTIVE = Symbol('tabActive')
 
+/** 다시 물어도 같은 답이 올 실패 (지운 분석의 404 등). 408·429는 잠시 뒤 풀린다 */
+function isPermanent(error) {
+  const status = error?.response?.status
+  return status >= 400 && status < 500 && status !== 408 && status !== 429
+}
+
 /**
  * `task`를 바로 1회 실행하고, 끝날 때마다 `interval` 뒤에 다시 실행한다 (응답이 늦어도 요청이 겹치지 않는다).
  * `task`가 false를 돌려주면 멈추고, 화면을 떠나면(unmount) 자동으로 멈춘다 (frontend/CLAUDE.md).
@@ -14,14 +20,23 @@ export const TAB_ACTIVE = Symbol('tabActive')
  * `interval`도 함수면 매번 다음 간격을 그 값으로 정한다 (UC-5 D5: 실패하면 늦추기).
  * `hiddenInterval`(ms, 또는 그 값을 돌려주는 함수)을 주면 숨겨진 동안 그 간격으로 돈다. 함수가 0·null이면 멈춘다.
  * 숨겨 둔 탭 패널(TabActiveScope) 안이면 패널이 숨겨진 동안 멈추고, 다시 보이면 즉시 1회 실행한 뒤 이어 간다 (UC-5 D4).
+ *
+ * 조회 실패는 `task`가 그대로 던지면 여기서 다룬다 (강사 리뷰 14): `maxFailures`번 이어서 실패할 때까지 같은 간격으로 다시 보고,
+ * 다시 물어도 같은 답이 올 실패(404 등)면 바로 멈춘다. 실패마다 `onError(error, { stopped })`를 부르므로 화면은
+ * "멈췄을 때 무엇을 보일지"만 정한다. 멈췄으면 문구와 다시 확인할 버튼(`start()`)을 꼭 보인다. 성공하거나 `start()`하면 처음부터 센다.
  */
-export function usePolling(task, { interval = 2000, hiddenInterval = null } = {}) {
+export function usePolling(
+  task,
+  { interval = 2000, hiddenInterval = null, maxFailures = 5, onError = null } = {},
+) {
   let generation = 0
   let timer = null
   // 숨김 탭이라 멈춘 세대. 다시 보이면 이 세대로 이어 간다
   let pausedGeneration = null
   // unmount 뒤에 늦게 끝난 요청이 start()를 불러도 다시 돌지 않게 한다
   let disposed = false
+  // 이어서 실패한 횟수
+  let failures = 0
 
   const tabActive = getCurrentInstance() ? inject(TAB_ACTIVE, null) : null
   const tabHidden = () => tabActive != null && !unref(tabActive)
@@ -34,7 +49,17 @@ export function usePolling(task, { interval = 2000, hiddenInterval = null } = {}
   async function run(gen) {
     timer = null
     const isCurrent = () => gen === generation
-    const keepGoing = await task(isCurrent)
+    let keepGoing
+    try {
+      keepGoing = await task(isCurrent)
+      if (isCurrent()) failures = 0
+    } catch (error) {
+      // 멈췄거나 화면을 떠난 뒤 늦게 온 실패
+      if (!isCurrent()) return
+      failures += 1
+      keepGoing = failures < maxFailures && !isPermanent(error)
+      onError?.(error, { stopped: !keepGoing })
+    }
     if (isCurrent() && keepGoing !== false && !disposed) schedule(gen)
   }
 
@@ -94,6 +119,7 @@ export function usePolling(task, { interval = 2000, hiddenInterval = null } = {}
   function start({ delay = 0 } = {}) {
     stop()
     if (disposed) return
+    failures = 0
     const gen = generation
     if (delay > 0) {
       timer = setTimeout(() => run(gen), delay)

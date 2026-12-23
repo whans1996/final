@@ -145,6 +145,9 @@ public class FullAnalysisJob {
         this.clock = clock;
     }
 
+    /** 단계 하나. 꺼져 있으면 SKIPPED로 적는다. */
+    private record PhaseStep(FullRunPhase phase, boolean enabled, Runnable work) {}
+
     /** 실행 번호 {@code attempt}의 PENDING 실행을 돌린다. 이미 다른 실행이 잡았으면 아무것도 하지 않는다. */
     public void run(long analysisId, int attempt) {
         if (mapper.markRunning(analysisId, attempt, now()) != 1) {
@@ -161,41 +164,53 @@ public class FullAnalysisJob {
             Analysis analysis = analysisService.findForPipeline(analysisId);
             List<FullRunFile> files = mapper.findFiles(analysisId);
             DigestGenerator.Context ctx = context(analysis, files);
-            if (properties.digest()) {
-                digest(run, ctx, files);
-            } else {
-                run.set(FullRunPhase.DIGEST, "SKIPPED", 0, 0, 0);
-            }
-            if (!run.budgetOut.get() && properties.module()) {
-                module(run, ctx, files);
-            } else if (!run.budgetOut.get()) {
-                run.set(FullRunPhase.MODULE, "SKIPPED", 0, 0, 0);
-            }
-            if (!run.budgetOut.get() && properties.route()) {
-                route(run, ctx, files);
-            } else if (!run.budgetOut.get()) {
-                run.set(FullRunPhase.ROUTE, "SKIPPED", 0, 0, 0);
-            }
-            // keptFlows가 있으면 위에서 넣은 앞 실행 진행을 그대로 둔다
-            if (keptFlows == null && !run.budgetOut.get() && properties.flows()) {
-                flows(run, ctx, analysis, files);
-            } else if (keptFlows == null && !run.budgetOut.get()) {
-                run.set(FullRunPhase.FLOWS, "SKIPPED", 0, 0, 0);
-            }
-            if (!run.budgetOut.get() && properties.expand()) {
-                expand(run, ctx, analysis, files);
-            } else if (!run.budgetOut.get()) {
-                run.set(FullRunPhase.EXPAND, "SKIPPED", 0, 0, 0);
-            }
-            if (!run.budgetOut.get() && properties.embed()) {
-                embed(run, analysis);
-            } else if (!run.budgetOut.get()) {
-                run.set(FullRunPhase.EMBED, "SKIPPED", 0, 0, 0);
-            }
-            if (!run.budgetOut.get() && properties.explain().enabled()) {
-                explain(run, analysis, files);
-            } else if (!run.budgetOut.get()) {
-                run.set(FullRunPhase.EXPLAIN, "SKIPPED", 0, 0, 0);
+            List<PhaseStep> steps =
+                    List.of(
+                            new PhaseStep(
+                                    FullRunPhase.DIGEST,
+                                    properties.digest(),
+                                    () -> digest(run, ctx, files)),
+                            new PhaseStep(
+                                    FullRunPhase.MODULE,
+                                    properties.module(),
+                                    () -> module(run, ctx, files)),
+                            new PhaseStep(
+                                    FullRunPhase.ROUTE,
+                                    properties.route(),
+                                    () -> route(run, ctx, files)),
+                            new PhaseStep(
+                                    FullRunPhase.FLOWS,
+                                    properties.flows(),
+                                    () -> flows(run, ctx, analysis, files)),
+                            new PhaseStep(
+                                    FullRunPhase.EXPAND,
+                                    properties.expand(),
+                                    () -> expand(run, ctx, analysis, files)),
+                            new PhaseStep(
+                                    FullRunPhase.EMBED,
+                                    properties.embed(),
+                                    () -> embed(run, analysis)),
+                            new PhaseStep(
+                                    FullRunPhase.EXPLAIN,
+                                    properties.explain().enabled(),
+                                    () -> explain(run, analysis, files)));
+            for (PhaseStep step : steps) {
+                if (run.stopped.get()) {
+                    // 분석 삭제·감시·다시 채우기가 이 실행을 끝냈다. 지운 코드를 LLM에 더 보내지 않는다
+                    log.info("분석 {} 전체 실행 {}이 이미 끝나 멈춤", analysisId, attempt);
+                    return;
+                }
+                if (run.budgetOut.get()) {
+                    break;
+                }
+                if (step.phase() == FullRunPhase.FLOWS && keptFlows != null) {
+                    continue; // 앞 실행이 끝낸 흐름 단원은 그대로 둔다 (위에서 넣은 진행)
+                }
+                if (step.enabled()) {
+                    step.work().run();
+                } else {
+                    run.set(step.phase(), "SKIPPED", 0, 0, 0);
+                }
             }
             String status;
             String errorCode = null;
@@ -461,11 +476,16 @@ public class FullAnalysisJob {
         run.set(FullRunPhase.MODULE, "RUNNING", 0, total, 0);
         run.progress(FullRunPhase.MODULE, 0);
         List<ModuleRow> rows = new ArrayList<>();
+        Map<String, List<ModuleRow>> existing =
+                mapper.findModules(run.analysisId).stream()
+                        .collect(java.util.stream.Collectors.groupingBy(ModuleRow::layerGroup));
         int done = 0;
         int failed = 0;
         for (Map.Entry<LayerGroup, List<ModuleGrouper.Module>> e : byGroup.entrySet()) {
             if (run.budgetOut.get() || run.stopped.get()) {
                 failed += e.getValue().size() + 1;
+                // 이번에 못 만든 층은 앞 실행의 요약을 그대로 둔다 (아래에서 전부 지우고 다시 넣는다)
+                rows.addAll(existing.getOrDefault(e.getKey().name(), List.of()));
                 continue;
             }
             ModuleSummarizer.Result r =
@@ -528,6 +548,7 @@ public class FullAnalysisJob {
                         ctx,
                         routes,
                         byId,
+                        () -> run.stopped.get(),
                         ex -> budgetCheck(run, ex),
                         (done, failed, tokens) -> {
                             run.set(FullRunPhase.ROUTE, "RUNNING", done, total, failed);
@@ -818,7 +839,9 @@ public class FullAnalysisJob {
                 detail.getOverview() == null || detail.getOverview().summary() == null
                         ? ""
                         : detail.getOverview().summary();
-        int limit = Math.min(total, Math.max(0, cfg.maxFiles()));
+        // 상한은 분석당이라 앞 실행에서 해설한 파일을 뺀다. 실행마다 새로 세면 다시 채우기로 끝없이 늘릴 수 있다 (자체 점검)
+        int remaining = cfg.maxFiles() - mapper.countFullRunExplained(run.analysisId);
+        int limit = Math.min(total, Math.max(0, remaining));
         int size = Math.max(1, explainProperties.batchSize());
         int done = 0;
         int failed = 0;
@@ -834,7 +857,7 @@ public class FullAnalysisJob {
                 break;
             }
             List<FullRunFile> batch = targets.subList(next, Math.min(limit, next + size));
-            long estimate = estimateTokens(batch);
+            long estimate = estimateTokens(batch, explainProperties.maxFileChars());
             List<FileExplanation> out;
             try {
                 out =
@@ -879,15 +902,22 @@ public class FullAnalysisJob {
         run.progress(FullRunPhase.EXPLAIN, 0);
     }
 
+    /** EXPLAIN 묶음의 템플릿·지시문과 파일 하나의 출력에 드는 토큰 어림값. */
+    private static final long EXPLAIN_TEMPLATE_TOKENS = 1_500;
+
+    private static final long EXPLAIN_OUTPUT_TOKENS_PER_FILE = 800;
+
     /**
      * EXPLAIN 묶음 하나의 토큰 추정 (입력 + 출력). 파일 해설기는 응답 토큰 수를 돌려주지 않아 상한은 추정으로 센다: 템플릿 1,500 + 파일마다 (본문 글자
      * 수 상한까지 ÷ 2) + 출력 800.
+     *
+     * @param maxFileChars 파일 해설기가 프롬프트에 넣는 글자 상한 (analysis.explain.max-file-chars)
      */
-    static long estimateTokens(List<FullRunFile> batch) {
-        long tokens = 1500;
+    static long estimateTokens(List<FullRunFile> batch, int maxFileChars) {
+        long tokens = EXPLAIN_TEMPLATE_TOKENS;
         for (FullRunFile f : batch) {
             int chars = f.content() == null ? 0 : f.content().length();
-            tokens += Math.min(chars, 6000) / 2 + 800;
+            tokens += Math.min(chars, maxFileChars) / 2 + EXPLAIN_OUTPUT_TOKENS_PER_FILE;
         }
         return tokens;
     }

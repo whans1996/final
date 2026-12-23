@@ -81,7 +81,7 @@ function statusLabel(answer) {
 </script>
 
 <template>
-  <div class="flex flex-col items-start gap-2" data-section="history">
+  <div class="flex flex-wrap items-start gap-2 border-t border-border pt-3" data-section="history">
     <BaseButton
       variant="ghost"
       size="sm"
@@ -107,7 +107,7 @@ function statusLabel(answer) {
         <select
           :id="`compare-left-${versions[0].questionId}`"
           v-model="leftId"
-          class="rounded-sm border border-border bg-bg px-1 py-0.5"
+          class="min-h-11 rounded-full border-0 bg-field px-3 focus-visible:outline-2 focus-visible:outline-primary"
           data-input="compare-left"
         >
           <option v-for="a in versions" :key="a.id" :value="a.id">버전 {{ a.version }}</option>
@@ -116,7 +116,7 @@ function statusLabel(answer) {
         <select
           v-model="rightId"
           aria-label="비교할 다른 버전"
-          class="rounded-sm border border-border bg-bg px-1 py-0.5"
+          class="min-h-11 rounded-full border-0 bg-field px-3 focus-visible:outline-2 focus-visible:outline-primary"
           data-input="compare-right"
         >
           <option v-for="a in versions" :key="a.id" :value="a.id">버전 {{ a.version }}</option>
@@ -148,12 +148,12 @@ function statusLabel(answer) {
       <li
         v-for="answer in answers"
         :key="answer.id"
-        class="flex flex-col gap-2 rounded-sm border border-border px-3 py-2"
+        class="flex flex-col gap-3 rounded-sm bg-surface-2 px-5 py-3"
         :data-history-answer="answer.id"
       >
         <button
           type="button"
-          class="flex w-full flex-col items-start gap-1 text-start"
+          class="flex min-h-11 w-full flex-col items-start justify-center gap-1 rounded-sm text-start focus-visible:outline-2 focus-visible:outline-primary"
           :aria-expanded="selected === answer.id ? 'true' : 'false'"
           data-action="select-history"
           @click="toggle(answer.id)"

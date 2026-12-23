@@ -67,15 +67,15 @@ async function search(analysisId) {
       aria-label="코드 검색"
       @submit.prevent="search(analysisId)"
     >
-      <label class="flex min-w-48 flex-1 flex-col gap-1 text-sm font-semibold">
-        코드 검색
+      <label class="flex min-w-48 flex-1 flex-col text-sm">
+        <span class="sr-only">코드 검색</span>
         <input
           v-model="query"
           name="q"
           type="search"
           :maxlength="Q_MAX"
           placeholder="경로나 코드 글자 (예: Transactional)"
-          class="rounded-sm border border-border bg-surface px-3 py-2 font-normal text-text"
+          class="min-h-12 rounded-full border border-border-input bg-field px-5 font-normal text-text"
         />
       </label>
       <BaseButton

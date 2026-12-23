@@ -176,4 +176,26 @@ describe('RouteList (AX-1 AC24·AC25)', () => {
     await flushPromises()
     expect(wrapper.findAll('[data-route]')).toHaveLength(1)
   })
+
+  it('리뷰14 만드는 중 조회가 실패해도 이어서 조회하고, 5번 이어서 실패하면 멈춰 다시 시도를 보인다', async () => {
+    vi.useFakeTimers()
+    try {
+      analysesApi.fetchRoutes.mockReset()
+      analysesApi.fetchRoutes
+        .mockResolvedValueOnce({ status: 'RUNNING', routes: [one] })
+        .mockRejectedValueOnce(new Error('network'))
+        .mockResolvedValueOnce({ status: 'RUNNING', routes: [one] })
+        .mockRejectedValue(new Error('network'))
+      const wrapper = mount(RouteList, { props: { analysisId: 42 } })
+      await vi.advanceTimersByTimeAsync(6000)
+      expect(analysesApi.fetchRoutes).toHaveBeenCalledTimes(3)
+      expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+      await vi.advanceTimersByTimeAsync(30_000)
+      expect(analysesApi.fetchRoutes).toHaveBeenCalledTimes(8)
+      expect(wrapper.find('[data-action="retry-routes"]').exists()).toBe(true)
+      wrapper.unmount()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

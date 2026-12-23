@@ -79,4 +79,6 @@ public interface CoverLetterMapper {
             @Param("id") long id,
             @Param("requestedAt") LocalDateTime requestedAt,
             @Param("status") CoverLetterQuestionStatus status);
+
+    int failInterruptedQuestions();
 }

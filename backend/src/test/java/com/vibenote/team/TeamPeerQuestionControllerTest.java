@@ -15,7 +15,10 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-/** WP-10 P13 피어 질문 (docs/specs/WP-10-team-status.md AC21~AC25). LLM 없이 팀원끼리 질문을 주고받는다. */
+/**
+ * WP-10 P13 피어 질문 (docs/specs/WP-10-team-status.md AC21~AC25). LLM 없이 팀원끼리 질문을 주고받는다. 알림은 커밋 뒤에
+ * 넣으므로 {@link TeamNotificationTest}가 본다.
+ */
 class TeamPeerQuestionControllerTest extends TeamProjectTestSupport {
 
     private static final String QUESTIONS = "/api/teams/{id}/peer-questions";
@@ -53,19 +56,12 @@ class TeamPeerQuestionControllerTest extends TeamProjectTestSupport {
         return objectMapper.readTree(json).get("id").asLong();
     }
 
-    private int notifications(long recipient, String type) {
-        return count(
-                "SELECT COUNT(*) FROM notifications WHERE recipient_id = ? AND type = ?",
-                recipient,
-                type);
-    }
-
     private int questionCount(long team) {
         return count("SELECT COUNT(*) FROM team_peer_questions WHERE team_id = ?", team);
     }
 
     @Test
-    void WP10_AC21_팀원에게_질문을_보내면_201이고_받은_사람에게_PEER_QUESTION_알림이_간다() throws Exception {
+    void WP10_AC21_팀원에게_질문을_보내면_201이고_질문이_저장된다() throws Exception {
         Setup s = setup("01");
         long p = insertTeamProject(s.team(), s.w(), "https://github.com/o/pq01", BASE);
 
@@ -95,14 +91,6 @@ class TeamPeerQuestionControllerTest extends TeamProjectTestSupport {
         assertThat(row.get("project_id")).isEqualTo(p);
         assertThat(row.get("path")).isEqualTo("backend/team");
         assertThat(row.get("answer")).isNull();
-        Map<String, Object> n =
-                jdbc.queryForMap(
-                        "SELECT actor_id, message, link FROM notifications WHERE recipient_id = ?"
-                                + " AND type = 'PEER_QUESTION'",
-                        s.v());
-        assertThat(n.get("actor_id")).isEqualTo(s.u());
-        assertThat(n.get("message")).isEqualTo("질문을 보냈어요");
-        assertThat(n.get("link")).isEqualTo("/teams/" + s.team() + "/status?tab=questions");
 
         // projectId·path는 선택
         ask(s.team(), s.u(), s.w(), "질문만");
@@ -176,7 +164,7 @@ class TeamPeerQuestionControllerTest extends TeamProjectTestSupport {
     }
 
     @Test
-    void WP10_AC23_받은_사람만_답하고_다시_보내면_고쳐_쓰며_처음_답할_때만_알린다() throws Exception {
+    void WP10_AC23_받은_사람만_답하고_다시_보내면_고쳐_쓴다() throws Exception {
         Setup s = setup("03");
         long q = ask(s.team(), s.u(), s.v(), "왜?");
 
@@ -187,20 +175,10 @@ class TeamPeerQuestionControllerTest extends TeamProjectTestSupport {
                 .andExpect(jsonPath("$.to.userId").value(s.v()))
                 .andExpect(jsonPath("$.answer").value("동시 가입 때문에"))
                 .andExpect(jsonPath("$.answeredAt").value(notNullValue()));
-        assertThat(notifications(s.u(), "PEER_ANSWER")).isEqualTo(1);
-        // 이슈422: 답을 받은 사람(질문한 사람)은 보낸 함을 본다
-        assertThat(
-                        jdbc.queryForObject(
-                                "SELECT link FROM notifications WHERE recipient_id = ? AND type ="
-                                        + " 'PEER_ANSWER'",
-                                String.class,
-                                s.u()))
-                .isEqualTo("/teams/" + s.team() + "/status?tab=questions&box=sent");
 
         perform(put(ANSWER, s.team(), q), s.v(), body("answer", "고친 답"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.answer").value("고친 답"));
-        assertThat(notifications(s.u(), "PEER_ANSWER")).isEqualTo(1);
 
         for (long other : new long[] {s.u(), s.w()}) {
             perform(put(ANSWER, s.team(), q), other, body("answer", "x"))

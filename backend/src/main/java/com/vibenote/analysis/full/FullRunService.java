@@ -85,7 +85,13 @@ public class FullRunService {
         return response(analysisId, viewer.isOwnerOf(analysis.getUserId()));
     }
 
-    /** 주인이 끈 분석을 켜거나 PARTIAL·FAILED에서 빠진 것만 다시 채운다 (AC5). 이미 요약이 붙은 파일은 다시 보내지 않는다. */
+    /** 분석 하나를 실행할 수 있는 횟수 (처음 실행·흐름 다시 만들기 포함). 한 회원이 서비스 전체 하루 토큰을 다 쓰지 못하게 한다 (자체 점검). */
+    static final int MAX_ATTEMPTS = 10;
+
+    /**
+     * 주인이 끈 분석을 켜거나 PARTIAL·FAILED에서 빠진 것만 다시 채운다 (AC5). 이미 요약이 붙은 파일은 다시 보내지 않는다. 빠진 것 없이 끝났으면
+     * ANALYSIS_039, {@value #MAX_ATTEMPTS}번을 다 썼으면 ANALYSIS_040.
+     */
     public FullRunResponse restart(long userId, long analysisId) {
         Analysis analysis =
                 analysisService
@@ -97,6 +103,17 @@ public class FullRunService {
         if (!budget.available()) {
             throw new BusinessException(ErrorCode.LLM_001);
         }
+        mapper.findRun(analysisId)
+                .ifPresent(
+                        run -> {
+                            if (FullRunStatus.DONE.name().equals(run.status())) {
+                                throw new BusinessException(ErrorCode.ANALYSIS_039);
+                            }
+                            if (!FullRunStatus.valueOf(run.status()).inProgress()
+                                    && run.attempts() >= MAX_ATTEMPTS) {
+                                throw new BusinessException(ErrorCode.ANALYSIS_040);
+                            }
+                        });
         LocalDateTime now = LocalDateTime.now(clock);
         int attempt;
         if (mapper.insertRun(analysisId, initialPhases(), now) == 1) {
@@ -117,8 +134,10 @@ public class FullRunService {
      */
     public record Snapshot(String status, Map<String, String> phases) {
 
+        /** 단계 상태. 실행이 끝났는데 RUNNING으로 남은 단계는 끊긴 것이라 돌지 않은 것(PENDING)으로 본다. */
         public String phase(FullRunPhase phase) {
-            return phases.getOrDefault(phase.name(), "PENDING");
+            String value = phases.getOrDefault(phase.name(), "PENDING");
+            return "RUNNING".equals(value) && !inProgress() ? "PENDING" : value;
         }
 
         public boolean inProgress() {
@@ -147,8 +166,8 @@ public class FullRunService {
     }
 
     /**
-     * 흐름 단원만 다시 만든다 (UX-8a AC10). 호출자가 주인·DONE·ROUTE 끝남을 확인한 뒤 부른다. 실행이 진행 중이면 ANALYSIS_034, 서비스 전체
-     * 한도면 LLM_001.
+     * 흐름 단원만 다시 만든다 (UX-8a AC10). 호출자가 주인·DONE·ROUTE 끝남을 확인한 뒤 부른다. 실행이 진행 중이면 ANALYSIS_034,
+     * {@value #MAX_ATTEMPTS}번을 다 썼으면 ANALYSIS_040, 서비스 전체 한도면 LLM_001.
      */
     public void restartFlows(long analysisId) {
         if (!budget.available()) {
@@ -157,6 +176,9 @@ public class FullRunService {
         FullRunRow row =
                 mapper.findRun(analysisId)
                         .orElseThrow(() -> new BusinessException(ErrorCode.ANALYSIS_036));
+        if (!FullRunStatus.valueOf(row.status()).inProgress() && row.attempts() >= MAX_ATTEMPTS) {
+            throw new BusinessException(ErrorCode.ANALYSIS_040);
+        }
         List<PhaseProgress> phases = new ArrayList<>();
         boolean seen = false;
         for (PhaseProgress p : FullRunJson.phases(row.phases())) {

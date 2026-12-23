@@ -18,6 +18,9 @@ const props = defineProps({
   person: { type: Object, required: true },
 })
 
+/** 팔로우 상태가 서버에서 바뀌었을 때 */
+const emit = defineEmits(['change'])
+
 const following = ref(props.person.following)
 const followerCount = ref(props.person.followerCount)
 const pending = ref(false)
@@ -67,6 +70,7 @@ async function toggle() {
     const status = await (next ? follow(props.person.id) : unfollow(props.person.id))
     following.value = status.following
     followerCount.value = status.followerCount
+    emit('change')
   } catch (e) {
     following.value = !next
     error.value = `${next ? '팔로우' : '팔로우 취소'}하지 못했어요. ${errorMessage(e)}`
@@ -77,10 +81,10 @@ async function toggle() {
 </script>
 
 <template>
-  <RowItem :data-person-id="person.id">
+  <RowItem :data-person-id="person.id" class="px-0!">
     <div class="flex items-center gap-3.5">
       <span
-        class="grid size-11 flex-none place-items-center rounded-full border border-border bg-surface-2 font-num text-lg font-bold"
+        class="grid size-11 flex-none place-items-center rounded-full bg-primary-soft text-lg font-bold text-primary"
         aria-hidden="true"
         >{{ initial }}</span
       >
@@ -92,10 +96,7 @@ async function toggle() {
           >
             {{ person.nickname }}
           </RouterLink>
-          <span
-            class="inline-flex h-7 items-center rounded-full border border-border px-2.5 text-xs leading-none font-bold"
-            >{{ levelLabel }}</span
-          >
+          <span class="text-sm font-semibold">{{ levelLabel }}</span>
           <span class="text-sm text-text-muted"
             >팔로워 <span class="font-num">{{ followerCount }}</span></span
           >
@@ -107,7 +108,6 @@ async function toggle() {
       <!-- 행마다 반복되는 버튼이라 검정(primary)을 쓰지 않는다. 팔로우는 테두리, 팔로잉은 길 색 글자 (ST-1) -->
       <BaseButton
         :variant="following ? 'ghost' : 'secondary'"
-        size="sm"
         class="min-w-28"
         :class="following ? 'text-primary! bg-primary-soft!' : ''"
         data-action="toggle-follow"

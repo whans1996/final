@@ -51,22 +51,28 @@ const noActivity = computed(() => {
 </script>
 
 <template>
-  <section class="flex flex-col gap-2" data-role="team-summary" aria-label="팀 요약">
+  <section
+    class="flex flex-col gap-3 rounded-md bg-surface p-5 sm:p-7"
+    data-role="team-summary"
+    aria-label="팀 요약"
+  >
     <p v-if="noActivity" class="m-0 text-text-muted" data-role="no-activity">
       이번 기간 기록이 없어요
     </p>
-    <dl v-else class="m-0 grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <dl v-else class="m-0 grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-4">
       <div
         v-for="card in cards"
         :key="card.key"
-        class="flex min-w-0 flex-col gap-1 rounded-md border border-border bg-surface px-4 py-3"
+        class="flex min-w-0 flex-col-reverse items-center justify-end gap-1 text-center"
         :data-stat="card.key"
       >
-        <dt class="text-sm text-text-muted">{{ card.label }}</dt>
-        <dd class="m-0 flex flex-wrap items-baseline gap-x-1.5">
+        <dt class="text-text">{{ card.label }}</dt>
+        <dd class="m-0 flex flex-wrap items-baseline justify-center gap-x-1.5">
           <span
-            ><strong class="text-2xl font-bold">{{ card.value }}</strong
-            ><span class="text-sm">{{ card.unit }}</span></span
+            ><strong class="text-[2.5rem] leading-none font-black sm:text-[3.25rem]">{{
+              card.value
+            }}</strong
+            ><span class="font-bold">{{ card.unit }}</span></span
           >
           <template v-if="card.note">
             {{ ' ' }}<span class="text-sm text-text-muted">{{ card.note }}</span>
@@ -77,7 +83,7 @@ const noActivity = computed(() => {
     <p v-if="summary.totalsHidden" class="m-0 text-sm text-text-muted" data-role="totals-hidden">
       {{ TOTALS_HIDDEN_NOTE }}
     </p>
-    <p class="m-0 text-xs text-text-muted">
+    <p class="m-0 text-center text-sm text-text-muted">
       멤버 {{ summary.countedMemberCount }}/{{ summary.memberCount }}명 합계 · 숨김 멤버 제외
     </p>
   </section>

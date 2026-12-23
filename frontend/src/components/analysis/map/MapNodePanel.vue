@@ -11,6 +11,7 @@ import FileDiffView from '@/components/analysis/FileDiffView.vue'
 import { fetchFileDigest } from '@/api/analyses'
 import { errorCode, errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
+import InlineCode from '@/components/common/InlineCode.vue'
 
 const props = defineProps({
   analysisId: { type: Number, required: true },
@@ -106,13 +107,15 @@ function evidenceLink(e) {
         코드에서 이름을 확인하지 못한 부분이 있어요.
       </p>
       <p v-if="digest.role" class="m-0 font-medium" data-field="role">{{ digest.role }}</p>
-      <p v-if="digest.summary" class="m-0" data-field="summary">{{ digest.summary }}</p>
+      <p v-if="digest.summary" class="m-0" data-field="summary">
+        <InlineCode :text="digest.summary" />
+      </p>
       <div v-if="digest.previous" class="flex flex-col gap-1 text-sm" data-section="previous">
         <p class="m-0 font-semibold">이전 요약 → 지금 요약</p>
         <p class="m-0 text-text-muted" data-field="previous-summary">
-          이전: {{ digest.previous.summary }}
+          이전: <InlineCode :text="digest.previous.summary" />
         </p>
-        <p class="m-0" data-field="current-summary">지금: {{ digest.summary }}</p>
+        <p class="m-0" data-field="current-summary">지금: <InlineCode :text="digest.summary" /></p>
       </div>
       <p v-if="digest.verifies" class="m-0 text-sm" data-field="verifies">
         확인하는 것: {{ digest.verifies }}

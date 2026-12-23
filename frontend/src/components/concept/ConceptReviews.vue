@@ -78,10 +78,23 @@ async function load(conceptId) {
   editing.value = false
   submitting.value = false
   resetForm()
-  loadingList.value = true
   loadingMine.value = auth.isLoggedIn
 
-  const list = fetchReviews(conceptId, { page: 1, size: PAGE_SIZE })
+  const list = loadList(conceptId, current)
+
+  const mine = auth.isLoggedIn
+    ? loadMine(conceptId, current).finally(() => {
+        if (current === generation) loadingMine.value = false
+      })
+    : Promise.resolve()
+  await Promise.all([list, mine])
+}
+
+// 첫 쪽. 실패하면 "다시 시도"가 목록만 다시 받는다 (쓰던 리뷰는 그대로)
+function loadList(conceptId, current = generation) {
+  loadingList.value = true
+  listError.value = ''
+  return fetchReviews(conceptId, { page: 1, size: PAGE_SIZE })
     .then((result) => {
       if (current !== generation) return
       items.value = result.items
@@ -96,13 +109,6 @@ async function load(conceptId) {
     .finally(() => {
       if (current === generation) loadingList.value = false
     })
-
-  const mine = auth.isLoggedIn
-    ? loadMine(conceptId, current).finally(() => {
-        if (current === generation) loadingMine.value = false
-      })
-    : Promise.resolve()
-  await Promise.all([list, mine])
 }
 
 async function loadMine(conceptId, current = generation) {
@@ -262,7 +268,7 @@ watch(() => props.conceptId, load, { immediate: true })
 
       <div
         v-else-if="myReview"
-        class="grid gap-2 rounded-sm border border-border bg-surface p-3"
+        class="grid gap-2 rounded-[22px] bg-field p-5"
         data-role="my-review"
       >
         <div class="flex flex-wrap items-center gap-2">
@@ -307,9 +313,17 @@ watch(() => props.conceptId, load, { immediate: true })
     </div>
 
     <p v-if="loadingList" class="m-0 text-text-muted">리뷰를 불러오는 중…</p>
-    <p v-else-if="listError" class="m-0 text-danger" role="alert" data-role="list-error">
-      {{ listError }}
-    </p>
+    <div v-else-if="listError" class="flex flex-col items-start gap-2">
+      <p class="m-0 text-danger" role="alert" data-role="list-error">{{ listError }}</p>
+      <BaseButton
+        variant="secondary"
+        size="sm"
+        data-action="retry-reviews"
+        @click="loadList(conceptId)"
+      >
+        다시 시도
+      </BaseButton>
+    </div>
     <p v-else-if="items.length === 0" class="m-0 text-text-muted" data-role="empty">
       아직 리뷰가 없어요. 첫 리뷰를 남겨 주세요
     </p>

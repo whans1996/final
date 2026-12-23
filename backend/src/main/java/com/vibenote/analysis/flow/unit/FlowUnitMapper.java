@@ -18,7 +18,12 @@ public interface FlowUnitMapper {
 
     void insertUnit(@Param("u") NewFlowUnit unit);
 
-    int deleteUnits(long analysisId);
+    /** ROUTE 단원을 지운다. {@code keepIds}는 남긴다 (문항 풀이·면접 답이 CASCADE로 사라지지 않게). */
+    int deleteUnits(
+            @Param("analysisId") long analysisId, @Param("keepIds") Collection<Long> keepIds);
+
+    /** 초안까지 저장된 ROUTE 단원 (번호순). */
+    List<CompletedUnit> findCompletedRouteUnits(long analysisId);
 
     /**
      * 이 분석의 ROUTE 단원에 달린 흐름 설명과 그 단원의 method·path (이슈 581). 다시 만들기 전에 읽어 둔다: 단원을 지우면 {@code
@@ -69,6 +74,8 @@ public interface FlowUnitMapper {
 
     int failStaleCustom(@Param("userId") long userId, @Param("before") LocalDateTime before);
 
+    int failInterruptedCustom();
+
     List<CustomFile> findCustomFiles(
             @Param("analysisId") long analysisId, @Param("fileIds") Collection<Long> fileIds);
 
@@ -97,6 +104,13 @@ public interface FlowUnitMapper {
 
     /** 흐름 설명 행(id)과 그 설명이 달린 ROUTE 단원의 method·path (이슈 581). */
     record ExplanationLink(long id, String method, String path) {}
+
+    /**
+     * 다 만든 ROUTE 단원.
+     *
+     * @param used 회원이 남긴 문항 풀이나 면접 답이 있다
+     */
+    record CompletedUnit(long id, int no, String method, String path, boolean used) {}
 
     /** 선택 단원에 고른 파일 (FR-1d). content는 키를 가린 원문. */
     record CustomFile(long id, String path, String layer, String content) {}

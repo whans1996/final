@@ -42,7 +42,7 @@ describe('LearningPathSection (UC-8 L2)', () => {
     vi.resetAllMocks()
   })
 
-  it('AC6 단계·출처·상태를 글자로 보이고 다음 단계에만 형광펜과 "이 개념부터 보기"', async () => {
+  it('AC6 단계·출처·상태를 글자로 보이고 다음 단계에만 주황 바탕과 "이 개념부터 보기"', async () => {
     analysesApi.fetchLearningPath.mockResolvedValue({
       steps: [
         step(31, { status: 'LEARNED' }),
@@ -82,8 +82,8 @@ describe('LearningPathSection (UC-8 L2)', () => {
 
     expect(wrapper.findAll('[data-next]')).toHaveLength(1)
     expect(rows[1].attributes('aria-current')).toBe('step')
-    expect(rows[1].get('[data-role="path-concept"]').classes()).toContain('bg-highlight')
-    expect(rows[0].get('[data-role="path-concept"]').classes()).not.toContain('bg-highlight')
+    expect(rows[1].get('[data-role="path-concept"]').classes()).toContain('bg-way-soft')
+    expect(rows[0].get('[data-role="path-concept"]').classes()).not.toContain('bg-way-soft')
     const start = wrapper.findAll('[data-action="path-start"]')
     expect(start).toHaveLength(1)
     expect(start[0].findComponent(RouterLinkStub).props('to')).toBe('/concepts/35')

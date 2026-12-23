@@ -16,6 +16,7 @@ import StateIcon from '@/components/common/StateIcon.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { layerLabel, sortByLayer } from '@/utils/layers'
+import { uniqueTech } from '@/utils/techStack'
 import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
 import LevelMissingNote from '@/components/analysis/LevelMissingNote.vue'
 import BaseBadge from '@/components/common/BaseBadge.vue'
@@ -23,6 +24,7 @@ import FilePath from '@/components/analysis/FilePath.vue'
 import MethodBadge from '@/components/analysis/MethodBadge.vue'
 import ExplanationParagraph from '@/components/analysis/ExplanationParagraph.vue'
 import EvidenceMark from '@/components/common/EvidenceMark.vue'
+import InlineCode from '@/components/common/InlineCode.vue'
 
 const props = defineProps({
   overview: { type: Object, default: null },
@@ -210,7 +212,7 @@ function fileLink(fileId, line) {
     >
       <h2 class="m-0 text-base">기술 스택</h2>
       <ul v-if="overview.techStack?.length" class="m-0 flex list-none flex-wrap gap-2 ps-0">
-        <li v-for="tech in overview.techStack" :key="tech">
+        <li v-for="tech in uniqueTech(overview.techStack)" :key="tech">
           <BaseBadge tone="primary">{{ tech }}</BaseBadge>
         </li>
       </ul>
@@ -326,7 +328,7 @@ function fileLink(fileId, line) {
             ><FilePath :path="item.path"
           /></RouterLink>
           <FilePath v-else class="font-mono text-sm wrap-anywhere" :path="item.path" />
-          <p class="text-sm text-text-muted">{{ item.reason }}</p>
+          <p class="text-sm text-text-muted"><InlineCode :text="item.reason" /></p>
         </li>
       </ol>
     </section>

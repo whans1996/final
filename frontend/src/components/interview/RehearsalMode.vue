@@ -5,6 +5,7 @@
 // 꼬리 질문이 오면 "꼬리 질문 답하기"·"넘어가기"를 고른다 (꼬리 답을 보내면 바로 다음 질문). "그만하기"는 언제든 돌아보기로 간다.
 // 오늘 피드백 한도를 다 썼으면(store 또는 429 INTERVIEW_002·503 LLM_001) 답을 보내지 않고 질문별 초안(sessionStorage
 // `vibenote.interviewDraft.<id>`, InterviewAnswerBox가 다시 읽는 형식)으로 저장만 하고 "피드백은 한도가 풀리면 받을 수 있어요".
+// 쓰던 글이 있는데 "답하지 않고 넘어가기"·"그만하기"를 누르거나, 넘어간 뒤 보내기가 실패해도 같은 초안으로 남긴다.
 // AU-1 AC45: 꼬리 질문은 피드백의 followUp(원래 답 id로) → 저장한 꼬리 질문 중 빠진 요소를 파고드는 것 → 남은 저장 꼬리 순으로
 // 최대 3개(interviewFlow.nextFollowUp). 꼬리 답을 보내면 그 피드백을 보이고 다음 꼬리 질문으로 대화처럼 이어 가며, 더 없으면 다음 질문.
 // 한 질문에 답을 하나씩만 기다릴 수 있어(409 INTERVIEW_001) 다음 꼬리 질문은 앞 답의 피드백이 끝난 뒤에 고른다.
@@ -15,12 +16,14 @@ import { ANSWER_MAX, ANSWER_MIN, fetchAnswer, submitAnswer } from '@/api/intervi
 import { errorCode, errorMessage } from '@/api/http'
 import { useAiUsageStore } from '@/stores/aiUsage'
 import { usePolling } from '@/composables/usePolling'
+import InlineCode from '@/components/common/InlineCode.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import { useLeaveGuard } from '@/composables/useLeaveGuard'
 import InterviewFeedback from '@/components/interview/InterviewFeedback.vue'
 import RehearsalSummary from '@/components/interview/RehearsalSummary.vue'
 import { answerStateKey } from '@/components/interview/answerState'
+import { appendInterviewDraft } from '@/components/interview/interviewDraft'
 import { elementsMet, nextFollowUp, typeLabel } from '@/components/interview/interviewFlow'
 import {
   MAX_ELAPSED,
@@ -41,6 +44,7 @@ const props = defineProps({
   noteId: { type: String, default: null },
 })
 
+/** close는 이 리허설에서 보낸 답을 함께 준다. 목록을 다시 받기 전에도 남긴 꼬리 초안의 원래 답을 알 수 있게 (Codex 리뷰) */
 const emit = defineEmits(['close'])
 
 const aiUsage = useAiUsageStore()
@@ -48,6 +52,8 @@ onBeforeMount(() => aiUsage.load())
 
 // 질문 id → { answer, followUpAnswer(마지막 꼬리 답), elapsed, followUpElapsed, saved, asked(물은 꼬리: 'feedback'·번호) }
 const entries = reactive({})
+// 이 리허설에서 보낸 답 (다시 답해 entries에서 밀려난 것까지)
+const sent = new Map()
 const index = ref(0)
 // 'answer' | 'feedback' | 'follow-up' | 'summary'
 const phase = ref('answer')
@@ -126,17 +132,51 @@ function openQuestion(target) {
 
 function goNext() {
   if (backToSummary.value || isLast.value) {
-    backToSummary.value = false
-    phase.value = 'summary'
+    showSummary()
     return
   }
   openQuestion(index.value + 1)
 }
 
-function stop() {
+function showSummary() {
   screen += 1
   backToSummary.value = false
+  draft.value = ''
   phase.value = 'summary'
+}
+
+// 쓰던 글을 질문별 초안으로 남긴다. 보내는 중인 글은 남기지 않는다 (실패하면 submit이 남긴다)
+function keepUnsent() {
+  const text = draft.value
+  if (sending.value || !text.trim() || !current.value) return
+  if (phase.value !== 'answer' && phase.value !== 'follow-up') return
+  keepDraft(current.value, text, phase.value === 'follow-up' ? followUp.value : null, measured())
+}
+
+function skip() {
+  keepUnsent()
+  goNext()
+}
+
+function stop() {
+  keepUnsent()
+  showSummary()
+}
+
+// 이미 보낸 답이 있으면 그 피드백이 돌아보기에 남도록 답은 그대로 두고, 없으면 "답만 저장"으로 보인다
+function keepDraft(question, text, asking, seconds) {
+  const target = ensureEntry(question.id)
+  appendInterviewDraft(question.id, text, draftContext(target, asking))
+  if (target.answer || asking) return
+  target.saved = { text }
+  target.elapsed = seconds
+}
+
+// 답 칸이 다시 읽는 꼬리 질문 맥락. 저장한 꼬리 질문이면 번호(no)로 보낸다
+function draftContext(target, asking) {
+  if (!asking || target.answer?.id == null) return null
+  const context = { of: target.answer.id, question: asking.question }
+  return asking.kind === 'stored' ? { ...context, no: asking.no } : context
 }
 
 function retry(target) {
@@ -154,7 +194,7 @@ function ensureEntry(id) {
 function saveOnly(question, text, followUpOf, seconds, stored = false) {
   saveDraftOnly(question, text, followUpOf, seconds, stored)
   limited.value = true
-  // 저장한 꼬리 질문의 답은 초안으로 남길 자리가 없어, 지우지 않고 그 자리에 둔다 (Codex #549). "넘어가기"로 나간다
+  // 저장한 꼬리 질문의 답은 지우지 않고 그 자리에 둔다 (Codex #549). "넘어가기"로 나가면 초안으로 남는다
   if (stored) return
   draft.value = ''
   goNext()
@@ -163,22 +203,17 @@ function saveOnly(question, text, followUpOf, seconds, stored = false) {
 // 기록만 남긴다 (화면은 그대로). 이미 다른 질문으로 넘어간 뒤 한도 응답이 왔을 때도 쓴다
 function saveDraftOnly(question, text, followUpOf, seconds, stored = false) {
   const target = ensureEntry(question.id)
-  // 저장한 꼬리 질문의 답은 카드 초안 형식에 자리가 없어 남기지 않는다 (대표 질문 초안을 덮지 않게)
+  // 저장한 꼬리 질문의 답은 답 칸에 그대로 있고, 나갈 때 초안으로 남긴다 (saveOnly)
   if (stored) {
     target.followUpElapsed = (target.followUpElapsed ?? 0) + seconds
     limited.value = true
     return
   }
-  try {
-    const followUp =
-      followUpOf == null ? null : { of: followUpOf, question: target.answer?.feedback?.followUp }
-    sessionStorage.setItem(
-      `vibenote.interviewDraft.${question.id}`,
-      JSON.stringify({ text, followUp }),
-    )
-  } catch {
-    // 저장소를 못 쓰면 돌아보기에 "답만 저장"으로만 남는다
-  }
+  appendInterviewDraft(
+    question.id,
+    text,
+    followUpOf == null ? null : { of: followUpOf, question: target.answer?.feedback?.followUp },
+  )
   if (followUpOf == null) {
     target.answer = null
     target.saved = { text }
@@ -212,6 +247,7 @@ async function submit() {
       ...(followUpNo != null ? { followUpNo } : {}),
       elapsedSeconds: seconds,
     })
+    sent.set(created.id, created)
     aiUsage.refresh()
     if (asking) {
       target.followUpAnswer = created
@@ -243,10 +279,14 @@ async function submit() {
     if (LIMIT_CODES.includes(errorCode(error))) {
       aiUsage.refresh()
       if (stillHere()) saveOnly(question, text, followUpOf, seconds, followUpNo != null)
-      else saveDraftOnly(question, text, followUpOf, seconds, followUpNo != null)
+      else {
+        saveDraftOnly(question, text, followUpOf, seconds, followUpNo != null)
+        if (followUpNo != null) keepDraft(question, text, asking, seconds)
+      }
       return
     }
     if (stillHere()) submitError.value = errorMessage(error)
+    else keepDraft(question, text, asking, seconds)
   } finally {
     sending.value = false
   }
@@ -268,6 +308,8 @@ function answerFollowUp() {
 // 피드백 조회: 기다리는 답(원래 답·꼬리 답)을 모두 3초마다 다시 부른다. 다 끝나면 멈춘다
 let pendingPolls = 0
 const pollError = ref('')
+// 오래 걸려 조회를 멈췄다: 표시와 "상태 다시 확인"을 보인다 (강사 리뷰 14)
+const timedOut = ref(false)
 
 function pendingAnswers() {
   return Object.values(entries)
@@ -276,6 +318,7 @@ function pendingAnswers() {
 }
 
 function replace(answer) {
+  if (sent.has(answer.id)) sent.set(answer.id, answer)
   const target =
     entries[answer.questionId] ??
     Object.values(entries).find(
@@ -302,15 +345,21 @@ async function poll(isCurrent) {
     }
   }
   pendingPolls += 1
-  return pendingAnswers().length > 0 && pendingPolls < MAX_PENDING_POLLS
+  if (!pendingAnswers().length) return false
+  if (pendingPolls < MAX_PENDING_POLLS) return true
+  timedOut.value = true
+  return false
 }
 
 const polling = usePolling(poll, { interval: POLL_INTERVAL_MS })
 
-function startPolling() {
+// 방금 보낸 답은 한 주기 뒤부터, "상태 다시 확인"은 바로 조회한다
+function startPolling({ delay = POLL_INTERVAL_MS } = {}) {
   if (!pendingAnswers().length) return
   pendingPolls = 0
-  polling.start({ delay: POLL_INTERVAL_MS })
+  timedOut.value = false
+  pollError.value = ''
+  polling.start({ delay })
 }
 
 const latestAnswer = computed(() => entry.value?.answer ?? null)
@@ -358,24 +407,21 @@ focusHeading()
 </script>
 
 <template>
-  <section
-    class="flex flex-col gap-4 rounded-md border border-border bg-surface p-4"
-    data-section="rehearsal"
-  >
+  <section class="flex min-w-0 flex-col gap-5" data-section="rehearsal">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <p class="text-sm font-semibold">
+      <p class="text-lg font-bold">
         리허설
         <span v-if="phase !== 'summary'" class="ms-1 font-num text-text-muted" data-role="progress"
           >{{ index + 1 }} / {{ questions.length }}</span
         >
       </p>
-      <div class="flex flex-wrap items-center gap-2 text-xs text-text-muted">
+      <div class="flex flex-wrap items-center gap-2 text-sm text-text-muted">
         <template v-if="phase !== 'summary'">
           <label for="rehearsal-timer">타이머</label>
           <select
             id="rehearsal-timer"
             v-model.number="timerLimit"
-            class="rounded-sm border border-border bg-bg px-1 py-0.5 text-xs"
+            class="min-h-11 rounded-full border-0 bg-field px-3 text-sm font-semibold text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             data-input="timer"
           >
             <option v-for="o in TIMER_OPTIONS" :key="o.value" :value="o.value">
@@ -383,14 +429,18 @@ focusHeading()
             </option>
           </select>
           <template v-if="timerLimit && (phase === 'answer' || phase === 'follow-up')">
-            <span v-if="remaining > 0" role="timer" class="font-num" data-timer>{{
-              clockLabel(remaining)
-            }}</span>
+            <span
+              v-if="remaining > 0"
+              role="timer"
+              class="font-num text-xl font-black text-text"
+              data-timer
+              >{{ clockLabel(remaining) }}</span
+            >
             <span v-else class="font-semibold text-warning" role="status" data-message="time-up"
               >시간이 다 됐어요</span
             >
           </template>
-          <BaseButton variant="ghost" size="sm" data-action="stop-rehearsal" @click="stop">
+          <BaseButton variant="secondary" size="sm" data-action="stop-rehearsal" @click="stop">
             그만하기
           </BaseButton>
         </template>
@@ -399,12 +449,30 @@ focusHeading()
 
     <p
       v-if="limited && phase !== 'summary'"
-      class="rounded-sm border border-border px-3 py-2 text-sm text-text-muted"
+      class="rounded-sm bg-surface-2 px-5 py-3 text-sm"
       role="status"
       data-message="feedback-limit"
     >
       피드백은 한도가 풀리면 받을 수 있어요
     </p>
+
+    <!-- 돌아보기에서도 기다리던 피드백 조회가 멈췄으면 알리고 다시 확인하게 한다 (강사 리뷰 14) -->
+    <div
+      v-if="timedOut && phase === 'summary'"
+      class="flex flex-wrap items-center gap-3 rounded-sm bg-surface-2 px-5 py-3"
+    >
+      <p class="text-sm text-warning" role="status" data-message="timeout">
+        피드백이 예상보다 오래 걸리고 있어요.
+      </p>
+      <BaseButton
+        variant="secondary"
+        size="sm"
+        data-action="recheck"
+        @click="startPolling({ delay: 0 })"
+      >
+        상태 다시 확인
+      </BaseButton>
+    </div>
 
     <RehearsalSummary
       v-if="phase === 'summary'"
@@ -412,7 +480,7 @@ focusHeading()
       :total-seconds="totalSeconds"
       :limited="limited"
       @retry="retry"
-      @close="emit('close')"
+      @close="emit('close', [...sent.values()])"
     />
 
     <template v-else-if="current">
@@ -423,24 +491,27 @@ focusHeading()
         <h3
           ref="heading"
           tabindex="-1"
-          class="flex gap-2 text-lg focus:outline-none"
+          class="flex gap-3 text-xl leading-tight font-black text-primary focus:outline-none sm:text-2xl"
           data-part="rehearsal-question"
         >
-          <span class="shrink-0 font-num text-primary">Q{{ index + 1 }}.</span>
-          <span class="min-w-0 wrap-anywhere">{{ current.question }}</span>
+          <span class="shrink-0 font-num">Q{{ index + 1 }}.</span>
+          <span class="min-w-0 wrap-anywhere"><InlineCode :text="current.question" /></span>
         </h3>
       </div>
 
-      <div v-if="phase === 'answer' || phase === 'follow-up'" class="flex flex-col gap-2">
+      <div
+        v-if="phase === 'answer' || phase === 'follow-up'"
+        class="flex flex-col gap-3 rounded-md bg-surface p-5 sm:p-7"
+      >
         <div
           v-if="phase === 'follow-up'"
-          class="flex flex-col gap-1 rounded-sm border border-border px-3 py-2"
+          class="motion-drop flex flex-col gap-1 rounded-sm bg-primary-soft px-5 py-4"
           data-section="rehearsal-follow-up"
         >
-          <span class="text-xs text-text-muted">꼬리 질문</span>
-          <p class="text-sm font-semibold wrap-anywhere">{{ followUp?.question }}</p>
+          <span class="text-sm text-text-muted">꼬리 질문</span>
+          <p class="font-bold wrap-anywhere">{{ followUp?.question }}</p>
         </div>
-        <label :for="inputId" class="text-sm font-semibold">{{
+        <label :for="inputId" class="text-lg font-bold">{{
           phase === 'follow-up' ? '꼬리 질문에 답하기' : '내 답'
         }}</label>
         <textarea
@@ -449,15 +520,15 @@ focusHeading()
           v-model="draft"
           :readonly="sending"
           :aria-busy="sending ? 'true' : undefined"
-          rows="5"
+          rows="8"
           :maxlength="ANSWER_MAX + 200"
-          class="w-full rounded-sm border border-border bg-bg px-3 py-2 text-sm"
+          class="block w-full resize-y rounded-sm border-0 bg-field px-5 py-4 text-base leading-relaxed placeholder:text-text-muted focus-visible:outline-3 focus-visible:outline-primary"
           placeholder="면접관에게 말하듯 답해 보세요."
           data-input="rehearsal-answer"
         />
         <div class="flex flex-wrap items-center justify-between gap-2">
           <span
-            class="text-xs"
+            class="font-num text-sm"
             :class="length > ANSWER_MAX ? 'text-danger' : 'text-text-muted'"
             data-count
             >{{ length }}/{{ ANSWER_MAX }}</span
@@ -468,7 +539,7 @@ focusHeading()
               variant="ghost"
               size="sm"
               data-action="skip"
-              @click="goNext"
+              @click="skip"
             >
               답하지 않고 넘어가기
             </BaseButton>
@@ -491,7 +562,7 @@ focusHeading()
 
       <div
         v-else-if="phase === 'feedback' && shownAnswer"
-        class="flex flex-col gap-3"
+        class="flex flex-col gap-4 rounded-md bg-surface p-5 sm:p-7"
         data-section="rehearsal-feedback"
       >
         <p
@@ -502,7 +573,7 @@ focusHeading()
           <span class="text-xs text-text-muted">꼬리 질문</span>
           <span class="ms-1 font-semibold">{{ followUp.question }}</span>
         </p>
-        <p class="rounded-sm bg-bg px-3 py-2 text-sm wrap-anywhere" data-my-answer>
+        <p class="rounded-sm bg-surface-2 px-5 py-4 leading-relaxed wrap-anywhere" data-my-answer>
           {{ shownAnswer.answer }}
         </p>
         <template v-if="shownAnswer.status === 'PENDING'">
@@ -512,6 +583,18 @@ focusHeading()
           <p v-if="pollError" class="text-sm text-danger" role="alert" data-error="poll">
             {{ pollError }}
           </p>
+          <template v-if="timedOut">
+            <p class="text-sm text-warning" data-message="timeout">예상보다 오래 걸리고 있어요.</p>
+            <BaseButton
+              variant="secondary"
+              size="sm"
+              class="self-start"
+              data-action="recheck"
+              @click="startPolling({ delay: 0 })"
+            >
+              상태 다시 확인
+            </BaseButton>
+          </template>
         </template>
         <InterviewFeedback
           v-else-if="shownAnswer.status === 'DONE' && shownAnswer.feedback"

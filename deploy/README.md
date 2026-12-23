@@ -19,7 +19,7 @@ GCP VM 한 대(e2-medium, 4GB)에 이미지 두 개(`vibenote-backend`·`vibenot
 - [ ] 방화벽: **TCP 80·443 공개**, SSH 22는 **IAP 범위 `35.235.240.0/20`만** (R2). 기본 rdp·icmp 규칙은 지운다
 - [ ] 사람 PC에 gcloud 설치 (Windows: `winget install Google.CloudSDK`) → `gcloud auth login` → `gcloud config set project <프로젝트 ID>`
 - [ ] SSH는 IAP 터널로: `gcloud compute ssh waycode --zone asia-northeast3-c --tunnel-through-iap` (콘솔 브라우저 SSH는 앱 내장 브라우저에서 멈췄다)
-- [ ] VM에 Docker Engine + compose 플러그인 설치, 저장소 clone 뒤 **`git switch develop`** (기본 브랜치 main에는 `deploy/`가 없다. 업데이트도 develop에서 `git pull`)
+- [ ] VM에 Docker Engine + compose 플러그인 설치, 저장소 clone 뒤 **`git switch develop`** (기본 브랜치 main에는 제출 때 합치기 전까지 `deploy/`가 없다. 업데이트도 develop에서 `git pull`)
 - [ ] DuckDNS 이름을 고정 IP로 지정 (`SITE_ADDRESS`. 12-10은 `waycode`가 남의 것이라 `waycode-app`)
 - [ ] GitHub 봇 계정 fine-grained 토큰 (공개 저장소 읽기만, 만료일, R20) → `GITHUB_TOKEN`. 지금 토큰은 봇 `KimDongHwan12`, **만료 2027-01-09** → 그 전에 새로 만들어 바꾸고 `up -d`
 - [ ] GHCR 패키지 `vibenote-backend`·`vibenote-web`를 public으로 바꾸거나(12-10 public, `docker login` 불필요), VM에서 `docker login ghcr.io` (read:packages 토큰)
@@ -43,7 +43,8 @@ docker compose -f deploy/compose.yml ps               # 세 컨테이너가 heal
 ## 3. 배포·업데이트 (VM)
 
 ```bash
-# 개발 PC: develop에 머지된 배포할 커밋에 태그를 달면 Actions가 이미지를 만든다 (또는 Actions 탭에서 "배포 이미지" 수동 실행)
+# 개발 PC: develop에 머지된 배포할 커밋에 태그를 달면 Actions가 이미지를 만든다
+# (Actions 탭의 수동 실행 버튼은 images.yml이 기본 브랜치에 있어야 보인다. main에 합치는 것은 제출 때라 그 전에는 태그로만 만든다)
 git tag deploy-1212 origin/develop && git push origin deploy-1212
 
 # VM (IAP SSH): deploy/.env의 IMAGE_TAG를 그 태그(또는 latest)로 두고
@@ -60,10 +61,10 @@ docker compose -f deploy/compose.yml logs -f backend   # "Started VibeNoteApplic
 
 ## 3-1. 첫 기동 순서 (12-10 결정, O-1a ①)
 
-**80·443을 처음부터 연 채로** 띄운다. Caddy가 Let's Encrypt 인증서를 받으려면 두 포트가 열려 있어야 하고, 가입은 초대 코드로만 되므로(4-2절) 남이 먼저 가입해 승격되는 일(R17)은 일어나지 않는다.
+**80·443을 처음부터 연 채로** 띄운다. Caddy가 Let's Encrypt 인증서를 받으려면 두 포트가 열려 있어야 하고, 승격은 웹이 아니라 VM에서 회원 ID로만 하므로(5절) 남이 먼저 가입해도 관리자가 되지 않는다(R17).
 
 1. `deploy/.env`를 채우고 `pull` → `up -d` → 세 컨테이너 healthy, `https://<SITE_ADDRESS>` 인증서 확인
-2. 운영자용 초대 코드 **1개(1회용)만** 만든다: `deploy/admin.sh invite create "운영자" 1 1`
+2. (초대제를 켠 서버만, 4-2절) 운영자용 초대 코드 **1개(1회용)만** 만든다: `deploy/admin.sh invite create "운영자" 1 1`
 3. 그 코드로 웹에서 운영자 계정 가입 → `deploy/admin.sh show <ID>` → `deploy/admin.sh promote <ID>` (5절)
 4. 참가자 코드는 그 뒤에 만든다 (웹 `/admin/signup-invites` 또는 `admin.sh invite create`). 12-10: 참가자용 1개 최대 5명·7일(12/17까지)
 5. 한도 면제 `AI_LIMITS_EXEMPT_USER_IDS`(데모 1번 + 운영자) → `up -d`
@@ -93,11 +94,13 @@ GMS 키가 아직 없으면 `LLM_PROVIDER=mock`·`ALLOW_MOCK_LLM=true`로 먼저
 
 같은 IP에서 로그인 10회/분, 가입 5회/10분, 비밀번호 변경 5회/10분(WP-3)을 넘으면 429다. 발표장·교육장처럼 여러 사람이 공인 IP 하나를 같이 쓰면 `deploy/.env`의 `AUTH_LOGIN_LIMIT`·`AUTH_SIGNUP_LIMIT`·`AUTH_PASSWORD_LIMIT`를 올리고 `up -d` 한다 (예: 발표 당일 `AUTH_LOGIN_LIMIT=60`·`AUTH_SIGNUP_LIMIT=30`·`AUTH_REFRESH_LIMIT=300`, UC-1 S4). 토큰 갱신(`AUTH_REFRESH_LIMIT`, 기본 60회/분)은 페이지를 열 때마다 한 번씩 부르므로 30명이 한 IP면 금방 찬다. FE는 갱신 429에서 로그아웃하지 않고 한 번 다시 시도한다.
 
-분석·흐름 실행기 스레드는 `JOBS_EXECUTORS_ANALYSIS_THREADS`(기본 3)·`JOBS_EXECUTORS_FLOW_THREADS`(기본 4)로 바꾼다. 멈춘 작업 감시는 대기열에서 기다린 시간을 세지 않는다 (UC-1).
+실행기 스레드 수는 `deploy/.env`에서 바꾸고 `up -d` 한다: `JOBS_EXECUTORS_ANALYSIS_THREADS`(분석, 기본 3)·`JOBS_EXECUTORS_FLOW_THREADS`(실행 흐름·면접 질문, 4)·`JOBS_EXECUTORS_LEVEL_THREADS`(수준 전환, 2)·`JOBS_EXECUTORS_FILE_EXPLAIN_THREADS`(요청한 파일 설명, 2)·`JOBS_EXECUTORS_QUICK_THREADS`(면접 답 피드백·퀴즈 재생성, 2)·`JOBS_EXECUTORS_FULL_RUN_THREADS`(모든 파일 해설, 2). 들어갔는지는 `docker compose -f deploy/compose.yml exec backend printenv JOBS_EXECUTORS_LEVEL_THREADS`처럼 본다. 멈춘 작업 감시는 대기열에서 기다린 시간을 세지 않는다 (UC-1).
 
-## 4-2. 가입 초대 코드 (WP-3, 7.8절 34)
+## 4-2. 가입 (누구나, 초대 코드는 비상용)
 
-배포 서버는 초대 코드로만 가입받는다 (`SIGNUP_INVITE_REQUIRED=false`면 기동 거부). 코드는 원문을 만들 때 한 번만 보이고 DB에는 해시만 남는다. 첫 운영자도 회원이 없을 때 가입해야 하므로 VM에서 CLI로 만든다:
+12-23부터 **초대 코드 없이 누구나 가입한다** (`SIGNUP_INVITE_REQUIRED` 기본 `false`). 가입 남용이나 AI 비용이 걱정되면 `deploy/.env`에 `SIGNUP_INVITE_REQUIRED=true`를 넣고 `up -d` 하면 초대 코드가 있어야 가입할 수 있다. 비용은 회원마다 하루 분석 한도와 서버 전체 하루 토큰 예산(`LLM_DAILY_TOKEN_LIMIT`)이 막는다. 가입 속도 제한(4-1절 `AUTH_SIGNUP_LIMIT`)은 그대로라 발표장에서는 30 이상으로 올린다.
+
+아래는 초대제를 켰을 때만 쓴다. 코드는 원문을 만들 때 한 번만 보이고 DB에는 해시만 남는다:
 
 ```bash
 deploy/admin.sh invite create "운영자" 1 1          # 이름표, 최대 사용 수(1~500), 유효 일수(1~30). 원문 코드를 한 번 출력한다
@@ -109,7 +112,7 @@ deploy/admin.sh invite revoke 3                     # 초대 코드 3 취소
 
 ## 5. 관리자 승격·한도 면제 (R17·A10)
 
-배포 서버는 이메일로 승격하지 않는다 (`ADMIN_BOOTSTRAP_EMAIL`을 넣으면 기동 거부). 먼저 4-2의 초대 코드로 그 계정을 가입한 뒤 (첫 운영자는 3-1절 순서):
+배포 서버는 이메일로 승격하지 않는다 (`ADMIN_BOOTSTRAP_EMAIL`을 넣으면 기동 거부). 먼저 그 계정으로 가입한 뒤 (첫 운영자는 3-1절 순서):
 
 ```bash
 deploy/admin.sh show 3       # 회원 3의 id·닉네임·이메일·역할을 본다
@@ -127,11 +130,13 @@ deploy/backup.sh                      # ~/vibenote-backups/db-날짜.sql.gz, upl
 deploy/restore.sh ~/vibenote-backups/db-20261213-043000.sql.gz ~/vibenote-backups/uploads-20261213-043000.tar.gz
 ```
 
+- `backup.sh`·`restore.sh`·`preflight.sh`에 넘기는 상대 경로는 모두 **실행한 폴더 기준**이다
+
 - 하루 1회 crontab (`crontab -e`): `30 19 * * * /home/<사용자>/final/deploy/backup.sh >> /home/<사용자>/vibenote-backups/backup.log 2>&1`. **crontab은 VM 시계(UTC) 기준**이라 `30 19 * * *` = KST 다음 날 04:30이다 (`30 4`로 쓰면 KST 13:30에 돈다). 확인: `crontab -l`
 - **VM 밖으로 복사한다** (VM 디스크가 사라지면 VM 안 백업도 사라진다). 둘 중 하나:
   - 사람 PC에서: `gcloud compute scp --recurse <VM이름>:~/vibenote-backups ./vibenote-backups --zone <영역>` (시연 전날·발표 전날은 반드시)
   - GCS 버킷: VM 서비스 계정에 버킷 쓰기 권한을 주고 crontab에 `gsutil -m rsync ~/vibenote-backups gs://<버킷>/vibenote-backups`를 더한다
-- `restore.sh`는 `vibenote` DB를 **통째로 지우고** 백업으로 바꾼다 (백업 뒤 새 마이그레이션이 만든 테이블이 남으면 Flyway 기동이 실패하기 때문). 확인(`y`) 전에 지금 상태를 한 번 더 백업해 두면 안전하다. 같은 이미지(또는 더 새 이미지)로 띄운다: 새 이미지는 백업 뒤 마이그레이션을 다시 적용한다
+- `restore.sh`는 `vibenote` DB를 **통째로 지우고** 백업으로 바꾼다 (백업 뒤 새 마이그레이션이 만든 테이블이 남으면 Flyway 기동이 실패하기 때문). 지우기 전에 백업을 끝까지 읽어 잘린 파일·빈 파일·`uploads`를 잘못 넘긴 경우는 아무것도 바꾸지 않고 멈춘다. 넣는 도중의 실패(디스크 부족 등)는 막지 못하므로 확인(`y`) 전에 지금 상태를 한 번 더 백업해 둔다. 같은 이미지(또는 더 새 이미지)로 띄운다: 새 이미지는 백업 뒤 마이그레이션을 다시 적용한다
 - 복구 연습(AC30): 로컬 compose에서 `backup.sh` → `down -v` → `up -d` → `restore.sh` → 데이터가 돌아오는지 본다. 결과는 PR 본문 "배포 연습"에 적는다.
 
 ## 7. 함정 (12-10 시험 배포에서 겪은 것)
@@ -139,7 +144,7 @@ deploy/restore.sh ~/vibenote-backups/db-20261213-043000.sql.gz ~/vibenote-backup
 - **Windows PowerShell에서 SSH로 여러 줄 명령·stdin을 보내면** 줄바꿈(CRLF)·BOM·잘림이 생긴다. LF로 저장한 스크립트 파일을 `gcloud compute scp <파일> waycode:~ --zone asia-northeast3-c --tunnel-through-iap`로 올려 VM에서 `bash <파일>`로 실행하면 안정적이다
 - **GitHub 토큰은 만들 때 한 번만 보인다.** 터미널 글자를 드래그해 복사하면 클립보드를 덮어써서 여러 번 실패했다 → 토큰 화면의 복사 버튼으로 받아 바로 `deploy/.env`에 붙인다
 - **crontab은 UTC다** (6절). KST 04:30 = UTC 19:30 (전날)
-- clone 기본 브랜치 main에는 `deploy/`가 없다 → `git switch develop` (1절)
+- clone 기본 브랜치 main에는 제출 때 합치기 전까지 `deploy/`가 없다 → `git switch develop` (1절)
 
 ## 8. 남은 일 (사람, 체크리스트)
 
@@ -186,7 +191,8 @@ deploy/backup.sh                      # 끝에 나온 db-…sql.gz 이름을 태
 **되돌리는 기준**: backend가 5분 안에 healthy가 되지 않거나, 로그인·분석 결과·시연 장면 가운데 하나가 안 되고 30분 안에 고칠 수 없을 때.
 
 ```bash
-# 1) deploy/.env의 IMAGE_TAG를 적어 둔 옛 태그로 고친다
+# 1) deploy/.env의 IMAGE_TAG를 적어 둔 옛 태그로 고친다.
+#    옛 태그가 12-23 전 이미지(deploy-1221b까지)면 SIGNUP_INVITE_REQUIRED=true도 넣는다. 그 이미지는 이 값이 false면 뜨지 않는다
 # 2) backend 컨테이너만 옛 이미지로 바꾼다 (아직 정상으로 뜨지 않아도 된다)
 docker compose -f deploy/compose.yml pull
 docker compose -f deploy/compose.yml up -d --no-deps backend
@@ -199,7 +205,7 @@ deploy/preflight.sh
 
 - 순서를 바꾸지 않는다. 새 이미지가 떠 있는 채로 DB만 되돌리면 backend가 다시 뜨면서 새 구조로 또 바꾼다
 - 배포 뒤에 생긴 가입·분석·답은 사라진다. 되돌리기 전에 `deploy/backup.sh`를 한 번 더 해 두면 나중에 볼 수 있다. backend가 꺼져 있으면 업로드 단계에서 오류로 끝나지만 `db-…sql.gz`는 이미 만들어졌으니 그대로 진행한다
-- `git switch`로 옛 `deploy/` 파일까지 돌릴 필요는 없다. `deploy-1221b` 뒤 `compose.yml`은 환경변수 `SPEECH_MODEL` 한 줄만 늘어 그대로 둬도 된다
+- `git switch`로 옛 `deploy/` 파일까지 돌릴 필요는 없다. `deploy-1221b` 뒤 `compose.yml`에 는 것은 환경변수 값뿐이다. 그 가운데 `SIGNUP_INVITE_REQUIRED`(기본 false)는 옛 이미지가 거부하므로 1)처럼 `true`로 둔다. 새 버전으로 다시 올릴 때 이 줄을 지운다 (지우지 않으면 초대 코드가 있어야 가입된다)
 - 이 되돌리기 순서는 실제 서버에서 해 본 적이 없다. 시간이 되면 ⑦ 시연 PC에서 한 번 연습한다
 
 ### ① 새 태그로 배포
@@ -268,6 +274,8 @@ ID 세 곳(`SAMPLE_ANALYSIS_IDS`, `--fallback`, `--finale`)은 PR② "최종 배
 
 ### ⑤ 청중 초대 코드·노출 코드 취소·비밀번호
 
+> 12-23부터 누구나 가입하므로 청중 코드는 만들지 않는다 (초대제를 다시 켰을 때만, 4-2절). 남은 코드 취소와 비밀번호 교체는 그대로 한다.
+
 ```bash
 deploy/admin.sh invite list                              # 남은 참가자 코드(12/17 만료)·취소 여부
 deploy/admin.sh invite revoke <참가자 코드 ID>             # 아직 살아 있거나 원문이 노출된 코드
@@ -295,7 +303,7 @@ gcloud compute scp --recurse waycode:~/vibenote-backups ./vibenote-backups-1218 
 1. 시연 PC에 저장소 clone → `git switch develop`. Docker Desktop 실행
 2. `deploy/.env`: `SITE_ADDRESS=localhost`, `IMAGE_TAG=<VM과 같은 태그>`, `LLM_PROVIDER=mock`, `ALLOW_MOCK_LLM=true`, `SAMPLE_ANALYSIS_IDS=<①>,<②>`, `AI_LIMITS_EXEMPT_USER_IDS`는 VM과 같게, `DEMO_PASSWORD`는 12자 이상 아무 값(공개 값 아님), 나머지(`DB_PASSWORD`·`MYSQL_ROOT_PASSWORD`·`JWT_SECRET`·`GITHUB_TOKEN`)는 아무 무작위 값 (2절)
 3. `docker compose -f deploy/compose.yml pull` → `up -d` → 세 컨테이너 healthy
-4. Git Bash에서 **절대 경로로** `deploy/restore.sh /c/Users/<사용자>/vibenote-backups-1219/db-….sql.gz /c/Users/<사용자>/vibenote-backups-1219/uploads-….tar.gz` (⑥에서 받은 폴더) → 확인(`y`). `restore.sh`는 `deploy/`로 옮겨 간 뒤 파일을 찾으므로 `./…` 상대 경로는 찾지 못한다. 끝에 backend를 다시 띄울 때 데모 계정 비밀번호가 이 PC의 `DEMO_PASSWORD`로 다시 설정된다
+4. Git Bash에서 `deploy/restore.sh /c/Users/<사용자>/vibenote-backups-1219/db-….sql.gz /c/Users/<사용자>/vibenote-backups-1219/uploads-….tar.gz` (⑥에서 받은 폴더) → 확인(`y`). 끝에 backend를 다시 띄울 때 데모 계정 비밀번호가 이 PC의 `DEMO_PASSWORD`로 다시 설정된다
 5. 시크릿 창으로 `https://localhost` → 시연 계정 로그인 → 사전 분석 ①·②, 팀 "스터디메이트", 장면 5 자소서 기록이 보이는지. `deploy/preflight.sh /c/Users/<사용자>/vibenote-backups-1219`를 돌리면 대비 화면이라 LLM(mock), `GEMINI_API_KEY 없음`, `AUTH_*`(기본값 10/5/60이면) 항목의 ⚠️는 정상이고, 나머지(컨테이너·태그·사전 분석·시연 계정·팀·자소서·백업)는 ✅여야 한다
 
 결과는 PR② "최종 배포 기록"의 복구 연습 칸에 적는다.

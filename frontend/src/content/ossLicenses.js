@@ -40,12 +40,6 @@ export const OSS_LICENSES = [
     group: 'font',
   },
   {
-    name: '@fontsource/jua',
-    license: 'SIL Open Font License 1.1 (Jua, Copyright 2016 Woowahan Brothers)',
-    url: 'https://fonts.google.com/specimen/Jua',
-    group: 'font',
-  },
-  {
     name: '@fontsource/jetbrains-mono',
     license:
       'SIL Open Font License 1.1 (JetBrains Mono, Copyright 2020 The JetBrains Mono Project Authors)',
@@ -75,6 +69,18 @@ export const OSS_LICENSES = [
     name: 'MySQL Connector/J',
     license: 'GPL 2.0 with Universal FOSS Exception',
     url: 'https://github.com/mysql/mysql-connector-j',
+    group: 'backend',
+  },
+  {
+    name: 'Spring AI',
+    license: 'Apache License 2.0',
+    url: 'https://github.com/spring-projects/spring-ai',
+    group: 'backend',
+  },
+  {
+    name: 'JavaParser',
+    license: 'Apache License 2.0 또는 LGPL (선택)',
+    url: 'https://github.com/javaparser/javaparser',
     group: 'backend',
   },
   {

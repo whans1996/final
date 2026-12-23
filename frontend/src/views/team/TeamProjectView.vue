@@ -21,6 +21,7 @@ import { errorCode, errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseBadge from '@/components/common/BaseBadge.vue'
+import { SWITCH_CLASS } from '@/utils/switchClass'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
@@ -306,12 +307,12 @@ async function onOwnershipSaved() {
 </script>
 
 <template>
-  <section class="flex flex-col gap-6 py-8">
+  <section class="flex min-w-0 flex-col gap-4 pt-4 pb-8 sm:gap-5 sm:pt-5">
     <BackLink :to="`/teams/${teamId}`" data-action="back-to-team">팀으로</BackLink>
 
     <div
       v-if="notFound"
-      class="flex flex-wrap items-center gap-3 rounded-md border border-border bg-surface px-4 py-6"
+      class="flex flex-wrap items-center gap-3 rounded-md bg-surface p-5 sm:p-7"
       data-message="not-found"
     >
       <template v-if="notFound === 'TEAM_016'">
@@ -326,8 +327,10 @@ async function onOwnershipSaved() {
 
     <AsyncState v-else :loading="loading" :error="loadError" @retry="load()">
       <template v-if="project">
-        <header class="flex flex-col gap-2">
-          <h1 class="min-w-0 wrap-anywhere">{{ project.name }}</h1>
+        <header class="flex flex-col gap-1">
+          <h1 class="m-0 text-xl font-black sm:text-2xl min-w-0 wrap-anywhere">
+            {{ project.name }}
+          </h1>
           <a
             v-if="sourceLink"
             :href="sourceLink"
@@ -347,12 +350,14 @@ async function onOwnershipSaved() {
 
         <!-- FR-1h AC88 팀 화면 기본: 이름 없는 모듈 × 영역 히트맵 -->
         <section
-          class="flex flex-col gap-3"
+          class="flex min-w-0 flex-col gap-3 rounded-md bg-surface p-5 sm:p-7"
           data-section="heatmap"
           aria-labelledby="team-heatmap-title"
         >
-          <div class="flex flex-wrap items-center gap-2">
-            <h2 id="team-heatmap-title" class="m-0 text-lg">모듈 × 영역 팀 이해</h2>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <h2 id="team-heatmap-title" class="m-0 min-w-0 flex-1 text-lg font-bold">
+              모듈 × 영역 팀 이해
+            </h2>
             <BaseButton
               size="sm"
               variant="secondary"
@@ -369,206 +374,233 @@ async function onOwnershipSaved() {
           </p>
           <TeamHeatmap v-else-if="heatmap" :heatmap="heatmap" />
           <p v-else class="m-0 text-sm text-text-muted">불러오는 중</p>
-          <div v-if="radarOpen" id="team-my-radar" data-section="my-radar">
+          <div
+            v-if="radarOpen"
+            id="team-my-radar"
+            class="motion-drop rounded-md bg-surface-2 p-5"
+            data-section="my-radar"
+          >
             <p v-if="radarError" class="m-0 text-sm text-danger" role="alert">{{ radarError }}</p>
             <MyRadar v-else-if="radar" :radar="radar" />
             <p v-else class="m-0 text-sm text-text-muted">불러오는 중</p>
           </div>
         </section>
 
-        <section
-          v-if="weakestLayer"
-          class="flex flex-col gap-3 rounded-md border border-border bg-surface px-4 py-4"
-          data-section="weakest-layer"
-          aria-labelledby="weakest-layer-title"
+        <div
+          class="grid gap-4 sm:gap-5 lg:items-start"
+          :class="weakestLayer ? 'lg:grid-cols-2' : ''"
         >
-          <h2 id="weakest-layer-title" class="sr-only">가장 약한 층</h2>
-          <p class="m-0 text-lg font-semibold" data-role="weakest-line">
-            {{ layerLabel(weakestLayer.layer) }} 층을 설명할 수 있는 팀원이
-            {{ weakestLayer.count }}/{{ project.memberCount }}명
-          </p>
-          <p v-if="someHidden" class="m-0 text-sm text-text-muted" data-role="weakest-hidden">
-            결과를 공개하지 않은 팀원은 세지 않았어요
-          </p>
-          <div class="flex flex-wrap items-center gap-2">
-            <BaseButton size="sm" :to="askLink" data-action="ask-layer-owner">
-              담당자에게 묻기
-            </BaseButton>
-            <BaseButton
-              v-if="layerLink(weakestLayer.layer)"
-              size="sm"
-              variant="secondary"
-              :to="layerLink(weakestLayer.layer)"
-              data-action="open-weakest-layer"
-            >
-              내 분석에서 이 층 보기
-            </BaseButton>
-          </div>
-        </section>
-
-        <BaseCard data-section="my-status">
-          <div class="flex flex-col gap-3">
-            <h2 class="text-lg">내 상태</h2>
-            <div class="flex flex-col gap-1" data-section="participation">
-              <label class="inline-flex items-center gap-2 self-start font-semibold">
-                <input
-                  type="checkbox"
-                  role="switch"
-                  class="accent-primary"
-                  data-action="participation"
-                  :checked="participating"
-                  :disabled="connecting || leaving"
-                  @change="onParticipationChange"
-                />
-                <span>내 분석 연결</span>
-              </label>
-              <p class="m-0 text-sm text-text-muted">
-                {{
-                  participating
-                    ? '이 저장소의 내 최신 분석이 팀 이해도에 들어가요. 끄면 팀 화면에서 빠져요.'
-                    : '켜면 이 저장소의 내 최신 분석으로 팀 이해도에 참여해요.'
-                }}
-              </p>
-              <!-- WP-4 AC26: ZIP·다른 브랜치·폴더 분석은 팀 프로젝트에 연결되지 않는다 -->
-              <p class="m-0 text-sm text-text-muted" data-role="url-only">
-                저장소 주소로 분석한 것만 연결돼요
-              </p>
-              <p
-                v-if="participationError"
-                class="m-0 text-sm text-danger"
-                role="alert"
-                data-error="participation"
-              >
-                {{ participationError }}
-              </p>
-            </div>
-            <!-- FR-1h AC91 자세히 공유: 켠 사람만 팀원별 비교에 나온다 (기본 꺼짐) -->
-            <div class="flex flex-col gap-1" data-section="share-detail">
-              <label class="inline-flex items-center gap-2 self-start font-semibold">
-                <input
-                  type="checkbox"
-                  role="switch"
-                  class="accent-primary"
-                  data-action="share-detail"
-                  :checked="shareDetail"
-                  :disabled="shareSaving"
-                  @change="onShareDetailChange"
-                />
-                <span>자세히 공유</span>
-              </label>
-              <p class="m-0 text-sm text-text-muted">
-                {{
-                  shareDetail
-                    ? '팀원별 비교에 내 점수가 보여요. 끄면 팀 합계에만 들어가요.'
-                    : me?.shareLevel === 'HIDDEN'
-                      ? '켜면 팀원별 비교에 내 점수가 보여요. 지금은 숨김이라 팀 합계에도 들어가지 않아요.'
-                      : '켜면 팀원별 비교에 내 점수가 보여요. 지금은 팀 합계에만 들어가요.'
-                }}
-              </p>
-              <p v-if="shareError" class="m-0 text-sm text-danger" role="alert" data-error="share">
-                {{ shareError }}
-              </p>
-            </div>
-            <template v-if="!participating">
-              <p class="m-0" data-role="not-connected">
-                내 분석을 연결하지 않아 팀에 내 분석이 보이지 않아요. 아직 이 저장소를 분석하지
-                않았다면 먼저 분석해 주세요.
-              </p>
-              <BaseButton class="self-start" :to="analyzeLink" data-action="analyze">
-                내 수준으로 분석
+          <section
+            v-if="weakestLayer"
+            class="flex flex-col gap-3 rounded-md bg-surface-2 p-5 sm:p-7"
+            data-section="weakest-layer"
+            aria-labelledby="weakest-layer-title"
+          >
+            <h2 id="weakest-layer-title" class="sr-only">가장 약한 층</h2>
+            <p class="m-0 text-lg font-bold" data-role="weakest-line">
+              {{ layerLabel(weakestLayer.layer) }} 층을 설명할 수 있는 팀원이
+              {{ weakestLayer.count }}/{{ project.memberCount }}명
+            </p>
+            <p v-if="someHidden" class="m-0 text-sm text-text-muted" data-role="weakest-hidden">
+              결과를 공개하지 않은 팀원은 세지 않았어요
+            </p>
+            <div class="flex flex-wrap items-center gap-2">
+              <BaseButton size="sm" :to="askLink" data-action="ask-layer-owner">
+                담당자에게 묻기
               </BaseButton>
-            </template>
-            <template v-else-if="me?.analysis">
-              <div class="flex flex-wrap items-center gap-2">
-                <RouterLink
-                  :to="`/analyses/${me.analysis.analysisId}`"
-                  data-action="my-analysis"
-                  class="font-semibold"
-                >
-                  내 분석 · {{ levelLabel(me.analysis.level) }}
-                  <template v-if="me.analysis.versionNumber !== null">
-                    · v{{ me.analysis.versionNumber }}</template
-                  >
-                </RouterLink>
-                <BaseButton
-                  v-if="me.hasQuiz"
-                  size="sm"
-                  :to="`/analyses/${me.analysis.analysisId}/quiz`"
-                  data-action="solve-quiz"
-                >
-                  퀴즈 풀기
-                </BaseButton>
-                <BaseButton size="sm" variant="secondary" :to="analyzeLink" data-action="reanalyze">
-                  다시 분석
-                </BaseButton>
-              </div>
+              <BaseButton
+                v-if="layerLink(weakestLayer.layer)"
+                size="sm"
+                variant="secondary"
+                :to="layerLink(weakestLayer.layer)"
+                data-action="open-weakest-layer"
+              >
+                내 분석에서 이 층 보기
+              </BaseButton>
+            </div>
+          </section>
 
-              <div class="flex flex-col gap-2" data-section="ownership">
+          <BaseCard data-section="my-status">
+            <div class="flex flex-col gap-3">
+              <h2 class="m-0 text-lg font-bold">내 상태</h2>
+              <div class="flex flex-col gap-1" data-section="participation">
+                <label
+                  class="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-semibold"
+                >
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    class="order-last"
+                    :class="SWITCH_CLASS"
+                    data-action="participation"
+                    :checked="participating"
+                    :disabled="connecting || leaving"
+                    @change="onParticipationChange"
+                  />
+                  <span>내 분석 연결</span>
+                </label>
+                <p class="m-0 text-sm text-text-muted">
+                  {{
+                    participating
+                      ? '이 저장소의 내 최신 분석이 팀 이해도에 들어가요. 끄면 팀 화면에서 빠져요.'
+                      : '켜면 이 저장소의 내 최신 분석으로 팀 이해도에 참여해요.'
+                  }}
+                </p>
+                <!-- WP-4 AC26: ZIP·다른 브랜치·폴더 분석은 팀 프로젝트에 연결되지 않는다 -->
+                <p class="m-0 text-sm text-text-muted" data-role="url-only">
+                  저장소 주소로 분석한 것만 연결돼요
+                </p>
+                <p
+                  v-if="participationError"
+                  class="m-0 text-sm text-danger"
+                  role="alert"
+                  data-error="participation"
+                >
+                  {{ participationError }}
+                </p>
+              </div>
+              <!-- FR-1h AC91 자세히 공유: 켠 사람만 팀원별 비교에 나온다 (기본 꺼짐) -->
+              <div class="flex flex-col gap-1" data-section="share-detail">
+                <label
+                  class="flex min-h-11 cursor-pointer items-center justify-between gap-3 font-semibold"
+                >
+                  <input
+                    type="checkbox"
+                    role="switch"
+                    class="order-last"
+                    :class="SWITCH_CLASS"
+                    data-action="share-detail"
+                    :checked="shareDetail"
+                    :disabled="shareSaving"
+                    @change="onShareDetailChange"
+                  />
+                  <span>자세히 공유</span>
+                </label>
+                <p class="m-0 text-sm text-text-muted">
+                  {{
+                    shareDetail
+                      ? '팀원별 비교에 내 점수가 보여요. 끄면 팀 합계에만 들어가요.'
+                      : me?.shareLevel === 'HIDDEN'
+                        ? '켜면 팀원별 비교에 내 점수가 보여요. 지금은 숨김이라 팀 합계에도 들어가지 않아요.'
+                        : '켜면 팀원별 비교에 내 점수가 보여요. 지금은 팀 합계에만 들어가요.'
+                  }}
+                </p>
+                <p
+                  v-if="shareError"
+                  class="m-0 text-sm text-danger"
+                  role="alert"
+                  data-error="share"
+                >
+                  {{ shareError }}
+                </p>
+              </div>
+              <template v-if="!participating">
+                <p class="m-0" data-role="not-connected">
+                  내 분석을 연결하지 않아 팀에 내 분석이 보이지 않아요. 아직 이 저장소를 분석하지
+                  않았다면 먼저 분석해 주세요.
+                </p>
+                <BaseButton class="self-start" :to="analyzeLink" data-action="analyze">
+                  내 수준으로 분석
+                </BaseButton>
+              </template>
+              <template v-else-if="me?.analysis">
                 <div class="flex flex-wrap items-center gap-2">
-                  <h3 class="m-0 text-base">내 담당 폴더</h3>
-                  <BaseButton
-                    v-if="!picking"
-                    size="sm"
-                    variant="ghost"
-                    data-action="pick-ownership"
-                    @click="picking = true"
+                  <RouterLink
+                    :to="`/analyses/${me.analysis.analysisId}`"
+                    data-action="my-analysis"
+                    class="font-semibold"
                   >
-                    담당 폴더 고르기
+                    내 분석 · {{ levelLabel(me.analysis.level) }}
+                    <template v-if="me.analysis.versionNumber !== null">
+                      · v{{ me.analysis.versionNumber }}</template
+                    >
+                  </RouterLink>
+                  <BaseButton
+                    v-if="me.hasQuiz"
+                    size="sm"
+                    variant="secondary"
+                    :to="`/analyses/${me.analysis.analysisId}/quiz`"
+                    data-action="solve-quiz"
+                  >
+                    퀴즈 풀기
+                  </BaseButton>
+                  <BaseButton
+                    size="sm"
+                    variant="secondary"
+                    :to="analyzeLink"
+                    data-action="reanalyze"
+                  >
+                    다시 분석
                   </BaseButton>
                 </div>
-                <ul
-                  v-if="me.ownedPaths.length > 0 && !picking"
-                  class="m-0 flex list-none flex-wrap gap-2 ps-0"
-                  data-role="owned-paths"
-                >
-                  <li
-                    v-for="path in me.ownedPaths"
-                    :key="path"
-                    class="flex flex-wrap items-center gap-2"
-                    :data-owned-path="path"
+
+                <div class="flex flex-col gap-2" data-section="ownership">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h3 class="m-0 text-base">내 담당 폴더</h3>
+                    <BaseButton
+                      v-if="!picking"
+                      size="sm"
+                      variant="ghost"
+                      data-action="pick-ownership"
+                      @click="picking = true"
+                    >
+                      담당 폴더 고르기
+                    </BaseButton>
+                  </div>
+                  <ul
+                    v-if="me.ownedPaths.length > 0 && !picking"
+                    class="m-0 flex list-none flex-wrap gap-2 ps-0"
+                    data-role="owned-paths"
                   >
-                    <span
-                      class="rounded-sm bg-code-bg px-2 py-0.5 font-mono text-sm text-code-text wrap-anywhere"
-                      >{{ path }}/</span
+                    <li
+                      v-for="path in me.ownedPaths"
+                      :key="path"
+                      class="flex flex-wrap items-center gap-2"
+                      :data-owned-path="path"
                     >
-                    <!-- WP-10 T7 AC14: 담당으로 고른 뒤 다시 분석해 기준 분석에 없어진 폴더 -->
-                    <BaseBadge
-                      v-if="(me.missingPaths ?? []).includes(path)"
-                      tone="warning"
-                      data-role="missing-path"
-                      >지금 분석에 없는 폴더예요</BaseBadge
-                    >
-                  </li>
-                </ul>
-                <p
-                  v-else-if="!picking"
-                  class="m-0 text-sm text-text-muted"
-                  data-role="no-owned-paths"
-                >
-                  담당 폴더를 고르면 내가 만든 부분과 안 만든 부분의 정답률을 나눠 볼 수 있어요.
+                      <span
+                        class="rounded-full bg-field px-3 py-1 font-mono text-sm text-text wrap-anywhere"
+                        >{{ path }}/</span
+                      >
+                      <!-- WP-10 T7 AC14: 담당으로 고른 뒤 다시 분석해 기준 분석에 없어진 폴더 -->
+                      <BaseBadge
+                        v-if="(me.missingPaths ?? []).includes(path)"
+                        tone="warning"
+                        data-role="missing-path"
+                        >지금 분석에 없는 폴더예요</BaseBadge
+                      >
+                    </li>
+                  </ul>
+                  <p
+                    v-else-if="!picking"
+                    class="m-0 text-sm text-text-muted"
+                    data-role="no-owned-paths"
+                  >
+                    담당 폴더를 고르면 내가 만든 부분과 안 만든 부분의 정답률을 나눠 볼 수 있어요.
+                  </p>
+                  <OwnershipPicker
+                    v-if="picking"
+                    :team-id="teamId"
+                    :project-id="projectId"
+                    :analysis-id="me.analysis.analysisId"
+                    :paths="me.ownedPaths"
+                    @saved="onOwnershipSaved"
+                    @cancel="picking = false"
+                  />
+                </div>
+              </template>
+              <template v-else>
+                <p class="m-0" data-role="not-analyzed">아직 이 저장소를 분석하지 않았어요.</p>
+                <p class="m-0 text-sm text-text-muted" data-role="ownership-hint">
+                  분석을 마친 뒤 담당 폴더를 고를 수 있어요.
                 </p>
-                <OwnershipPicker
-                  v-if="picking"
-                  :team-id="teamId"
-                  :project-id="projectId"
-                  :analysis-id="me.analysis.analysisId"
-                  :paths="me.ownedPaths"
-                  @saved="onOwnershipSaved"
-                  @cancel="picking = false"
-                />
-              </div>
-            </template>
-            <template v-else>
-              <p class="m-0" data-role="not-analyzed">아직 이 저장소를 분석하지 않았어요.</p>
-              <p class="m-0 text-sm text-text-muted" data-role="ownership-hint">
-                분석을 마친 뒤 담당 폴더를 고를 수 있어요.
-              </p>
-              <BaseButton class="self-start" :to="analyzeLink" data-action="analyze">
-                내 수준으로 분석
-              </BaseButton>
-            </template>
-          </div>
-        </BaseCard>
+                <BaseButton class="self-start" :to="analyzeLink" data-action="analyze">
+                  내 수준으로 분석
+                </BaseButton>
+              </template>
+            </div>
+          </BaseCard>
+        </div>
 
         <ConfirmDialog
           v-model:open="connectOpen"
@@ -583,17 +615,20 @@ async function onOwnershipSaved() {
           </p>
         </ConfirmDialog>
 
-        <details class="group flex flex-col" data-section="all-tables">
+        <details
+          class="group flex flex-col rounded-md bg-surface px-5 py-3 sm:px-7"
+          data-section="all-tables"
+        >
           <summary
-            class="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 self-start rounded-sm py-1 text-sm font-semibold text-text hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary sm:min-h-0 [&::-webkit-details-marker]:hidden"
+            class="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 self-start rounded-sm py-1 font-semibold text-text hover:underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden"
           >
             <span aria-hidden="true" class="font-mono group-open:hidden">▸</span>
             <span aria-hidden="true" class="hidden font-mono group-open:inline">▾</span>
             전체 표 보기
           </summary>
-          <div class="flex flex-col gap-6 pt-3">
+          <div class="motion-drop flex flex-col gap-6 pt-3 pb-3">
             <section class="flex flex-col gap-3" data-section="layers">
-              <h2 class="text-lg">레이어별 이해도</h2>
+              <h2 class="m-0 text-lg font-bold">레이어별 이해도</h2>
               <p
                 v-if="project.totalsHidden"
                 class="m-0 text-sm text-text-muted"
@@ -603,7 +638,7 @@ async function onOwnershipSaved() {
               </p>
               <p
                 v-else-if="project.modules.length === 0"
-                class="m-0 rounded-md border border-dashed border-border px-4 py-5 text-center text-sm text-text-muted"
+                class="m-0 rounded-[22px] bg-field px-5 py-4 text-text-muted"
                 data-role="no-solves"
               >
                 <template v-if="layers.length > 0">
@@ -623,7 +658,9 @@ async function onOwnershipSaved() {
               />
               <!-- 본인 행은 팀 합계와 관계없이 보인다 (WP-1 AC13) -->
               <template v-if="layers.length > 0">
-                <h2 class="mt-2 text-lg">멤버별 (자세히 공유한 사람만 점수가 보여요)</h2>
+                <h2 class="mt-2 mb-0 text-lg font-bold">
+                  멤버별 (자세히 공유한 사람만 점수가 보여요)
+                </h2>
                 <TeamProjectMembersTable
                   :layers="layers"
                   :members="project.members"
@@ -638,7 +675,7 @@ async function onOwnershipSaved() {
               class="flex flex-col gap-3"
               data-section="ncs-units"
             >
-              <h2 class="text-lg">능력단위별 이해도</h2>
+              <h2 class="m-0 text-lg font-bold">능력단위별 이해도</h2>
               <NcsUnderstandingBars :units="project.ncsUnits" />
             </section>
           </div>

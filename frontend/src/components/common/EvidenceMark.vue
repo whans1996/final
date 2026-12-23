@@ -18,6 +18,8 @@ import { computed } from 'vue'
 const props = defineProps({
   kind: { type: String, required: true, validator: (v) => v in EVIDENCE_KINDS },
   label: { type: String, default: '' },
+  /** 잉크 코드 상자 위 */
+  onNight: { type: Boolean, default: false },
 })
 
 const def = computed(() => EVIDENCE_KINDS[props.kind])
@@ -26,9 +28,9 @@ const def = computed(() => EVIDENCE_KINDS[props.kind])
 <template>
   <span
     :data-kind="kind"
-    class="inline-flex items-baseline gap-1 rounded-sm border px-1.5 text-sm whitespace-nowrap"
+    class="inline-flex items-baseline gap-1 rounded-full border px-2 py-0.5 leading-snug text-sm whitespace-nowrap"
     data-shape="badge"
-    :class="def.ink ? 'text-text' : 'text-text-muted'"
+    :class="onNight ? 'text-night-text' : def.ink ? 'text-text' : 'text-text-muted'"
   >
     <span data-mark aria-hidden="true" class="font-mono">{{ def.mark }}</span>
     <span data-label>{{ label || def.label }}</span>

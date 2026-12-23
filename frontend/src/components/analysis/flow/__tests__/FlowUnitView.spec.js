@@ -51,6 +51,7 @@ async function follow(wrapper) {
 beforeEach(() => {
   vi.resetAllMocks()
   sessionStorage.clear()
+  localStorage.clear()
   analysesApi.fetchFlowUnit.mockResolvedValue(flowUnit())
   analysesApi.fetchAnalysisFile.mockResolvedValue({ id: 310, content: 'a\nb\nc\nd' })
   analysesApi.markFlowUnitRead.mockResolvedValue({ read: true })
@@ -67,12 +68,14 @@ describe('FlowUnitView 진행 표시 (UX-8 AC28)', () => {
 
     const steps = wrapper.findAll('[data-flow-stage]')
     expect(steps.map((s) => s.text().replace(/\s+/g, ' '))).toEqual([
-      '1. 읽기 (끝남)',
-      '2. 확인 지금',
-      '3. 내 말로',
-      '4. 면접',
+      '읽기 (끝남)',
+      '확인',
+      '내 말로',
+      '면접',
     ])
-    expect(wrapper.get('[aria-current="step"]').attributes('data-flow-stage')).toBe('check')
+    expect(
+      wrapper.get('[data-flow-stage][aria-current="step"]').attributes('data-flow-stage'),
+    ).toBe('check')
     // 지금 단계 내용 하나만
     expect(wrapper.findAll('[data-stage-panel]')).toHaveLength(1)
     await steps[3].trigger('click')
@@ -81,33 +84,35 @@ describe('FlowUnitView 진행 표시 (UX-8 AC28)', () => {
 })
 
 describe('FlowUnitView 읽기 (UX-8 AC29·AC34)', () => {
-  it('AS-1 AC4 엔티티 단계는 작은 지도에서 데이터 줄을 짚고 테이블 이름을 보인다', async () => {
+  it('AS-1 AC4 엔티티 단계는 흐름의 길에서 데이터 층을 짚고 테이블 이름을 보인다', async () => {
     const unit = flowUnit()
     unit.steps[0] = { ...unit.steps[0], layer: 'domain', table: { name: 'posts' } }
     analysesApi.fetchFlowUnit.mockResolvedValue(unit)
     const wrapper = await mountUnit({ stage: 'read' })
 
     expect(
-      wrapper
-        .get('[data-role="flow-mini-map"] [aria-current="step"]')
-        .attributes('data-mini-layer'),
+      wrapper.get('[data-role="flow-rail"] [aria-current="step"]').attributes('data-layer'),
     ).toBe('db')
     expect(wrapper.get('[data-read-step] [data-role="entity-table"]').text()).toContain(
       '테이블 posts',
     )
   })
 
-  it('AC29 단계를 하나씩: 순서도·파일:줄 코드·문장·왜?, 다음으로 넘기고 마지막에 "다 읽었어요"가 읽음을 남긴 뒤 확인으로 간다', async () => {
+  it('AC29 단계를 하나씩: 흐름의 길·파일:줄 코드·문장·왜?(눌러 연다), 다음으로 넘기고 마지막에 "다 읽었어요"가 읽음을 남긴 뒤 확인으로 간다', async () => {
     const wrapper = await mountUnit({ stage: 'read' })
 
     const read = wrapper.get('[data-section="flow-read"]')
-    expect(read.find('[data-role="flow-sequence"]').exists()).toBe(true)
-    // FR-1d AC52: 순서도 위 작은 지도가 첫 단계(화면) 층을 지금으로 짚는다
-    expect(
-      read.get('[data-role="flow-mini-map"] [aria-current="step"]').attributes('data-mini-layer'),
-    ).toBe('fe')
+    // FR-1d AC52 → UX-17: 흐름의 길이 첫 단계(화면) 층을 지금으로 짚고, 안 연 왜?는 물음표로 말려 있다
+    const now = wrapper.get('[data-role="flow-rail"] [aria-current="step"]')
+    expect(now.attributes('data-layer')).toBe('fe')
+    expect(now.attributes('data-puzzled')).toBe('true')
     expect(read.get('[data-read-step]').attributes('data-read-step')).toBe('1')
     expect(read.get('[data-field="sentence"]').text()).toContain('addTodo()')
+    expect(read.find('[data-field="why"]').exists()).toBe(false)
+    await read.get('[data-action="open-why"]').trigger('click')
+    expect(
+      wrapper.get('[data-role="flow-rail"] [aria-current="step"]').attributes('data-puzzled'),
+    ).toBeUndefined()
     // FR-1d AC45: 왜? 줄 끝에 "AI 설명" 표시가 붙는다
     expect(read.get('[data-field="why"]').text()).toContain(
       '왜? 화면에서 받은 입력을 서버로 넘기는 시작점이에요.',
@@ -173,13 +178,13 @@ describe('FlowUnitView 읽기 (UX-8 AC29·AC34)', () => {
 })
 
 describe('FlowUnitView 따라가기 스텝퍼 (FR-1d AC42·AC45)', () => {
-  it('AC42 지금 단계의 코드 줄과 순서도 노드가 같은 길 색(way)이고, ←/→ 키로 넘긴다', async () => {
+  it('AC42 지금 단계의 코드 줄과 흐름의 길 역이 같은 길 색(way)이고, ←/→ 키로 넘긴다', async () => {
     const wrapper = await mountUnit({ stage: 'read' }, { attachTo: document.body })
 
-    const current = wrapper.get('[data-role="flow-sequence"] [aria-current="step"]')
-    expect(current.find('[data-trace="node"]').classes()).toContain('stroke-way')
+    const current = wrapper.get('[data-role="flow-rail"] [aria-current="step"]')
+    expect(current.find('.bg-way').exists()).toBe(true)
     const line = wrapper.get('[data-role="step-code"] [data-highlighted="true"]')
-    expect(line.classes()).toContain('border-way')
+    expect(line.classes()).toContain('shadow-[inset_4px_0_0_var(--vn-way)]')
 
     document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
     expect(await follow(wrapper)).toEqual({ stage: 'read', step: 2, replace: true })
@@ -204,6 +209,7 @@ describe('FlowUnitView 따라가기 스텝퍼 (FR-1d AC42·AC45)', () => {
     const read = wrapper.get('[data-section="flow-read"]')
     expect(read.get('[data-field="step-where"] [data-fact]').attributes('data-fact')).toBe('code')
     expect(read.get('[data-field="sentence"] [data-fact]').attributes('data-fact')).toBe('ai')
+    await read.get('[data-action="open-why"]').trigger('click')
     expect(read.get('[data-field="why"] [data-fact]').attributes('data-fact')).toBe('ai')
   })
 })
@@ -372,9 +378,7 @@ describe('FlowUnitView 내 말로 (UX-8 AC31)', () => {
     const wrapper = await mountUnit({ stage: 'explain' })
 
     const form = wrapper.get('[data-form="flow-explain"]')
-    expect(form.get('label').text()).toBe(
-      '요청이 어디로 들어와서 어디를 거쳐 무엇을 돌려주는지 써 보세요',
-    )
+    expect(form.get('label').text()).toBe('요청이 들어와서 돌아갈 때까지, 내 말로 써 보세요')
     await form.get('textarea').setValue(doneItem(true).text)
     await form.trigger('submit')
     await flushPromises()
@@ -389,11 +393,13 @@ describe('FlowUnitView 내 말로 (UX-8 AC31)', () => {
     const result = wrapper.get('[data-section="flow-explain-result"]')
     expect(result.get('[data-badge="explained"]').text()).toBe('설명할 수 있음')
     expect(result.get('[data-mark="CORRECT"]').exists()).toBe(true)
-    // stepOrder는 "N단계" 칩, 누르면 그 단계 읽기
-    expect(result.get('[data-verdict="MISSING"]').text()).toContain('3단계 · 빠짐')
+    // stepOrder는 "N단계", 누르면 그 단계 읽기. 빠진 점은 빠진 것 묶음에 든다 (UX-17 시안 S-Proof)
+    const missing = result.get('[data-verdict="MISSING"]')
+    expect(missing.text()).toContain('3단계')
+    expect(missing.element.closest('[data-group]').querySelector('h3').textContent).toMatch(/빠/)
     await result.get('[data-verdict="CORRECT"] button').trigger('click')
     expect(wrapper.emitted('navigate').at(-1)[0]).toEqual({ stage: 'read', step: 2 })
-    await result.get('[data-action="explain-next"]').trigger('click')
+    await wrapper.get('[data-action="explain-next"]').trigger('click')
     expect(wrapper.emitted('navigate').at(-1)[0].stage).toBe('interview')
   })
 
@@ -531,13 +537,12 @@ describe('FlowUnitView 흐름 완료 축하 (FR-1d AC51)', () => {
     return wrapper
   }
 
-  it('AC51 설명이 통과한 그때 축하(길잡이 점프·별 퍼짐 + 글)를 한 번 보인다', async () => {
+  it('AC51 설명이 통과한 그때 축하(물음표가 길로 펴짐 + 글)를 한 번 보인다', async () => {
     const wrapper = await passOnce()
     const party = wrapper.get('[data-role="flow-celebration"]')
     expect(party.attributes('role')).toBe('status')
     expect(party.text()).toContain('이 흐름을 내 말로 설명할 수 있어요')
     expect(party.attributes('data-motion')).toBe('on')
-    expect(party.findAll('[data-part="star"]')).toHaveLength(6)
   })
 
   it('AC51 모션 끄기면 움직임 없이 글로만 축하한다', async () => {
@@ -545,7 +550,6 @@ describe('FlowUnitView 흐름 완료 축하 (FR-1d AC51)', () => {
     const wrapper = await passOnce()
     const party = wrapper.get('[data-role="flow-celebration"]')
     expect(party.attributes('data-motion')).toBe('off')
-    expect(party.findAll('[data-part="star"]')).toHaveLength(0)
     expect(party.text()).toContain('이 흐름을 내 말로 설명할 수 있어요')
   })
 
@@ -631,5 +635,114 @@ describe('FlowUnitView 비주인 (UX-8 AC33)', () => {
 
     expect(wrapper.find('[data-action="read-done"]').exists()).toBe(false)
     expect(analysesApi.markFlowUnitRead).not.toHaveBeenCalled()
+  })
+})
+
+describe('FlowUnitView 화면 점검 1·12·13', () => {
+  const graded = (rows) => ({
+    score: rows.filter((r) => r[1]).length,
+    total: rows.length,
+    results: rows.map(([questionId, correct]) => ({
+      questionId,
+      correct,
+      selectedIndex: 0,
+      answerIndex: correct ? 0 : 1,
+      choices: [],
+    })),
+  })
+  async function answer(wrapper) {
+    await wrapper.get('[data-choice="0"] input').setValue(true)
+    await wrapper.get('[data-action="one-next"]').trigger('click')
+    await flushPromises()
+  }
+
+  it('점검13 틀린 뒤 다시 풀기를 누르면 지난 채점 표시를 비운다', async () => {
+    quizzesApi.submitQuizAttempt.mockResolvedValue(
+      graded([
+        [901, true],
+        [903, false],
+      ]),
+    )
+    const wrapper = await mountUnit({ stage: 'check' })
+    await answer(wrapper)
+    await answer(wrapper)
+    expect(wrapper.find('[data-role="check-wrong"]').exists()).toBe(true)
+    await wrapper.get('[data-action="one-next"]').trigger('click')
+    await wrapper.get('[data-action="one-next"]').trigger('click')
+    await wrapper.get('[data-action="retry-wrong"]').trigger('click')
+    expect(wrapper.find('[data-role="check-wrong"]').exists()).toBe(false)
+    expect(wrapper.find('[data-action="check-next"]').exists()).toBe(false)
+  })
+
+  it('점검13 모두 맞힌 뒤 처음부터 다시 풀면 다음으로 가는 버튼도 거둔다', async () => {
+    quizzesApi.submitQuizAttempt.mockResolvedValue(
+      graded([
+        [901, true],
+        [903, true],
+      ]),
+    )
+    const wrapper = await mountUnit({ stage: 'check' })
+    await answer(wrapper)
+    await answer(wrapper)
+    expect(wrapper.find('[data-action="check-next"]').exists()).toBe(true)
+    await wrapper.get('[data-action="one-next"]').trigger('click')
+    await wrapper.get('[data-action="one-next"]').trigger('click')
+    await wrapper.get('[data-action="retry-all"]').trigger('click')
+    expect(wrapper.find('[data-action="check-next"]').exists()).toBe(false)
+  })
+
+  it('점검1 푸는 사이 확인 문항이 바뀌어 QUIZ_400이면 흐름을 다시 받아 고른 답을 두고 이어 푼다', async () => {
+    const unit = flowUnit()
+    const last = unit.checks.questions.find((q) => q.id === 903)
+    const changed = flowUnit({
+      checks: { ...unit.checks, questions: [last, { ...last, id: 905 }] },
+    })
+    analysesApi.fetchFlowUnit.mockResolvedValueOnce(unit).mockResolvedValue(changed)
+    quizzesApi.submitQuizAttempt.mockRejectedValue(
+      Object.assign(new Error('400'), { response: { status: 400, data: { code: 'QUIZ_400' } } }),
+    )
+    const wrapper = await mountUnit({ stage: 'check' })
+    await answer(wrapper)
+    await answer(wrapper)
+
+    expect(analysesApi.fetchFlowUnit).toHaveBeenCalledTimes(2)
+    expect(wrapper.get('[data-section="quiz-one"] [role="alert"]').text()).toContain(
+      '고른 답은 그대로',
+    )
+    expect(wrapper.get('[data-message="one-progress"]').text()).toContain('2 / 2')
+  })
+
+  it('점검12 면접 질문을 못 받으면 다시 시도로 다시 받는다', async () => {
+    interviewsApi.fetchInterview.mockRejectedValueOnce(new Error('network'))
+    const wrapper = await mountUnit({ stage: 'interview' })
+    await wrapper.get('[data-action="retry-flow-interview"]').trigger('click')
+    await flushPromises()
+    expect(interviewsApi.fetchInterview).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-action="retry-flow-interview"]').exists()).toBe(false)
+  })
+
+  it('리뷰14 첨삭을 기다리다 5번 이어서 실패하면 멈추고 오류와 "다시 확인"을 보인다', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    analysesApi.fetchFlowSelfExplanations
+      .mockResolvedValueOnce({ items: [] })
+      .mockRejectedValue(new Error('network'))
+    analysesApi.requestFlowSelfExplanation.mockResolvedValue({ id: 931, status: 'PENDING' })
+    const wrapper = await mountUnit({ stage: 'explain' })
+    await wrapper
+      .get('[data-form="flow-explain"] textarea')
+      .setValue('요청이 컨트롤러로 들어와 서비스가 검사하고 매퍼로 저장한 뒤 응답을 돌려준다.')
+    await wrapper.get('[data-form="flow-explain"]').trigger('submit')
+    await flushPromises()
+    expect(wrapper.find('[data-action="recheck"]').exists()).toBe(false)
+    await vi.advanceTimersByTimeAsync(60_000)
+    await flushPromises()
+
+    expect(analysesApi.fetchFlowSelfExplanations).toHaveBeenCalledTimes(1 + 5)
+    expect(wrapper.get('[data-section="flow-explain"] [role="alert"]').text()).not.toBe('')
+    analysesApi.fetchFlowSelfExplanations.mockResolvedValue({ items: [doneItem(true)] })
+    await wrapper.get('[data-action="recheck"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-action="recheck"]').exists()).toBe(false)
+    expect(wrapper.find('[data-section="flow-explain-result"]').exists()).toBe(true)
   })
 })

@@ -3,6 +3,7 @@ package com.vibenote.team;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.headerDoesNotExist;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
@@ -15,6 +16,8 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
@@ -33,11 +36,15 @@ class GitHubAuthorFetcherTest {
             new GitHubAuthorFetcher(builder, props(), clock, false);
 
     private static FetchProperties props() {
+        return props(null);
+    }
+
+    private static FetchProperties props(String githubToken) {
         return new FetchProperties(
                 BASE,
                 "https://gitlab.test/api/v4",
                 List.of("api.github.test"),
-                null,
+                githubToken,
                 DataSize.ofMegabytes(200),
                 Duration.ofSeconds(5),
                 Duration.ofSeconds(60),
@@ -52,6 +59,7 @@ class GitHubAuthorFetcherTest {
                                 BASE
                                         + "/repos/demo/app/commits?path=src%2Fa%2FA.java&per_page=100"))
                 .andExpect(header("Accept", "application/vnd.github+json"))
+                .andExpect(headerDoesNotExist("Authorization"))
                 .andRespond(
                         withSuccess(
                                 "[{\"author\":{\"login\":\"kim\"}},{\"author\":{\"login\":\"lee\"}},"
@@ -131,6 +139,72 @@ class GitHubAuthorFetcherTest {
         fetcher.reserve(GitHubAuthorFetcher.HOURLY_LIMIT - 2);
         assertThatThrownBy(() -> fetcher.reserve(1))
                 .isInstanceOf(GitHubAuthorFetcher.AuthorFetchException.class);
+    }
+
+    // ── 서버에 GitHub 토큰이 있을 때 (강사 리뷰 10번) ──
+
+    private static final String TOKEN = "test-github-token-SECRET";
+
+    private GitHubAuthorFetcher withToken() {
+        return new GitHubAuthorFetcher(builder, props(TOKEN), clock, false);
+    }
+
+    private void expectRepo(String json) {
+        server.expect(requestTo(BASE + "/repos/demo/app"))
+                .andExpect(header("Authorization", "Bearer " + TOKEN))
+                .andRespond(withSuccess(json, MediaType.APPLICATION_JSON));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{\"visibility\":\"public\",\"private\":false}", "{\"private\":false}"})
+    void 토큰이_있으면_공개_저장소인지_확인한_뒤_토큰을_붙여_커밋을_부른다(String repo) {
+        expectRepo(repo);
+        server.expect(requestTo(BASE + "/repos/demo/app/commits?path=A&per_page=100"))
+                .andExpect(header("Authorization", "Bearer " + TOKEN))
+                .andRespond(
+                        withSuccess(
+                                "[{\"author\":{\"login\":\"kim\"}}]", MediaType.APPLICATION_JSON));
+
+        assertThat(withToken().fetch("demo/app", List.of("A")))
+                .containsExactly(Map.entry("A", Map.of("kim", 1)));
+        server.verify();
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "{\"visibility\":\"private\",\"private\":true}",
+                "{\"visibility\":\"internal\",\"private\":false}",
+                "{\"private\":true}",
+                "{}",
+                "not json"
+            })
+    void 토큰이_있어도_공개_저장소가_아니면_커밋을_부르지_않고_실패한다(String repo) {
+        expectRepo(repo);
+        GitHubAuthorFetcher fetcher = withToken();
+
+        // 커밋 주소는 기대에 없으므로 부르면 MockRestServiceServer가 AssertionError를 낸다
+        assertThatThrownBy(() -> fetcher.fetch("demo/app", List.of("A", "B")))
+                .isInstanceOf(GitHubAuthorFetcher.AuthorFetchException.class)
+                .hasMessageNotContaining(TOKEN);
+        server.verify();
+
+        // 3회(공개 확인 + 파일 2)를 미리 셌지만 부른 것은 공개 확인 1회다
+        fetcher.reserve(GitHubAuthorFetcher.TOKEN_HOURLY_LIMIT - 1);
+        assertThatThrownBy(() -> fetcher.reserve(1))
+                .isInstanceOf(GitHubAuthorFetcher.AuthorFetchException.class);
+    }
+
+    @Test
+    void 토큰이_있으면_시간당_한도가_60회가_아니라_토큰_몫이고_공개_확인도_센다() {
+        GitHubAuthorFetcher fetcher = withToken();
+        // 파일 1개 = 공개 확인 1 + 커밋 1. 1회만 남으면 부르기 전에 실패한다
+        fetcher.reserve(GitHubAuthorFetcher.TOKEN_HOURLY_LIMIT - 1);
+
+        assertThatThrownBy(() -> fetcher.fetch("demo/app", List.of("A")))
+                .isInstanceOf(GitHubAuthorFetcher.AuthorFetchException.class)
+                .hasMessageContaining(String.valueOf(GitHubAuthorFetcher.TOKEN_HOURLY_LIMIT));
+        server.verify(); // 한 번도 부르지 않았다
     }
 
     /** 앞으로만 가는 테스트 시계. */

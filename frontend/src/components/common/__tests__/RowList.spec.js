@@ -15,7 +15,7 @@ const row = (wrapper) => wrapper.find('[data-row]')
 
 // WP-12a AC1: 선으로 나눈 행 목록
 describe('RowList·RowItem (WP-12a AC1)', () => {
-  it('AC1 행은 아래 1px 선으로만 나뉘고 반경·그림자가 없다', () => {
+  it('AC1 행은 아래 1px 선으로만 나뉘고 그림자가 없다 (UX-17: 올림·고름 바탕만 둥글다)', () => {
     const list = mount(RowList, {
       slots: { default: () => [h(RowItem, () => '하나'), h(RowItem, () => '둘')] },
     })
@@ -25,7 +25,7 @@ describe('RowList·RowItem (WP-12a AC1)', () => {
     for (const li of items) {
       expect(li.classes()).toEqual(expect.arrayContaining(['border-b', 'border-border']))
       const all = [...li.classes(), ...li.find('[data-row]').classes()]
-      expect(all.filter((c) => /(?:^|:)(?:rounded|shadow)/.test(c))).toEqual([])
+      expect(all.filter((c) => /(?:^|:)shadow/.test(c))).toEqual([])
     }
   })
 
@@ -55,17 +55,13 @@ describe('RowList·RowItem (WP-12a AC1)', () => {
     expect(link.props('to')).toBe('/community/1')
   })
 
-  it('AC1 selected는 왼쪽 3px 잉크 줄·굵게·aria-current="true"다 (선택 안 된 행은 투명 줄로 자리만)', () => {
+  it('AC1 selected는 연한 파랑 바탕·굵게·aria-current="true"다 (UX-17: 왼쪽 줄 없음)', () => {
     const on = mountItem({ as: 'button', selected: true })
     const off = mountItem({ as: 'button' })
     expect(row(on).attributes('aria-current')).toBe('true')
-    expect(row(on).classes()).toEqual(
-      expect.arrayContaining(['border-l-[3px]', 'border-l-text', 'font-bold', 'bg-primary-soft']),
-    )
+    expect(row(on).classes()).toEqual(expect.arrayContaining(['font-bold', 'bg-primary-soft']))
     expect(row(off).attributes('aria-current')).toBeUndefined()
-    expect(row(off).classes()).toEqual(
-      expect.arrayContaining(['border-l-[3px]', 'border-l-transparent']),
-    )
+    expect(row(off).classes()).not.toContain('bg-primary-soft')
   })
 
   it('AC1 disabled는 글자 40%와 disabledReason 한 줄이고 클릭·이동하지 않는다', async () => {
@@ -136,12 +132,12 @@ describe('RowList 상태 (WP-12a AC2)', () => {
     expect(mountList({ loading: true, error: 'x', empty: true }).text()).toBe('불러오는 중')
     expect(mountList({ error: 'x', empty: true }).find('[role="alert"]').exists()).toBe(true)
   })
-  it('UX-9 framed면 목록을 흰 틀(테두리·그림자) 안에 넣고, 기본은 틀이 없다', () => {
+  it('UX-9 framed면 목록을 흰 판(UX-17: 테두리·그림자 없음) 안에 넣고, 기본은 틀이 없다', () => {
     const framed = mountList({ framed: true }).find('ul')
     expect(framed.attributes('data-framed')).toBe('')
-    expect(framed.classes()).toEqual(expect.arrayContaining(['border', 'bg-surface', 'shadow-1']))
+    expect(framed.classes()).toEqual(expect.arrayContaining(['rounded-md', 'bg-surface']))
     const plain = mountList().find('ul')
     expect(plain.attributes('data-framed')).toBeUndefined()
-    expect(plain.classes()).not.toContain('shadow-1')
+    expect(plain.classes()).not.toContain('bg-surface')
   })
 })

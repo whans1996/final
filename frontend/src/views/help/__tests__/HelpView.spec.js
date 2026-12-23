@@ -60,7 +60,7 @@ describe('HelpView (WP-12b AC19~AC21)', () => {
   it('AC19 제목과 FAQ 12개(AU-1 AC62)를 펼침 버튼으로 보이고, 처음에는 접혀 있다', async () => {
     const { wrapper } = await mountHelp()
 
-    expect(wrapper.find('h1').text()).toBe('도움말')
+    expect(wrapper.find('h1').text()).toBe('무엇이 궁금한가요?')
     const triggers = wrapper.findAll('[data-faq] button[aria-expanded]')
     expect(triggers.map((t) => t.text().replace(/^[▸▾]\s*/, ''))).toEqual(QUESTIONS)
     expect(triggers.every((t) => t.attributes('aria-expanded') === 'false')).toBe(true)

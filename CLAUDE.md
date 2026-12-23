@@ -102,6 +102,7 @@ SSAFY 관통 프로젝트(2026-11-17 시작, 12-24 발표). Spring Boot 4 + MyBa
 | 주간 초안·지표 (`/progress` 전) | `node scripts/weekly.mjs [--days 7] [--no-record]` (실행한 PC의 가드·토큰 지표를 공개 지표 이슈 #349에 올리고 4대를 합친다, #181. 올리기만: `--record`, `/handoff`가 부른다) |
 | 화면 점검 | `node scripts/ui-check.mjs / /concepts` (FE dev 서버 실행 중일 때) |
 | 시연 6장면 E2E 스모크 (V-3) | `node scripts/demo.mjs --ci [--scene <1~6>] [--base <FE>] [--api <BE>]` (BE `local,demo` + demo 전용 DB, FE dev 서버. CI job `E2E 스모크`는 필수 아님. 발표 시연(WP-14): `DEMO_EMAIL=… DEMO_PASSWORD=… node scripts/demo.mjs --demo --url <GitHub 저장소> --fallback <사전 분석 ID> [--finale <ID>] [--wait 90] [--record] [--auto]`, 장면마다 PageDown) |
+| 면접 채점·받아쓰기 평가 집계 (UX-17, LLM 안 부름) | `node scripts/interview-eval.mjs <이름> [이름…]`(전후 비교표), `node scripts/speech-eval.mjs`. 재기는 `prompt-evaluator`가 `./gradlew interviewEval`로 |
 | BE 커버리지 요약 (V-3) | `node scripts/coverage-summary.mjs [--markdown]` (BE 테스트 뒤. 줄 커버리지 하한은 `backend/build.gradle` `ext.minLineCoverage`, `verify.mjs be` 전체 검사가 확인) |
 | AI 없이 교대 | `node scripts/handoff.mjs [-m "메모"] [--no-push]` |
 | 기록 머리 줄·내 NOW 파일·내 이슈 영역 라벨 | `node scripts/stamp.mjs [--now\|--log\|--file\|--area]` |

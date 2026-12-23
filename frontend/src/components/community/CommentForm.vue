@@ -33,7 +33,7 @@ function onSubmit() {
       :maxlength="MAX_LENGTH"
       :aria-label="label"
       :placeholder="placeholder"
-      class="box-border w-full resize-y rounded-sm border border-border bg-surface px-3 py-2 text-text"
+      class="rounded-[26px] border-0 bg-field px-5 py-4 box-border w-full resize-y text-text"
       :value="modelValue"
       @input="emit('update:modelValue', $event.target.value)"
     ></textarea>

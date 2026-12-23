@@ -208,7 +208,7 @@ function routes(key, app) {
     [/button:분석 요청$/, '/analyses/99'],
     [/link:내 프로젝트$/, '/analyses'],
     [/analyses\/12"\]/, '/analyses/12'],
-    [/link:면접 질문$/, '/interview'],
+    [/link:면접 준비$/, '/interview'],
     [/data-project-id="7"/, '/projects/7/interview'],
     [/link:팀$/, '/teams'],
     [/link:대시보드$/, '/dashboard'],

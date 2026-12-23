@@ -183,4 +183,42 @@ class AnalysisRecoveryTest extends AnalysisTestSupport {
         assertThat(AnalysisRecovery.class.getMethods())
                 .noneMatch(m -> m.isAnnotationPresent(EventListener.class));
     }
+
+    /** 강사 리뷰 12번: 선택 단원·자소서 면접 질문도 켜지자마자 FAILED로 정리해 바로 다시 요청할 수 있게 한다. */
+    @Test
+    void 리뷰12_만들던_선택_단원과_자소서_면접_질문을_FAILED로_바꾼다() {
+        long userId = createUser("rv12", "JUNIOR");
+        long analysisId = insertAnalysis(userId, "DONE", null, false, "custom");
+        jdbc.update(
+                "INSERT INTO analysis_flow_units (analysis_id, no, method, path, title, steps,"
+                    + " grounded, created_at, source, status, created_by) VALUES (?, 101, 'CUSTOM',"
+                    + " 'a', '만드는 중', '[]', 1, NOW(), 'CUSTOM', 'PENDING', ?), (?, 102, 'CUSTOM',"
+                    + " 'b', '다 만듦', '[]', 1, NOW(), 'CUSTOM', 'DONE', ?)",
+                analysisId,
+                userId,
+                analysisId,
+                userId);
+        jdbc.update(
+                "INSERT INTO cover_letter_checks (user_id, analysis_id, mode, original_text,"
+                    + " status, requested_at, question_status, question_requested_at) VALUES (?, ?,"
+                    + " 'CHECK', '글', 'DONE', NOW(), 'PENDING', NOW())",
+                userId,
+                analysisId);
+
+        recovery.recover();
+
+        assertThat(
+                        jdbc.queryForList(
+                                "SELECT status FROM analysis_flow_units WHERE analysis_id = ?"
+                                        + " ORDER BY no",
+                                String.class,
+                                analysisId))
+                .containsExactly("FAILED", "DONE");
+        assertThat(
+                        jdbc.queryForObject(
+                                "SELECT question_status FROM cover_letter_checks WHERE user_id = ?",
+                                String.class,
+                                userId))
+                .isEqualTo("FAILED");
+    }
 }

@@ -120,7 +120,9 @@ describe('NcsUnitPicker (UC-9 C4)', () => {
       '빈 단위 1 0',
       '빈 단위 2 0',
     ])
-    expect(folded.find('[data-empty="true"]').classes()).toContain('opacity-60')
+    // UX-17: 누를 수 있는 단추라 흐리게 하지 않고(대비 4.5) 옅은 글자색과 보통 굵기로 구별한다
+    expect(folded.find('[data-empty="true"]').classes()).toContain('text-text-muted')
+    expect(folded.find('[data-empty="true"]').classes()).not.toContain('opacity-60')
 
     const selected = await mountPicker('B')
     expect(selected.find('[data-role="ncs-uncovered"] summary').text()).toBe(

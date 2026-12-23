@@ -15,6 +15,7 @@
 // 기간 쿼리(?from=&to=)는 다른 쿼리(tab)를 지키며 바꾼다.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { ArrowRight } from 'lucide-vue-next'
 import {
   deleteReviewPlan,
   fetchReviewPlans,
@@ -121,11 +122,6 @@ function monthDay(date) {
   return `${value.getUTCMonth() + 1}월 ${value.getUTCDate()}일`
 }
 
-/** '2026-11-20' → '11월 20일 (금)' */
-function dayLabel(date) {
-  return `${monthDay(date)} (${WEEKDAYS[toUtc(date).getUTCDay()]})`
-}
-
 // UX-5 밑줄 글자 버튼 (이전 7일·오늘)
 const TEXT_BUTTON =
   'inline-flex min-h-11 cursor-pointer items-center border-0 bg-transparent p-0 text-sm text-text underline underline-offset-4 hover:text-evidence focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-wait disabled:text-text-muted'
@@ -150,6 +146,23 @@ const groups = computed(() => {
 
 /** 밀린 복습 개수. ○를 그리는 동안 남긴 DONE 항목은 세지 않는다 */
 const overdueCount = computed(() => overdue.value.filter(isTodo).length)
+
+/** 이 기간에 아직 남은 복습 수 (큰 제목, UX-17) */
+const todoCount = computed(
+  () => overdueCount.value + (data.value?.items ?? []).filter(isTodo).length,
+)
+/** 지금 시작할 복습(오늘·밀린)이 있는지 */
+const hasDue = computed(
+  () => overdueCount.value > 0 || (data.value?.items ?? []).some((item) => isDue(item)),
+)
+/** 날짜 칸의 큰 이름: 오늘 · 내일 · 요일 */
+function dayName(date) {
+  if (date === data.value.today) return '오늘'
+  if (date === addDays(data.value.today, 1)) return '내일'
+  return `${WEEKDAYS[toUtc(date).getUTCDay()]}요일`
+}
+const DAY =
+  'grid grid-cols-1 gap-x-6 gap-y-3 rounded-md p-4 sm:p-5 lg:grid-cols-[9.5rem_minmax(0,1fr)]'
 
 const isEmpty = computed(() => overdue.value.length === 0 && groups.value.length === 0)
 
@@ -413,21 +426,33 @@ watch(
 </script>
 
 <template>
-  <section :class="props.embedded ? 'max-w-[760px]' : 'mx-auto max-w-[760px]'">
+  <section class="flex flex-col gap-4">
     <!-- AU-1 AC38: 복습 한 화면 안에서는 탭 이름이 제목을 대신한다 (읽기 프로그램용 제목만 남김) -->
-    <component :is="props.embedded ? 'h2' : 'h1'" :class="props.embedded ? 'sr-only' : 'mb-4'"
+    <component :is="props.embedded ? 'h2' : 'h1'" :class="props.embedded ? 'sr-only' : 'm-0'"
       >복습 계획</component
     >
-    <p class="text-sm text-text-muted">
-      틀린 문항은
-      <RouterLink to="/review?tab=wrong" data-action="wrong-notes">오답 노트</RouterLink>에서 다시
-      볼 수 있어요.
-    </p>
+    <!-- UX-17 (시안 Plan): 몇 장인지 크게, 시작은 주황 하나 -->
+    <div v-if="data" class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+      <p class="m-0 text-2xl font-black" data-message="week-count">
+        <template v-if="data.from !== data.today">이 기간에 {{ todoCount }}장을 다시 봐요</template>
+        <template v-else-if="todoCount">이번 주에 {{ todoCount }}장을 다시 봐요</template>
+        <template v-else>이번 주 복습이 없어요</template>
+      </p>
+      <BaseButton
+        v-if="hasDue"
+        to="/review"
+        class="min-h-16 px-8! max-sm:w-full"
+        data-action="start-due"
+        >복습 시작<ArrowRight class="size-5 shrink-0" aria-hidden="true"
+      /></BaseButton>
+    </div>
 
-    <div v-if="data" class="flex flex-wrap items-center justify-between gap-3">
-      <strong class="font-num text-lg" data-message="period">{{ periodLabel }}</strong>
-      <!-- UX-5 (금지 목록 "같은 크기 이전·다음 버튼"): 앞으로 가는 "다음 7일"만 검정 버튼, "이전 7일"·"오늘"은 밑줄 글자 -->
+    <div v-if="data" class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+      <!-- UX-5 (금지 목록 "같은 크기 이전·다음 버튼"): 앞으로 가는 "다음 7일"만 알약 버튼, "이전 7일"·"오늘"은 밑줄 글자 -->
       <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <strong class="font-num text-base max-sm:basis-full" data-message="period">{{
+          periodLabel
+        }}</strong>
         <button
           type="button"
           :class="TEXT_BUTTON"
@@ -446,35 +471,34 @@ watch(
         >
           오늘
         </button>
-        <BaseButton size="sm" data-action="next" :disabled="loading" @click="move(PERIOD_DAYS)">
+        <BaseButton
+          variant="secondary"
+          size="sm"
+          data-action="next"
+          :disabled="loading"
+          @click="move(PERIOD_DAYS)"
+        >
           다음 7일
         </BaseButton>
       </div>
+      <p class="m-0 text-sm text-text-muted">
+        틀린 문항은
+        <RouterLink
+          to="/review?tab=wrong"
+          class="inline-flex min-h-11 items-center"
+          data-action="wrong-notes"
+          >오답 노트</RouterLink
+        >에서 다시 볼 수 있어요.
+      </p>
     </div>
-
-    <details
-      v-if="data"
-      class="mt-4 rounded-md border border-border bg-surface px-4 py-3"
-      data-section="ncs-add"
-      @toggle="onNcsAddToggle"
-    >
-      <summary
-        class="cursor-pointer font-semibold"
-        data-action="open-ncs-add"
-        title="직무 능력(NCS 능력단위)을 고르면 그 능력과 이어진 카드를 최대 5장 복습 계획에 넣어요"
-      >
-        직무 능력별로 담기
-      </summary>
-      <!-- 처음 열 때 마운트해 능력단위 목록을 그때 부른다 (닫힌 details도 내용을 렌더링한다) -->
-      <div v-if="ncsAddOpened" class="mt-3">
-        <NcsPlanAdder :today="data.today" @added="load(lastPeriod)" />
-      </div>
-    </details>
 
     <p v-if="loading" class="text-text-muted">불러오는 중…</p>
 
-    <div v-else-if="loadError">
-      <p class="mb-2 text-danger" role="alert">{{ loadError }}</p>
+    <div
+      v-else-if="loadError"
+      class="flex flex-col items-center gap-3 rounded-md bg-danger-soft px-4 py-6 text-center"
+    >
+      <p class="text-danger" role="alert">{{ loadError }}</p>
       <BaseButton variant="secondary" size="sm" data-action="retry-load" @click="load(lastPeriod)">
         다시 시도
       </BaseButton>
@@ -487,13 +511,14 @@ watch(
         </template>
       </EmptyState>
 
-      <section v-if="overdue.length > 0" class="mt-6" data-section="overdue">
-        <h2 class="mb-3 text-lg font-bold text-danger">밀린 복습 {{ overdueCount }}개</h2>
-        <ul class="m-0 flex flex-col gap-3 p-0">
+      <section v-if="overdue.length > 0" :class="[DAY, 'bg-way-soft']" data-section="overdue">
+        <h2 class="m-0 text-lg font-bold lg:pt-2">밀린 복습 {{ overdueCount }}개</h2>
+        <ul class="m-0 flex min-w-0 flex-col gap-2 p-0">
           <ReviewPlanItem
             v-for="item in overdue"
             :key="item.id"
             :item="item"
+            soft
             :checked="checkedOf(item)"
             :busy="!!busy[item.id]"
             :error="itemErrors[item.id]"
@@ -507,47 +532,68 @@ watch(
         </ul>
       </section>
 
-      <section v-for="group in groups" :key="group.date" class="mt-6" :data-date="group.date">
-        <ReviewDayComplete v-if="group.date === data.today && todayDone" />
-        <h2 class="mb-3 text-lg font-bold">
-          {{ dayLabel(group.date)
-          }}<span v-if="group.date === data.today" class="text-sm text-primary"> · 오늘</span>
-        </h2>
-        <ul class="m-0 flex flex-col gap-3 p-0">
-          <ReviewPlanItem
-            v-for="item in group.items"
-            :key="item.id"
-            :item="item"
-            :checked="checkedOf(item)"
-            :busy="!!busy[item.id]"
-            :error="itemErrors[item.id]"
-            :pop="justDone[item.id] ?? null"
-            :deleted="!!pendingDeletes[item.id]"
-            :grade-link="isDue(item) ? `/review?plan=${item.id}` : null"
-            @toggle="toggle(item, $event)"
-            @remove="remove(item)"
-            @undo-remove="undoRemove(item)"
-          />
-        </ul>
-      </section>
+      <template v-for="group in groups" :key="group.date">
+        <section
+          :class="[DAY, group.date === data.today ? 'bg-way-soft' : 'bg-surface']"
+          :data-date="group.date"
+        >
+          <ReviewDayComplete v-if="group.date === data.today && todayDone" class="lg:col-span-2" />
+          <h2
+            class="m-0 flex flex-wrap items-baseline gap-x-2 text-lg font-bold lg:flex-col lg:pt-2"
+          >
+            {{ dayName(group.date) }}
+            <span class="text-sm font-normal text-text-muted">{{ monthDay(group.date) }}</span>
+          </h2>
+          <ul class="m-0 flex min-w-0 flex-col gap-2 p-0">
+            <ReviewPlanItem
+              v-for="item in group.items"
+              :key="item.id"
+              :item="item"
+              :soft="group.date === data.today"
+              :checked="checkedOf(item)"
+              :busy="!!busy[item.id]"
+              :error="itemErrors[item.id]"
+              :pop="justDone[item.id] ?? null"
+              :deleted="!!pendingDeletes[item.id]"
+              :grade-link="isDue(item) ? `/review?plan=${item.id}` : null"
+              @toggle="toggle(item, $event)"
+              @remove="remove(item)"
+              @undo-remove="undoRemove(item)"
+            />
+          </ul>
+        </section>
+      </template>
     </template>
 
     <!-- 체크하던 목록을 밀지 않게 목록 뒤에 둔다 (#211) -->
     <ChallengeProgressNotice
       v-if="statusChanges > 0"
-      class="mt-6"
       goal-type="REVIEW_COUNT"
       :refresh-key="statusChanges"
       :since="reviewSince"
     />
 
-    <div
-      v-if="recommendationsStarted"
-      v-show="showingEmpty"
-      class="mt-6"
-      data-section="empty-recommendations"
-    >
+    <div v-if="recommendationsStarted" v-show="showingEmpty" data-section="empty-recommendations">
       <RecommendationList title="이런 카드부터 시작해 보세요" :size="3" hide-on-empty-or-error />
     </div>
+
+    <details
+      v-if="data"
+      class="rounded-md bg-surface-2 px-5 sm:px-7 [&[open]]:pb-5"
+      data-section="ncs-add"
+      @toggle="onNcsAddToggle"
+    >
+      <summary
+        class="flex min-h-16 cursor-pointer items-center font-semibold focus-visible:outline-2 focus-visible:outline-primary"
+        data-action="open-ncs-add"
+        title="직무 능력(NCS 능력단위)을 고르면 그 능력과 이어진 카드를 최대 5장 복습 계획에 넣어요"
+      >
+        직무 능력별로 담기
+      </summary>
+      <!-- 처음 열 때 마운트해 능력단위 목록을 그때 부른다 (닫힌 details도 내용을 렌더링한다) -->
+      <div v-if="ncsAddOpened" class="motion-drop">
+        <NcsPlanAdder :today="data.today" @added="load(lastPeriod)" />
+      </div>
+    </details>
   </section>
 </template>

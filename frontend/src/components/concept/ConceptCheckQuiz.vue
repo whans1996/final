@@ -70,7 +70,7 @@ async function addToReview() {
 
 <template>
   <section v-if="!loading && visible" class="mt-8 min-w-0" data-section="check">
-    <h2 class="mt-0 mb-3 text-lg">확인 문항</h2>
+    <h2 class="mt-0 mb-3 text-lg font-bold">확인 문항</h2>
 
     <div v-if="loadError" class="grid justify-items-start gap-2">
       <p class="m-0 text-sm text-danger" role="alert">{{ loadError }}</p>
@@ -92,11 +92,11 @@ async function addToReview() {
         >
           보기 속 ○○는 그 보기 카드의 이름을 가린 자리예요.
         </p>
-        <ul class="m-0 grid list-none gap-2 border-t border-border p-0">
+        <ul class="m-0 grid list-none gap-2 p-0">
           <li
             v-for="choice in check.choices"
             :key="choice.conceptId"
-            class="border-b border-border py-2"
+            class="rounded-[22px] bg-field transition-colors has-checked:bg-primary-soft has-checked:ring-2 has-checked:ring-primary has-checked:ring-inset data-[result=answer]:bg-success-soft data-[result=answer]:ring-2 data-[result=answer]:ring-success data-[result=answer]:ring-inset data-[result=picked]:bg-danger-soft data-[result=picked]:ring-danger"
             :data-choice="choice.conceptId"
             :data-result="
               answered
@@ -108,12 +108,14 @@ async function addToReview() {
                 : undefined
             "
           >
-            <label class="flex cursor-pointer items-start gap-2">
+            <label
+              class="flex min-h-13 cursor-pointer items-start gap-3 rounded-[22px] px-5 py-3 hover:bg-text/3 has-disabled:cursor-default"
+            >
               <input
                 v-model="picked"
                 type="radio"
                 name="concept-check"
-                class="mt-1"
+                class="mt-1 size-5 shrink-0 accent-primary"
                 :value="choice.conceptId"
                 :disabled="answered"
               />

@@ -81,6 +81,7 @@ useHotkeys({ ArrowDown: () => move(1), ArrowUp: () => move(-1) }, { label: '이�
 <template>
   <div class="flex flex-col gap-6" data-state="done">
     <div class="flex flex-wrap items-center gap-3" data-section="review">
+      <slot name="actions" />
       <BaseButton
         variant="secondary"
         size="sm"
@@ -111,8 +112,11 @@ useHotkeys({ ArrowDown: () => move(1), ArrowUp: () => move(-1) }, { label: '이�
       />
     </p>
 
-    <div class="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-      <ol class="m-0 list-none border-t border-border p-0" aria-label="자소서 문장">
+    <div class="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <ol
+        class="m-0 flex list-none flex-col gap-2 rounded-md bg-surface p-2 sm:p-3"
+        aria-label="자소서 문장"
+      >
         <CoverLetterSentence
           v-for="s in sentences"
           :key="s.no"
@@ -121,7 +125,7 @@ useHotkeys({ ArrowDown: () => move(1), ArrowUp: () => move(-1) }, { label: '이�
           @select="select"
         />
       </ol>
-      <div class="lg:sticky lg:top-4 lg:self-start">
+      <div class="lg:sticky lg:top-20 lg:self-start">
         <CoverLetterEvidencePanel
           v-if="selected"
           :sentence="selected"

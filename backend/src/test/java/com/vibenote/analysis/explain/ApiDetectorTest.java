@@ -212,7 +212,34 @@ class ApiDetectorTest {
     }
 
     @Test
-    void AC13_메서드_경로가_연결식이나_상수면_그_메서드만_뺀다() {
+    void UX17_같은_파일의_문자열_상수와_이어_붙인_경로는_읽는다() {
+        String code =
+                """
+                @RestController
+                public class JourneyController {
+                    private static final String PATH = "/api/analyses/{id}/journey";
+                    @GetMapping(PATH)
+                    public void get() {}
+                    @DeleteMapping("/api/tours/{id:\\\\d+}")
+                    public void remove() {}
+                    @PutMapping(PATH + "/tour")
+                    public void tour() {}
+                    static class A { static final String TWICE = "/a"; }
+                    static class B { static final String TWICE = "/b"; }
+                    @GetMapping(TWICE)
+                    public void twice() {}
+                }
+                """;
+
+        assertThat(ApiDetector.detect(List.of(controller(1, code))))
+                .containsExactlyInAnyOrder(
+                        new ApiEndpoint("DELETE", "/api/tours/{id:\\d+}", 1L),
+                        new ApiEndpoint("GET", "/api/analyses/{id}/journey", 1L),
+                        new ApiEndpoint("PUT", "/api/analyses/{id}/journey/tour", 1L));
+    }
+
+    @Test
+    void AC13_메서드_경로가_다른_파일의_상수면_그_메서드만_뺀다() {
         String code =
                 """
                 @RestController
@@ -242,15 +269,16 @@ class ApiDetectorTest {
                 .containsExactly(
                         new ApiEndpoint("DELETE", "/api/b", 1L),
                         new ApiEndpoint("DELETE", "/api/c", 1L),
-                        new ApiEndpoint("GET", "/api/ok", 1L));
+                        new ApiEndpoint("GET", "/api/ok", 1L),
+                        new ApiEndpoint("GET", "/api/users/me", 1L));
     }
 
     @Test
-    void AC13_클래스_경로가_연결식이면_그_파일을_뺀다() {
+    void AC13_클래스_경로를_모르면_그_파일을_뺀다() {
         String concat =
                 """
                 @RestController
-                @RequestMapping("/api" + "/users")
+                @RequestMapping(Paths.API + "/users")
                 public class UserController {
                     @GetMapping("/{id}")
                     public User get() { return null; }

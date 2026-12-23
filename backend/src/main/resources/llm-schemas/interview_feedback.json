@@ -1,19 +1,21 @@
 {
   "type": "object",
   "additionalProperties": false,
-  "required": ["coveredPoints", "conceptErrors", "missedConceptIds", "advice", "hint", "followUp", "followUpKeyPoints", "elements", "conclusionFirst", "elementTips"],
+  "required": ["opening", "coveredPoints", "conceptErrors", "missedConceptIds", "advice", "hint", "followUp", "followUpKeyPoints", "elements", "elementTips"],
   "properties": {
+    "opening": { "type": "string", "enum": ["ANSWER", "WRONG_ANSWER", "BACKGROUND"] },
     "coveredPoints": { "type": "array", "items": { "type": "integer" } },
     "conceptErrors": {
       "type": "array",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["quote", "correction", "conceptId"],
+        "required": ["quote", "correction", "conceptId", "kind"],
         "properties": {
           "quote": { "type": "string" },
           "correction": { "type": "string" },
-          "conceptId": { "type": ["integer", "null"] }
+          "conceptId": { "type": ["integer", "null"] },
+          "kind": { "type": "string", "enum": ["WRONG", "INCOMPLETE", "STYLE"] }
         }
       }
     },
@@ -32,7 +34,6 @@
         "result": { "type": "boolean" }
       }
     },
-    "conclusionFirst": { "type": "boolean" },
     "elementTips": {
       "type": "object",
       "additionalProperties": false,

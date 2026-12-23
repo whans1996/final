@@ -104,10 +104,13 @@ public class TranscriptionService {
                 throw new BusinessException(ErrorCode.SPEECH_400);
             }
             aiUsageService.checkAvailable(userService.getActiveMember(userId), AiLimitKind.SPEECH);
-            Transcription result = client.transcribe(bytes, format, userId);
+            String hint = mapper.findQuestion(questionId).map(TranscriptionHint::of).orElse(null);
+            Transcription result = client.transcribe(bytes, format, hint, userId);
             Double duration =
                     result.durationSeconds() != null ? result.durationSeconds() : round1(measured);
-            return new TranscriptionResponse(result.text(), duration);
+            // 말소리가 없으면 모델이 도움 글을 그대로 돌려주기도 한다. 하지 않은 말을 답으로 넣지 않는다
+            String text = TranscriptionHint.echoed(hint, result.text()) ? "" : result.text();
+            return new TranscriptionResponse(text, duration, client.sample());
         } catch (LlmUnavailableException e) {
             log.warn("받아쓰기 실패: {}", e.getMessage());
             throw new BusinessException(ErrorCode.SPEECH_502);

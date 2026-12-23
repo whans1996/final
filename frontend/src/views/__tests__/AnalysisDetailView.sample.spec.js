@@ -33,6 +33,7 @@ function detail(partial) {
     status: 'DONE',
     progress: 100,
     isPublic: true,
+    maxFlows: 6,
     createdAt: '2026-12-01T10:00:00+09:00',
     fileCount: 2,
     explainedFileCount: 2,

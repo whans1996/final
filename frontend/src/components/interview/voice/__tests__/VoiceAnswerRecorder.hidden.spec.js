@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import VoiceAnswerRecorder, {
-  CONSENT_KEY,
+  consentKey,
 } from '@/components/interview/voice/VoiceAnswerRecorder.vue'
 import { transcribeAnswer } from '@/api/interviews'
 
@@ -50,7 +50,7 @@ describe('VoiceAnswerRecorder 숨겨진 질문 (FR-1f Codex P2)', () => {
   })
 
   it('AC59 녹음 중에 질문이 숨겨지면 마이크를 끄고 받아쓰기로 보내지 않는다', async () => {
-    localStorage.setItem(CONSENT_KEY, '1')
+    localStorage.setItem(consentKey(), '1')
     const wrapper = mount(VoiceAnswerRecorder, { props: { questionId: 7, active: true } })
     await wrapper.get('[data-action="voice-start"]').trigger('click')
     await flushPromises()

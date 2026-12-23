@@ -29,6 +29,12 @@ import BackLink from '@/components/common/BackLink.vue'
 
 const TITLE_MAX = 100
 const CONTENT_MAX = 5000
+/** 고른 게시판에 맞춰 무엇을 쓰면 되는지 묻는 제목 (UX-17 시안 Write) */
+const HEADINGS = {
+  QNA: '어디가 막혔나요?',
+  REVIEW: '무엇을 배웠나요?',
+  FREE: '어떤 이야기를 나눌까요?',
+}
 
 // WP-13b AC14: 본문 쓰기·미리보기 탭과 "코드 블록 넣기"
 const CONTENT_TABS = [
@@ -233,14 +239,18 @@ async function onSubmit() {
 </script>
 
 <template>
-  <!-- NU-1h AC-H1 (시안 Q-Social 글쓰기): 뒤로 링크, 제목, 카드 한 장 폼(게시판 고르기 칸·제목·본문·첨부·등록). 연출 없음 -->
-  <section class="py-8">
-    <BackLink :to="{ name: 'community' }" data-action="back-to-community">커뮤니티</BackLink>
-    <h1 class="mt-2 mb-6 text-2xl font-black tracking-[-0.02em]">
-      {{ isEdit ? '글 수정' : '글쓰기' }}
+  <!-- UX-17 시안 Write: 게시판 알약 아래 왼쪽은 제목·본문, 오른쪽 판에서 첨부하고 등록한다 -->
+  <section class="flex min-w-0 flex-col gap-4 pt-4 pb-8 sm:gap-5 sm:pt-5">
+    <BackLink class="-mb-3" :to="{ name: 'community' }" data-action="back-to-community"
+      >커뮤니티</BackLink
+    >
+    <h1 class="m-0 text-xl font-black sm:text-2xl">
+      {{ isEdit ? '글 수정' : (HEADINGS[form.boardType] ?? '글쓰기') }}
     </h1>
 
-    <p v-if="notice" class="rounded-sm bg-bg px-4 py-3" role="status">{{ notice }}</p>
+    <p v-if="notice" class="m-0 rounded-[22px] bg-primary-soft px-5 py-3" role="status">
+      {{ notice }}
+    </p>
     <p v-if="loading" class="text-text-muted">불러오는 중…</p>
     <div v-else-if="loadError" class="flex flex-col items-start gap-2">
       <p class="m-0 text-danger" role="alert">{{ loadError }}</p>
@@ -251,24 +261,24 @@ async function onSubmit() {
 
     <form
       v-else
-      class="flex flex-col gap-5 rounded-md border border-border bg-surface px-6 py-5 shadow-1"
+      class="grid min-w-0 items-start gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]"
       novalidate
       @submit.prevent="onSubmit"
     >
       <!-- 라디오 묶음은 입력 하나에 라벨을 다는 FormField와 맞지 않아 fieldset으로 둔다 (CD-1b AC8) -->
-      <fieldset class="m-0 grid gap-2.5 border-0 p-0 sm:grid-cols-3">
-        <legend class="mb-2 p-0 text-sm font-bold">게시판</legend>
+      <fieldset class="m-0 flex flex-wrap items-center gap-1 border-0 p-0 lg:col-span-2">
+        <legend class="sr-only">게시판</legend>
         <label
           v-for="board in BOARD_TYPES"
           :key="board.value"
-          class="flex min-h-16 cursor-pointer items-center gap-2.5 rounded-sm border-[1.5px] border-border px-3.5 py-3 font-bold has-checked:border-primary has-checked:bg-primary-soft"
+          class="flex min-h-12 cursor-pointer items-center rounded-full bg-field px-5 font-semibold transition-colors hover:bg-primary-soft has-checked:bg-ink has-checked:text-bg has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
         >
           <input
             v-model="form.boardType"
             type="radio"
             name="boardType"
             :value="board.value"
-            class="size-[18px] flex-none accent-primary"
+            class="sr-only"
           />
           {{ board.label }}
         </label>
@@ -281,97 +291,104 @@ async function onSubmit() {
         </p>
       </fieldset>
 
-      <FormField
-        v-slot="{ id, describedBy, invalid }"
-        label="제목"
-        :error="fieldErrors.title"
-        data-field="title"
-      >
-        <input
-          :id="id"
-          v-model="form.title"
-          name="title"
-          type="text"
-          :maxlength="TITLE_MAX"
-          placeholder="제목을 입력하세요"
-          :aria-describedby="describedBy"
-          :aria-invalid="invalid"
-          class="min-h-12 box-border w-full rounded-sm border-[1.5px] border-border-input bg-surface px-3.5 text-text placeholder:text-text-muted focus:border-primary aria-invalid:border-danger"
-        />
-      </FormField>
+      <div class="flex min-w-0 flex-col gap-5 rounded-md bg-surface p-5 sm:p-7">
+        <FormField
+          v-slot="{ id, describedBy, invalid }"
+          label="제목"
+          :error="fieldErrors.title"
+          data-field="title"
+        >
+          <input
+            :id="id"
+            v-model="form.title"
+            name="title"
+            type="text"
+            :maxlength="TITLE_MAX"
+            placeholder="제목을 입력하세요"
+            :aria-describedby="describedBy"
+            :aria-invalid="invalid"
+            class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 box-border w-full text-text placeholder:text-text-muted aria-invalid:ring-2 aria-invalid:ring-danger"
+          />
+        </FormField>
 
-      <FormField
-        v-slot="{ id, describedBy, invalid }"
-        label="본문"
-        :error="fieldErrors.content"
-        data-field="content"
-      >
-        <BaseTabs v-model="contentTab" :items="CONTENT_TABS" label="본문 쓰기와 미리보기">
-          <template #write>
-            <div class="flex flex-col gap-2">
-              <BaseButton
-                variant="secondary"
-                size="sm"
-                class="self-end"
-                data-action="insert-code-block"
-                @click="insertCodeBlock"
-              >
-                <Code class="size-4" aria-hidden="true" />코드 블록 넣기
-              </BaseButton>
-              <textarea
-                :id="id"
-                ref="contentInput"
-                v-model="form.content"
-                name="content"
-                rows="12"
-                :maxlength="CONTENT_MAX"
-                placeholder="이해가 안 되는 코드나 배운 점을 적어 주세요. 코드는 ``` 줄로 감싸면 코드 상자로 보여요"
-                :aria-describedby="describedBy"
-                :aria-invalid="invalid"
-                class="box-border block min-h-45 w-full resize-y rounded-sm border-[1.5px] border-border-input bg-surface px-3.5 py-3 leading-[1.7] text-text placeholder:text-text-muted focus:border-primary aria-invalid:border-danger"
+        <FormField
+          v-slot="{ id, describedBy, invalid }"
+          label="본문"
+          :error="fieldErrors.content"
+          data-field="content"
+        >
+          <BaseTabs v-model="contentTab" :items="CONTENT_TABS" label="본문 쓰기와 미리보기">
+            <template #write>
+              <div class="flex flex-col gap-2">
+                <BaseButton
+                  variant="secondary"
+                  size="sm"
+                  class="self-end"
+                  data-action="insert-code-block"
+                  @click="insertCodeBlock"
+                >
+                  <Code class="size-4" aria-hidden="true" />코드 블록 넣기
+                </BaseButton>
+                <textarea
+                  :id="id"
+                  ref="contentInput"
+                  v-model="form.content"
+                  name="content"
+                  rows="9"
+                  :maxlength="CONTENT_MAX"
+                  placeholder="이해가 안 되는 코드나 배운 점을 적어 주세요. 코드는 ``` 줄로 감싸면 코드 상자로 보여요"
+                  :aria-describedby="describedBy"
+                  :aria-invalid="invalid"
+                  class="rounded-[26px] border-0 bg-field px-5 py-4 min-h-45 box-border block w-full resize-y leading-[1.7] text-text placeholder:text-text-muted aria-invalid:ring-2 aria-invalid:ring-danger"
+                />
+              </div>
+            </template>
+            <template #preview>
+              <PostBody
+                v-if="form.content.trim()"
+                :content="form.content"
+                class="min-h-40 leading-[1.7]"
+                data-role="content-preview"
               />
-            </div>
-          </template>
-          <template #preview>
-            <PostBody
-              v-if="form.content.trim()"
-              :content="form.content"
-              class="min-h-40 leading-[1.7]"
-              data-role="content-preview"
-            />
-            <p v-else class="m-0 min-h-40 text-text-muted" data-role="content-preview">
-              미리 볼 본문이 없어요
-            </p>
-          </template>
-        </BaseTabs>
-      </FormField>
-      <p class="m-0 text-end text-xs text-text-muted" data-role="content-count">
-        {{ form.content.length }}/{{ CONTENT_MAX }}
-      </p>
-
-      <AttachmentPicker v-model="attachment" />
-      <p v-if="attachmentError" class="m-0 text-sm text-danger" data-error="attachment">
-        {{ attachmentError }}
-      </p>
-
-      <p v-if="submitError" class="m-0 text-danger" role="alert">{{ submitError }}</p>
-
-      <div class="flex flex-col items-end gap-1 border-t border-border pt-4">
-        <BaseButton
-          type="submit"
-          :disabled="!canSubmit"
-          :aria-describedby="missingText ? 'post-submit-missing' : undefined"
-        >
-          {{ isEdit ? '저장' : '등록' }}
-        </BaseButton>
-        <p
-          v-if="missingText"
-          id="post-submit-missing"
-          class="m-0 text-sm text-text-muted"
-          data-message="submit-missing"
-        >
-          {{ missingText }}
+              <p v-else class="m-0 min-h-40 text-text-muted" data-role="content-preview">
+                미리 볼 본문이 없어요
+              </p>
+            </template>
+          </BaseTabs>
+        </FormField>
+        <p class="m-0 text-end text-xs text-text-muted" data-role="content-count">
+          {{ form.content.length }}/{{ CONTENT_MAX }}
         </p>
+      </div>
+
+      <div
+        class="flex min-w-0 flex-col gap-4 rounded-md bg-surface-2 p-5 sm:p-7 lg:sticky lg:top-24"
+      >
+        <AttachmentPicker v-model="attachment" />
+        <p v-if="attachmentError" class="m-0 text-sm text-danger" data-error="attachment">
+          {{ attachmentError }}
+        </p>
+
+        <p v-if="submitError" class="m-0 text-danger" role="alert">{{ submitError }}</p>
+
+        <div class="mt-auto flex flex-col gap-2 pt-2">
+          <BaseButton
+            type="submit"
+            class="min-h-16! w-full text-lg!"
+            :disabled="!canSubmit"
+            :aria-describedby="missingText ? 'post-submit-missing' : undefined"
+          >
+            {{ isEdit ? '저장' : '등록' }}
+          </BaseButton>
+          <p
+            v-if="missingText"
+            id="post-submit-missing"
+            class="m-0 text-center text-sm text-text-muted"
+            data-message="submit-missing"
+          >
+            {{ missingText }}
+          </p>
+        </div>
       </div>
     </form>
     <ConfirmDialog v-model:open="leaveOpen" v-bind="leaveDialog" @confirm="leave" @cancel="stay" />

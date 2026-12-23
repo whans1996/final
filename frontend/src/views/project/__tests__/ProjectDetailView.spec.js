@@ -9,6 +9,7 @@ import { apiError, deferred, mountAt } from '@/views/__tests__/viewTestUtils'
 import { projectDetail } from './fixtures'
 
 vi.mock('@/api/projects')
+vi.mock('@/api/analyses')
 
 function login() {
   useAuthStore().setSession({

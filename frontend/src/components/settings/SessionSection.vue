@@ -41,11 +41,11 @@ async function onConfirm() {
 
 <template>
   <section
-    class="flex scroll-mt-20 flex-col gap-[18px] rounded-md border border-border bg-surface px-5 py-6 shadow-1 sm:px-8 sm:py-7"
+    class="flex min-w-0 scroll-mt-20 flex-col gap-4 rounded-md bg-surface p-5 sm:p-7"
     data-section="sessions"
     aria-labelledby="settings-sessions-title"
   >
-    <h2 id="settings-sessions-title" class="m-0 text-lg">로그인 기기</h2>
+    <h2 id="settings-sessions-title" class="m-0 text-lg font-bold">로그인 기기</h2>
     <p class="m-0 text-sm text-text-muted">
       다른 곳에서 로그인한 채로 두었거나 비밀번호가 새었을까 걱정되면 모든 기기에서 로그아웃하세요.
       이 기기도 함께 로그아웃돼요.

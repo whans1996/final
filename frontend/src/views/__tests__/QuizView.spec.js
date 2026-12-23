@@ -867,7 +867,7 @@ describe('QuizView WP-7 틀린 문항만 다시 풀기·풀이 보존 (AC16·AC1
     expect(sessionStorage.getItem('vibenote.quiz.0.3')).toBeNull()
   })
 
-  it('AC17 하나라도 답했고 제출 전에 다른 화면으로 가면 "푼 답이 사라져요"로 묻고, 머물기면 남는다', async () => {
+  it('AC17 하나라도 답했고 제출 전에 다른 화면으로 가면 답이 이 탭에 잠시 남는다고 사실대로 묻고(강사 리뷰 15), 머물기면 남는다', async () => {
     const { wrapper, router } = await mountQuiz()
     await choose(wrapper, 21, 0)
 
@@ -875,7 +875,8 @@ describe('QuizView WP-7 틀린 문항만 다시 풀기·풀이 보존 (AC16·AC1
     await flushPromises()
 
     const dialog = document.body.querySelector('[role="alertdialog"], [role="dialog"]')
-    expect(dialog?.textContent).toContain('푼 답이 사라져요')
+    expect(dialog?.textContent).toContain('푼 답이 사라질 수 있어요')
+    expect(dialog?.textContent).toContain('이 브라우저 탭에만 잠시 남아요')
     const stayButton = [...dialog.querySelectorAll('button')].find((b) =>
       b.textContent.includes('머물기'),
     )
@@ -883,6 +884,39 @@ describe('QuizView WP-7 틀린 문항만 다시 풀기·풀이 보존 (AC16·AC1
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/analyses/42/quiz')
     wrapper.unmount()
+  })
+
+  it('리뷰16 "한 문항씩"으로 풀던 답을 이어 받고, 제출하면 지운다', async () => {
+    sessionStorage.setItem(
+      'vibenote.quiz.0.3',
+      JSON.stringify({ answers: { 21: 2 }, confident: {}, index: 1, onlyIds: null }),
+    )
+    quizzesApi.submitQuizAttempt.mockResolvedValue(attempt())
+    const { wrapper } = await mountQuiz()
+    expect(wrapper.find('input[name="q-21"][value="2"]').element.checked).toBe(true)
+    await choose(wrapper, 22, 3)
+    await submitButton(wrapper).trigger('click')
+    await flushPromises()
+    expect(sessionStorage.getItem('vibenote.quiz.0.3')).toBeNull()
+  })
+
+  it('리뷰16 ?only=로 일부만 제출하면 낸 문항의 답만 지우고 풀던 나머지는 남긴다', async () => {
+    sessionStorage.setItem(
+      'vibenote.quiz.0.3',
+      JSON.stringify({ answers: { 21: 2 }, confident: { 21: true }, index: 0, onlyIds: null }),
+    )
+    quizzesApi.submitQuizAttempt.mockResolvedValue(
+      attempt({ score: 1, total: 1, results: [{ ...attempt().results[1], correct: true }] }),
+    )
+    const { wrapper } = await mountAt(QuizView, '/analyses/42/quiz?only=22')
+    await flushPromises()
+    await choose(wrapper, 22, 1)
+    await submitButton(wrapper).trigger('click')
+    await flushPromises()
+    expect(JSON.parse(sessionStorage.getItem('vibenote.quiz.0.3'))).toEqual({
+      answers: { 21: 2 },
+      confident: { 21: true },
+    })
   })
 
   it('AC17·AC19 제출이 QUIZ_400(문항이 바뀜)이면 퀴즈를 다시 불러오고 안내한다', async () => {
@@ -1011,12 +1045,12 @@ describe('QuizView 빨간 펜 채점 (NU-1f AC-F4)', () => {
     expect(aside.find('[data-next-actions]').exists()).toBe(true)
   })
 
-  it('AU-1 AC33 풀기 전에는 빈 오른쪽 열 없이 문항이 본문 폭(최대 960px)을 쓴다', async () => {
+  it('AU-1 AC33 풀기 전에는 빈 오른쪽 열 없이 문항이 본문 폭을 다 쓴다 (UX-17)', async () => {
     quizzesApi.fetchAnalysisQuiz.mockResolvedValue(quiz())
     const { wrapper } = await mountQuiz()
     const layout = wrapper.get('[data-role="quiz-layout"]').classes()
     expect(layout).not.toContain('lg:grid-cols-[minmax(0,1fr)_17.5rem]')
-    expect(layout).toContain('max-w-[960px]')
+    expect(layout).toEqual(expect.arrayContaining(['w-full', 'grid-cols-1']))
   })
 
   it('NU1f AC-F4 1024 이상 "다음에 할 일" 칸은 17.5rem으로 고정해 글이 단어마다 꺾이지 않고, 헤더 아래에 붙는다', async () => {

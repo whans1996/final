@@ -48,8 +48,11 @@
     <!-- idx_analysis_full_runs_status -->
     <update id="failStuck">
         UPDATE analysis_full_runs SET status = 'FAILED', error_code = #{errorCode}, phase = NULL, updated_at = #{now}
-        WHERE status IN ('PENDING', 'RUNNING')
-        <if test="before != null">AND updated_at &lt; #{before}</if>
+        <!-- 감시(before 있음)는 도는 것만 본다. 앞 실행을 기다리는 PENDING은 멈춘 것이 아니다. 재기동 때는 둘 다 끊긴 것이다 -->
+        <choose>
+            <when test="before != null">WHERE status = 'RUNNING' AND updated_at &lt; #{before}</when>
+            <otherwise>WHERE status IN ('PENDING', 'RUNNING')</otherwise>
+        </choose>
     </update>
 
     <select id="lockRunning" resultType="int">
@@ -207,6 +210,11 @@
         FROM analysis_modules
         WHERE cache_key = #{cacheKey} AND prompt_version = #{promptVersion} AND model = #{model}
         LIMIT 1
+    </select>
+
+    <select id="countFullRunExplained" resultType="int">
+        SELECT COUNT(*) FROM analysis_files
+        WHERE analysis_id = #{analysisId} AND selected = FALSE AND explain_source = 'FULL_RUN'
     </select>
 
     <delete id="deleteModules">

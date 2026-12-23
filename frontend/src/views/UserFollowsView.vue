@@ -7,7 +7,6 @@ import { FOLLOW_PAGE_SIZE, fetchFollowStatus, fetchFollowers, fetchFollowings } 
 import { errorCode, errorMessage } from '@/api/http'
 import { useMoreList } from '@/composables/useMoreList'
 import BaseButton from '@/components/common/BaseButton.vue'
-import EmptyState from '@/components/common/EmptyState.vue'
 import FollowUserItem from '@/components/follow/FollowUserItem.vue'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import BackLink from '@/components/common/BackLink.vue'
@@ -95,17 +94,23 @@ watch(
 
 <template>
   <!-- NU-1h AC-H1 (시안 Q-Social 팔로우): 뒤로 링크, 제목, 굵은 밑줄 탭(수는 흐린 숫자), 사람 행. 연출 없음 -->
-  <section class="mx-auto max-w-[820px] py-8">
-    <BackLink :to="`/users/${userId}`" data-link="profile">프로필로</BackLink>
+  <section class="flex min-w-0 flex-col gap-4 pt-4 pb-8 sm:pt-5">
+    <BackLink class="-mb-3" :to="`/users/${userId}`" data-link="profile">프로필로</BackLink>
 
-    <p v-if="notFound" class="text-text-muted">탈퇴했거나 없는 사용자예요.</p>
+    <p v-if="notFound" class="m-0 rounded-md bg-surface p-5 text-lg font-bold sm:p-7">
+      탈퇴했거나 없는 사용자예요.
+    </p>
     <template v-else>
-      <h1 class="mt-2 mb-6 text-2xl font-black tracking-[-0.02em] wrap-anywhere">
+      <h1 class="m-0 text-xl font-black sm:text-2xl wrap-anywhere">
         {{ nickname ? `${nickname}님의 팔로우` : '팔로우' }}
       </h1>
 
       <!-- BaseTabs(Reka)는 탭마다 패널을 두고 mousedown으로 바뀌어, 쿼리(tab)만 바꾸는 이 탭에는 토큰 클래스로 둔다 (CD-1b AC8) -->
-      <div class="flex gap-0.5 border-b border-border" role="tablist" aria-label="팔로우">
+      <div
+        class="flex w-max max-w-full gap-0.5 rounded-full bg-field p-1"
+        role="tablist"
+        aria-label="팔로우"
+      >
         <button
           v-for="t in TABS"
           :key="t.value"
@@ -113,25 +118,32 @@ watch(
           role="tab"
           :aria-selected="t.value === tab.value ? 'true' : 'false'"
           :data-tab="t.value"
-          class="-mb-px min-h-12 cursor-pointer border-0 border-b-3 border-solid border-transparent bg-transparent px-4 whitespace-nowrap text-text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-primary aria-selected:border-primary aria-selected:font-bold aria-selected:text-text"
+          class="min-h-11 cursor-pointer rounded-full border-0 bg-transparent px-5 text-sm font-semibold whitespace-nowrap text-text transition-colors hover:bg-primary-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary aria-selected:bg-ink aria-selected:text-bg"
           @click="selectTab(t.value)"
         >
           {{ t.label
-          }}<span v-if="status" class="font-num text-sm text-text-muted">{{
-            ` ${status[t.countKey]}`
-          }}</span>
+          }}<span v-if="status" class="font-num text-sm">{{ ` ${status[t.countKey]}` }}</span>
         </button>
       </div>
 
-      <ul v-if="list.items.value.length" class="m-0 list-none border-t border-border p-0">
+      <ul
+        v-if="list.items.value.length"
+        class="m-0 list-none rounded-md bg-surface px-3 py-2 sm:px-4 [&>li:last-child]:border-b-0"
+      >
         <FollowUserItem v-for="user in list.items.value" :key="user.id" :user="user" />
       </ul>
 
-      <p v-if="list.loading.value" class="text-text-muted">불러오는 중…</p>
+      <p v-if="list.loading.value" class="m-0 text-text-muted">불러오는 중…</p>
       <p v-else-if="errorText" class="text-danger" role="alert">{{ errorText }}</p>
-      <EmptyState v-else-if="list.total.value === 0" :message="tab.empty" />
+      <p
+        v-else-if="list.total.value === 0"
+        class="m-0 rounded-md bg-surface p-5 text-lg font-bold sm:p-7"
+        data-empty
+      >
+        {{ tab.empty }}
+      </p>
 
-      <div v-if="list.hasMore.value && !list.loading.value" class="mt-4 flex justify-center">
+      <div v-if="list.hasMore.value && !list.loading.value" class="flex justify-center">
         <BaseButton variant="secondary" data-action="more" @click="list.more()">더 보기</BaseButton>
       </div>
     </template>

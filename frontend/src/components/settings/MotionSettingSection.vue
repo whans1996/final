@@ -3,6 +3,7 @@
 // (useReducedMotion이 OS 동작 줄이기·이 설정·?motion=off 셋을 본다. CSS 움직임은 <html class="vn-motion-off">)
 import { computed } from 'vue'
 import { motionPreference, setMotionPreference } from '@/composables/useReducedMotion'
+import { SWITCH_CLASS } from '@/utils/switchClass'
 
 const off = computed({
   get: () => motionPreference() === 'off',
@@ -12,22 +13,23 @@ const off = computed({
 
 <template>
   <section
-    class="flex scroll-mt-20 flex-col gap-3 rounded-md border border-border bg-surface px-5 py-6 shadow-1 sm:px-8 sm:py-7"
+    class="flex min-w-0 scroll-mt-20 flex-col gap-4 rounded-md bg-surface p-5 sm:p-7"
     data-section="motion"
     aria-labelledby="settings-motion-title"
   >
-    <h2 id="settings-motion-title" class="m-0 text-lg">움직임 줄이기</h2>
-    <label class="flex items-start gap-3 text-sm">
+    <h2 id="settings-motion-title" class="m-0 text-lg font-bold">움직임 줄이기</h2>
+    <label class="flex cursor-pointer items-start gap-4">
       <input
         v-model="off"
         type="checkbox"
-        class="mt-1 size-4 accent-primary"
+        role="switch"
+        :class="SWITCH_CLASS"
         data-setting="motion-off"
         aria-describedby="settings-motion-hint"
       />
-      <span class="flex flex-col gap-1">
+      <span class="order-first flex flex-1 flex-col gap-1">
         <span class="font-semibold">화면의 움직임을 모두 끄기</span>
-        <span id="settings-motion-hint" class="text-text-muted">
+        <span id="settings-motion-hint" class="text-sm text-text-muted">
           코드 줄 칠하기·카드 움직임·축하 연출이 멈추고 끝난 모습만 보여요. 이 기기에만 저장돼요.
           기기에서 동작 줄이기를 켜 두었으면 이미 줄어 있어요.
         </span>

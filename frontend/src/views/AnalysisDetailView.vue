@@ -9,9 +9,11 @@
 // 진행 중 화면·FAILED 관리는 주인만 본다 (F-19 AC13). 내 분석이 DONE이면 진행 중인 분석 챌린지 달성도를 보인다 (#211).
 // 제목 근처에 "프로젝트 이름 · v번호"를 보이고 주인에게만 프로젝트 상세 링크로 준다 (P-1a AC16).
 // 관리·공유(이슈 467)는 ⋯ 안에 접어 두고 Esc로 닫으면 포커스를 버튼으로 돌린다.
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, provide, ref, watch } from 'vue'
+import { Ellipsis, MessageCircleQuestion } from 'lucide-vue-next'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { provideAnalysisRoom } from '@/composables/useAnalysisRoom'
+import { useRoomDrawer } from '@/composables/useRoomDrawer'
 import { legacyRoomTarget, roomLink, roomOfRouteName } from '@/utils/codeLink'
 import { LEVELS } from '@/utils/authValidation'
 import RoomLayout from '@/components/analysis/room/RoomLayout.vue'
@@ -52,6 +54,11 @@ const {
   levelsReady,
   displayLevel,
 } = ctx
+
+// UX-17: 흐름 단원 안에서 방 네 개가 갈 자리 (ResultHeaderBar의 #room-links)
+provide('roomLinksTarget', '#room-links')
+const drawer = useRoomDrawer()
+const roomLayout = ref(null)
 
 const room = computed(() => roomOfRouteName(route.name) ?? 'OVERVIEW')
 const unitId = computed(() => route.params.unitId ?? null)
@@ -105,6 +112,8 @@ function levelLabel(level) {
   return LEVELS.find((l) => l.value === level)?.label ?? level
 }
 const resultDetailsOpen = ref(false)
+// 메모·주인·저장소 줄은 한눈에 방과 진행 화면에서만 (다른 방은 볼 것이 한 화면에 들어오게)
+const showAbout = computed(() => !isDone.value || room.value === 'OVERVIEW')
 // 설명 수준이 바꾸는 방: 한눈에(요약·층 역할)·지도(파일·흐름 설명) (WP-6 AC13)
 const levelRoom = computed(() => room.value === 'OVERVIEW' || room.value === 'MAP')
 const focusFileId = computed(() => {
@@ -129,10 +138,13 @@ function selectSampleStep(key) {
 </script>
 
 <template>
-  <section class="mx-auto flex w-full flex-col py-8" :class="isDone ? 'max-w-6xl' : 'max-w-3xl'">
+  <section
+    class="mx-auto flex w-full flex-col pt-5"
+    :class="isDone ? 'sm:min-h-[calc(100dvh-6rem)]' : 'max-w-3xl pb-8'"
+  >
     <div
       v-if="guest && !notFound"
-      class="mb-4 flex flex-col gap-2 rounded-md bg-primary-soft px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+      class="mb-4 flex flex-col gap-2 rounded-md bg-primary-soft px-5 py-3 sm:flex-row sm:items-center sm:justify-between"
       data-section="guest-banner"
     >
       <p class="m-0 text-sm text-text">
@@ -148,73 +160,103 @@ function selectSampleStep(key) {
       </BaseButton>
     </div>
     <BackLink
-      v-if="!guest && (!isDone || analysis?.mine !== false)"
+      v-if="!guest && (!isDone || detailError)"
       :to="{ name: 'analyses' }"
       data-action="back-to-mine"
       >내 프로젝트</BackLink
     >
-    <div class="mt-2 flex items-start justify-between gap-3">
-      <h1 class="m-0 min-w-0 wrap-anywhere">
-        {{ isDone ? title : guest ? '공개 분석' : status ? '분석 진행' : '분석' }}
-      </h1>
-      <button
-        v-if="mine && manageDetail"
-        ref="manageToggle"
-        type="button"
-        class="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-sm border border-border bg-surface text-lg font-bold text-text hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        :aria-expanded="manageOpen ? 'true' : 'false'"
-        aria-controls="analysis-manage"
-        data-action="toggle-manage"
-        @click="manageOpen = !manageOpen"
-      >
-        <span aria-hidden="true">⋯</span>
-        <span class="sr-only">관리·공유</span>
-      </button>
-    </div>
-    <template v-if="projectLabel">
-      <RouterLink
-        v-if="mine"
-        :to="{ name: 'project-detail', params: { id: analysis.project.id } }"
-        class="mt-1 self-start text-sm font-semibold wrap-anywhere"
-        data-section="project"
-        >{{ projectLabel }}</RouterLink
-      >
-      <p v-else class="mt-1 text-sm wrap-anywhere text-text-muted" data-section="project">
-        {{ projectLabel }}
+    <ResultHeaderBar
+      v-model:open="resultDetailsOpen"
+      :class="{ 'mt-2': !isDone }"
+      :bar="isDone && status != null && !unitId"
+      :status="status?.status ?? null"
+      :progress="status?.progress ?? null"
+      :level-label="analysis ? levelLabel(displayLevel ?? analysis.level) : ''"
+    >
+      <template #title>
+        <h1
+          class="m-0 min-w-0 leading-snug wrap-anywhere"
+          :class="unitId ? 'text-base font-semibold max-sm:sr-only' : 'text-xl'"
+        >
+          {{ isDone ? title : guest ? '공개 분석' : status ? '분석 진행' : '분석' }}
+        </h1>
+        <template v-if="projectLabel && (!isDone || !unitId)">
+          <RouterLink
+            v-if="mine"
+            :to="{ name: 'project-detail', params: { id: analysis.project.id } }"
+            class="inline-flex min-h-11 items-center text-sm font-semibold wrap-anywhere text-text-muted underline-offset-4 hover:text-primary hover:underline"
+            data-section="project"
+            >{{ projectLabel }}</RouterLink
+          >
+          <p v-else class="m-0 text-sm wrap-anywhere text-text-muted" data-section="project">
+            {{ projectLabel }}
+          </p>
+        </template>
+      </template>
+      <template #tools>
+        <!-- FR-1a AC5 길잡이 버튼. 떠 있으면 아래 버튼·목록을 가려 머리 줄에 둔다 (단원 화면은 FlowBar가 그린다) -->
+        <button
+          v-if="roomLayout && !unitId && !drawer.open.value"
+          type="button"
+          class="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-primary text-sm font-bold text-on-solid hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:w-auto sm:px-4.5"
+          data-action="open-drawer"
+          @click="roomLayout.open"
+        >
+          <MessageCircleQuestion class="size-5 shrink-0" aria-hidden="true" />
+          <span class="max-sm:sr-only">{{ auth.isLoggedIn ? 'AI에게 묻기' : '개념 카드' }}</span>
+        </button>
+        <button
+          v-if="mine && manageDetail"
+          ref="manageToggle"
+          type="button"
+          class="inline-grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-field text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          :aria-expanded="manageOpen ? 'true' : 'false'"
+          aria-controls="analysis-manage"
+          title="관리·공유"
+          data-action="toggle-manage"
+          @click="manageOpen = !manageOpen"
+        >
+          <Ellipsis class="size-5" aria-hidden="true" />
+          <span class="sr-only">관리·공유</span>
+        </button>
+      </template>
+      <p v-if="analysis" class="m-0 text-sm text-text-muted" data-message="coverage">
+        <template v-if="coverage">
+          {{ levelLabel(analysis.level) }} 수준 · 파일 {{ coverage.indexed }}개 중 중요한
+          {{ analysis.fileCount }}개를 골라 {{ analysis.explainedFileCount }}개를 설명했어요
+        </template>
+        <template v-else>
+          {{ levelLabel(analysis.level) }} 수준 · 설명한 파일 {{ analysis.explainedFileCount }}/{{
+            analysis.fileCount
+          }}개
+        </template>
       </p>
-    </template>
-    <p v-if="analysis && !mine" class="mt-2" data-section="owner">
-      <RouterLink :to="{ name: 'user-profile', params: { id: analysis.owner.id } }">
-        {{ analysis.owner.nickname }}님의 분석
-      </RouterLink>
-    </p>
-    <p
-      v-if="mine && analysis.memo"
-      class="mt-2 wrap-anywhere whitespace-pre-line text-text-muted"
-      data-section="memo"
-    >
-      {{ analysis.memo }}
-    </p>
-    <a
-      v-if="(isDone || isFailed) && sourceLink"
-      :href="sourceLink"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="mt-2 self-start text-sm"
-      data-action="source"
-    >
-      저장소 보기
-    </a>
+      <div v-if="coverage" data-role="how-selected-wrap">
+        <BaseDisclosure label="어떻게 골랐나요?" data-section="how-selected">
+          <p class="m-0 text-sm text-text-muted">
+            컨트롤러·서비스·매퍼처럼 요청이 지나가는 층의 파일을 먼저 보고, 다른 파일과 많이 이어진
+            파일일수록 앞에 두었어요.
+            <template v-if="mine"
+              >고르지 않은 파일도 지도 방 파일 보기에서 코드를 볼 수 있어요.</template
+            >
+          </p>
+        </BaseDisclosure>
+      </div>
+      <LevelSwitcher
+        v-if="analysis && !detailLoading && !detailError && levelsReady && levelRoom"
+        :model-value="displayLevel"
+        :mine="mine"
+        :focus-file-id="focusFileId"
+        @update:model-value="ctx.selectLevel"
+      />
+    </ResultHeaderBar>
 
-    <div
-      v-if="mine && manageDetail"
-      class="mt-3 flex flex-col items-start gap-2"
-      @keydown.esc="closeManage"
-    >
+    <div v-if="mine && manageDetail" @keydown.esc="closeManage">
       <div
         v-show="manageOpen"
         id="analysis-manage"
-        class="flex flex-col items-start gap-2 self-stretch"
+        class="mt-3 flex flex-col items-start gap-3 rounded-md bg-surface p-5"
+        :class="{ 'motion-drop': manageOpen }"
       >
         <AnalysisManagePanel
           :detail="manageDetail"
@@ -241,7 +283,41 @@ function selectSampleStep(key) {
         </RouterLink>
       </div>
     </div>
-    <ChallengeProgressNotice v-if="mine && isDone" goal-type="ANALYSIS_COUNT" class="mt-2" />
+    <div
+      v-if="
+        (analysis && !mine && !unitId) ||
+        (showAbout && (analysis?.memo || ((isDone || isFailed) && sourceLink)))
+      "
+      class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm"
+    >
+      <p v-if="analysis && !mine" class="m-0" data-section="owner">
+        <RouterLink :to="{ name: 'user-profile', params: { id: analysis.owner.id } }">
+          {{ analysis.owner.nickname }}님의 분석
+        </RouterLink>
+      </p>
+      <p
+        v-if="showAbout && mine && analysis?.memo"
+        class="m-0 wrap-anywhere whitespace-pre-line text-text-muted"
+        data-section="memo"
+      >
+        {{ analysis.memo }}
+      </p>
+      <a
+        v-if="showAbout && (isDone || isFailed) && sourceLink"
+        :href="sourceLink"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="inline-flex min-h-11 items-center"
+        data-action="source"
+      >
+        저장소 보기
+      </a>
+    </div>
+    <ChallengeProgressNotice
+      v-if="mine && isDone && showAbout"
+      goal-type="ANALYSIS_COUNT"
+      class="mt-2"
+    />
 
     <div
       v-if="notFound && guest"
@@ -278,42 +354,7 @@ function selectSampleStep(key) {
         다시 시도
       </BaseButton>
 
-      <div v-if="status && isDone" class="result mt-4 flex flex-col gap-4">
-        <ResultHeaderBar
-          v-model:open="resultDetailsOpen"
-          :status="status.status"
-          :progress="status.progress"
-          :level-label="analysis ? levelLabel(displayLevel ?? analysis.level) : ''"
-        >
-          <p v-if="analysis" class="m-0 text-sm text-text-muted" data-message="coverage">
-            <template v-if="coverage">
-              {{ levelLabel(analysis.level) }} 수준 · 파일 {{ coverage.indexed }}개 중 중요한
-              {{ analysis.fileCount }}개를 골라 {{ analysis.explainedFileCount }}개를 설명했어요
-            </template>
-            <template v-else>
-              {{ levelLabel(analysis.level) }} 수준 · 설명한 파일
-              {{ analysis.explainedFileCount }}/{{ analysis.fileCount }}개
-            </template>
-          </p>
-          <div v-if="coverage" data-role="how-selected-wrap">
-            <BaseDisclosure label="어떻게 골랐나요?" data-section="how-selected">
-              <p class="m-0 text-sm text-text-muted">
-                컨트롤러·서비스·매퍼처럼 요청이 지나가는 층의 파일을 먼저 보고, 다른 파일과 많이
-                이어진 파일일수록 앞에 두었어요.
-                <template v-if="mine"
-                  >고르지 않은 파일도 지도 방 파일 보기에서 코드를 볼 수 있어요.</template
-                >
-              </p>
-            </BaseDisclosure>
-          </div>
-          <LevelSwitcher
-            v-if="analysis && !detailLoading && !detailError && levelsReady && levelRoom"
-            :model-value="displayLevel"
-            :mine="mine"
-            :focus-file-id="focusFileId"
-            @update:model-value="ctx.selectLevel"
-          />
-        </ResultHeaderBar>
+      <div v-if="status && isDone" class="result mt-4 flex min-w-0 flex-1 flex-col gap-4">
         <!-- 학습 길을 못 받을 때의 다음 행동 (WP-5 AC11, 판단만 받는다) -->
         <AnalysisNextAction
           v-if="analysis && !sampleMode"
@@ -327,14 +368,8 @@ function selectSampleStep(key) {
           :refresh-key="ctx.flowsDoneTick.value"
           @decided="ctx.fallbackNextAction.value = $event"
         />
-        <ExcludedFilesNote
-          v-if="coverage && coverage.dropped > 0"
-          :analysis-id="analysis.id"
-          :dropped="coverage.dropped"
-          :mine="mine"
-        />
         <p
-          v-if="sameCommitAnalysisId != null"
+          v-if="sameCommitAnalysisId != null && room === 'OVERVIEW'"
           class="m-0 text-sm text-text-muted"
           data-message="same-commit"
         >
@@ -373,6 +408,7 @@ function selectSampleStep(key) {
             @select="selectSampleStep"
           />
           <RoomLayout
+            ref="roomLayout"
             :analysis-id="analysis.id"
             :room="room"
             :next-action="sampleMode ? null : ctx.nextAction.value"
@@ -381,6 +417,13 @@ function selectSampleStep(key) {
           >
             <RouterView :key="`${analysis.id}:${route.name}:${unitId ?? ''}`" />
           </RoomLayout>
+          <!-- 화면을 가리지 않게 방 아래에 둔다 (UX-17: 우리 저장소처럼 큰 저장소에서 모든 방 제목 위에 떠 있었다) -->
+          <ExcludedFilesNote
+            v-if="coverage && coverage.dropped > 0"
+            :analysis-id="analysis.id"
+            :dropped="coverage.dropped"
+            :mine="mine"
+          />
         </template>
       </div>
 

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia } from 'pinia'
 import FileSelfExplain from '@/components/analysis/FileSelfExplain.vue'
 import * as analysesApi from '@/api/analyses'
 import { apiError } from '@/views/__tests__/viewTestUtils'
@@ -51,10 +52,14 @@ function done(partial = {}) {
 async function mountBox(props = {}) {
   const wrapper = mount(FileSelfExplain, {
     props: { analysisId: 42, fileId: 101, lineCount: 10, highlight: null, ...props },
+    global: { plugins: [createPinia()] },
   })
   await flushPromises()
   return wrapper
 }
+
+// 쓰던 글이 sessionStorage에 남으므로 테스트끼리 섞이지 않게 비운다
+afterEach(() => sessionStorage.clear())
 
 describe('FileSelfExplain (AX-1 AC35·AC36)', () => {
   beforeEach(() => {
@@ -152,6 +157,81 @@ describe('FileSelfExplain (AX-1 AC35·AC36)', () => {
 
     expect(wrapper.find('[data-section="self-explain-result"]').exists()).toBe(true)
     expect(wrapper.emitted('done')).toBeUndefined()
+  })
+
+  const field = (wrapper) => wrapper.get('[data-field="self-explain-text"]')
+
+  it('리뷰6 쓰던 글은 칸이 사라졌다 다시 생겨도 남고, 파일마다 따로 둔다', async () => {
+    analysesApi.fetchFileSelfExplanations.mockResolvedValue({ items: [] })
+    const first = await mountBox()
+    await field(first).setValue('쓰던 설명')
+    first.unmount()
+
+    const wrapper = await mountBox()
+    expect(field(wrapper).element.value).toBe('쓰던 설명')
+    await wrapper.setProps({ fileId: 102 })
+    expect(field(wrapper).element.value).toBe('')
+    await field(wrapper).setValue('다른 파일 설명')
+    await wrapper.setProps({ fileId: 101 })
+    expect(field(wrapper).element.value).toBe('쓰던 설명')
+  })
+
+  it('리뷰6 보내면 초안을 지우고, 첨삭이 FAILED로 끝나면 보낸 글을 칸에 되돌린다', async () => {
+    analysesApi.fetchFileSelfExplanations
+      .mockResolvedValueOnce({ items: [] })
+      .mockResolvedValueOnce({ items: [done({ status: 'PENDING', result: null })] })
+      .mockResolvedValue({ items: [done({ status: 'FAILED', result: null })] })
+    analysesApi.requestFileSelfExplanation.mockResolvedValue({ id: 9, status: 'PENDING' })
+    const wrapper = await mountBox()
+    await field(wrapper).setValue(TEXT)
+    await wrapper.find('[data-form="self-explain"]').trigger('submit')
+    await flushPromises()
+    expect(field(wrapper).element.value).toBe('')
+    expect(sessionStorage).toHaveLength(0)
+
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(wrapper.find('[data-state="failed"]').exists()).toBe(true)
+    expect(field(wrapper).element.value).toBe(TEXT)
+  })
+
+  it('리뷰6 보내는 사이 다른 파일로 옮기면 보낸 파일의 초안만 지우고 새 파일의 글과 상태는 그대로다', async () => {
+    analysesApi.fetchFileSelfExplanations.mockResolvedValue({ items: [] })
+    let accept
+    analysesApi.requestFileSelfExplanation.mockReturnValue(new Promise((r) => (accept = r)))
+    const wrapper = await mountBox()
+    await field(wrapper).setValue(TEXT)
+    await wrapper.find('[data-form="self-explain"]').trigger('submit')
+    await wrapper.setProps({ fileId: 102 })
+    await field(wrapper).setValue('둘째 파일 글')
+    accept({ id: 9, status: 'PENDING' })
+    await flushPromises()
+
+    expect(field(wrapper).element.value).toBe('둘째 파일 글')
+    expect(wrapper.find('[data-state="pending"]').exists()).toBe(false)
+    await wrapper.setProps({ fileId: 101 })
+    expect(field(wrapper).element.value).toBe('')
+  })
+
+  it('리뷰14 첨삭 중 조회가 실패해도 이어서 확인하고, 5번 이어서 실패하면 멈춰 다시 확인을 보인다', async () => {
+    const waiting = { items: [done({ status: 'PENDING', result: null })] }
+    analysesApi.fetchFileSelfExplanations
+      .mockResolvedValueOnce(waiting)
+      .mockRejectedValueOnce(new Error('network'))
+      .mockResolvedValueOnce(waiting)
+      .mockRejectedValue(new Error('network'))
+    const wrapper = await mountBox()
+    await vi.advanceTimersByTimeAsync(4000)
+    expect(analysesApi.fetchFileSelfExplanations).toHaveBeenCalledTimes(3)
+    expect(wrapper.find('[data-error="poll"]').exists()).toBe(false)
+
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(analysesApi.fetchFileSelfExplanations).toHaveBeenCalledTimes(8)
+    expect(wrapper.find('[data-error="poll"]').exists()).toBe(true)
+    analysesApi.fetchFileSelfExplanations.mockResolvedValue({ items: [done()] })
+    await wrapper.get('[data-action="retry-poll"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-section="self-explain-result"]').exists()).toBe(true)
+    expect(wrapper.find('[data-error="poll"]').exists()).toBe(false)
   })
 
   it('AC39 한도를 넘으면 서버 안내를 보인다', async () => {

@@ -9,6 +9,7 @@ import static org.springframework.test.web.client.match.MockRestRequestMatchers.
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withBadRequest;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
@@ -46,6 +47,8 @@ class OpenAiSpeechToTextClientTest {
                                 startsWith(MediaType.MULTIPART_FORM_DATA_VALUE)))
                 .andExpect(content().string(containsString("filename=\"audio.webm\"")))
                 .andExpect(content().string(containsString("stt-test")))
+                .andExpect(content().string(containsString("AuthController")))
+                .andExpect(content().string(containsString("name=\"chunking_strategy\"")))
                 .andExpect(content().string(not(containsString("answer.webm"))))
                 .andRespond(
                         withSuccess(
@@ -53,7 +56,8 @@ class OpenAiSpeechToTextClientTest {
                                         + "\"input_tokens\":120,\"output_tokens\":30}}",
                                 MediaType.APPLICATION_JSON));
 
-        Transcription result = client.transcribe(new byte[] {1, 2, 3}, "webm", 7L);
+        Transcription result =
+                client.transcribe(new byte[] {1, 2, 3}, "webm", "나올 이름: AuthController", 7L);
 
         server.verify();
         assertThat(result.text()).isEqualTo("받아쓴 글");
@@ -80,7 +84,10 @@ class OpenAiSpeechToTextClientTest {
                                 "{\"text\":\"글\",\"usage\":{\"type\":\"duration\",\"seconds\":42}}",
                                 MediaType.APPLICATION_JSON));
 
-        assertThat(client.transcribe(new byte[] {1}, "ogg", 7L).durationSeconds()).isEqualTo(42.0);
+        assertThat(
+                        client.transcribe(new byte[] {1}, "ogg", "나올 이름: AuthController", 7L)
+                                .durationSeconds())
+                .isEqualTo(42.0);
     }
 
     @Test
@@ -88,7 +95,10 @@ class OpenAiSpeechToTextClientTest {
         server.expect(requestTo("https://openai.test/v1/audio/transcriptions"))
                 .andRespond(withServerError().body("{\"error\":\"" + KEY + "\"}"));
 
-        assertThatThrownBy(() -> client.transcribe(new byte[] {1}, "webm", 7L))
+        assertThatThrownBy(
+                        () ->
+                                client.transcribe(
+                                        new byte[] {1}, "webm", "나올 이름: AuthController", 7L))
                 .isInstanceOf(LlmUnavailableException.class)
                 .hasMessageNotContaining(KEY);
         assertThat(logs).singleElement().satisfies(log -> assertThat(log.success()).isFalse());
@@ -100,8 +110,26 @@ class OpenAiSpeechToTextClientTest {
         server.expect(requestTo("https://openai.test/v1/audio/transcriptions"))
                 .andRespond(withSuccess("{\"usage\":{}}", MediaType.APPLICATION_JSON));
 
-        assertThatThrownBy(() -> client.transcribe(new byte[] {1}, "webm", 7L))
+        assertThatThrownBy(
+                        () ->
+                                client.transcribe(
+                                        new byte[] {1}, "webm", "나올 이름: AuthController", 7L))
                 .isInstanceOf(LlmUnavailableException.class);
         assertThat(logs).singleElement().satisfies(log -> assertThat(log.success()).isFalse());
+    }
+
+    @Test
+    void UX17_모델이_도움_글을_받지_않아_400이면_빼고_한_번_더_부른다() {
+        server.expect(requestTo("https://openai.test/v1/audio/transcriptions"))
+                .andRespond(withBadRequest());
+        server.expect(requestTo("https://openai.test/v1/audio/transcriptions"))
+                .andExpect(content().string(not(containsString("AuthController"))))
+                .andExpect(content().string(not(containsString("chunking_strategy"))))
+                .andRespond(withSuccess("{\"text\":\"글\"}", MediaType.APPLICATION_JSON));
+
+        assertThat(client.transcribe(new byte[] {1}, "webm", "나올 이름: AuthController", 7L).text())
+                .isEqualTo("글");
+        server.verify();
+        assertThat(logs).singleElement().satisfies(log -> assertThat(log.success()).isTrue());
     }
 }

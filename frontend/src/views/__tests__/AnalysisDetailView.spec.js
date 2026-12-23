@@ -271,6 +271,7 @@ function detail(partial) {
     status: 'DONE',
     progress: 100,
     isPublic: false,
+    maxFlows: 6,
     errorCode: null,
     errorMessage: null,
     createdAt: '2026-11-24T14:20:00+09:00',
@@ -330,13 +331,13 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
     expect(bar.get('[data-message="done"]').text()).toBe('분석 완료')
     expect(bar.find('[data-next-link]').exists()).toBe(false)
     const next = wrapper.get('[data-role="journey-rail"] [data-action="rail-next"]')
-    expect(next.text()).toBe('실행 흐름 하나 만들기 →')
+    expect(next.text()).toBe('다음 할 일: 실행 흐름 하나 만들기 →')
     // 예전 판단의 같은 화면 쿼리도 방 주소로 바로 간다 (AC14)
     expect(next.attributes('href')).toBe('/analyses/42/map?tab=flows')
     expect(wrapper.findAll('[data-e2e="next-action"]')).toHaveLength(1)
     expect(wrapper.find('[data-section="next-action"]').exists()).toBe(false)
     const tabsBar = wrapper.get('[data-tabs-bar]')
-    expect(tabsBar.classes()).toEqual(expect.arrayContaining(['sticky', 'top-14']))
+    expect(tabsBar.classes()).toEqual(expect.arrayContaining(['sticky', 'top-16']))
     const details = bar.get('[data-section="result-details"]')
     expect(details.attributes('style')).toContain('display: none')
     await bar.get('[data-action="toggle-result-details"]').trigger('click')
@@ -377,7 +378,7 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
     expect(wrapper.findAll('[data-e2e="next-action"]')).toHaveLength(1)
     const next = rail.get('[data-action="rail-next"]')
     expect(next.attributes('data-next')).toBe('journey-file')
-    expect(next.text()).toBe('A.java 읽기')
+    expect(next.text()).toBe('다음 할 일: A.java 읽기')
     expect(next.attributes('href')).toBe('/analyses/42/map?tab=files&file=101')
   })
 
@@ -480,8 +481,7 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
     const { wrapper } = await mountDetail()
 
     const toggle = wrapper.get('[data-action="toggle-manage"]')
-    expect(toggle.element.parentElement.querySelector('h1')).not.toBeNull()
-    expect(toggle.text()).toContain('⋯')
+    expect(toggle.element.closest('[data-section="result-bar"]').querySelector('h1')).not.toBeNull()
     expect(toggle.text()).toContain('관리·공유')
   })
 
@@ -872,13 +872,11 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
     expect(wrapper.find('[data-message="map-no-edges"]').exists()).toBe(true)
   })
 
-  it('#200 "← 내 분석" 링크는 내 분석에만 있고, 남의 공개 분석에는 없다', async () => {
+  it('#200 → UX-17 끝난 분석에는 "← 내 분석" 링크가 없다 (옆 메뉴 내 프로젝트가 맡는다). 남의 공개 분석에는 주인 이름', async () => {
     analysesApi.fetchAnalysisStatus.mockResolvedValue(status({ status: 'DONE', progress: 100 }))
     analysesApi.fetchAnalysis.mockResolvedValue(detail())
     const own = await mountDetail()
-    const back = own.wrapper.find('[data-action="back-to-mine"]')
-    expect(back.text()).toBe('내 프로젝트')
-    expect(back.attributes('href')).toBe('/analyses')
+    expect(own.wrapper.find('[data-action="back-to-mine"]').exists()).toBe(false)
 
     analysesApi.fetchAnalysis.mockResolvedValue(
       detail({ mine: false, owner: { id: 7, nickname: 'vibecoder' } }),
@@ -1004,7 +1002,7 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
     })
   })
 
-  it('L-1a AC10 재생성을 시작하고 다른 탭에 갔다 돌아와도 만드는 중과 줄어든 남은 횟수를 이어 간다', async () => {
+  it('L-1a AC10 재생성을 시작하고 다른 탭에 갔다 돌아와도 만드는 중을 이어 가고, 실패하면 서버가 돌려준 횟수를 보인다', async () => {
     const done = status({ status: 'DONE', progress: 100 })
     analysesApi.fetchAnalysisStatus
       .mockResolvedValueOnce(done)
@@ -1039,10 +1037,10 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
     await advance(2000)
     expect(analysesApi.fetchAnalysisStatus.mock.calls.length).toBe(before + 1)
 
-    // 생성이 실패로 끝나면 줄어든 남은 횟수(1회)를 보인다
+    // 생성이 실패로 끝나면 서버가 쓴 횟수를 돌려준다 (AU-1 AC5): 다시 받은 남은 횟수(2회)를 보인다
     analysesApi.fetchAnalysisStatus.mockResolvedValue({ ...done, quizStatus: 'FAILED' })
     await advance(2000)
-    expect(wrapper.find('[data-action="regenerate"]').text()).toBe('퀴즈 다시 만들기 (남은 1회)')
+    expect(wrapper.find('[data-action="regenerate"]').text()).toBe('퀴즈 다시 만들기 (남은 2회)')
   })
 })
 
@@ -1891,7 +1889,7 @@ describe('AnalysisDetailView 코드 검색·내보내기 (WP-11 AC14·AC15)', ()
     expect(wrapper.findComponent({ name: 'CodeQaPanel' }).props('conversationId')).toBe(70)
   })
 
-  it('FR-1a AC5 오른쪽 아래 AI에게 묻기 버튼으로 서랍을 열고 닫으면 대화 id를 기억한다', async () => {
+  it('FR-1a AC5 머리 줄 AI에게 묻기 버튼으로 서랍을 열고 닫으면 대화 id를 기억한다', async () => {
     analysesApi.fetchAnalysis.mockResolvedValue(detail())
     analysesApi.fetchConversations.mockResolvedValue({ items: [], page: 1, size: 20, total: 0 })
     analysesApi.fetchConversation.mockResolvedValue([])

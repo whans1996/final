@@ -80,7 +80,7 @@ public enum ErrorCode {
     /** 실행 흐름을 요청한 API가 개요 apis에 없음 (F-07 AC8). */
     ANALYSIS_002(HttpStatus.BAD_REQUEST, "탐지된 API가 아닙니다. 개요의 API 목록에서 골라 주세요."),
     /** 요청 후 FAILED가 아닌 흐름이 분석당 상한(3개)을 넘음 (F-07 AC7). */
-    ANALYSIS_003(HttpStatus.BAD_REQUEST, "실행 흐름은 분석 하나에 6개까지 만들 수 있습니다."),
+    ANALYSIS_003(HttpStatus.BAD_REQUEST, "분석 하나에 만들 수 있는 실행 흐름 수를 넘었습니다."),
     /** 분석이 DONE이 아닐 때 실행 흐름 요청 (F-07 AC9). */
     ANALYSIS_409(HttpStatus.CONFLICT, "분석이 끝난 뒤에 실행 흐름을 요청할 수 있습니다."),
     /** 진행 중(FETCHING~QUIZ)인 분석 삭제 (F-19 AC7). */
@@ -155,6 +155,10 @@ public enum ErrorCode {
     ANALYSIS_037(HttpStatus.NOT_FOUND, "흐름 단원을 찾을 수 없습니다."),
     /** 선택 단원 하루 한도(3개, KST, 실패 제외) 소진 (FR-1d AC47 POST /flow-units/custom). */
     ANALYSIS_038(HttpStatus.TOO_MANY_REQUESTS, "오늘 만들 수 있는 선택 단원(3개)을 모두 만들었습니다. 내일 다시 만들어 주세요."),
+    /** 빠진 것 없이 끝난 전체 실행을 다시 채우려 함 (자체 점검). */
+    ANALYSIS_039(HttpStatus.CONFLICT, "모든 파일 해설이 이미 끝났습니다. 다시 채울 것이 없습니다."),
+    /** 분석 하나의 전체 실행 횟수를 다 씀 (자체 점검). */
+    ANALYSIS_040(HttpStatus.TOO_MANY_REQUESTS, "이 분석에서 다시 채울 수 있는 횟수를 모두 썼습니다. 다시 분석해 주세요."),
 
     // ── PROJECT (A P-1a) ──
     /** 없는 프로젝트, 다른 회원의 프로젝트, 분석을 모두 삭제한 프로젝트(조회). 존재 여부를 드러내지 않는다 (P-1a AC5·AC7). */
@@ -354,7 +358,7 @@ public enum ErrorCode {
     TEAM_025(HttpStatus.CONFLICT, "먼저 이 팀 프로젝트에 내 분석 연결을 켜 주세요."),
     /** GitHub 저장소가 아니거나 핵심 파일(흐름 단계 파일)이 없어 만든 사람을 불러올 수 없음 (FR-1h AC93·AC94). */
     TEAM_026(HttpStatus.CONFLICT, "만든 사람을 자동으로 불러올 수 없는 저장소예요. 직접 지정해 주세요."),
-    /** GitHub 호출 한도(시간당 60회)를 넘기거나 GitHub 오류 (FR-1h AC94). */
+    /** GitHub 호출 한도(시간당, 토큰이 없으면 60회)를 넘기거나 GitHub 오류 (FR-1h AC94). */
     TEAM_027(HttpStatus.SERVICE_UNAVAILABLE, "GitHub에서 만든 사람을 불러오지 못했어요. 잠시 뒤 다시 하거나 직접 지정해 주세요."),
 
     // ── NOTIFICATION (B NT-1) ──

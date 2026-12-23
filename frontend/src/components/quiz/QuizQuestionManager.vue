@@ -5,6 +5,7 @@
 import { computed, ref } from 'vue'
 import { setQuestionHidden } from '@/api/quizzes'
 import { errorDetails, errorMessage } from '@/api/http'
+import InlineCode from '@/components/common/InlineCode.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 
 const props = defineProps({
@@ -53,7 +54,7 @@ async function toggle(questionId, hidden) {
             class="me-1 text-xs text-text-muted"
             data-badge="expanded"
             >[전체 파일에서 더 찾은 문항]</span
-          >{{ q.question }}
+          ><InlineCode :text="q.question" />
         </span>
         <BaseButton
           variant="ghost"
@@ -74,7 +75,9 @@ async function toggle(questionId, hidden) {
           class="flex items-start gap-2 border-b border-border py-2"
           :data-hidden-question="q.id"
         >
-          <span class="min-w-0 flex-1 text-sm break-words text-text-muted">{{ q.question }}</span>
+          <span class="min-w-0 flex-1 text-sm break-words text-text-muted"
+            ><InlineCode :text="q.question"
+          /></span>
           <span
             v-if="q.invalidated"
             class="shrink-0 rounded-sm border border-border px-2 text-xs text-text-muted"

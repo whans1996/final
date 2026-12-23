@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { REFRESH_429_DELAY_MS, REFRESH_RETRY_DELAY_MS, useAuthStore } from '@/stores/auth'
+import {
+  REFRESH_429_DELAY_MS,
+  REFRESH_RETRY_DELAY_MS,
+  RESTORE_RETRY_DELAYS_MS,
+  useAuthStore,
+} from '@/stores/auth'
 import * as authApi from '@/api/auth'
 
 vi.mock('@/api/auth')
@@ -388,6 +393,73 @@ describe('useAuthStore 로그인 흐름 (F-02 AC8)', () => {
 
       await vi.advanceTimersByTimeAsync(1000)
       expect(authApi.refresh).toHaveBeenCalledTimes(2)
+    })
+
+    // 강사 리뷰 8: 5xx·연결 끊김은 로그인이 끝났다는 답이 아니다
+    const axiosFailure = (status) =>
+      Object.assign(new Error(status ? `status ${status}` : 'Network Error'), {
+        isAxiosError: true,
+        ...(status ? { response: { status, headers: {}, data: '' } } : {}),
+      })
+
+    it.each([[502], [500], [undefined]])(
+      '리뷰8 재발급이 %s(으)로 실패하면 세션을 지우지 않고 오류만 낸다',
+      async (status) => {
+        const failure = axiosFailure(status)
+        authApi.refresh.mockRejectedValue(failure)
+        const auth = useAuthStore()
+        auth.setSession(SESSION)
+
+        await expect(auth.refresh()).rejects.toBe(failure)
+
+        expect(authApi.refresh).toHaveBeenCalledTimes(1)
+        expect(auth.isLoggedIn).toBe(true)
+      },
+    )
+
+    it('리뷰8 앱 시작 복원이 502로 실패하면 뒤에서 다시 시도해 복원하고 알린다', async () => {
+      authApi.refresh
+        .mockRejectedValueOnce(axiosFailure(502))
+        .mockRejectedValueOnce(axiosFailure())
+        .mockResolvedValueOnce(SESSION)
+      const auth = useAuthStore()
+      const restored = vi.fn()
+      auth.onRestored(restored)
+
+      await auth.restore()
+      expect(auth.isLoggedIn).toBe(false)
+      await vi.advanceTimersByTimeAsync(RESTORE_RETRY_DELAYS_MS[0])
+      expect(authApi.refresh).toHaveBeenCalledTimes(2)
+      expect(restored).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(RESTORE_RETRY_DELAYS_MS[1])
+
+      expect(authApi.refresh).toHaveBeenCalledTimes(3)
+      expect(auth.isLoggedIn).toBe(true)
+      expect(restored).toHaveBeenCalledTimes(1)
+    })
+
+    it('리뷰8 복원을 다시 시도하다 AUTH_002를 받으면 그만두고, 계속 502면 정한 횟수까지만 시도한다', async () => {
+      authApi.refresh.mockRejectedValueOnce(axiosFailure(502)).mockRejectedValue(auth002())
+      await useAuthStore().restore()
+      await vi.advanceTimersByTimeAsync(300_000)
+      expect(authApi.refresh).toHaveBeenCalledTimes(2)
+
+      authApi.refresh.mockReset()
+      authApi.refresh.mockRejectedValue(axiosFailure(502))
+      setActivePinia(createPinia())
+      await useAuthStore().restore()
+      await vi.advanceTimersByTimeAsync(300_000)
+      expect(authApi.refresh).toHaveBeenCalledTimes(1 + RESTORE_RETRY_DELAYS_MS.length)
+    })
+
+    it('리뷰8 복원을 기다리는 사이 직접 로그인했으면 다시 시도하지 않는다', async () => {
+      authApi.refresh.mockRejectedValue(axiosFailure(502))
+      const auth = useAuthStore()
+      await auth.restore()
+      auth.setSession(SESSION)
+      await vi.advanceTimersByTimeAsync(300_000)
+      expect(authApi.refresh).toHaveBeenCalledTimes(1)
+      expect(auth.isLoggedIn).toBe(true)
     })
   })
 })

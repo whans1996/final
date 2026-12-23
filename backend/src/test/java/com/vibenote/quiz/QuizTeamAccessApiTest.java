@@ -90,6 +90,22 @@ class QuizTeamAccessApiTest extends QuizTestSupport {
     }
 
     @Test
+    void 자체점검_팀원에게는_흐름_문항과_보강_문항을_주지_않고_나머지만_풀면_된다() throws Exception {
+        Setup s = setup("f20b5s");
+        for (String origin : List.of("FLOW", "EXPANDED")) {
+            long id = insertQuestions(s.quiz(), new int[] {0}, s.concept()).get(0);
+            jdbc.update("UPDATE quiz_questions SET origin = ? WHERE id = ?", origin, id);
+        }
+
+        getQuiz(s.w(), s.analysis())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.questions.length()").value(1))
+                .andExpect(jsonPath("$.questions[0].id").value(s.q()));
+        submit(s.w(), s.quiz(), s.q(), 0).andExpect(status().isCreated());
+        getQuiz(s.u(), s.analysis()).andExpect(jsonPath("$.questions.length()").value(3));
+    }
+
+    @Test
     void AC5_팀_밖_회원과_해제_탈퇴_삭제_뒤에는_조회_제출이_404다() throws Exception {
         Setup s = setup("f20b5b");
 

@@ -164,9 +164,11 @@ function showSubmitError(error) {
 </script>
 
 <template>
-  <section>
+  <section class="flex flex-col gap-4">
     <BackLink :to="{ name: 'admin-challenges' }">목록</BackLink>
-    <h1 class="mt-2 mb-4">{{ isNew ? '새 챌린지' : '챌린지 수정' }}</h1>
+    <h1 class="m-0 text-xl font-black sm:text-2xl">
+      {{ isNew ? '새 챌린지' : '챌린지 수정' }}
+    </h1>
 
     <p v-if="loading" class="text-text-muted">불러오는 중…</p>
     <div v-else-if="notFound" class="flex flex-col items-start gap-3">
@@ -177,12 +179,15 @@ function showSubmitError(error) {
     </div>
     <div v-else-if="loadError" class="flex flex-col items-start gap-3 text-danger" role="alert">
       <p class="m-0">{{ loadError }}</p>
-      <BaseButton variant="secondary" size="sm" data-action="retry" @click="reset"
-        >다시 시도</BaseButton
-      >
+      <BaseButton variant="secondary" data-action="retry" @click="reset">다시 시도</BaseButton>
     </div>
 
-    <form v-else class="flex max-w-180 flex-col gap-4" novalidate @submit.prevent="save">
+    <form
+      v-else
+      class="flex flex-col gap-4 rounded-md bg-surface p-5 sm:p-7"
+      novalidate
+      @submit.prevent="save"
+    >
       <dl v-if="challenge" class="m-0 flex flex-wrap gap-x-6 gap-y-2 text-text-muted">
         <div class="flex gap-2">
           <dt>상태</dt>

@@ -139,6 +139,59 @@ describe('PitchTab (I-2 AC14·AC15)', () => {
     expect(wrapper.find('[data-state="none"]').exists()).toBe(true)
   })
 
+  it('리뷰14 만드는 중 조회가 한 번 실패해도 이어서 조회하고, 5번 이어서 실패하면 다시 시도를 보인다', async () => {
+    pitchesApi.fetchPitch
+      .mockResolvedValueOnce(pitch({ status: 'PENDING' }))
+      .mockRejectedValueOnce(apiError(500, { message: '서버 오류' }))
+      .mockResolvedValueOnce(pitch({ status: 'PENDING' }))
+      .mockRejectedValue(apiError(500, { message: '서버 오류' }))
+    const wrapper = await mountTab()
+    await advance(6000)
+    expect(pitchesApi.fetchPitch).toHaveBeenCalledTimes(3)
+    expect(wrapper.find('[data-error="load"]').exists()).toBe(false)
+
+    await advance(30_000)
+    expect(pitchesApi.fetchPitch).toHaveBeenCalledTimes(8)
+    expect(wrapper.get('[data-error="load"]').text()).toContain('서버 오류')
+    pitchesApi.fetchPitch.mockResolvedValue(donePitch())
+    await wrapper.get('[data-action="retry-poll"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-state="done"]').exists()).toBe(true)
+  })
+
+  it('리뷰14 처음 조회가 실패하면 에러를 보인 채 뒤에서 다시 조회해 스스로 회복한다', async () => {
+    pitchesApi.fetchPitch
+      .mockRejectedValueOnce(apiError(500, { message: '서버 오류' }))
+      .mockResolvedValueOnce(donePitch())
+    const wrapper = await mountTab()
+    expect(wrapper.text()).toContain('서버 오류')
+    await advance(3000)
+    expect(wrapper.find('[data-state="done"]').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain('서버 오류')
+  })
+
+  it('리뷰2 다시 만들기가 실패해 DONE으로 돌아오면 이전 소개 자료와 함께 실패를 알리고, 다시 연 화면에서는 알리지 않는다', async () => {
+    const reverted = donePitch({ errorCode: 'LLM_503', errorMessage: 'AI가 답하지 못했어요.' })
+    pitchesApi.fetchPitch.mockResolvedValueOnce(donePitch()).mockResolvedValue(reverted)
+    pitchesApi.requestPitch.mockResolvedValue(donePitch({ status: 'PENDING' }))
+    const wrapper = await mountTab()
+    await wrapper.get('[data-action="regenerate"]').trigger('click')
+    await advance(3000)
+
+    expect(wrapper.find('[data-state="done"]').exists()).toBe(true)
+    expect(wrapper.get('[data-script-card="short"] [data-script]').text()).toBe(
+      '할 일 앱의 백엔드를 만들었습니다.',
+    )
+    expect(wrapper.get('[data-message="regenerate-failed"]').text()).toBe(
+      'AI가 답하지 못했어요. 이전 소개 자료를 그대로 두었어요.',
+    )
+    wrapper.unmount()
+
+    const reopened = await mountTab()
+    expect(reopened.find('[data-state="done"]').exists()).toBe(true)
+    expect(reopened.find('[data-message="regenerate-failed"]').exists()).toBe(false)
+  })
+
   it('AC15 DONE이면 두 스크립트·기술 선택을 보이고 다시 만들기 횟수가 0이면 비활성이다', async () => {
     pitchesApi.fetchPitch.mockResolvedValue(donePitch({ regenerationsLeft: 0 }))
     const wrapper = await mountTab()
@@ -216,6 +269,7 @@ describe('PitchTab AI 잠시 멈춤 (WP-2b #383)', () => {
 describe('PitchTab 소개 글 고치기 (WP-9 AC40)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    sessionStorage.clear() // 고치던 글 초안이 다음 테스트로 넘어가지 않게 (화면 점검 7)
   })
 
   const card = (wrapper, kind) => wrapper.find(`[data-script-card="${kind}"]`)

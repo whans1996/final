@@ -197,9 +197,11 @@ async function remove() {
 </script>
 
 <template>
-  <section>
+  <section class="flex flex-col gap-4">
     <BackLink :to="{ name: 'admin-concepts' }">목록</BackLink>
-    <h1 class="mt-2 mb-4">{{ isNew ? '새 개념 카드' : '개념 카드 편집' }}</h1>
+    <h1 class="m-0 text-xl font-black sm:text-2xl">
+      {{ isNew ? '새 개념 카드' : '개념 카드 편집' }}
+    </h1>
 
     <p v-if="loading" class="text-text-muted">불러오는 중…</p>
     <div v-else-if="notFound" class="flex flex-col items-start gap-3">
@@ -210,12 +212,10 @@ async function remove() {
     </div>
     <div v-else-if="loadError" class="flex flex-col items-start gap-3 text-danger" role="alert">
       <p class="m-0">{{ loadError }}</p>
-      <BaseButton variant="secondary" size="sm" data-action="retry" @click="load"
-        >다시 시도</BaseButton
-      >
+      <BaseButton variant="secondary" data-action="retry" @click="load">다시 시도</BaseButton>
     </div>
 
-    <form v-else class="flex flex-col gap-4" @submit.prevent>
+    <form v-else class="flex flex-col gap-4 rounded-md bg-surface p-5 sm:p-7" @submit.prevent>
       <dl v-if="concept" class="m-0 flex flex-wrap gap-x-6 gap-y-2 text-text-muted">
         <div class="flex gap-2">
           <dt>상태</dt>
@@ -239,7 +239,7 @@ async function remove() {
 
       <div
         v-if="concept?.source === 'AI'"
-        class="rounded-sm bg-warning-soft px-4 py-3 text-warning"
+        class="rounded-[22px] bg-warning-soft px-5 py-3 text-warning"
         role="note"
       >
         <p class="m-0">{{ AI_NOTICE }}</p>
@@ -247,7 +247,7 @@ async function remove() {
       </div>
       <div
         v-else-if="concept?.source === 'SEED'"
-        class="rounded-sm bg-info-soft px-4 py-3 text-info"
+        class="rounded-[22px] bg-info-soft px-5 py-3 text-info"
         role="note"
       >
         <p class="m-0">{{ SEED_NOTICE }}</p>

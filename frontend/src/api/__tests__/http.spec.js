@@ -173,6 +173,25 @@ describe('http 401 처리 (F-02 AC9)', () => {
     expect(onUnauthorized).not.toHaveBeenCalled()
   })
 
+  it.each([[502], [undefined]])(
+    '리뷰8 refresh가 %s(으)로 실패하면 로그아웃하지 않고 그 오류를 돌려준다',
+    async (status) => {
+      useAuthStore().setSession(session('expired'))
+      const failure = Object.assign(new Error('refresh'), {
+        isAxiosError: true,
+        ...(status ? { response: { status, data: '' } } : {}),
+      })
+      authApi.refresh.mockRejectedValue(failure)
+      const calls = respondWith(() => ({ status: 401, data: AUTH_401 }))
+
+      await expect(http.get('/users/me')).rejects.toBe(failure)
+
+      expect(calls).toHaveLength(1)
+      expect(useAuthStore().isLoggedIn).toBe(true)
+      expect(onUnauthorized).not.toHaveBeenCalled()
+    },
+  )
+
   it('이슈 376 GET은 refresh가 실패하면 토큰 없이 한 번 더 요청해 비회원 응답을 보인다 (공개 화면)', async () => {
     useAuthStore().setSession(session('expired'))
     authApi.refresh.mockRejectedValue(new Error('AUTH_002'))

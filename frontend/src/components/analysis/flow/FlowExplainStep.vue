@@ -1,19 +1,21 @@
 <script setup>
 // UX-8 AC31 흐름 "내 말로" 단계: 쓰는 칸 위에 도움 한 줄, 제출(202) → PENDING이면 2초마다 내 설명 목록을 다시 불러 첨삭을 기다린다.
-// 첨삭은 파일 단위 내 말로 설명(FileSelfExplain)과 같은 모양: 내 글 구절에 빨간 펜(RedPen, 판정 글자 함께) + 근거 항목(EvidenceLink,
-// stepOrder는 "N단계" 칩. 누르면 그 단계 읽기 화면). passed면 "설명할 수 있음" 배지와 면접 단계 버튼, 아니면 빠진 점·틀린 점과 "다시 써 보기".
+// 첨삭은 내 글 구절에 빨간 펜(RedPen, 판정 글자 함께) + 짚은 것·빠진 것·틀린 말 세 판(UX-17 시안 S-Proof. 항목의 "N단계"를 누르면 그 단계 읽기 화면). passed면 "설명할 수 있음" 배지와 면접 단계 버튼, 아니면 빠진 점·틀린 점과 "다시 써 보기".
 // FAILED면 "다시 시도"(오늘 횟수에 세지 않음), 429면 한도 문구(서버 메시지).
 import { computed, onMounted, ref, watch } from 'vue'
 import { fetchFlowSelfExplanations, requestFlowSelfExplanation } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
 import { usePolling } from '@/composables/usePolling'
+import { useSessionDraft } from '@/composables/useSessionDraft'
 import { useAuthStore } from '@/stores/auth'
+import { ArrowRight, Check, Plus, X } from 'lucide-vue-next'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
-import EvidenceLink from '@/components/analysis/EvidenceLink.vue'
 import RedPen from '@/components/motion/RedPen.vue'
+import FlowBar from './FlowBar.vue'
 import FlowCelebration from './FlowCelebration.vue'
 import FactBadge from '@/components/analysis/room/FactBadge.vue'
+import InlineCode from '@/components/common/InlineCode.vue'
 
 const props = defineProps({
   analysisId: { type: Number, required: true },
@@ -33,24 +35,9 @@ const VERDICT = {
 // 쓰던 글은 sessionStorage vibenote.flowExplain.{회원 id}.{분석 id}.{흐름 id}에 두어, 읽기 단계로 코드를 다시 보러 갔다 와도 남는다 (Codex P2).
 // 제출에 성공하면 지운다
 const auth = useAuthStore()
-const draftKey = () =>
-  `vibenote.flowExplain.${auth.user?.id ?? 0}.${props.analysisId}.${props.unitId}`
-function readDraft() {
-  try {
-    return sessionStorage.getItem(draftKey()) ?? ''
-  } catch {
-    return ''
-  }
-}
-const text = ref(readDraft())
-watch(text, (value) => {
-  try {
-    if (value.trim()) sessionStorage.setItem(draftKey(), value)
-    else sessionStorage.removeItem(draftKey())
-  } catch {
-    // 저장소를 못 쓰면 초안만 남지 않는다
-  }
-})
+const { text, reload: reloadDraft } = useSessionDraft(
+  () => `vibenote.flowExplain.${auth.user?.id ?? 0}.${props.analysisId}.${props.unitId}`,
+)
 const sending = ref(false)
 const error = ref('')
 const loadError = ref('')
@@ -72,10 +59,21 @@ const showForm = computed(
   () => !pending.value && (rewriting.value || !latest.value || latest.value.status === 'FAILED'),
 )
 
-const tally = computed(() => {
-  const items = result.value?.items ?? []
-  const count = (...v) => items.filter((i) => v.includes(i.verdict)).length
-  return { hit: count('CORRECT', 'PARTIAL'), missing: count('MISSING'), wrong: count('WRONG') }
+const formId = computed(() => `flow-explain-form-${props.unitId}`)
+const GROUPS = [
+  { key: 'hit', label: '짚은 것', icon: Check, tone: 'bg-way-soft', of: ['CORRECT', 'PARTIAL'] },
+  { key: 'missing', label: '빠진 것', icon: Plus, tone: 'bg-primary-soft', of: ['MISSING'] },
+  { key: 'wrong', label: '틀린 말', icon: X, tone: 'bg-surface', of: ['WRONG'] },
+]
+const groups = computed(() => {
+  const list = (result.value?.items ?? []).map((item, i) => ({
+    key: `flow-self-${i}`,
+    verdict: item.verdict,
+    partial: item.verdict === 'PARTIAL',
+    comment: item.comment,
+    stepOrder: item.stepOrder ?? null,
+  }))
+  return GROUPS.map((g) => ({ ...g, items: list.filter((i) => g.of.includes(i.verdict)) }))
 })
 
 /** 내 글을 첨삭 구절로 나눈다 (FileSelfExplain과 같은 규칙: 처음 나온 곳 하나, 겹치면 앞 것) */
@@ -102,29 +100,8 @@ const segments = computed(() => {
   return out
 })
 
-const items = computed(() =>
-  (result.value?.items ?? []).map((item, i) => ({
-    verdict: item.verdict,
-    stepOrder: item.stepOrder ?? null,
-    link: {
-      key: `flow-self-${i}`,
-      kind: [
-        item.stepOrder != null ? `${item.stepOrder}단계` : null,
-        VERDICT[item.verdict]?.label ?? item.verdict,
-      ]
-        .filter(Boolean)
-        .join(' · '),
-      name: item.comment,
-      startLine: item.startLine,
-      endLine: item.endLine,
-      grade: null,
-      description: null,
-    },
-  })),
-)
-
-const polling = usePolling(async (isCurrent) => {
-  try {
+const polling = usePolling(
+  async (isCurrent) => {
     const { items: list } = await fetchFlowSelfExplanations(props.analysisId, props.unitId)
     if (!isCurrent()) return false
     loaded.value = true
@@ -146,14 +123,22 @@ const polling = usePolling(async (isCurrent) => {
         text.value = latest.value.text ?? ''
     }
     return false
-  } catch (e) {
-    if (!isCurrent()) return false
-    loaded.value = true
-    loadError.value = errorMessage(e)
-    // 첨삭을 기다리는 중이면 한 번 실패해도 다음 폴링에서 다시 확인한다 (Codex P2)
-    return latest.value?.status === 'PENDING'
-  }
-})
+  },
+  {
+    // 몇 번까지 다시 볼지는 usePolling이 정한다 (강사 리뷰 14). 첫 조회부터 실패하면 바로, 첨삭을 기다리던 중이면 멈췄을 때 알린다
+    onError: (e, { stopped }) => {
+      if (stopped || latest.value === null) {
+        loaded.value = true
+        loadError.value = errorMessage(e)
+      }
+    },
+  },
+)
+
+function recheck() {
+  loadError.value = ''
+  polling.start()
+}
 
 async function send() {
   if (!canSend.value) return
@@ -186,7 +171,7 @@ watch(
     latest.value = null
     loaded.value = false
     waitingId = null
-    text.value = readDraft()
+    reloadDraft()
     rewriting.value = text.value.trim() !== ''
     polling.start()
   },
@@ -194,114 +179,174 @@ watch(
 </script>
 
 <template>
-  <div class="flex min-w-0 flex-col gap-4" data-section="flow-explain">
-    <p v-if="!loaded" class="m-0 text-sm text-text-muted">불러오는 중…</p>
-    <template v-else>
-      <p v-if="loadError" class="m-0 text-sm text-danger" role="alert">{{ loadError }}</p>
-      <form
-        v-if="showForm"
-        class="flex flex-col gap-2"
-        data-form="flow-explain"
-        @submit.prevent="send"
-      >
-        <label class="text-sm font-semibold" :for="`flow-explain-${unitId}`">
-          요청이 어디로 들어와서 어디를 거쳐 무엇을 돌려주는지 써 보세요
-        </label>
-        <textarea
-          :id="`flow-explain-${unitId}`"
-          v-model="text"
-          rows="5"
-          :maxlength="MAX + 50"
-          class="rounded-sm border border-border bg-bg p-2 text-sm"
-          placeholder="예: 화면의 addTodo가 POST /api/todos로 보내면 컨트롤러가 @Valid로 검사하고, 서비스가 사용자 id를 붙여 매퍼로 저장해요."
-          data-field="flow-explain-text"
-        />
-        <p
-          class="m-0 text-xs"
-          :class="length > MAX ? 'text-danger' : 'text-text-muted'"
-          data-field="length"
-        >
-          {{ length }} / {{ MAX }}자 (30자 이상)
-        </p>
-        <BaseButton
-          type="submit"
-          class="self-start"
-          :disabled="!canSend"
-          :loading="sending"
-          data-action="send-flow-explain"
-        >
-          첨삭 받기
-        </BaseButton>
-        <p v-if="error" class="m-0 text-sm text-danger" role="alert" data-error="flow-explain">
-          {{ error }}
-        </p>
-        <p
-          v-if="latest?.status === 'FAILED'"
-          class="m-0 text-sm text-danger"
-          role="status"
-          data-state="failed"
-        >
-          첨삭을 만들지 못했어요. 오늘 횟수에는 세지 않아요. 다시 보내 주세요.
-        </p>
-      </form>
-
-      <p v-if="pending" class="m-0 text-sm text-text-muted" role="status" data-state="pending">
-        첨삭하는 중이에요…
-      </p>
-      <section
-        v-else-if="result && !rewriting"
-        class="flex flex-col gap-3"
-        aria-label="첨삭 결과"
-        data-section="flow-explain-result"
-      >
-        <FlowCelebration v-if="celebrating && passed" />
-        <p class="m-0 flex flex-wrap items-center gap-2 text-sm font-semibold" data-field="tally">
-          <BaseBadge v-if="passed" tone="success" data-badge="explained">설명할 수 있음</BaseBadge>
-          짚은 것 {{ tally.hit }} · 빠진 것 {{ tally.missing }} · 틀린 말 {{ tally.wrong }}
-        </p>
-        <p class="m-0 text-sm leading-relaxed whitespace-pre-wrap" data-field="my-text">
-          <template v-for="(s, i) in segments" :key="i">
-            <span v-if="s.verdict" :data-mark="s.verdict" :title="VERDICT[s.verdict]?.label">
-              <RedPen
-                :variant="VERDICT[s.verdict].variant"
-                :tone="VERDICT[s.verdict].tone"
-                :label="VERDICT[s.verdict].label"
-                play
-                >{{ s.text }}</RedPen><sup class="text-pen" aria-hidden="true">{{
-                VERDICT[s.verdict].mark
-              }}</sup>
-            </span>
-            <template v-else>{{ s.text }}</template>
-          </template>
-        </p>
-        <ul class="m-0 flex list-none flex-col gap-2 p-0" data-section="flow-explain-items">
-          <li v-for="item in items" :key="item.link.key" :data-verdict="item.verdict">
-            <EvidenceLink
-              v-if="item.link.startLine != null"
-              :item="item.link"
-              @pin="item.stepOrder != null && emit('go-step', item.stepOrder)"
-            />
-            <p v-else class="m-0 text-sm">
-              <span class="font-semibold">{{ item.link.kind }}</span> · {{ item.link.name }}
-            </p>
-          </li>
-        </ul>
-        <p class="m-0 text-sm" data-field="feedback">
-          {{ result.feedback }} <FactBadge kind="ai" class="ms-1 align-middle" />
-        </p>
-        <div class="flex flex-wrap items-center gap-4">
-          <BaseButton v-if="passed" data-action="explain-next" @click="emit('next')">
-            면접 질문으로
-          </BaseButton>
+  <div class="flex min-w-0 flex-1 flex-col" data-section="flow-explain">
+    <div class="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-4 pb-4">
+      <p v-if="!loaded" class="m-0 text-text-muted">불러오는 중…</p>
+      <template v-else>
+        <div v-if="loadError" class="flex flex-wrap items-center gap-3">
+          <p class="m-0 text-sm text-danger" role="alert">{{ loadError }}</p>
           <BaseButton
-            :variant="passed ? 'secondary' : 'primary'"
-            data-action="explain-rewrite"
-            @click="rewrite"
+            type="button"
+            variant="secondary"
+            size="sm"
+            data-action="recheck"
+            @click="recheck"
+            >다시 확인</BaseButton
           >
-            다시 써 보기
-          </BaseButton>
         </div>
-      </section>
-    </template>
+        <form
+          v-if="showForm"
+          :id="formId"
+          class="flex flex-col gap-3"
+          data-form="flow-explain"
+          @submit.prevent="send"
+        >
+          <label
+            class="text-center text-xl leading-snug sm:text-2xl font-bold tracking-tight break-keep"
+            :for="`flow-explain-${unitId}`"
+          >
+            요청이 들어와서 돌아갈 때까지, 내 말로 써 보세요
+          </label>
+          <textarea
+            :id="`flow-explain-${unitId}`"
+            v-model="text"
+            rows="7"
+            :maxlength="MAX + 50"
+            class="rounded-md border border-border-input bg-surface p-5 text-lg leading-relaxed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            placeholder="예: 버튼을 누르면 화면이 어떤 주소로 무엇을 보내고, 컨트롤러는 무엇을 검사하고, 서비스는 무엇을 확인한 뒤 DB에서 무엇을 읽거나 저장하는지 차례로 써 보세요."
+            data-field="flow-explain-text"
+          />
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p v-if="error" class="m-0 text-sm text-danger" role="alert" data-error="flow-explain">
+              {{ error }}
+            </p>
+            <p
+              v-else-if="latest?.status === 'FAILED'"
+              class="m-0 text-sm text-danger"
+              role="status"
+              data-state="failed"
+            >
+              첨삭을 만들지 못했어요. 오늘 횟수에는 세지 않아요. 다시 보내 주세요.
+            </p>
+            <p
+              class="m-0 ms-auto font-num text-sm"
+              :class="length > MAX ? 'text-danger' : 'text-text-muted'"
+              data-field="length"
+            >
+              {{ length }} / {{ MAX }}자 (30자 이상)
+            </p>
+          </div>
+        </form>
+
+        <p
+          v-if="pending"
+          class="m-0 py-10 text-center text-xl font-bold"
+          role="status"
+          data-state="pending"
+        >
+          첨삭하는 중이에요…
+        </p>
+        <section
+          v-else-if="result && !rewriting"
+          class="flex flex-col gap-4"
+          aria-label="첨삭 결과"
+          data-section="flow-explain-result"
+        >
+          <FlowCelebration v-if="celebrating && passed" />
+          <p
+            class="m-0 rounded-md bg-surface px-6 py-5 text-lg leading-relaxed wrap-anywhere whitespace-pre-wrap"
+            data-field="my-text"
+          >
+            <template v-for="(s, i) in segments" :key="i">
+              <span v-if="s.verdict" :data-mark="s.verdict" :title="VERDICT[s.verdict]?.label">
+                <RedPen
+                  :variant="VERDICT[s.verdict].variant"
+                  :tone="VERDICT[s.verdict].tone"
+                  :label="VERDICT[s.verdict].label"
+                  play
+                  >{{ s.text }}</RedPen><sup class="text-pen" aria-hidden="true">{{
+                  VERDICT[s.verdict].mark
+                }}</sup>
+              </span>
+              <template v-else>{{ s.text }}</template>
+            </template>
+          </p>
+          <!-- UX-17 시안 S-Proof: 짚은 것·빠진 것·틀린 말을 한 줄에. 누르면 근거 단계로 간다 -->
+          <div class="grid gap-3 sm:grid-cols-3" data-field="tally">
+            <section
+              v-for="g in groups"
+              :key="g.key"
+              class="flex min-w-0 flex-col gap-2 rounded-md px-5 py-4"
+              :class="g.tone"
+              :data-group="g.key"
+            >
+              <h3 class="m-0 flex items-center gap-2 text-lg font-bold">
+                <component
+                  :is="g.icon"
+                  class="size-5 shrink-0"
+                  stroke-width="3"
+                  aria-hidden="true"
+                />
+                {{ g.label }} <span class="ms-auto font-num">{{ g.items.length }}</span>
+              </h3>
+              <ul
+                v-if="g.items.length"
+                class="m-0 flex list-none flex-col gap-1 p-0"
+                data-section="flow-explain-items"
+              >
+                <li v-for="item in g.items" :key="item.key" :data-verdict="item.verdict">
+                  <button
+                    v-if="item.stepOrder != null"
+                    type="button"
+                    class="-mx-2 flex min-h-11 w-[calc(100%+1rem)] cursor-pointer flex-col items-start justify-center rounded-sm px-2 py-1 text-left hover:bg-text/8 focus-visible:outline-2 focus-visible:outline-primary"
+                    :data-evidence="item.key"
+                    @click="emit('go-step', item.stepOrder)"
+                  >
+                    <span class="wrap-anywhere"><InlineCode :text="item.comment" /></span>
+                    <span class="text-sm font-semibold underline underline-offset-4"
+                      >{{ item.stepOrder }}단계{{ item.partial ? ' · 부분만 맞음' : '' }}</span
+                    >
+                  </button>
+                  <p v-else class="m-0 py-1 wrap-anywhere">
+                    <InlineCode :text="item.comment" />{{ item.partial ? ' (부분만 맞음)' : '' }}
+                  </p>
+                </li>
+              </ul>
+            </section>
+          </div>
+          <p class="m-0 flex flex-wrap items-center gap-2 text-base" data-field="feedback">
+            <BaseBadge v-if="passed" tone="success" data-badge="explained"
+              >설명할 수 있음</BaseBadge
+            >
+            <span class="wrap-anywhere">{{ result.feedback }}</span> <FactBadge kind="ai" />
+          </p>
+        </section>
+      </template>
+    </div>
+    <FlowBar>
+      <template #back><slot name="back" /></template>
+      <BaseButton
+        v-if="showForm"
+        type="submit"
+        :form="formId"
+        :disabled="!canSend"
+        :loading="sending"
+        data-action="send-flow-explain"
+      >
+        첨삭 받기
+      </BaseButton>
+      <template v-else-if="result && !rewriting">
+        <BaseButton
+          :variant="passed ? 'secondary' : 'primary'"
+          data-action="explain-rewrite"
+          @click="rewrite"
+        >
+          다시 써 보기
+        </BaseButton>
+        <BaseButton v-if="passed" data-action="explain-next" @click="emit('next')">
+          면접 질문으로 <ArrowRight class="size-5" aria-hidden="true" />
+        </BaseButton>
+      </template>
+    </FlowBar>
   </div>
 </template>

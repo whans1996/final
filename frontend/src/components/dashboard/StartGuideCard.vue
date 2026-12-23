@@ -60,7 +60,7 @@ async function skip() {
 <template>
   <section
     v-if="visible"
-    class="flex flex-wrap items-center justify-between gap-4 rounded-md border border-border bg-surface px-5 py-5 shadow-1 sm:px-8"
+    class="flex flex-wrap items-center justify-between gap-4 rounded-md bg-surface-2 px-5 py-4 sm:px-7"
     data-section="start-guide"
     aria-labelledby="start-guide-title"
   >
@@ -72,7 +72,12 @@ async function skip() {
       </p>
     </div>
     <div class="flex flex-wrap items-center gap-2">
-      <BaseButton size="sm" :to="{ name: 'welcome' }" data-action="start-guide-go">
+      <BaseButton
+        variant="secondary"
+        size="sm"
+        :to="{ name: 'welcome' }"
+        data-action="start-guide-go"
+      >
         세 가지 답하기
       </BaseButton>
       <BaseButton variant="ghost" size="sm" data-action="skip-start-guide" @click="skip">

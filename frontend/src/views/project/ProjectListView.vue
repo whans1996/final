@@ -5,7 +5,7 @@
 // 실패 사유는 실패한 최근 분석만 상태 API로 묻는다. 이 둘이 실패하면 상태 줄만 숨긴다.
 import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { FolderGit2, FileArchive } from 'lucide-vue-next'
+import { ArrowRight, Plus } from 'lucide-vue-next'
 import { fetchProjects } from '@/api/projects'
 import { fetchAnalyses, fetchAnalysisStatus, rerunAnalysis } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
@@ -17,6 +17,7 @@ import { shortSha } from '@/components/project/projectLabels'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import SectionTabs from '@/components/common/SectionTabs.vue'
 import PageNav from '@/components/common/PageNav.vue'
 import { SOURCE_LABELS, levelLabel } from '@/components/project/projectLabels'
 import ProjectAnalysisStatus from '@/components/project/ProjectAnalysisStatus.vue'
@@ -158,95 +159,96 @@ onMounted(() => load(1))
 </script>
 
 <template>
-  <section class="flex flex-col gap-6 py-8">
-    <div class="flex flex-wrap items-center justify-between gap-4">
-      <div>
-        <h1>저장소별 버전</h1>
-        <p class="mt-1 text-sm text-text-muted">
-          같은 저장소·ZIP 프로젝트의 분석을 버전별로 묶어 봐요.
-        </p>
-      </div>
-      <BaseButton :to="{ name: 'analysis-new' }">분석 요청</BaseButton>
+  <section class="flex flex-col gap-5 pt-6 pb-8 sm:gap-6 sm:pt-7">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h1 class="m-0 flex-1 text-xl font-black sm:text-2xl">저장소별 버전</h1>
+      <BaseButton :to="{ name: 'analysis-new' }" class="sm:order-3">
+        <Plus class="size-5" stroke-width="3" aria-hidden="true" />분석 요청
+      </BaseButton>
+      <SectionTabs section="projects" class="w-full min-w-0 pt-0! sm:order-2 sm:w-auto" />
     </div>
 
-    <AsyncState
-      :loading="loading"
-      :error="loadError"
-      :empty="items.length === 0"
-      empty-message="아직 분석한 프로젝트가 없어요"
-      @retry="load(page)"
-    >
-      <template #empty-action>
+    <AsyncState :loading="loading" :error="loadError" :empty="false" @retry="load(page)">
+      <div
+        v-if="items.length === 0"
+        class="flex min-h-80 flex-col items-center justify-center gap-4 py-10 text-center"
+      >
+        <h2 class="m-0 text-xl font-black">아직 분석한 프로젝트가 없어요</h2>
+        <p class="m-0">저장소 주소나 ZIP 하나로 시작해요.</p>
         <BaseButton :to="{ name: 'analysis-new' }" data-action="first-request">
           첫 분석 요청하기
         </BaseButton>
-      </template>
+      </div>
 
-      <ul class="grid list-none grid-cols-1 gap-4 ps-0 sm:grid-cols-2 lg:grid-cols-3">
-        <li
-          v-for="project in items"
-          :key="project.id"
-          class="flex h-full flex-col rounded-md border border-border bg-surface shadow-1 transition-colors hover:border-primary dark:bg-surface-raised"
-          :data-project-card="project.id"
-        >
-          <RouterLink
-            :to="{ name: 'project-detail', params: { id: project.id } }"
-            class="flex flex-1 flex-col gap-3 rounded-md p-4 text-text no-underline focus-visible:outline-2 focus-visible:outline-primary"
-            :data-project-id="project.id"
+      <template v-else>
+        <ul class="m-0 flex list-none flex-col gap-4 p-0">
+          <li
+            v-for="project in items"
+            :key="project.id"
+            class="grid gap-x-10 gap-y-5 rounded-md bg-surface p-5 sm:p-7"
+            :class="{ 'lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]': byProject[project.id] }"
+            :data-project-card="project.id"
           >
-            <span class="flex items-start justify-between gap-2">
-              <strong class="min-w-0 wrap-anywhere text-lg">{{ project.name }}</strong>
-              <BaseBadge :tone="project.sourceType === 'URL' ? 'info' : 'neutral'">
-                <FolderGit2
-                  v-if="project.sourceType === 'URL'"
-                  class="size-3.5"
-                  aria-hidden="true"
-                />
-                <FileArchive v-else class="size-3.5" aria-hidden="true" />
-                <span data-source>{{
-                  SOURCE_LABELS[project.sourceType] ?? project.sourceType
-                }}</span>
-              </BaseBadge>
-            </span>
-
-            <span class="text-sm text-text-muted" data-section="latest-version">
-              <template v-if="project.latestVersion">
-                <span class="font-semibold text-text">v{{ project.latestVersion.number }}</span>
-                <!-- AU-1 AC62: 긴 커밋 메시지 대신 짧은 해시·날짜 (메시지는 툴팁) -->
-                <template v-if="project.latestVersion.commitSha">
-                  ·
-                  <code
-                    class="font-mono text-xs"
-                    data-role="version-sha"
-                    :title="project.latestVersion.commitMessage ?? undefined"
-                    >{{ shortSha(project.latestVersion.commitSha) }}</code
-                  >
-                </template>
-                <template
-                  v-if="project.latestVersion.committedAt ?? project.latestVersion.createdAt"
+            <RouterLink
+              :to="{ name: 'project-detail', params: { id: project.id } }"
+              class="group flex flex-wrap items-center gap-x-4 gap-y-3 rounded-sm text-text no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+              :data-project-id="project.id"
+            >
+              <span class="flex min-w-0 flex-[1_1_220px] flex-col gap-1">
+                <strong
+                  class="text-lg leading-tight font-black tracking-[-0.03em] wrap-anywhere sm:text-[1.5rem]"
+                  >{{ project.name }}</strong
                 >
-                  ·
-                  <span data-role="version-date">{{
-                    formatDate(project.latestVersion.committedAt ?? project.latestVersion.createdAt)
+                <span class="text-sm text-text-muted" data-section="latest-version">
+                  <span data-source>{{
+                    SOURCE_LABELS[project.sourceType] ?? project.sourceType
                   }}</span>
-                </template>
-              </template>
-              <template v-else>버전 정하는 중</template>
-            </span>
-
-            <span class="mt-auto flex flex-wrap items-center gap-2">
-              <BaseBadge v-for="level in project.levels" :key="level" tone="primary" data-level>
-                {{ levelLabel(level) }}
-              </BaseBadge>
-            </span>
-            <span class="text-xs text-text-muted">
-              버전 {{ project.versionCount }}개 · 마지막 분석
-              {{ formatRelativeTime(project.lastAnalyzedAt) }}
-            </span>
-          </RouterLink>
-          <!-- UX-7 AC64: 최근 분석 진행·실패 사유·다시 시도, 이전 분석은 접기 -->
-          <div v-if="byProject[project.id]" class="border-t border-border px-4 py-3">
+                  ·
+                  <template v-if="project.latestVersion">
+                    <span class="font-semibold text-text">v{{ project.latestVersion.number }}</span>
+                    <!-- AU-1 AC62: 긴 커밋 메시지 대신 짧은 해시·날짜 (메시지는 툴팁) -->
+                    <template v-if="project.latestVersion.commitSha">
+                      ·
+                      <code
+                        class="font-mono text-xs"
+                        data-role="version-sha"
+                        :title="project.latestVersion.commitMessage ?? undefined"
+                        >{{ shortSha(project.latestVersion.commitSha) }}</code
+                      >
+                    </template>
+                    <template
+                      v-if="project.latestVersion.committedAt ?? project.latestVersion.createdAt"
+                    >
+                      ·
+                      <span data-role="version-date">{{
+                        formatDate(
+                          project.latestVersion.committedAt ?? project.latestVersion.createdAt,
+                        )
+                      }}</span>
+                    </template>
+                  </template>
+                  <template v-else>버전 정하는 중</template>
+                </span>
+                <span class="text-sm text-text-muted">
+                  버전 {{ project.versionCount }}개 · 마지막 분석
+                  {{ formatRelativeTime(project.lastAnalyzedAt) }}
+                </span>
+              </span>
+              <span class="flex flex-wrap items-center gap-1.5">
+                <BaseBadge v-for="level in project.levels" :key="level" data-level>
+                  {{ levelLabel(level) }}
+                </BaseBadge>
+              </span>
+              <span
+                class="inline-flex min-h-11 items-center gap-2 rounded-full bg-field px-5 font-bold group-hover:bg-primary-soft"
+                aria-hidden="true"
+                >버전 보기<ArrowRight class="size-4.5" stroke-width="3"
+              /></span>
+            </RouterLink>
+            <!-- UX-7 AC64: 최근 분석 진행·실패 사유·다시 시도, 이전 분석은 접기 -->
             <ProjectAnalysisStatus
+              v-if="byProject[project.id]"
+              class="self-center"
               :latest="byProject[project.id].latest"
               :older="byProject[project.id].older"
               :failure-reason="failureReasons[byProject[project.id].latest.id] ?? ''"
@@ -255,11 +257,14 @@ onMounted(() => load(1))
               :retry-error="retryErrors[project.id] ?? ''"
               @retry="retry(project)"
             />
-          </div>
-        </li>
-      </ul>
-
-      <PageNav :page="page" :size="PAGE_SIZE" :total="total" @change="load" />
+          </li>
+        </ul>
+        <p class="m-0 text-text-muted">
+          같은 저장소는 한 프로젝트로 묶여요. 다시 분석하면 버전이 늘고 바뀐 부분을 견줘 볼 수
+          있어요.
+        </p>
+        <PageNav :page="page" :size="PAGE_SIZE" :total="total" @change="load" />
+      </template>
     </AsyncState>
   </section>
 </template>

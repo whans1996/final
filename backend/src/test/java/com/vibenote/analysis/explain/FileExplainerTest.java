@@ -227,6 +227,18 @@ class FileExplainerTest {
     }
 
     @Test
+    void UX17_AC18_모델이_글자로_쓴_null은_화면에_보이지_않게_null로_둔다() {
+        FakeLlmClient llm =
+                new FakeLlmClient().answer(files(learning(1, "e1", "\"null\"", "\" NULL \"")));
+
+        List<FileExplanation> result =
+                new FileExplainer(llm, new PromptTemplates(), PROPS)
+                        .explain(analysis(Level.BEGINNER), "요약", null, batch.subList(0, 1));
+
+        assertThat(result).containsExactly(new FileExplanation(11, "r1", "e1", null, null));
+    }
+
+    @Test
     void AC3_빈_문자열_null_키_없음은_null이다() {
         FakeLlmClient llm =
                 new FakeLlmClient()

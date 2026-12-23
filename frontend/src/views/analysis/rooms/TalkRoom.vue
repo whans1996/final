@@ -20,20 +20,38 @@ function interviewTo(tab) {
     query: { ...(tab ? { tab } : {}), analysisId: String(analysis.value.id) },
   }
 }
+const PILL =
+  'inline-flex min-h-11 items-center rounded-full bg-field px-4.5 text-sm font-semibold text-text no-underline hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
 </script>
 
 <template>
   <div class="flex min-w-0 flex-col gap-4" data-section="talk-room">
     <!-- data-coach: FR-1b AC22 이 방을 처음 열 때 한 번 뜨는 말풍선 자리 -->
-    <header class="flex flex-col gap-1" data-coach="talk-room">
-      <h2 class="m-0 text-lg">말하기</h2>
-      <p class="m-0 text-sm text-text-muted">
-        내 프로젝트를 내 말로 설명해 봐요. 답하면 코드 근거와 함께 피드백을 받아요.
-      </p>
+    <header
+      class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3"
+      data-coach="talk-room"
+    >
+      <h2 class="m-0 text-xl">내 프로젝트를 내 말로 설명해 봐요</h2>
+      <nav
+        v-if="mine && projectId != null"
+        class="flex flex-wrap gap-2"
+        aria-label="말하기 더 보기"
+        data-section="talk-links"
+      >
+        <RouterLink :to="interviewTo('pitch')" :class="PILL" data-action="talk-pitch"
+          >1분 소개</RouterLink
+        >
+        <RouterLink :to="interviewTo('cover-letter')" :class="PILL" data-action="talk-cover-letter"
+          >자소서와 맞춰 보기</RouterLink
+        >
+        <RouterLink :to="interviewTo(null)" :class="PILL" data-action="talk-project-interview"
+          >프로젝트 면접</RouterLink
+        >
+      </nav>
     </header>
     <div
       v-if="guest"
-      class="flex flex-col items-start gap-3 rounded-md border border-border bg-surface p-5"
+      class="flex flex-col items-start gap-3 rounded-md bg-surface p-6"
       data-message="talk-signup"
     >
       <p class="m-0">
@@ -44,7 +62,7 @@ function interviewTo(tab) {
     </div>
     <div
       v-else-if="!mine"
-      class="flex flex-col items-start gap-3 rounded-md border border-border bg-surface p-5"
+      class="flex flex-col items-start gap-3 rounded-md bg-surface p-6"
       data-message="talk-not-mine"
     >
       <p class="m-0">
@@ -55,29 +73,12 @@ function interviewTo(tab) {
       </BaseButton>
     </div>
     <template v-else>
-      <nav
-        v-if="projectId != null"
-        class="flex flex-wrap gap-x-4 gap-y-1 text-sm"
-        aria-label="말하기 더 보기"
-        data-section="talk-links"
-      >
-        <RouterLink :to="interviewTo('pitch')" data-action="talk-pitch"
-          >1분 프로젝트 소개 →</RouterLink
-        >
-        <RouterLink :to="interviewTo('cover-letter')" data-action="talk-cover-letter"
-          >자소서와 맞춰 보기 →</RouterLink
-        >
-        <RouterLink :to="interviewTo(null)" data-action="talk-project-interview"
-          >프로젝트 면접 화면 →</RouterLink
-        >
-      </nav>
       <!-- AC9: 다른 방과 같은 표시로 AI가 쓴 글임을 알린다 (#582) -->
       <p
         class="m-0 flex flex-wrap items-center gap-2 text-sm text-text-muted"
         data-message="talk-ai-note"
       >
-        <span>근거로 붙은 파일·줄을 눌러 내 코드에서 확인해요.</span>
-        <span>면접 질문과 피드백 글은</span> <FactBadge kind="ai" />
+        면접 질문과 피드백 글 <FactBadge kind="ai" />
       </p>
       <InterviewTab :key="analysis.id" :analysis-id="analysis.id" />
     </template>

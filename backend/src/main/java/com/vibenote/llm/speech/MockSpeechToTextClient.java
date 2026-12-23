@@ -32,7 +32,12 @@ public class MockSpeechToTextClient implements SpeechToTextClient {
     }
 
     @Override
-    public Transcription transcribe(byte[] audio, String format, long userId) {
+    public boolean sample() {
+        return true;
+    }
+
+    @Override
+    public Transcription transcribe(byte[] audio, String format, String hint, long userId) {
         try {
             usageLogMapper.insert(
                     new LlmUsageLog(

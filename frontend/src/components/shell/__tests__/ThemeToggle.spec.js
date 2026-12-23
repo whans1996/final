@@ -46,24 +46,20 @@ describe('ThemeToggle (F-29b AC10)', () => {
   })
 })
 
-// NU-1c AC-C4: 모양만 물음길 아이콘 버튼(1.5px 선·surface·잉크)으로 바꾸고 동작·저장 키는 그대로다
-describe('ThemeToggle (NU-1c AC-C4)', () => {
+// UX-17: 헤더에서는 둥근 단추, row를 주면 메뉴·더보기의 한 줄. 동작·저장 키는 그대로다
+describe('ThemeToggle (NU-1c AC-C4, UX-17)', () => {
   beforeEach(() => {
     useTheme().setTheme('light')
   })
 
-  it('NU1c AC-C4 1.5px 선·surface 바탕·잉크 아이콘 버튼이고 터치 목표는 44px이다', () => {
-    const button = mount(ThemeToggle).find('button')
+  it('UX-17 기본은 44px 둥근 단추이고 row를 주면 그 클래스의 "테마: …" 한 줄이다', () => {
+    const round = mount(ThemeToggle).get('button')
+    expect(round.classes()).toEqual(expect.arrayContaining(['size-11', 'rounded-full', 'bg-field']))
+    expect(round.text()).toBe('')
 
-    expect(button.classes()).toEqual(
-      expect.arrayContaining([
-        'size-11',
-        'border-[1.5px]',
-        'border-border-input',
-        'bg-surface',
-        'text-text',
-      ]),
-    )
+    const row = mount(ThemeToggle, { props: { row: 'menu-row' } }).get('button')
+    expect(row.classes()).toEqual(['menu-row'])
+    expect(row.text()).toBe('테마: 라이트')
   })
 
   it('NU1c AC-C4 누르면 지금처럼 vibenote.theme에 저장한다 (저장 키 그대로)', async () => {

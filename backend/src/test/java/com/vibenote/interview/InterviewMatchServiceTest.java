@@ -102,6 +102,53 @@ class InterviewMatchServiceTest {
     }
 
     @Test
+    void UX17_AC19_까닭을_말하지_않았거나_주장이_모두_틀리면_왜_점수는_2를_넘지_않는다() {
+        assertThat(why("null", "SUPPORTED", 4)).isEqualTo(2);
+        assertThat(why("\" \"", "SUPPORTED", 1)).isEqualTo(1);
+        assertThat(why("\"팔리면 안 되기 때문에\"", "SUPPORTED", 4)).isEqualTo(4);
+        assertThat(why("\"잠기기 때문에\"", "CONTRADICTED", 4)).isEqualTo(2);
+    }
+
+    @Test
+    void UX17_AC19_트레이드오프_점수는_다른_방법과_고르지_않은_이유를_말했는지로_구간이_정해진다() {
+        assertThat(tradeoff("null", "null", 3)).isEqualTo(1);
+        assertThat(tradeoff("\"컨트롤러\"", "null", 3)).isEqualTo(3);
+        assertThat(tradeoff("\"컨트롤러\"", "\"먼저 나가서\"", 3)).isEqualTo(4);
+        assertThat(tradeoff("\"컨트롤러\"", "\"먼저 나가서\"", 5)).isEqualTo(5);
+    }
+
+    private static int tradeoff(String otherWay, String whyNot, int score) {
+        String body =
+                """
+                {"verdicts":[],"why":{"score":1,"tip":"t"},
+                 "tradeoff":{"otherWay":%s,"whyNot":%s,"score":%d,"tip":"t"}}
+                """
+                        .formatted(otherWay, whyNot, score);
+        return InterviewMatchService.parseMatch(
+                        json(body), List.of(), List.of(), AnswerSource.TEXT, null)
+                .rubric()
+                .tradeoff();
+    }
+
+    private static int why(String quote, String verdict, int score) {
+        String body =
+                """
+                {"verdicts":[{"claim":1,"verdict":"%s","fileId":10,"startLine":5,"endLine":9,"reason":"r"}],
+                 "why":{"reasonQuote":%s,"score":%d,"tip":"t"},"tradeoff":{"score":1,"tip":"t"},
+                 "followUp":{"question":"q","fileId":null,"startLine":null,"endLine":null},"consistency":"NONE"}
+                """
+                        .formatted(verdict, quote, score);
+        return InterviewMatchService.parseMatch(
+                        json(body),
+                        List.of(new InterviewMatchService.Claim("하나", "q")),
+                        List.of(List.of(new CodeChunk(10, "A.java", 1, 60, "x"))),
+                        AnswerSource.TEXT,
+                        null)
+                .rubric()
+                .why();
+    }
+
+    @Test
     void AC56_점수가_0_5_정수가_아니거나_판정이_틀리면_형식_오류다() {
         List<InterviewMatchService.Claim> claims =
                 List.of(new InterviewMatchService.Claim("하나", "q"));

@@ -33,6 +33,7 @@ import { useAuthStore } from '@/stores/auth'
 import SelfExplainPanel from '@/components/concept/SelfExplainPanel.vue'
 import MyQuestionTry from '@/components/reviewplan/MyQuestionTry.vue'
 import PrerequisiteLine from '@/components/concept/PrerequisiteLine.vue'
+import QWay from '@/components/motion/QWay.vue'
 import RedPen from '@/components/motion/RedPen.vue'
 import EvidenceLink from '@/components/quiz/EvidenceLink.vue'
 import { useHotkeys } from '@/composables/useHotkeys'
@@ -87,7 +88,13 @@ const reduced = useReducedMotion()
 /** 카드 영역 (tabindex -1). 답을 펼치거나 평가한 뒤 포커스를 둔다 */
 const box = ref(null)
 function focusBox() {
-  nextTick(() => box.value?.focus())
+  nextTick(() => {
+    const el = box.value
+    if (!el) return
+    // 화면을 카드 가운데로 끌고 가지 않고, 아래로 내려가 있었을 때만 카드 위로 올린다
+    el.focus({ preventScroll: true })
+    if (el.getBoundingClientRect().top < 0) el.scrollIntoView?.({ block: 'start' })
+  })
 }
 
 /** 오른쪽 "오늘 복습 순서": ■ 평가함 · ▶ 지금 · □ 남음 (AC-F2, 새 API 없이 받은 목록 그대로) */
@@ -106,6 +113,18 @@ const order = computed(() =>
       }[state],
     }
   }),
+)
+
+/** UX-17 물음표 길: 평가한 카드는 펴진 길. 카드가 많으면(좁은 화면에서 겹친다) 숫자만 보인다 */
+const WAY_MAX = 12
+const STOP_STATE = { done: 'done', current: 'now', todo: 'todo' }
+const stops = computed(() =>
+  order.value.length > WAY_MAX
+    ? []
+    : order.value.map((row, i) => ({
+        label: `${i + 1}. ${row.name}`,
+        state: STOP_STATE[row.state],
+      })),
 )
 
 /** planId 카드를 맨 앞으로 옮긴다 (없으면 그대로) */
@@ -255,24 +274,23 @@ load()
 </script>
 
 <template>
-  <section :class="props.embedded ? undefined : 'mx-auto max-w-[1180px]'">
-    <header class="mb-4">
-      <!-- AU-1 AC38: 복습 한 화면 안에서는 탭 이름이 제목을 대신한다 -->
-      <component
-        :is="props.embedded ? 'h2' : 'h1'"
-        :class="props.embedded ? 'sr-only' : 'text-2xl font-bold text-text'"
-        >오늘 복습</component
-      >
-      <p class="mt-1 mb-0 flex items-baseline gap-3 text-sm text-text-muted">
-        <span v-if="total && !finished" class="font-num" data-position
-          >{{ index + 1 }} / {{ total }}</span
-        >
-        <!-- 이슈 466: 하단 탭 "복습"이 이 화면으로 오므로 계획 목록은 여기서 연다 (복습 한 화면 안에서는 탭이 대신한다, NU-3 AC9) -->
-        <RouterLink v-if="!props.embedded" to="/review?tab=plans" data-action="review-plans"
-          >복습 계획</RouterLink
-        >
-      </p>
-    </header>
+  <section class="mx-auto max-w-[1000px]">
+    <!-- AU-1 AC38: 복습 한 화면 안에서는 탭 이름이 제목을 대신한다 -->
+    <component
+      :is="props.embedded ? 'h2' : 'h1'"
+      :class="props.embedded ? 'sr-only' : 'mb-2 text-2xl font-bold text-text'"
+      >오늘 복습</component
+    >
+    <!-- 이슈 466: 하단 탭 "복습"이 이 화면으로 오므로 계획 목록은 여기서 연다 (복습 한 화면 안에서는 탭이 대신한다, NU-3 AC9) -->
+    <RouterLink v-if="!props.embedded" to="/review?tab=plans" data-action="review-plans"
+      >복습 계획</RouterLink
+    >
+    <!-- UX-17 (시안 Review): 물음표 길 + 1 / n -->
+    <div v-if="total && !finished" class="mb-4 flex items-end gap-4" data-role="review-way">
+      <QWay v-if="stops.length" class="min-w-0 flex-1" :stops="stops" label="오늘 복습 길" />
+      <span v-else class="flex-1" />
+      <span class="shrink-0 font-num font-bold" data-position>{{ index + 1 }} / {{ total }}</span>
+    </div>
 
     <AsyncState
       :loading="loading"
@@ -337,14 +355,14 @@ load()
         </div>
       </template>
 
-      <!-- 본문 최대 폭(1080) 안이라 카드 칸을 820으로 묶으면 aside가 116px로 좁아진다. aside를 17.5rem으로 고정한다 (QuizView와 같다) -->
+      <!-- UX-17: 카드가 한 줄을 다 쓰고, 내 말로 설명하기와 순서(17.5rem)는 그 아래 두 칸이다 -->
       <div
-        class="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_17.5rem]"
+        class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_17.5rem]"
         data-role="today-layout"
       >
         <div
           ref="box"
-          class="min-w-0 outline-none"
+          class="min-w-0 scroll-mt-36 outline-none lg:col-span-2"
           tabindex="-1"
           role="region"
           aria-label="오늘 복습 카드"
@@ -353,7 +371,7 @@ load()
           <div role="status">
             <p
               v-if="lastGraded"
-              class="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-border bg-surface px-4 py-2 text-sm text-text"
+              class="motion-drop mb-3 flex flex-wrap items-center gap-x-3 rounded-full bg-surface-2 px-5 text-sm text-text"
               data-undo
             >
               <span
@@ -364,7 +382,7 @@ load()
               >
               <button
                 type="button"
-                class="font-semibold text-primary underline"
+                class="min-h-11 font-semibold text-primary underline underline-offset-4"
                 :disabled="busy"
                 @click="undo"
               >
@@ -377,14 +395,14 @@ load()
 
           <div
             v-if="finished"
-            class="flex flex-col items-center gap-3 rounded-md border border-border bg-surface px-6 py-10 text-center shadow-1"
+            class="flex min-h-[420px] flex-col items-center justify-center gap-4 rounded-md bg-surface px-6 py-10 text-center"
             data-finished
           >
             <!-- 다 마치면 ○를 한 번 그린다 (시안 q-done). 글은 아래 문장이 말한다 -->
             <RedPen variant="circle" tone="ok" play>
               <span class="block size-12" aria-hidden="true" />
             </RedPen>
-            <p class="m-0 text-xl font-black text-text" role="status" data-message="today-done">
+            <p class="m-0 text-2xl font-black text-text" role="status" data-message="today-done">
               오늘 복습을 모두 마쳤어요
             </p>
             <p v-if="milestone" class="m-0" role="status" data-milestone>
@@ -400,7 +418,7 @@ load()
             <!-- 3D 뒤집기 카드 (AC-F2). 두 면이 같은 칸에 겹치고 높이는 긴 쪽을 따른다 -->
             <div class="perspective-[1600px]">
               <article
-                class="grid transform-3d"
+                class="grid transform-3d grid-cols-1"
                 :class="[
                   revealed ? 'rotate-y-180' : 'rotate-y-0',
                   reduced ? '' : 'transition-transform duration-600 ease-(--vn-ease)',
@@ -410,7 +428,7 @@ load()
                 data-card
               >
                 <div
-                  class="col-start-1 row-start-1 flex min-h-[340px] min-w-0 flex-col gap-3 rounded-md border border-border bg-surface px-6 py-7 shadow-1 backface-hidden sm:px-9 sm:py-8"
+                  class="col-start-1 row-start-1 flex min-h-[max(300px,calc(100svh-430px))] min-w-0 flex-col items-center justify-center gap-4 rounded-md bg-surface px-6 py-8 text-center backface-hidden sm:px-12 lg:min-h-[max(340px,calc(100svh-400px))]"
                   :aria-hidden="revealed ? 'true' : undefined"
                   :inert="revealed || undefined"
                   data-face="front"
@@ -422,15 +440,18 @@ load()
                     <template v-else>오늘 복습</template>
                     · {{ current.concept.category }}
                   </p>
-                  <h2 class="m-0 text-xl font-black break-words text-text sm:text-2xl">
+                  <h2 class="m-0 max-w-full text-lg font-bold wrap-anywhere text-primary">
                     {{ current.concept.name }}
                   </h2>
                   <!-- AC6: 요약(답)은 뒷면에. 앞면은 떠올릴 질문 한 줄 -->
-                  <p class="m-0 text-lg break-words text-text" data-part="front-prompt">
+                  <p
+                    class="m-0 max-w-full text-2xl font-black break-words text-text"
+                    data-part="front-prompt"
+                  >
                     <template v-if="myCode"
                       >내 코드의 이 줄은 왜 이렇게 썼을까?
                       <code
-                        class="font-mono text-base [overflow-wrap:anywhere]"
+                        class="mt-4 block font-mono text-base font-normal tracking-normal [overflow-wrap:anywhere]"
                         :title="myCode.filePath ?? undefined"
                         data-part="my-code-ref"
                         >{{
@@ -442,14 +463,14 @@ load()
                   </p>
                 </div>
                 <div
-                  class="col-start-1 row-start-1 flex min-h-[340px] min-w-0 rotate-y-180 flex-col gap-3 rounded-md border border-t-4 border-border border-t-primary bg-surface px-6 py-7 shadow-1 backface-hidden sm:px-9 sm:py-8"
+                  class="col-start-1 row-start-1 flex min-h-[340px] min-w-0 rotate-y-180 flex-col gap-3 rounded-md bg-surface px-6 py-7 backface-hidden sm:px-12 sm:py-10"
                   :aria-hidden="revealed ? undefined : 'true'"
                   :inert="!revealed || undefined"
                   data-face="back"
                 >
                   <div v-if="revealed" class="flex min-w-0 flex-col gap-3" data-answer>
                     <p class="m-0 text-sm text-text-muted">답</p>
-                    <h2 class="m-0 text-xl font-black break-words text-text">
+                    <h2 class="m-0 text-2xl font-black break-words text-text">
                       {{ current.concept.name }}
                     </h2>
                     <p
@@ -485,7 +506,7 @@ load()
                     </section>
                     <RouterLink
                       :to="`/concepts/${current.concept.id}`"
-                      class="self-start text-sm text-primary underline"
+                      class="inline-flex min-h-11 items-center self-start text-sm text-primary underline"
                     >
                       카드 전체 보기
                     </RouterLink>
@@ -494,44 +515,67 @@ load()
               </article>
             </div>
 
-            <!-- 카드 밖: 선수 개념 · 내 말로 설명하기 · 답 보기 · 평가 (AC-F2) -->
-            <div class="mt-5 flex flex-col gap-3">
-              <PrerequisiteLine :prerequisites="current.prerequisites ?? []" />
-              <!-- WP-7 AC32: 답을 보기 전에 내 말로 설명해 보고, 제안 평가를 아래 버튼에 강조한다 -->
-              <SelfExplainPanel
-                :key="`self-explain-${current.plan.id}`"
-                :concept-id="current.concept.id"
-                compact
-                :guard-query="embedded ? ['tab'] : []"
-                @suggest="suggestedGrade = $event"
-              />
+            <!-- 카드 밖: 답 보기 · 평가 (AC-F2). 답을 펼치면 긴 답을 읽는 동안에도 평가가 화면 아래에 남는다 -->
+            <div v-if="!revealed" class="mt-5 flex justify-center">
               <BaseButton
-                v-if="!revealed"
-                class="min-h-14 self-start px-6 text-lg"
+                class="min-h-16 w-full bg-primary! px-10! text-on-solid! hover:bg-primary-pressed! sm:w-auto sm:min-w-64"
                 data-action="reveal"
                 @click="reveal"
               >
-                답 보기 <BaseKbd :keys="['Space']" />
+                답 보기 <BaseKbd class="max-sm:hidden" :keys="['Space']" />
               </BaseButton>
-              <div>
-                <p class="mb-2 text-sm text-text-muted" data-message="grade-hint">
-                  얼마나 기억났나요? ({{ simpleGrades ? '1·2' : '1~4' }} 키)
-                </p>
-                <GradeButtons
-                  :dates="current.gradePreview"
-                  :disabled="busy"
-                  :suggested="suggestedGrade"
-                  :simple="simpleGrades"
-                  hotkeys
-                  @grade="grade"
-                />
-              </div>
+            </div>
+            <div
+              class="mt-5"
+              :class="
+                revealed
+                  ? 'sticky bottom-[calc(84px+env(safe-area-inset-bottom))] z-10 rounded-md bg-surface-2 p-3 shadow-2 sm:bottom-4 sm:p-4'
+                  : ''
+              "
+              data-role="grade-bar"
+            >
+              <p
+                class="mb-2 text-center text-sm"
+                :class="revealed ? 'font-semibold text-text' : 'text-text-muted'"
+                data-message="grade-hint"
+              >
+                얼마나 기억났나요?
+                <span class="max-sm:hidden">({{ simpleGrades ? '1·2' : '1~4' }} 키)</span>
+              </p>
+              <GradeButtons
+                :dates="current.gradePreview"
+                :disabled="busy"
+                :suggested="suggestedGrade"
+                :simple="simpleGrades"
+                hotkeys
+                @grade="grade"
+              />
             </div>
           </div>
         </div>
 
+        <!-- WP-7 AC32: 답을 보기 전에 내 말로 설명해 보고, 제안 평가를 위 버튼에 강조한다 -->
+        <div
+          v-if="current && !finished"
+          class="min-w-0 rounded-md bg-surface p-5 sm:p-7 [&>[data-section=self-explain]]:mt-0"
+          data-role="explain-first"
+        >
+          <SelfExplainPanel
+            :key="`self-explain-${current.plan.id}`"
+            :concept-id="current.concept.id"
+            compact
+            :guard-query="embedded ? ['tab'] : []"
+            @suggest="suggestedGrade = $event"
+          />
+          <PrerequisiteLine
+            class="mt-4 [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center"
+            :prerequisites="current.prerequisites ?? []"
+          />
+        </div>
+
         <aside
-          class="rounded-md border border-border bg-surface p-5 lg:sticky lg:top-18"
+          :class="finished ? 'lg:col-span-2' : ''"
+          class="min-w-0 rounded-md bg-surface p-5 sm:p-7 lg:sticky lg:top-18"
           aria-labelledby="today-review-order"
           data-section="today-order"
         >

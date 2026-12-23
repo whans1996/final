@@ -3,11 +3,15 @@
 // 30~1,000자 글과 근거 줄 칩(0~5개)을 보내면 202로 받고, 그 파일의 내 설명 목록을 2초마다 다시 불러 첨삭 결과를 기다린다.
 // 결과는 내 글의 해당 구절에 빨간 펜(RedPen, 판정마다 글자도 함께), 근거 줄 링크(EvidenceLink), "짚은 것 n · 빠진 것 n · 틀린 말 n" 줄로 보인다.
 // 이번에 보낸 글의 첨삭이 끝나면 done을 내 부모가 AI 설명을 펼친다. 근거 줄을 누르면 cite({start,end})로 부모가 코드 줄을 고정한다.
+// 쓰던 글은 sessionStorage vibenote.fileExplain.{회원 id}.{분석 id}.{파일 id}에 둔다: 다른 파일을 보고 오거나 AI 설명이 도착해
+// 이 칸이 다시 만들어져도 남는다. 보내면 지우고, 첨삭이 FAILED로 끝나면 보낸 글을 되돌린다 (강사 리뷰 6, FlowExplainStep과 같음).
 // 근거 칩은 지금 코드에 칠한 줄(highlight)을 넣거나 시작·끝 줄 번호를 적어 넣는다.
 import { computed, onMounted, ref, watch } from 'vue'
 import { fetchFileSelfExplanations, requestFileSelfExplanation } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
 import { usePolling } from '@/composables/usePolling'
+import { useSessionDraft } from '@/composables/useSessionDraft'
+import { useAuthStore } from '@/stores/auth'
 import BaseButton from '@/components/common/BaseButton.vue'
 import EvidenceLink from '@/components/analysis/EvidenceLink.vue'
 import RedPen from '@/components/motion/RedPen.vue'
@@ -33,15 +37,19 @@ const VERDICT = {
   WRONG: { label: '틀린 말', mark: '／', variant: 'strike', tone: 'pen' },
 }
 
-const text = ref('')
+const auth = useAuthStore()
+const draftKey = () =>
+  `vibenote.fileExplain.${auth.user?.id ?? 0}.${props.analysisId}.${props.fileId}`
+const { text, reload: reloadDraft, discard: discardDraft } = useSessionDraft(draftKey)
 const chips = ref([])
 const startInput = ref(null)
 const endInput = ref(null)
 const chipError = ref('')
 const sending = ref(false)
 const error = ref('')
+const pollError = ref('')
 const latest = ref(null)
-// 이번 화면에서 보낸 설명 id (그 결과가 오면 done)
+// 첨삭을 기다리는 설명 id (그 결과가 오면 done). 다시 만들어진 칸에서 만난 처리 중 첨삭도 기다린다
 let waitingId = null
 
 const length = computed(() => [...text.value.trim()].length)
@@ -120,45 +128,51 @@ function removeChip(i) {
   chips.value.splice(i, 1)
 }
 
-const polling = usePolling(async (isCurrent) => {
-  try {
+const polling = usePolling(
+  async (isCurrent) => {
     const { items } = await fetchFileSelfExplanations(props.analysisId, props.fileId)
     if (!isCurrent()) return false
+    pollError.value = ''
     latest.value = items[0] ?? null
-    if (latest.value?.status === 'PENDING') return true
+    if (latest.value?.status === 'PENDING') {
+      waitingId = latest.value.id
+      return true
+    }
     if (waitingId != null && latest.value?.id === waitingId) {
       waitingId = null
       if (latest.value.status === 'DONE') emit('done')
+      if (latest.value.status === 'FAILED' && !text.value.trim())
+        text.value = latest.value.text ?? ''
     }
     return false
-  } catch (e) {
-    if (isCurrent()) error.value = errorMessage(e)
-    return false
-  }
-})
+  },
+  {
+    // 몇 번까지 다시 볼지는 usePolling이 정한다. 보일 것이 아직 없으면 첫 실패부터, 있으면 멈췄을 때만 알린다 (강사 리뷰 14)
+    onError: (e, { stopped }) => {
+      if (stopped || latest.value === null) pollError.value = errorMessage(e)
+    },
+  },
+)
 
 async function send() {
   if (!canSend.value) return
   sending.value = true
   error.value = ''
+  const sent = { text: text.value.trim(), citedLines: chips.value }
+  const sentKey = draftKey()
   try {
-    const accepted = await requestFileSelfExplanation(props.analysisId, props.fileId, {
-      text: text.value.trim(),
-      citedLines: chips.value,
-    })
+    const accepted = await requestFileSelfExplanation(props.analysisId, props.fileId, sent)
+    // 기다리는 사이 다른 파일로 옮겼거나 칸이 사라졌어도 보낸 파일의 초안은 지운다. 같은 칸에서 고친 글은 남긴다
+    const moved = sentKey !== draftKey()
+    if (moved || text.value.trim() === sent.text) discardDraft(sentKey)
+    if (moved) return
     waitingId = accepted.id
-    latest.value = {
-      id: accepted.id,
-      status: 'PENDING',
-      text: text.value.trim(),
-      citedLines: chips.value,
-      result: null,
-    }
-    text.value = ''
+    latest.value = { id: accepted.id, status: 'PENDING', ...sent, result: null }
     chips.value = []
+    pollError.value = ''
     polling.start()
   } catch (e) {
-    error.value = errorMessage(e)
+    if (sentKey === draftKey()) error.value = errorMessage(e)
   } finally {
     sending.value = false
   }
@@ -170,7 +184,9 @@ watch(
   () => {
     latest.value = null
     waitingId = null
-    text.value = ''
+    error.value = ''
+    pollError.value = ''
+    reloadDraft()
     chips.value = []
     polling.start()
   },
@@ -242,7 +258,7 @@ watch(
             type="number"
             min="1"
             :max="lineCount"
-            class="min-h-11 w-20 rounded-sm border border-border-input bg-surface px-2 text-sm text-text sm:h-8 sm:min-h-0"
+            class="min-h-11 w-20 rounded-full border border-border-input bg-field px-3.5 text-sm text-text sm:h-8 sm:min-h-0"
             aria-label="근거 시작 줄"
             data-field="cite-start"
           />
@@ -254,7 +270,7 @@ watch(
             type="number"
             min="1"
             :max="lineCount"
-            class="min-h-11 w-20 rounded-sm border border-border-input bg-surface px-2 text-sm text-text sm:h-8 sm:min-h-0"
+            class="min-h-11 w-20 rounded-full border border-border-input bg-field px-3.5 text-sm text-text sm:h-8 sm:min-h-0"
             aria-label="근거 끝 줄"
             data-field="cite-end"
           />
@@ -289,6 +305,12 @@ watch(
       </p>
     </form>
 
+    <div v-if="pollError" class="flex flex-wrap items-center gap-3">
+      <p class="m-0 text-sm text-danger" role="alert" data-error="poll">{{ pollError }}</p>
+      <BaseButton variant="secondary" size="sm" data-action="retry-poll" @click="polling.start()">
+        다시 확인
+      </BaseButton>
+    </div>
     <p v-if="pending" class="m-0 text-sm text-text-muted" role="status" data-state="pending">
       첨삭하는 중이에요…
     </p>

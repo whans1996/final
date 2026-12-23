@@ -401,3 +401,19 @@ describe('PostDetailView 관리자 삭제·신고 (WP-13b AC22·AC23)', () => {
     guest.wrapper.unmount()
   })
 })
+
+describe('PostDetailView 다시 시도 (화면 점검 12)', () => {
+  it('점검12 글을 못 불러오면 다시 시도로 다시 받는다', async () => {
+    vi.resetAllMocks()
+    postsApi.fetchComments.mockResolvedValue({ items: [], total: 0 })
+    postsApi.fetchPost.mockRejectedValueOnce(apiError(500, { message: '서버 오류입니다.' }))
+    postsApi.fetchPost.mockResolvedValue(detail())
+    const { wrapper } = await mountDetail()
+    await wrapper.get('[data-action="retry-post"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('h1').text()).toBe(detail().title)
+    expect(wrapper.find('[data-action="retry-post"]').exists()).toBe(false)
+    wrapper.unmount()
+    sessionStorage.clear()
+  })
+})

@@ -62,21 +62,15 @@ describe('AppBottomTabs (F-29b AC5)', () => {
   })
 })
 
-// NU-1c 물음길 앱 셸 (Q-Rules 06): 지금 탭은 위쪽 evidence 막대, 터치 목표 44px 이상
+// NU-1c 물음길 앱 셸 (Q-Rules 06): 지금 탭은 연주황 바탕(UX-17), 터치 목표 44px 이상
 describe('AppBottomTabs (NU-1c AC-C3)', () => {
-  it('NU1c AC-C3 지금 탭은 aria-current + 위쪽 evidence 막대 + 굵은 글자다', async () => {
+  it('UX-17 지금 탭은 aria-current + 연주황 바탕이다', async () => {
     const wrapper = await mountTabs('/review')
     const active = wrapper.find('a[aria-current="page"]')
 
     expect(active.text()).toBe('복습')
-    expect(active.classes()).toEqual(
-      expect.arrayContaining([
-        'aria-[current=page]:before:bg-evidence',
-        'font-bold',
-        'text-evidence',
-      ]),
-    )
-    expect(wrapper.findAll('a').filter((a) => a.classes().includes('font-bold'))).toHaveLength(1)
+    expect(active.classes()).toContain('aria-[current=page]:bg-way-soft')
+    expect(wrapper.findAll('a[aria-current="page"]')).toHaveLength(1)
   })
 
   it('NU1c AC-C3 탭 5칸 모두 터치 목표가 44px 이상(min-h-11)이다', async () => {

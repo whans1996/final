@@ -212,12 +212,13 @@ public final class ApiDetector {
 
         List<String> classPaths = List.of("");
         List<Handler> apis = new ArrayList<>();
+        Map<String, String> constants = constants(code);
         Matcher m = MAPPING.matcher(code);
         while (m.find()) {
             String kind = m.group(1);
             String args = arguments(code, m.end());
             String name = m.start() < typeStart ? null : handlerName(code, m.end(), args);
-            Mapping mapping = parse(args);
+            Mapping mapping = parse(args, constants);
             if (m.start() < typeStart) {
                 if (kind.equals("Request") && mapping == null) {
                     // 클래스 경로가 상수 등이라 알 수 없으면 틀린 경로를 확정된 API처럼 남기지 않는다
@@ -332,10 +333,10 @@ public final class ApiDetector {
     }
 
     /**
-     * 경로·메서드 속성. 경로 속성 값이 문자열 리터럴 하나나 {@code {리터럴, …}} 배열이 아니면(연결식·상수 등) 경로를 알 수 없으므로 null (F-07
-     * AC13).
+     * 경로·메서드 속성. 경로 속성 값이 문자열 리터럴이나 같은 파일의 문자열 상수, 그 둘을 {@code +}로 이은 식(또는 그 배열)이 아니면 경로를 알 수 없으므로
+     * null (F-07 AC13, 상수는 UX-17 12-23).
      */
-    private static Mapping parse(String args) {
+    private static Mapping parse(String args, Map<String, String> constants) {
         List<String> paths = new ArrayList<>();
         List<String> methods = new ArrayList<>();
         for (String segment : splitTopLevel(args)) {
@@ -346,7 +347,7 @@ public final class ApiDetector {
             String name = attr.matches() ? attr.group(1) : "value";
             String value = attr.matches() ? attr.group(2) : segment;
             if (name.equals("value") || name.equals("path")) {
-                List<String> literals = literals(value);
+                List<String> literals = literals(value, constants);
                 if (literals == null) {
                     return null;
                 }
@@ -390,8 +391,59 @@ public final class ApiDetector {
         return parts;
     }
 
-    /** 리터럴 하나 또는 리터럴 배열의 값. 그 밖의 식이거나 빈 배열이면 null. */
-    private static List<String> literals(String value) {
+    private static final Pattern CONSTANT =
+            Pattern.compile(
+                    "\\bfinal\\s+String\\s+([A-Za-z_$][\\w$]*)\\s*=\\s*\"((?:[^\"\\\\]|\\\\.)*)\"\\s*;");
+
+    /** 같은 파일의 {@code final String 이름 = "값";}. 같은 이름이 둘이면(안쪽 클래스 등) 어느 것인지 몰라 뺀다. */
+    private static Map<String, String> constants(String code) {
+        Map<String, String> found = new LinkedHashMap<>();
+        Set<String> twice = new HashSet<>();
+        Matcher m = CONSTANT.matcher(code);
+        while (m.find()) {
+            if (found.putIfAbsent(m.group(1), m.group(2)) != null) {
+                twice.add(m.group(1));
+            }
+        }
+        twice.forEach(found::remove);
+        return found;
+    }
+
+    /** 문자열 리터럴·상수 이름을 {@code +}로 이은 값. 하나라도 모르면 null. */
+    private static String text(String expr, Map<String, String> constants) {
+        String rest = expr.strip();
+        StringBuilder out = new StringBuilder();
+        while (true) {
+            Matcher s = STRING.matcher(rest);
+            int end;
+            if (s.lookingAt()) {
+                // 소스의 "{id:\\\\d+}"는 실제로 {id:\\d+}다
+                out.append(s.group(1).replace("\\\\", "\\"));
+                end = s.end();
+            } else {
+                end = 0;
+                while (end < rest.length() && Character.isJavaIdentifierPart(rest.charAt(end))) {
+                    end++;
+                }
+                String value = constants.get(rest.substring(0, end));
+                if (value == null) {
+                    return null;
+                }
+                out.append(value.replace("\\\\", "\\"));
+            }
+            rest = rest.substring(end).strip();
+            if (rest.isEmpty()) {
+                return out.toString();
+            }
+            if (!rest.startsWith("+")) {
+                return null;
+            }
+            rest = rest.substring(1).strip();
+        }
+    }
+
+    /** 문자열 하나 또는 배열의 값. 알 수 없는 식이거나 빈 배열이면 null. */
+    private static List<String> literals(String value, Map<String, String> constants) {
         String v = value.strip();
         List<String> parts =
                 v.startsWith("{") && v.endsWith("}")
@@ -402,11 +454,11 @@ public final class ApiDetector {
             if (part.isBlank()) {
                 continue;
             }
-            Matcher sm = STRING.matcher(part.strip());
-            if (!sm.matches()) {
+            String text = text(part, constants);
+            if (text == null) {
                 return null;
             }
-            result.add(sm.group(1));
+            result.add(text);
         }
         return result.isEmpty() ? null : result;
     }

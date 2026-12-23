@@ -97,7 +97,7 @@ const shortDate = (iso) => iso.slice(5).replace('-', '/')
           <p class="m-0 text-danger">{{ loadError }}</p>
           <button
             type="button"
-            class="h-8 rounded-sm border border-border bg-surface px-3 text-sm font-semibold text-text hover:bg-primary-soft"
+            class="min-h-11 rounded-full border-0 bg-field px-5 py-2 text-sm font-semibold text-text hover:bg-primary-soft"
             @click="load"
           >
             다시 시도

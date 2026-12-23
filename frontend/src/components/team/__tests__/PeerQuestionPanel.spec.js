@@ -273,3 +273,26 @@ describe('PeerQuestionPanel 피어 질문 (WP-10 AC26)', () => {
     expect(notificationIcon('PEER_ANSWER')).not.toBe(Bell)
   })
 })
+
+describe('PeerQuestionPanel 답 초안 (화면 점검 10)', () => {
+  beforeEach(() => vi.resetAllMocks())
+
+  it('점검10 다른 질문의 답하기로 옮겼다 돌아와도 쓰던 답이 남고, 취소하면 지운다', async () => {
+    teamsApi.fetchPeerQuestions.mockResolvedValue([question(1), question(2, { answer: '지난 답' })])
+    const wrapper = mountPanel()
+    await flushPromises()
+    const open = (id) =>
+      wrapper.get(`[data-question="${id}"] [data-action="write-answer"]`).trigger('click')
+    const box = (id) => wrapper.get(`[data-question="${id}"] textarea[name="answer"]`)
+
+    await open(1)
+    await box(1).setValue('쓰던 답')
+    await open(2)
+    expect(box(2).element.value).toBe('지난 답')
+    await open(1)
+    expect(box(1).element.value).toBe('쓰던 답')
+    await wrapper.get('[data-action="cancel-answer"]').trigger('click')
+    await open(1)
+    expect(box(1).element.value).toBe('')
+  })
+})

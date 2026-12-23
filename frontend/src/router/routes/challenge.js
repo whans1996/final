@@ -6,17 +6,17 @@ export default [
     name: 'challenge-list',
     component: () => import('@/views/challenge/ChallengeListView.vue'),
     meta: {
+      wide: true,
       title: '챌린지',
       // UX-8 AC41: 회원·비회원 모두 둘러보기 묶음 (커뮤니티 탭 줄에도 남는다)
       nav: { label: '챌린지', order: 53, show: 'all', group: 'explore', icon: 'Trophy' },
       navSection: 'community',
-      sectionTabs: 'community',
     },
   },
   {
     path: '/challenges/:id(\\d+)',
     name: 'challenge-detail',
-    meta: { title: '챌린지', navSection: 'community' },
+    meta: { wide: true, title: '챌린지', navSection: 'community' },
     component: () => import('@/views/challenge/ChallengeDetailView.vue'),
   },
 ]

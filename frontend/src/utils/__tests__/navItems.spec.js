@@ -5,12 +5,14 @@ import { commandSections, flatItems } from '@/utils/commandItems'
 import {
   activeNavPath,
   adminTabs,
-  breadcrumb,
+  activeGroup,
   NAV_GROUPS,
   navGroups,
   navItems,
   SECTION_TABS,
   sectionScreens,
+  railItems,
+  shellTabs,
 } from '@/utils/navItems'
 
 const loggedOut = { isLoggedIn: false, isAdmin: false }
@@ -290,23 +292,8 @@ describe('activeNavPath (NU-3 AC8, UX-8 AC41)', () => {
       ['챌린지', '/challenges'],
       ['개발 뉴스', '/news'],
     ])
-    const withTabs = routes
-      .filter((r) => r.meta?.sectionTabs)
-      .map((r) => [r.path, r.meta.sectionTabs])
-    expect(withTabs).toEqual(
-      expect.arrayContaining([
-        ['/analyses', 'projects'],
-        ['/analyses/new', 'projects'],
-        ['/projects', 'projects'],
-        ['/samples', 'projects'],
-        ['/community', 'community'],
-        ['/showcase', 'community'],
-        ['/feed', 'community'],
-        ['/challenges', 'community'],
-        ['/news', 'community'],
-      ]),
-    )
-    expect(withTabs).toHaveLength(9)
+    // UX-17: 셸이 아니라 화면이 제목 오른쪽에 직접 그린다 (AnalysisListView·ProjectListView·SampleListView)
+    expect(routes.filter((r) => r.meta?.sectionTabs)).toEqual([])
   })
 
   it('NU-3 AC7 명령창용 sectionScreens: 회원은 옆 메뉴에서 빠진 묶음 화면(샘플 체험·저장소별 버전), 비회원은 없다', () => {
@@ -319,53 +306,53 @@ describe('activeNavPath (NU-3 AC8, UX-8 AC41)', () => {
   })
 })
 
-describe('breadcrumb (NU-3 AC13, UX-8 AC41)', () => {
+describe('회원 셸 레일·헤더 탭 (UX-17)', () => {
   const groups = navGroups(routes, user)
-  const at = (path, query = {}) => {
-    const meta = routes.find((r) => r.path === path)?.meta ?? {}
-    return breadcrumb({ path, query, meta }, groups).map((c) => c.label)
+  const routeAt = (path, query = {}) => ({
+    path,
+    query,
+    meta: routes.find((r) => r.path === path)?.meta ?? {},
+  })
+  const tabsAt = (path, query) => {
+    const tabs = shellTabs(routeAt(path, query), groups)
+    return tabs && [tabs.label, tabs.items[tabs.active]?.label ?? null]
   }
 
-  it('AC13 "묶음 / 화면": 챌린지는 둘러보기 / 챌린지, 저장소별 버전은 내 프로젝트 / 저장소별 버전', () => {
-    expect(at('/challenges')).toEqual(['둘러보기', '챌린지'])
-    expect(at('/projects')).toEqual(['내 프로젝트', '저장소별 버전'])
-    expect(at('/concepts')).toEqual(['내 프로젝트', '개념 카드'])
-  })
-
-  it('AC13 묶음 이름과 화면 이름이 같으면 한 번만: 복습 / 오답 노트, 면접 준비', () => {
-    expect(at('/review')).toEqual(['복습'])
-    expect(at('/review', { tab: 'wrong' })).toEqual(['복습', '오답 노트'])
-    expect(at('/review', { tab: 'plans' })).toEqual(['복습', '복습 계획'])
-    expect(at('/review', { tab: 'nope' })).toEqual(['복습'])
-    expect(at('/interview')).toEqual(['면접 준비'])
-    expect(at('/analyses')).toEqual(['내 프로젝트'])
-    expect(at('/feed', { tab: 'people' })).toEqual(['둘러보기', '소식', '사람 찾기'])
-  })
-
-  it('AC13 칸마다 종류(group·screen·tab)를 단다 (셸이 1280 미만에서 묶음만 숨긴다)', () => {
-    const crumbs = breadcrumb(
-      {
-        path: '/feed',
-        query: { tab: 'people' },
-        meta: routes.find((r) => r.path === '/feed').meta,
-      },
-      groups,
-    )
-    expect(crumbs.map((c) => c.kind)).toEqual(['group', 'screen', 'tab'])
-  })
-
-  it('AC13 제목 없는 home 묶음(대시보드)과 메뉴 밖 화면은 화면 이름만', () => {
-    expect(at('/dashboard')).toEqual(['대시보드'])
-    expect(
-      breadcrumb({ path: '/me/settings', query: {}, meta: { title: '설정' } }, groups),
-    ).toEqual([{ kind: 'screen', label: '설정' }])
-  })
-
-  it('AC13 meta.title이 없으면 메뉴 이름을 쓴다', () => {
-    expect(breadcrumb({ path: '/teams', query: {}, meta: {} }, groups)).toEqual([
-      { kind: 'group', label: '내 프로젝트' },
-      { kind: 'screen', label: '팀' },
+  it('railItems는 묶음 하나가 칸 하나이고 첫 화면으로 간다 (제목 없는 home은 화면 이름)', () => {
+    expect(railItems(groups).map((i) => [i.key, i.label, i.to, i.icon])).toEqual([
+      ['home', '대시보드', '/dashboard', 'CalendarCheck'],
+      ['project', '내 프로젝트', '/analyses', 'Way'],
+      ['review', '복습', '/review', 'RotateCcw'],
+      ['interview', '면접 준비', '/interview', 'Mic'],
+      ['explore', '둘러보기', '/community', 'Compass'],
     ])
+  })
+
+  it('activeGroup은 묶음 대표(navSection)·쿼리 탭·개발 뉴스까지 찾고, 묶음 밖 화면은 null이다', () => {
+    const keyAt = (path, query) => activeGroup(routeAt(path, query), groups)?.key ?? null
+    expect(keyAt('/dashboard')).toBe('home')
+    expect(keyAt('/projects')).toBe('project')
+    expect(keyAt('/review', { tab: 'wrong' })).toBe('review')
+    expect(keyAt('/challenges')).toBe('explore')
+    expect(keyAt('/news')).toBe('explore')
+    expect(keyAt('/me/settings')).toBeNull()
+  })
+
+  it('shellTabs는 지금 묶음의 화면들과 지금 탭을 준다', () => {
+    expect(tabsAt('/analyses/new')).toEqual(['내 프로젝트', '분석 요청'])
+    expect(tabsAt('/concepts')).toEqual(['내 프로젝트', '개념 카드'])
+    // 복습은 화면 안에 자기 탭(오늘·복습 계획·오답 노트)이 있어 헤더에 두 번 보이지 않는다
+    expect(tabsAt('/review', { tab: 'wrong' })).toBeNull()
+    expect(tabsAt('/challenges')).toEqual(['둘러보기', '챌린지'])
+    expect(tabsAt('/news')).toEqual(['둘러보기', '개발 뉴스'])
+    expect(shellTabs(routeAt('/community'), groups).items.map((i) => i.label)).toEqual(
+      SECTION_TABS.community.items.map((i) => i.label),
+    )
+  })
+
+  it('화면이 하나뿐인 묶음(대시보드)과 묶음 밖 화면은 탭이 없다', () => {
+    expect(tabsAt('/dashboard')).toBeNull()
+    expect(tabsAt('/me/settings')).toBeNull()
   })
 })
 

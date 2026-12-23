@@ -17,6 +17,7 @@ import { openHotkeyHelp } from '@/composables/useShellDialogs'
 import { useReducedMotion } from '@/composables/useReducedMotion'
 import { useAuthStore } from '@/stores/auth'
 import { TERMS_SECTIONS } from '@/content/terms'
+import HelpHead from './HelpHead.vue'
 import { LEVELS } from '@/utils/authValidation'
 import {
   MAX_ZIP_MB,
@@ -40,28 +41,6 @@ function leaveFeedback() {
 
 // 외부 전송은 이용 안내(WP-3 고지)와 같은 문장을 그대로 쓴다 (AC19 "같은 말")
 const TRANSFER_ITEMS = TERMS_SECTIONS.find((section) => section.id === 'transfer').items
-
-// UX-7 AC79 도움말 문서 세 편 (routes/concept.js /help/*)
-const HELP_DOCS = [
-  {
-    key: 'start',
-    to: '/help/start',
-    title: '처음 시작하기',
-    desc: '왜이코드가 무엇인지, 학습 길 4단계, 분석 요청하는 법',
-  },
-  {
-    key: 'map',
-    to: '/help/map',
-    title: '코드 지도 읽는 법',
-    desc: '층 이름, 선 색의 뜻, 지도 따라 읽기',
-  },
-  {
-    key: 'glossary',
-    to: '/help/glossary',
-    title: '용어 사전',
-    desc: '해설에 자주 나오는 말의 한 줄 뜻',
-  },
-]
 
 const FAQS = [
   { key: 'stacks', question: '어떤 코드를 분석하나요?' },
@@ -133,46 +112,20 @@ const CODE = 'rounded-sm bg-surface-2 px-1.5 py-px font-mono text-sm'
 </script>
 
 <template>
-  <section class="flex flex-col py-8">
-    <header class="flex flex-col gap-2">
-      <h1 class="m-0 text-2xl">도움말</h1>
-      <p class="m-0 text-base text-text-muted">
-        자주 묻는 질문을 모았어요. 찾는 답이 없으면 문의를 남겨 주세요.
-      </p>
-    </header>
+  <section class="flex flex-col pt-6 pb-8 sm:pt-7">
+    <HelpHead title="무엇이 궁금한가요?" />
 
-    <div class="mt-7 flex max-w-[860px] flex-col gap-10">
-      <!-- UX-7 AC79: 도움말 문서 세 편을 FAQ보다 먼저 보인다 -->
-      <section aria-labelledby="help-docs" class="flex flex-col">
-        <h2 id="help-docs" class="m-0 text-xl">처음이라면</h2>
-        <ul class="m-0 mt-4 flex list-none flex-col gap-2.5 ps-0" data-role="help-docs">
-          <li v-for="doc in HELP_DOCS" :key="doc.to">
-            <RouterLink
-              :to="doc.to"
-              :data-help-link="doc.key"
-              class="flex min-h-15 flex-col justify-center gap-0.5 rounded-md border border-border bg-surface px-5 py-3 text-text no-underline hover:border-primary focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            >
-              <b class="text-base font-semibold">{{ doc.title }}</b>
-              <span class="text-sm text-text-muted">{{ doc.desc }}</span>
-            </RouterLink>
-          </li>
-        </ul>
-      </section>
-
-      <section aria-labelledby="help-faq" class="flex flex-col">
-        <h2 id="help-faq" class="m-0 text-xl">자주 묻는 질문</h2>
-        <ul class="m-0 mt-4 flex list-none flex-col gap-2.5 ps-0">
-          <li
-            v-for="faq in FAQS"
-            :key="faq.key"
-            :data-faq="faq.key"
-            class="rounded-md border border-border bg-surface"
-          >
+    <div class="mt-6 flex flex-col gap-5">
+      <section aria-labelledby="help-faq" class="rounded-md bg-surface px-2 py-3 sm:px-4">
+        <h2 id="help-faq" class="sr-only">자주 묻는 질문</h2>
+        <!-- 넓으면 두 줄로 나눠 한눈에: 위에서 아래로 읽고 옆 줄로 넘어간다 -->
+        <ul class="m-0 list-none ps-0 lg:columns-2 lg:gap-8">
+          <li v-for="faq in FAQS" :key="faq.key" :data-faq="faq.key" class="break-inside-avoid">
             <CollapsibleRoot v-model:open="open[faq.key]">
               <h3 class="m-0 text-base">
                 <CollapsibleTrigger
                   :id="`faq-${faq.key}-b`"
-                  class="flex min-h-15 w-full items-center justify-between gap-3 rounded-md px-5 text-start text-base font-semibold text-text focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  class="flex min-h-15 w-full items-center justify-between gap-3 rounded-md px-4 text-start text-base font-bold text-text hover:bg-field focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   {{ faq.question }}
                   <ChevronDown
@@ -188,7 +141,7 @@ const CODE = 'rounded-sm bg-surface-2 px-1.5 py-px font-mono text-sm'
               <CollapsibleContent
                 role="region"
                 :aria-labelledby="`faq-${faq.key}-b`"
-                class="relative flex flex-col gap-2.5 pt-0.5 pe-6 pb-5 ps-13"
+                class="relative flex flex-col gap-2.5 pt-0.5 pe-4 pb-5 ps-9"
               >
                 <!-- 장식: 펼친 답을 따라 그려지는 선 -->
                 <svg
@@ -197,7 +150,7 @@ const CODE = 'rounded-sm bg-surface-2 px-1.5 py-px font-mono text-sm'
                   focusable="false"
                   viewBox="0 0 3 100"
                   preserveAspectRatio="none"
-                  class="absolute top-1 left-[27px] h-[calc(100%-26px)] w-[3px] overflow-visible text-evidence"
+                  class="absolute top-1 left-4 h-[calc(100%-26px)] w-[3px] overflow-visible text-evidence"
                 >
                   <path
                     d="M1.5 0V100"
@@ -283,14 +236,19 @@ const CODE = 'rounded-sm bg-surface-2 px-1.5 py-px font-mono text-sm'
         </ul>
       </section>
 
-      <section aria-labelledby="help-more" class="flex flex-col">
-        <h2 id="help-more" class="m-0 text-xl">더 알아보기</h2>
-        <!-- AU-1 AC62: 문의가 공개 글이 된다는 것을 버튼보다 먼저 알린다 -->
-        <p class="m-0 mt-2.5 text-sm text-text-muted" data-role="feedback-public-note">
-          문의는 커뮤니티 "자유" 게시판에 <b class="text-text">누구나 볼 수 있는 공개 글</b>로
-          남아요. 비밀번호나 키는 적지 마세요.
-        </p>
-        <div class="mt-3.5 flex flex-wrap gap-3">
+      <section
+        aria-labelledby="help-more"
+        class="flex flex-col gap-4 rounded-md bg-surface-2 p-5 sm:p-8 lg:flex-row lg:items-center lg:justify-between"
+      >
+        <div class="min-w-0">
+          <h2 id="help-more" class="m-0 text-lg font-bold">찾는 답이 없나요?</h2>
+          <!-- AU-1 AC62: 문의가 공개 글이 된다는 것을 버튼보다 먼저 알린다 -->
+          <p class="m-0 mt-1 text-sm break-keep text-text-muted" data-role="feedback-public-note">
+            문의는 커뮤니티 "자유" 게시판에 <b class="text-text">누구나 볼 수 있는 공개 글</b>로
+            남아요. 비밀번호나 키는 적지 마세요.
+          </p>
+        </div>
+        <div class="flex shrink-0 flex-wrap gap-3">
           <BaseButton
             variant="secondary"
             class="min-h-12"

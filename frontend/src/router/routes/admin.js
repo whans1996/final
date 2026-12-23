@@ -14,6 +14,7 @@ export default [
       title: '관리자',
       requiresAuth: true,
       requiresAdmin: true,
+      wide: true, // UX-17: 표가 넓어 다른 화면과 같은 왼쪽 선·폭을 쓴다
       nav: { label: '관리자', order: 90, show: 'admin' },
     },
     children: [

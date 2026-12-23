@@ -156,9 +156,12 @@ onMounted(load)
     </div>
 
     <p v-if="loading" class="m-0 text-text-muted" role="status">링크 목록을 불러오는 중…</p>
-    <p v-else-if="loadError" class="m-0 text-danger" role="alert" data-error="share-links">
-      {{ loadError }}
-    </p>
+    <div v-else-if="loadError" class="flex flex-col items-start gap-2">
+      <p class="m-0 text-danger" role="alert" data-error="share-links">{{ loadError }}</p>
+      <BaseButton variant="secondary" size="sm" data-action="retry-share-links" @click="load">
+        다시 시도
+      </BaseButton>
+    </div>
     <ul v-else-if="links.length" class="m-0 flex list-none flex-col gap-1 p-0">
       <li
         v-for="link in links"

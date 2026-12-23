@@ -41,9 +41,8 @@ describe('ReportTabs (NU-1h AC-H3)', () => {
     ])
     expect(current(tabs(wrapper))).toEqual(['퀴즈 신고'])
     expect(wrapper.find('h1').text()).toBe('신고 처리')
-    // 지금 탭에만 파란 길 밑줄(장식)이 있다
-    expect(wrapper.findAll('[data-role="report-tab-path"]')).toHaveLength(1)
-    expect(wrapper.find('[data-role="report-tab-path"]').attributes('aria-hidden')).toBe('true')
+    // UX-17: 지금 탭은 잉크 알약이고 밑줄 길은 없다
+    expect(wrapper.find('[data-role="report-tab-path"]').exists()).toBe(false)
   })
 
   it('NU1h AC-H3 탭을 누르면 주소가 바뀌고, 관리 탭은 계속 "신고 처리"가 지금 위치다 (UX-4)', async () => {

@@ -10,7 +10,7 @@ export default [
       // 옆 메뉴는 "내 프로젝트"(/analyses) 하나, 이 화면은 그 묶음 탭 줄의 "프로젝트" (NU-3 AC7·AC8)
       nav: { label: '저장소별 버전', order: 25, show: 'user', icon: 'FolderGit2' },
       navSection: 'projects',
-      sectionTabs: 'projects',
+      wide: true,
     },
   },
   {
@@ -18,6 +18,6 @@ export default [
     path: '/projects/:id(\\d+)',
     name: 'project-detail',
     component: () => import('@/views/project/ProjectDetailView.vue'),
-    meta: { title: '프로젝트', requiresAuth: true, navSection: 'projects' },
+    meta: { title: '프로젝트', requiresAuth: true, wide: true, navSection: 'projects' },
   },
 ]

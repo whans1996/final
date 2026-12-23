@@ -10,6 +10,7 @@ import { RouterLink } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
 import EvidenceMark from '@/components/common/EvidenceMark.vue'
 import { firstSentences } from '@/utils/structureGraph'
+import InlineCode from '@/components/common/InlineCode.vue'
 
 const props = defineProps({
   // 노드 data { fileId, name, path, layerLabel, role } 또는 null(선택 없음)
@@ -53,7 +54,7 @@ function lineLink(item) {
         이 파일이 쓰는 파일 {{ outgoing }}개 · 이 파일을 쓰는 파일 {{ incoming }}개
       </p>
       <p class="m-0" data-field="summary">
-        <template v-if="summary">{{ summary }}</template>
+        <template v-if="summary"><InlineCode :text="summary" /></template>
         <span v-else class="text-text-muted">설명 없음</span>
       </p>
       <div v-if="evidence.length > 0" class="flex flex-col gap-1" data-section="code-evidence">

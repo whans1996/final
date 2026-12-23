@@ -16,7 +16,7 @@ import { useAiUsageStore } from '@/stores/aiUsage'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { usePolling } from '@/composables/usePolling'
 import { elapsedLabel } from '@/utils/interviewFormat'
-import { useLeaveGuard } from '@/composables/useLeaveGuard'
+import { LEAVE_DIALOG, useLeaveGuard } from '@/composables/useLeaveGuard'
 import BaseButton from '@/components/common/BaseButton.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import AiRemainingNote from '@/components/usage/AiRemainingNote.vue'
@@ -24,6 +24,7 @@ import InterviewAnswerHistory from '@/components/interview/InterviewAnswerHistor
 import InterviewFeedback from '@/components/interview/InterviewFeedback.vue'
 import AnswerMatch from '@/components/interview/AnswerMatch.vue'
 import VoiceAnswerRecorder from '@/components/interview/voice/VoiceAnswerRecorder.vue'
+import { readInterviewDraft, writeInterviewDraft } from '@/components/interview/interviewDraft'
 import { answerStateKey } from '@/components/interview/answerState'
 import {
   MAX_ELAPSED,
@@ -59,48 +60,55 @@ function keyPointsOf(answer) {
 const emit = defineEmits(['change', 'state'])
 
 const answers = ref([...(props.question.answers ?? [])])
-// UC-5 P1: 보내지 않은 답은 질문별로 sessionStorage에 두어 새로고침·다시 열기에도 남긴다 (탭을 닫으면 사라진다)
-const draftKey = `vibenote.interviewDraft.${props.question.id}`
+// UC-5 P1: 보내지 않은 답은 질문별로 sessionStorage에 두어 새로고침·다시 열기에도 남긴다 (탭을 닫으면 사라진다, interviewDraft.js)
 // 꼬리 질문에 답하던 중이면 그 맥락({ of: 원래 답 id, question })도 함께 둔다. 원래 답이 없어졌으면 맥락은 버린다 (PR #499 Codex)
 function readDraft() {
-  try {
-    const saved = JSON.parse(sessionStorage.getItem(draftKey) ?? 'null')
-    if (!saved || typeof saved.text !== 'string') return { text: '', followUp: null, voice: null }
-    const of = saved.followUp?.of
-    const known = of != null && answers.value.some((a) => a.id === of)
-    // FR-1e: 받아쓴 초안이면 음성 답·전달력도 되살린다 (Codex 리뷰: 새로고침 뒤 글 답으로 저장되던 문제)
-    const voice = saved.voice && typeof saved.voice === 'object' ? saved.voice : null
-    return { text: saved.text, followUp: known ? saved.followUp : null, voice }
-  } catch {
-    return { text: '', followUp: null, voice: null }
-  }
+  const saved = readInterviewDraft(props.question.id)
+  if (!saved) return { text: '', followUp: null, voice: null }
+  const of = saved.followUp?.of
+  const known = of != null && answers.value.some((a) => a.id === of)
+  // FR-1e: 받아쓴 초안이면 음성 답·전달력도 되살린다 (Codex 리뷰: 새로고침 뒤 글 답으로 저장되던 문제)
+  const voice = saved.voice && typeof saved.voice === 'object' ? saved.voice : null
+  return { text: saved.text, followUp: known ? saved.followUp : null, voice }
 }
 const restored = readDraft()
 const draft = ref(restored.text)
-// 꼬리 질문에 답하기 (AC41): { of: 원래 답 id, question: 꼬리 질문 글 }
+// 꼬리 질문에 답하기 (AC41): { of: 원래 답 id, question: 꼬리 질문 글 }. 리허설이 남긴 저장 꼬리 질문이면 번호 no도 있다
 const followUp = ref(restored.followUp)
 // FR-1e AC60·AC61: 받아쓴 글로 시작한 답이면 { delivery }. 글을 고쳐도 음성 답(source VOICE)이고, 칸을 비우면 글 답으로 돌아간다
 const voice = ref(restored.voice)
 watch(draft, (text) => {
   if (!text.trim()) voice.value = null
 })
-watch([draft, followUp, voice], ([text, context, spoken]) => {
-  try {
-    if (text.trim())
-      sessionStorage.setItem(draftKey, JSON.stringify({ text, followUp: context, voice: spoken }))
-    else sessionStorage.removeItem(draftKey)
-  } catch {
-    // 저장소를 못 쓰면(사생활 보호 모드 등) 화면 안에서만 둔다
-  }
-})
+watch([draft, followUp, voice], ([text, context, spoken]) =>
+  writeInterviewDraft(props.question.id, { text, followUp: context, voice: spoken }),
+)
+/** 녹음 중·받아쓰는 중이거나 보내지 못한 녹음이 있다 */
+const recording = ref(false)
 // 다른 화면으로 가면 묻는다 (분석 상세 안 탭 이동은 쿼리만 바뀌어 묻지 않는다).
 // 읽기 전용(보관·다시 만드는 중) 질문은 답 칸이 없어 초안을 보거나 지울 수 없으므로 묻지 않는다 (PR #499 Codex)
 const {
   open: leaveOpen,
   stay: leaveStay,
   leave: leaveGo,
-  dialog: leaveDialog,
-} = useLeaveGuard(() => !props.readonly && draft.value.trim().length > 0)
+} = useLeaveGuard(
+  () => !props.readonly && (recording.value || draft.value.trim().length > 0),
+  // 글은 초안으로 남지만 녹음은 카드가 사라지면 없어지므로, 같은 화면의 탭·기준 분석을 바꿀 때도 묻는다
+  { queryKeys: () => (recording.value ? ['tab', 'analysisId'] : []) },
+)
+// 초안은 위에서 이 탭에 남겨 두므로 "없어진다"고 하지 않는다 (강사 리뷰 15)
+const leaveDialog = computed(() => ({
+  ...LEAVE_DIALOG,
+  ...(recording.value
+    ? {
+        title: '녹음이 사라져요',
+        message: '아직 글로 받아쓰지 않은 녹음이 있어요. 떠나면 녹음은 되돌릴 수 없어요.',
+      }
+    : {
+        title: '보내지 않은 답이 있어요',
+        message: '쓰던 답은 이 브라우저 탭에만 남아요. 탭을 닫으면 사라져요.',
+      }),
+}))
 // 녹음을 시작할 때의 답 칸. 받아쓰기가 오기 전에 답 칸을 고쳤으면 덮어쓰지 않는다 (Codex 리뷰: 기다리는 사이 쓴 글이 사라짐)
 let draftAtRecord = null
 const transcriptNote = ref('')
@@ -108,7 +116,7 @@ function onRecordStarted() {
   draftAtRecord = draft.value
   transcriptNote.value = ''
 }
-function onTranscribed({ text, delivery }) {
+function onTranscribed({ text, delivery, sample }) {
   const edited = draftAtRecord != null && draft.value !== draftAtRecord && draft.value.trim()
   draftAtRecord = null
   // 받아쓴 글이 비었으면 답 칸을 그대로 둔다
@@ -124,6 +132,9 @@ function onTranscribed({ text, delivery }) {
     draft.value = text
     transcriptNote.value = ''
   }
+  if (sample)
+    transcriptNote.value =
+      '연습용 서버라 실제 목소리 대신 예시 글을 넣었어요. 배포된 사이트에서는 말한 내용을 받아써요.'
   voice.value = { delivery }
   focusInput()
 }
@@ -151,11 +162,17 @@ const canSend = computed(
     length.value <= ANSWER_MAX,
 )
 
+// 이미 피드백을 받은 질문을 다시 열면 빈 칸 대신 피드백부터 보인다. 쓰던 초안이 있거나 "다시 답해 보기"를 누르면 칸을 연다
+const composing = ref(
+  latestAnswer.value?.status !== 'DONE' || draft.value.trim().length > 0 || followUp.value != null,
+)
+
 const latest = useLatestRequest()
 
 const textarea = ref(null)
 
 function focusInput() {
+  composing.value = true
   nextTick(() => textarea.value?.focus())
 }
 
@@ -240,12 +257,17 @@ async function poll(isCurrent) {
     }
     return true
   } catch (error) {
-    if (request.isCurrent() && isCurrent()) pollError.value = errorMessage(error)
-    return false
+    if (!request.isCurrent()) return false
+    throw error // 몇 번까지 다시 볼지는 usePolling이 정한다 (강사 리뷰 14)
   }
 }
 
-const polling = usePolling(poll, { interval: POLL_INTERVAL_MS })
+const polling = usePolling(poll, {
+  interval: POLL_INTERVAL_MS,
+  onError: (error, { stopped }) => {
+    if (stopped) pollError.value = errorMessage(error)
+  },
+})
 
 function startPolling(options) {
   pendingPolls = 0
@@ -260,7 +282,9 @@ async function send() {
   sendError.value = ''
   const sent = draft.value
   const options = {
-    followUpOf: followUp.value?.of ?? null,
+    ...(followUp.value?.no != null
+      ? { followUpOf: null, followUpNo: followUp.value.no }
+      : { followUpOf: followUp.value?.of ?? null }),
     elapsedSeconds:
       timerLimit.value && startedAt.value != null
         ? Math.min(MAX_ELAPSED, Math.floor((Date.now() - startedAt.value) / 1000))
@@ -350,21 +374,36 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-3 border-t border-border pt-3" data-section="answer">
-    <p v-if="readonly && !latestAnswer" class="text-sm text-text-muted" data-message="no-answer">
-      이 질문에는 답을 쓰지 않았어요.
-    </p>
-    <div v-if="!readonly" class="flex flex-col gap-1">
+  <div class="flex min-w-0 flex-col gap-4" data-section="answer">
+    <template v-if="readonly">
+      <p v-if="!latestAnswer" class="text-sm text-text-muted" data-message="no-answer">
+        이 질문에는 답을 쓰지 않았어요.
+      </p>
+      <div v-if="$slots.tools" class="-ms-3 flex flex-wrap"><slot name="tools" /></div>
+      <slot name="points" />
+    </template>
+    <BaseButton
+      v-if="!readonly && !composing && !latestAnswer?.feedback"
+      variant="secondary"
+      size="sm"
+      class="self-start"
+      data-action="open-composer"
+      @click="answerAgain"
+    >
+      다시 답해 보기
+    </BaseButton>
+    <div v-if="!readonly" v-show="composing" class="flex flex-col gap-3">
       <div
         v-if="followUp"
-        class="flex flex-col items-start gap-1 rounded-sm border border-border px-3 py-2"
+        class="motion-drop flex flex-col items-start gap-1 rounded-sm bg-primary-soft px-5 py-4"
         data-section="follow-up-question"
       >
-        <span class="text-xs text-text-muted">꼬리 질문</span>
-        <p class="wrap-anywhere text-sm font-semibold">{{ followUp.question }}</p>
+        <span class="text-sm text-text-muted">꼬리 질문</span>
+        <p class="wrap-anywhere font-bold">{{ followUp.question }}</p>
         <BaseButton
           variant="ghost"
           size="sm"
+          class="-ms-4"
           data-action="cancel-follow-up"
           @click="followUp = null"
         >
@@ -372,21 +411,10 @@ onMounted(() => {
         </BaseButton>
       </div>
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <label :for="inputId" class="text-sm font-semibold">{{
+        <label :for="inputId" class="text-lg font-bold">{{
           followUp ? '꼬리 질문에 답하기' : '내 답 쓰기'
         }}</label>
-        <div class="flex items-center gap-2 text-xs text-text-muted">
-          <label :for="`${inputId}-timer`">타이머</label>
-          <select
-            :id="`${inputId}-timer`"
-            v-model.number="timerLimit"
-            class="rounded-sm border border-border bg-bg px-1 py-0.5 text-xs"
-            data-input="timer"
-          >
-            <option v-for="o in TIMER_OPTIONS" :key="o.value" :value="o.value">
-              {{ o.label }}
-            </option>
-          </select>
+        <div class="flex items-center gap-2 text-sm text-text-muted">
           <span v-if="timerLimit && startedAt != null && remaining > 0" role="timer" data-timer>{{
             remainingLabel
           }}</span>
@@ -397,15 +425,19 @@ onMounted(() => {
             data-message="time-up"
             >시간이 다 됐어요</span
           >
+          <label :for="`${inputId}-timer`">타이머</label>
+          <select
+            :id="`${inputId}-timer`"
+            v-model.number="timerLimit"
+            class="min-h-11 rounded-full border-0 bg-field px-3 text-sm font-semibold text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            data-input="timer"
+          >
+            <option v-for="o in TIMER_OPTIONS" :key="o.value" :value="o.value">
+              {{ o.label }}
+            </option>
+          </select>
         </div>
       </div>
-      <VoiceAnswerRecorder
-        :question-id="question.id"
-        :disabled="sending || pending"
-        :active="active"
-        @started="onRecordStarted"
-        @transcribed="onTranscribed"
-      />
       <p
         v-if="transcriptNote"
         class="m-0 text-sm text-text-muted"
@@ -418,20 +450,30 @@ onMounted(() => {
         :id="inputId"
         ref="textarea"
         v-model="draft"
-        rows="4"
+        rows="6"
         :maxlength="ANSWER_MAX + 200"
-        class="w-full rounded-sm border border-border bg-bg px-3 py-2 text-sm"
+        class="block w-full resize-y rounded-sm border-0 bg-field px-5 py-4 text-base leading-relaxed text-text placeholder:text-text-muted focus-visible:outline-3 focus-visible:outline-primary"
         placeholder="면접관에게 말하듯 답을 써 보세요. 근거 코드의 클래스·메서드 이름을 넣으면 좋아요."
+        :aria-invalid="length > ANSWER_MAX ? 'true' : undefined"
         data-input="answer"
       />
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <span
-          class="text-xs"
-          :class="length > ANSWER_MAX ? 'text-danger' : 'text-text-muted'"
-          data-count
-          >{{ length }}/{{ ANSWER_MAX }}</span
-        >
-        <div class="flex flex-wrap items-center justify-end gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <VoiceAnswerRecorder
+          :question-id="question.id"
+          :disabled="sending || pending"
+          :active="active"
+          @started="onRecordStarted"
+          @transcribed="onTranscribed"
+          @busy="recording = $event"
+        />
+        <slot name="tools" />
+        <div class="ms-auto flex flex-wrap items-center justify-end gap-3">
+          <span
+            class="font-num text-sm"
+            :class="length > ANSWER_MAX ? 'font-semibold text-danger' : 'text-text-muted'"
+            data-count
+            >{{ length }}/{{ ANSWER_MAX }}</span
+          >
           <AiRemainingNote v-if="!noteId" :id="remainingId" kind="INTERVIEW_FEEDBACK" />
           <BaseButton
             size="sm"
@@ -448,15 +490,16 @@ onMounted(() => {
       <p v-if="sendError" class="text-sm text-danger" role="alert" data-error="send">
         {{ sendError }}
       </p>
+      <slot name="points" />
     </div>
 
     <div
       v-if="latestAnswer"
-      class="flex flex-col gap-2"
+      class="flex flex-col gap-3 border-t border-border pt-5"
       data-latest
       :data-status="latestAnswer.status"
     >
-      <p class="flex flex-wrap gap-2 text-xs text-text-muted" data-answer-meta>
+      <p class="flex flex-wrap gap-2 text-sm text-text-muted" data-answer-meta>
         <span class="font-semibold" data-version>{{
           isOriginalAnswer(latestAnswer)
             ? `버전 ${latestAnswer.version}`
@@ -473,7 +516,7 @@ onMounted(() => {
       >
         꼬리 질문: {{ latestAnswer.followUpQuestion }}
       </p>
-      <p class="wrap-anywhere rounded-sm bg-bg px-3 py-2 text-sm" data-my-answer>
+      <p class="wrap-anywhere rounded-sm bg-surface-2 px-5 py-4 leading-relaxed" data-my-answer>
         {{ latestAnswer.answer }}
       </p>
       <template v-if="latestAnswer.status === 'PENDING'">

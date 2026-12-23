@@ -10,6 +10,7 @@ import { PAUSED_NOTE } from '@/utils/aiUsageText'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { usePolling } from '@/composables/usePolling'
 import { useAiUsageStore } from '@/stores/aiUsage'
+import { useAuthStore } from '@/stores/auth'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import PitchScriptCard from '@/components/interview/PitchScriptCard.vue'
@@ -23,6 +24,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['status'])
+const auth = useAuthStore()
 // AI를 잠시 멈췄으면 FAILED 다시 만들기를 끈다 (WP-2b #383)
 const aiUsage = useAiUsageStore()
 
@@ -40,6 +42,7 @@ function apply(result) {
 }
 
 const latest = useLatestRequest()
+const regenerateFailed = ref(false)
 
 // 고친 글 (AC40)
 const SHORT_MAX = 600
@@ -99,6 +102,10 @@ async function poll(isCurrent) {
   try {
     const result = await fetchPitch(props.analysisId, { signal: request.signal })
     if (!request.isCurrent() || !isCurrent()) return false
+    // 다시 만드는 중을 지켜보다 실패로 DONE에 돌아온 때만 안내한다. errorCode는 다음 성공까지 응답에 남아,
+    // 조건 없이 보이면 지난 실패가 화면을 열 때마다 나온다 (강사 리뷰 2, InterviewTab 이슈 473과 같음)
+    regenerateFailed.value =
+      pitch.value?.status === 'PENDING' && result.status === 'DONE' && !!result.errorCode
     apply(result)
     loadError.value = ''
     if (result.status !== 'PENDING') return false
@@ -109,14 +116,20 @@ async function poll(isCurrent) {
     }
     return true
   } catch (error) {
-    if (request.isCurrent() && isCurrent()) loadError.value = errorMessage(error)
-    return false
+    if (!request.isCurrent()) return false
+    throw error // 몇 번까지 다시 볼지는 usePolling이 정한다 (강사 리뷰 14)
   } finally {
     if (request.isCurrent()) loading.value = false
   }
 }
 
-const polling = usePolling(poll, { interval: POLL_INTERVAL_MS })
+const polling = usePolling(poll, {
+  interval: POLL_INTERVAL_MS,
+  // 보일 것이 아직 없으면 첫 실패부터 알리고(뒤에서는 계속 다시 본다), 있으면 멈췄을 때만 알린다
+  onError: (error, { stopped }) => {
+    if (stopped || !pitch.value) loadError.value = errorMessage(error)
+  },
+})
 
 function reload() {
   pendingPolls = 0
@@ -156,10 +169,10 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="flex flex-col gap-4" data-section="pitch">
+  <div class="flex min-w-0 flex-col gap-5" data-section="pitch">
     <div
       v-if="requestError"
-      class="flex flex-col items-start gap-2 rounded-md border border-danger/30 bg-danger-soft px-4 py-3"
+      class="flex flex-col items-start gap-3 rounded-md bg-danger-soft p-5"
       role="alert"
       data-error="request"
     >
@@ -173,7 +186,7 @@ onMounted(() => {
       <template v-if="pitch">
         <div
           v-if="loadError"
-          class="flex flex-col items-start gap-2 rounded-md border border-danger/30 bg-danger-soft px-4 py-3"
+          class="flex flex-col items-start gap-3 rounded-md bg-danger-soft p-5"
           role="alert"
           data-error="load"
         >
@@ -185,7 +198,7 @@ onMounted(() => {
 
         <div
           v-if="pitch.status === 'NONE'"
-          class="flex flex-col items-start gap-3"
+          class="flex flex-col items-start gap-5 rounded-md bg-surface p-5 sm:p-7"
           data-state="none"
         >
           <p class="text-text-muted">
@@ -199,10 +212,10 @@ onMounted(() => {
 
         <div
           v-else-if="pitch.status === 'PENDING'"
-          class="flex flex-col items-start gap-3"
+          class="flex flex-col items-start gap-4 rounded-md bg-surface p-5 sm:p-7"
           data-state="pending"
         >
-          <p role="status" class="text-text-muted">소개 자료를 만드는 중이에요…</p>
+          <p role="status" class="text-lg font-bold">소개 자료를 만드는 중이에요…</p>
           <template v-if="timedOut">
             <p class="text-warning" data-message="timeout">예상보다 오래 걸리고 있어요.</p>
             <BaseButton variant="secondary" size="sm" data-action="recheck" @click="reload">
@@ -213,7 +226,7 @@ onMounted(() => {
 
         <div
           v-else-if="pitch.status === 'FAILED'"
-          class="flex flex-col items-start gap-3"
+          class="flex flex-col items-start gap-5 rounded-md bg-surface p-5 sm:p-7"
           data-state="failed"
         >
           <p class="text-danger">{{ pitch.errorMessage }}</p>
@@ -231,7 +244,10 @@ onMounted(() => {
         </div>
 
         <template v-else-if="pitch.status === 'DONE' && pitch.content">
-          <div class="flex flex-wrap items-center gap-3" data-state="done">
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-3" data-state="done">
+            <h2 class="me-auto text-xl leading-tight font-black sm:text-2xl">
+              이 프로젝트를 소개해 주세요
+            </h2>
             <BaseButton
               variant="secondary"
               size="sm"
@@ -251,6 +267,14 @@ onMounted(() => {
             </p>
           </div>
           <p
+            v-if="regenerateFailed && pitch.errorMessage"
+            class="m-0 rounded-md bg-warning-soft px-5 py-4"
+            role="status"
+            data-message="regenerate-failed"
+          >
+            {{ pitch.errorMessage }} 이전 소개 자료를 그대로 두었어요.
+          </p>
+          <p
             v-if="pitch.editedBeforeRegeneration"
             class="m-0 text-sm text-text-muted"
             role="status"
@@ -261,34 +285,40 @@ onMounted(() => {
           <p v-if="resetError" class="m-0 text-sm text-danger" role="alert" data-error="reset">
             {{ resetError }}
           </p>
-          <PitchScriptCard
-            title="30초 소개"
-            :text="shortText"
-            :original="pitch.content.shortScript"
-            :edited="shortEdited"
-            :max="SHORT_MAX"
-            :saving="savingKind === 'short'"
-            :locked="savingKind !== null && savingKind !== 'short'"
-            :save-error="saveErrors.short"
-            data-script-card="short"
-            @save="saveEdited('short', $event)"
-            @reset="resetEdited"
-          />
-          <PitchScriptCard
-            title="2분 소개"
-            :text="longText"
-            :original="pitch.content.longScript"
-            :edited="longEdited"
-            :max="LONG_MAX"
-            :saving="savingKind === 'long'"
-            :locked="savingKind !== null && savingKind !== 'long'"
-            :save-error="saveErrors.long"
-            data-script-card="long"
-            @save="saveEdited('long', $event)"
-            @reset="resetEdited"
-          />
-          <section class="flex flex-col gap-3">
-            <h3 class="text-lg font-semibold">기술 선택 이유</h3>
+          <div
+            class="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]"
+          >
+            <PitchScriptCard
+              title="30초 소개"
+              :text="shortText"
+              :original="pitch.content.shortScript"
+              :edited="shortEdited"
+              :max="SHORT_MAX"
+              :saving="savingKind === 'short'"
+              :locked="savingKind !== null && savingKind !== 'short'"
+              :save-error="saveErrors.short"
+              :draft-key="`vibenote.pitch.${auth.user?.id ?? 0}.${analysisId}.short`"
+              data-script-card="short"
+              @save="saveEdited('short', $event)"
+              @reset="resetEdited"
+            />
+            <PitchScriptCard
+              title="2분 소개"
+              :text="longText"
+              :original="pitch.content.longScript"
+              :edited="longEdited"
+              :max="LONG_MAX"
+              :saving="savingKind === 'long'"
+              :locked="savingKind !== null && savingKind !== 'long'"
+              :save-error="saveErrors.long"
+              :draft-key="`vibenote.pitch.${auth.user?.id ?? 0}.${analysisId}.long`"
+              data-script-card="long"
+              @save="saveEdited('long', $event)"
+              @reset="resetEdited"
+            />
+          </div>
+          <section class="flex flex-col gap-2 rounded-md bg-surface-2 p-5 sm:p-7">
+            <h3 class="text-lg font-bold">기술 선택 이유</h3>
             <TechChoiceList :choices="pitch.content.techChoices" :analysis-id="analysisId" />
           </section>
         </template>

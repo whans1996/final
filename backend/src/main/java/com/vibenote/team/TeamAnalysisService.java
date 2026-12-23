@@ -4,6 +4,7 @@ import com.vibenote.analysis.AnalysisStatus;
 import com.vibenote.common.config.ClockConfig;
 import com.vibenote.common.exception.BusinessException;
 import com.vibenote.common.exception.ErrorCode;
+import com.vibenote.common.web.RequestValidator;
 import com.vibenote.notification.NotificationType;
 import com.vibenote.team.TeamUnderstandingCalculator.Member;
 import com.vibenote.team.TeamUnderstandingCalculator.Result;
@@ -20,16 +21,10 @@ import com.vibenote.team.dto.TeamAnalysisSharedResponse;
 import com.vibenote.team.dto.TeamUnderstandingResponse;
 import com.vibenote.team.dto.UpdateTeamAnalysisRequest;
 import com.vibenote.user.UserService;
-import jakarta.validation.ConstraintViolation;
-import jakarta.validation.Validator;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
-import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,19 +42,19 @@ public class TeamAnalysisService {
 
     private final TeamMapper teamMapper;
     private final UserService userService;
-    private final Validator validator;
+    private final RequestValidator requestValidator;
     private final Clock clock;
     private final TeamNotifier notifier;
 
     public TeamAnalysisService(
             TeamMapper teamMapper,
             UserService userService,
-            Validator validator,
+            RequestValidator requestValidator,
             Clock clock,
             TeamNotifier notifier) {
         this.teamMapper = teamMapper;
         this.userService = userService;
-        this.validator = validator;
+        this.requestValidator = requestValidator;
         this.clock = clock;
         this.notifier = notifier;
     }
@@ -74,7 +69,7 @@ public class TeamAnalysisService {
         userService.lockActiveMember(userId);
         Team team = teamMapper.findByIdForUpdate(teamId);
         requireRole(team, teamId, userId);
-        validate(request);
+        requestValidator.validate(request);
         long analysisId = request.analysisId();
         ShareTarget target =
                 teamMapper
@@ -134,7 +129,7 @@ public class TeamAnalysisService {
             long teamId, long userId, long analysisId, UpdateTeamAnalysisRequest request) {
         userService.getActiveMember(userId);
         requireRole(teamMapper.findById(teamId), teamId, userId);
-        validate(request);
+        requestValidator.validate(request);
         TeamAnalysis row = requireShared(teamId, analysisId, userId);
         if (row.getSharedByUserId() != userId) {
             throw new BusinessException(ErrorCode.TEAM_018);
@@ -198,16 +193,5 @@ public class TeamAnalysisService {
             throw new BusinessException(ErrorCode.TEAM_006);
         }
         return row;
-    }
-
-    /** {@code @Valid}와 같은 제약을 멤버 확인 뒤에 검증하고 같은 형식({@code COMMON_400}, 필드별 details)으로 던진다. */
-    private <T> void validate(T request) {
-        Set<ConstraintViolation<T>> violations = validator.validate(request);
-        if (violations.isEmpty()) return;
-        Map<String, String> details = new LinkedHashMap<>();
-        violations.stream()
-                .sorted(Comparator.comparing(v -> v.getPropertyPath().toString()))
-                .forEach(v -> details.putIfAbsent(v.getPropertyPath().toString(), v.getMessage()));
-        throw new BusinessException(ErrorCode.COMMON_400, details);
     }
 }

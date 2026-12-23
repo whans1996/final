@@ -5,6 +5,10 @@
 *.pem
 *.key
 
+# 배포 백업 (deploy/backup.sh, 회원 이메일·비밀번호 해시가 들어 있다). 저장소 안 폴더에 만들어도 커밋 후보가 되지 않게
+db-*.sql.gz*
+uploads-*.tar.gz*
+
 # 하네스 산출물 (로그, 스크린샷)
 .harness/
 

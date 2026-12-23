@@ -33,7 +33,7 @@ const visible = ref(false)
       spellcheck="false"
       :aria-describedby="describedBy"
       :aria-invalid="invalid"
-      class="h-12 w-full rounded-sm border-[1.5px] border-border-input bg-surface ps-3.5 pe-14 text-base text-text read-only:bg-surface-2 focus-visible:border-primary focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-primary aria-invalid:border-danger"
+      class="h-14 w-full rounded-full border-2 border-border-input bg-field ps-5 pe-14 text-base text-text read-only:bg-surface-2 focus-visible:border-primary focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-primary aria-invalid:border-danger"
     />
     <button
       type="button"
@@ -41,7 +41,7 @@ const visible = ref(false)
       :aria-controls="id"
       :aria-pressed="visible ? 'true' : 'false'"
       :aria-label="visible ? '비밀번호 숨기기' : '비밀번호 보기'"
-      class="absolute end-0.5 top-0.5 inline-flex size-11 items-center justify-center rounded-sm text-text-muted hover:text-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+      class="absolute end-1.5 top-1.5 inline-flex size-11 items-center justify-center rounded-full text-text-muted hover:text-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
       @click="visible = !visible"
     >
       <EyeOff v-if="visible" :size="20" aria-hidden="true" />

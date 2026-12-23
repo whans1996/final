@@ -15,7 +15,7 @@ defineProps({
           :to="{ path: '/concepts', query: { ncsUnit: unit.code } }"
           data-role="ncs-unit"
           :title="unit.subClass"
-          class="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-3 py-1 text-sm text-text no-underline hover:border-primary"
+          class="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-field px-4 py-1 text-sm font-semibold text-text no-underline hover:bg-primary-soft"
         >
           {{ unit.name }}
           <span class="text-xs text-text-muted">수준 {{ unit.level }}</span>

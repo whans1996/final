@@ -9,15 +9,19 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 생성한 흐름 단원을 한 트랜잭션으로 저장한다 (UX-8a AC4~AC8·AC17): 이전 흐름을 지우고(문항·질문·읽음은 FK로 함께) 흐름 행 → 확인 문항(지금 퀴즈에
- * 덧붙임) → 면접 질문. 전체 실행의 결과 저장 트랜잭션 안에서 부른다 (실행이 아직 RUNNING일 때만).
+ * 생성한 흐름 단원을 한 트랜잭션으로 저장한다 (UX-8a AC4~AC8·AC17): 아직 다 만들지 못한 이전 흐름만 지우고(문항·질문·읽음은 FK로 함께, 다 만든 흐름은
+ * 풀이·면접 답이 사라지지 않게 남긴다) 흐름 행 → 확인 문항(지금 퀴즈에 덧붙임) → 면접 질문. 전체 실행의 결과 저장 트랜잭션 안에서 부른다 (실행이 아직
+ * RUNNING일 때만).
  *
  * <p>흐름 내 말로 설명은 FK가 SET NULL이라 행은 남지만 단원과 끊긴다. 같은 method·path로 다시 생긴 단원에 다시 이어, 통과한 설명이 대시보드 주
  * 지표(FR-1g AC78)와 단원 진행에서 빠지지 않게 한다 (이슈 581). 사라진 경로의 설명은 끊긴 채로 둔다.
@@ -44,7 +48,7 @@ public class FlowUnitSaver {
         this.clock = clock;
     }
 
-    /** 저장한 흐름 수. */
+    /** 남긴 흐름과 새로 저장한 흐름을 더한 수. */
     @Transactional
     public int save(long analysisId, FlowUnitGenerator.Result result, Map<Long, String> contents) {
         Map<String, List<Long>> explanations =
@@ -55,12 +59,34 @@ public class FlowUnitSaver {
                                         Collectors.mapping(
                                                 FlowUnitMapper.ExplanationLink::id,
                                                 Collectors.toList())));
-        mapper.deleteUnits(analysisId);
+        Set<String> picked =
+                result.flows().stream()
+                        .map(g -> routeKey(g.route().method(), g.route().path()))
+                        .collect(Collectors.toSet());
+        Map<String, FlowUnitMapper.CompletedUnit> kept = new HashMap<>();
+        Set<Long> keepIds = new HashSet<>();
+        Set<Integer> usedNos = new HashSet<>();
+        for (FlowUnitMapper.CompletedUnit u : mapper.findCompletedRouteUnits(analysisId)) {
+            String key = routeKey(u.method(), u.path());
+            boolean first = picked.contains(key) && kept.putIfAbsent(key, u) == null;
+            // 이번에 고르지 않은 흐름이라도 회원이 푼 답이 있으면 지우지 않는다
+            if (first || u.used()) {
+                keepIds.add(u.id());
+                usedNos.add(u.no());
+            }
+        }
+        mapper.deleteUnits(analysisId, keepIds);
         LocalDateTime now = LocalDateTime.now(clock).truncatedTo(ChronoUnit.SECONDS);
         List<FlowCheckBuilder.Unit> saved = new ArrayList<>();
         List<FlowInterviewQuestion> interview = new ArrayList<>();
         int no = 1;
         for (FlowUnitGenerator.Generated g : result.flows()) {
+            if (kept.remove(routeKey(g.route().method(), g.route().path())) != null) {
+                continue; // 이미 다 만든 단원은 그대로 둔다
+            }
+            while (!usedNos.add(no)) {
+                no++; // uk_analysis_flow_units_no: 남긴 단원의 번호를 피한다
+            }
             FlowUnitDraft d = g.draft();
             List<FlowUnitStep> steps =
                     g.route().steps().stream()
@@ -69,7 +95,7 @@ public class FlowUnitSaver {
             NewFlowUnit unit =
                     new NewFlowUnit(
                             analysisId,
-                            no++,
+                            no,
                             g.route().method(),
                             g.route().path(),
                             title(g),
@@ -97,7 +123,7 @@ public class FlowUnitSaver {
         }
         quizSaveService.appendFlow(analysisId, FlowCheckBuilder.build(saved, contents));
         interviewService.attachFlowQuestions(analysisId, interview);
-        return saved.size();
+        return keepIds.size() + saved.size();
     }
 
     /** 다시 만들기 앞뒤로 같은 흐름인지 가리는 키. method에는 공백이 없다. */

@@ -9,6 +9,7 @@ import { fetchUser } from '@/api/users'
 import { errorMessage } from '@/api/http'
 import BaseButton from '@/components/common/BaseButton.vue'
 import PageNav from '@/components/common/PageNav.vue'
+import SearchPill from '@/components/explore/SearchPill.vue'
 import RowList from '@/components/common/RowList.vue'
 import PublicAnalysisRow from '@/components/showcase/PublicAnalysisRow.vue'
 import { useLatestRequest } from '@/composables/useLatestRequest'
@@ -48,7 +49,7 @@ function toQuery({ keyword, userId, page }) {
 const title = computed(() =>
   conditions.value.userId && ownerNickname.value
     ? `${ownerNickname.value}님의 공개 분석`
-    : '공개 분석',
+    : '다른 사람은 어떻게 짰을까요?',
 )
 
 const latest = useLatestRequest()
@@ -126,50 +127,68 @@ const emptyMessage = computed(() =>
 </script>
 
 <template>
-  <section class="py-8">
-    <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-      <h1 class="m-0 [overflow-wrap:anywhere]" data-field="showcase-title">{{ title }}</h1>
-      <span v-if="!loading && !loadError" class="text-text-muted" data-testid="showcase-total">
-        {{ total }}개
-      </span>
+  <section class="flex min-w-0 flex-col gap-4 pt-6 pb-8 sm:gap-5 sm:pt-7">
+    <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
+      <div class="min-w-0 flex-[1.4_1_20rem]">
+        <h1
+          class="m-0 text-xl font-black sm:text-2xl [overflow-wrap:anywhere]"
+          data-field="showcase-title"
+        >
+          {{ title }}
+        </h1>
+        <p class="m-0 mt-1 text-text-muted">
+          다른 사람이 공개한 분석으로 코드 읽는 법을 구경해 보세요.
+          <span v-if="!loading && !loadError && total > 0" data-testid="showcase-total"
+            >{{ total }}개</span
+          >
+        </p>
+        <RouterLink
+          v-if="conditions.userId"
+          to="/showcase"
+          class="inline-flex min-h-11 items-center text-sm font-semibold"
+          data-action="all-showcase"
+        >
+          전체 공개 분석 보기
+        </RouterLink>
+      </div>
+      <form class="flex min-w-0 flex-[1_1_16rem]" role="search" @submit.prevent="onSearch">
+        <SearchPill
+          v-model="keywordInput"
+          name="keyword"
+          maxlength="50"
+          placeholder="제목·프로젝트 이름 검색"
+          label="공개 분석 검색어"
+        />
+      </form>
     </div>
-    <p class="mt-2 mb-0 text-text-muted">
-      다른 사람이 공개한 분석으로 코드 읽는 법을 구경해 보세요.
-    </p>
-    <RouterLink
-      v-if="conditions.userId"
-      to="/showcase"
-      class="mt-2 inline-block text-sm"
-      data-action="all-showcase"
+
+    <div
+      v-if="!loading && !loadError && items.length === 0"
+      class="flex flex-col items-start gap-3 rounded-md bg-surface p-5 sm:p-7"
+      data-section="empty"
     >
-      전체 공개 분석 보기
-    </RouterLink>
-
-    <form class="mt-4 flex gap-2" role="search" @submit.prevent="onSearch">
-      <input
-        v-model="keywordInput"
-        name="keyword"
-        type="search"
-        maxlength="50"
-        placeholder="제목·프로젝트 이름 검색"
-        aria-label="공개 분석 검색어"
-        class="min-w-0 flex-1 rounded-sm border border-border bg-surface px-3 py-2 text-text"
-      />
-      <BaseButton type="submit" variant="secondary">검색</BaseButton>
-    </form>
-
-    <div class="mt-4">
-      <RowList
-        framed
-        :loading="loading"
-        :error="loadError"
-        :empty="items.length === 0"
-        :empty-message="emptyMessage"
-        @retry="load"
+      <p class="m-0 text-lg font-bold" data-empty>{{ emptyMessage }}</p>
+      <p v-if="!conditions.keyword" class="m-0">
+        내 분석을 공개하면 여기에 먼저 보여요. 샘플 분석으로 어떻게 보이는지 볼 수도 있어요.
+      </p>
+      <BaseButton
+        v-if="!conditions.keyword"
+        variant="secondary"
+        to="/samples"
+        data-action="samples"
       >
-        <PublicAnalysisRow v-for="item in items" :key="item.id" :item="item" />
-      </RowList>
+        샘플 보기
+      </BaseButton>
     </div>
+    <RowList
+      v-else
+      class="grid gap-4 sm:gap-5 lg:grid-cols-2"
+      :loading="loading"
+      :error="loadError"
+      @retry="load"
+    >
+      <PublicAnalysisRow v-for="item in items" :key="item.id" :item="item" card />
+    </RowList>
     <PageNav
       v-if="!loading && !loadError && items.length"
       :page="conditions.page"

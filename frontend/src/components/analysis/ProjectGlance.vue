@@ -6,8 +6,8 @@ const open = defineModel('open', { type: Boolean, default: false })
 </script>
 
 <template>
-  <section class="rounded-md border border-border bg-surface p-4" data-section="project-glance">
-    <BaseDisclosure v-model:open="open" label="프로젝트 한눈에">
+  <section class="rounded-md bg-surface px-5 py-4 sm:px-7" data-section="project-glance">
+    <BaseDisclosure v-model:open="open" label="프로젝트 자세히">
       <div class="mt-3 flex flex-col gap-4">
         <slot />
       </div>

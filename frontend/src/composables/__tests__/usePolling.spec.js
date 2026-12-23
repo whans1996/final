@@ -53,6 +53,77 @@ describe('usePolling', () => {
     expect(task).toHaveBeenCalledTimes(3)
   })
 
+  // 강사 리뷰 14: 조회 실패를 몇 번까지 다시 볼지는 usePolling이 정한다
+  const failure = (status) =>
+    Object.assign(new Error(`status ${status}`), status ? { response: { status } } : {})
+
+  it('리뷰14 네 번 연속 실패해도 이어서 조회하고, 성공하면 실패 횟수를 처음부터 센다', async () => {
+    let calls = 0
+    const task = vi.fn(async () => {
+      calls += 1
+      if (calls <= 4 || (calls >= 6 && calls <= 9)) throw failure(calls % 2 ? 502 : null)
+      return calls < 10
+    })
+    const onError = vi.fn()
+    const { api } = mountPolling(task, { interval: 1000, onError })
+    api.start()
+    await vi.advanceTimersByTimeAsync(20_000)
+
+    expect(task).toHaveBeenCalledTimes(10)
+    expect(onError).toHaveBeenCalledTimes(8)
+    expect(onError.mock.calls.every(([, { stopped }]) => stopped === false)).toBe(true)
+  })
+
+  it('리뷰14 다섯 번 연속 실패하면 멈추고 stopped를 알리며, start()하면 다시 다섯 번까지 본다', async () => {
+    const task = vi.fn(async () => {
+      throw failure(500)
+    })
+    const onError = vi.fn()
+    const { api } = mountPolling(task, { interval: 1000, onError })
+    api.start()
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(task).toHaveBeenCalledTimes(5)
+    expect(onError.mock.calls.map(([, { stopped }]) => stopped)).toEqual([
+      false,
+      false,
+      false,
+      false,
+      true,
+    ])
+
+    api.start()
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(task).toHaveBeenCalledTimes(10)
+  })
+
+  it.each([
+    [404, 1],
+    [403, 1],
+    [408, 5],
+    [429, 5],
+  ])('리뷰14 %i 실패는 %i번 조회하고 멈춘다', async (status, times) => {
+    const task = vi.fn(async () => {
+      throw failure(status)
+    })
+    const { api } = mountPolling(task, { interval: 1000 })
+    api.start()
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(task).toHaveBeenCalledTimes(times)
+  })
+
+  it('리뷰14 멈추거나 화면을 떠난 뒤 늦게 온 실패는 알리지 않고 다시 조회하지 않는다', async () => {
+    let reject
+    const task = vi.fn(() => new Promise((_, r) => (reject = r)))
+    const onError = vi.fn()
+    const { api } = mountPolling(task, { interval: 1000, onError })
+    api.start()
+    api.stop()
+    reject(failure(500))
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(onError).not.toHaveBeenCalled()
+    expect(task).toHaveBeenCalledTimes(1)
+  })
+
   it('UC-5 AC5 interval이 함수면 매번 다음 간격을 그 값으로 정한다', async () => {
     const delays = [1000, 5000]
     const task = vi.fn(async () => true)

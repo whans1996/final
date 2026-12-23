@@ -24,13 +24,33 @@
     </insert>
 
     <!--
-      다시 만들기(AC10 PARTIAL): 문항·질문·읽음은 FK CASCADE, 흐름 내 말로 설명은 SET NULL(하루 한도 유지).
+      다시 만들기(AC10 PARTIAL): keepIds(이미 다 만든 단원)는 남긴다. 지우는 단원의 문항·질문·읽음은 FK CASCADE, 흐름 내 말로 설명은 SET NULL(하루 한도 유지).
       설명은 FlowUnitSaver가 같은 method·path의 새 단원에 다시 잇는다 (이슈 581, findRouteExplanationLinks).
       FR-1d: 사용자가 만든 선택 단원(CUSTOM)은 남긴다 (번호가 101부터라 ROUTE 번호와 겹치지 않는다)
     -->
     <delete id="deleteUnits">
         DELETE FROM analysis_flow_units WHERE analysis_id = #{analysisId} AND source = 'ROUTE'
+        <if test="!keepIds.isEmpty()">
+            AND id NOT IN
+            <foreach collection="keepIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+        </if>
     </delete>
+
+    <!--
+      다 만든 ROUTE 단원 (초안이 있으면 면접 질문이 반드시 있다, FlowUnitGenerator MIN_INTERVIEW).
+      used = 회원이 남긴 문항 풀이나 면접 답이 있다. 단원을 지우면 CASCADE로 함께 사라지므로 다시 만들 때 남긴다
+    -->
+    <select id="findCompletedRouteUnits" resultType="com.vibenote.analysis.flow.unit.FlowUnitMapper$CompletedUnit">
+        SELECT u.id, u.no, u.method, u.path,
+               (EXISTS (SELECT 1 FROM quiz_questions q JOIN quiz_answers a ON a.question_id = q.id
+                        WHERE q.flow_unit_id = u.id)
+                OR EXISTS (SELECT 1 FROM interview_questions q JOIN interview_answers a ON a.question_id = q.id
+                           WHERE q.flow_unit_id = u.id)) AS used
+        FROM analysis_flow_units u
+        WHERE u.analysis_id = #{analysisId} AND u.source = 'ROUTE'
+          AND EXISTS (SELECT 1 FROM interview_questions q WHERE q.flow_unit_id = u.id)
+        ORDER BY u.no
+    </select>
 
     <!--
       이슈 581: 다시 만들기 전에 ROUTE 단원에 달린 흐름 설명(지운 것·통과 못 한 것 포함)을 method·path와 함께 읽어 둔다.
@@ -67,6 +87,11 @@
         WHERE created_by = #{userId} AND source = 'CUSTOM' AND status = 'PENDING' AND created_at &lt; #{before}
     </update>
 
+    <!-- 서버 재시작: 이어 갈 스레드가 없는 선택 단원을 모두 실패로 둔다 (하루 한도에서 빠진다) -->
+    <update id="failInterruptedCustom">
+        UPDATE analysis_flow_units SET status = 'FAILED' WHERE source = 'CUSTOM' AND status = 'PENDING'
+    </update>
+
     <!-- FR-1d AC46: 고른 파일 (그 분석의 파일만). 원문은 키를 가린 원문 -->
     <select id="findCustomFiles" resultType="com.vibenote.analysis.flow.unit.FlowUnitMapper$CustomFile">
         SELECT f.id, f.path, f.layer, b.content
@@ -84,7 +109,8 @@
     <select id="findModuleFileIds" resultType="long">
         SELECT id FROM analysis_files
         WHERE analysis_id = #{analysisId}
-          AND (path = #{modulePath} OR LEFT(path, CHAR_LENGTH(#{prefix})) = #{prefix})
+          AND (path = #{modulePath} COLLATE utf8mb4_bin
+               OR LEFT(path, CHAR_LENGTH(#{prefix})) = #{prefix} COLLATE utf8mb4_bin)
         ORDER BY selected DESC, importance DESC, path, id
         LIMIT #{limit}
     </select>

@@ -37,38 +37,44 @@ watch(() => auth.isLoggedIn, load, { immediate: true })
 <template>
   <section
     v-if="loading || loadError || tracks.length"
-    class="mt-4"
+    class="mt-5 rounded-md bg-surface-2 p-5"
     aria-labelledby="concept-tracks-title"
     data-role="track-row"
   >
-    <h2 id="concept-tracks-title" class="m-0 text-base font-bold">순서대로 읽는 트랙</h2>
+    <h2 id="concept-tracks-title" class="m-0 text-lg font-bold">순서대로 읽는 트랙</h2>
     <p v-if="loading" role="status" class="m-0 mt-2 text-sm text-text-muted">불러오는 중</p>
     <div v-else-if="loadError" role="alert" class="mt-2 flex flex-wrap items-center gap-3">
       <p class="m-0 text-sm text-danger">{{ loadError }}</p>
       <button
         type="button"
-        class="h-8 rounded-sm border border-border bg-surface px-3 text-sm font-semibold text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-text"
+        class="min-h-11 rounded-full border-0 bg-field px-5 py-2 text-sm font-semibold text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-text"
         data-action="retry-tracks"
         @click="load"
       >
         다시 시도
       </button>
     </div>
-    <ul v-else class="m-0 mt-2 flex list-none gap-3 overflow-x-auto p-0 pb-1">
-      <li v-for="track in tracks" :key="track.key" class="shrink-0">
+    <ul
+      v-else
+      class="m-0 mt-3 flex list-none gap-2 relative overflow-x-auto p-0 [scrollbar-width:none] sm:grid sm:grid-cols-2 sm:gap-3 lg:grid-cols-3"
+    >
+      <li v-for="track in tracks" :key="track.key" class="w-60 shrink-0 sm:w-auto sm:min-w-0">
         <RouterLink
           :to="`/concepts/tracks/${track.key}`"
-          class="flex min-h-11 flex-col gap-0.5 rounded-md border border-border bg-surface px-4 py-2.5 text-text no-underline transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none dark:bg-surface-raised"
+          class="flex h-full min-h-14 items-center justify-between gap-3 rounded-[22px] bg-surface px-5 py-2.5 text-text no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none transition-shadow hover:ring-2 hover:ring-rail"
           :data-track="track.key"
         >
-          <span class="text-sm font-bold">{{ track.name }}</span>
-          <span class="text-xs text-text-muted">
-            <span class="font-num" data-field="card-count">{{ track.cardCount }}장</span>
+          <span class="min-w-0 font-bold break-keep">{{ track.name }}</span>
+          <span class="shrink-0 text-end text-sm text-text-muted">
+            <span class="font-num" :class="{ 'sr-only': auth.isLoggedIn }" data-field="card-count"
+              >{{ track.cardCount }}장</span
+            >
             <template v-if="auth.isLoggedIn">
-              ·
               <span data-field="progress"
-                >내 진행
-                <span class="font-num">{{ track.readCount }}/{{ track.cardCount }}</span></span
+                ><span class="sr-only">내 진행 </span
+                ><span class="font-num font-bold text-text"
+                  >{{ track.readCount }}/{{ track.cardCount }}</span
+                ></span
               >
             </template>
           </span>

@@ -44,19 +44,20 @@ function layerLabel(step) {
 }
 
 async function poll(isCurrent) {
-  try {
-    const result = await fetchRoutes(props.analysisId)
-    if (!isCurrent()) return false
-    data.value = result
-    loadError.value = ''
-    return running(result.status)
-  } catch (error) {
-    if (isCurrent()) loadError.value = errorMessage(error)
-    return false
-  }
+  const result = await fetchRoutes(props.analysisId)
+  if (!isCurrent()) return false
+  data.value = result
+  loadError.value = ''
+  return running(result.status)
 }
 
-const polling = usePolling(poll, { interval: POLL_INTERVAL_MS })
+const polling = usePolling(poll, {
+  interval: POLL_INTERVAL_MS,
+  // 몇 번까지 다시 볼지는 usePolling이 정한다. 보일 것이 아직 없으면 첫 실패부터, 있으면 멈췄을 때만 알린다 (강사 리뷰 14)
+  onError: (error, { stopped }) => {
+    if (stopped || data.value === null) loadError.value = errorMessage(error)
+  },
+})
 
 onMounted(() => polling.start())
 </script>

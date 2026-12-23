@@ -9,6 +9,7 @@ import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.MediaType;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -18,8 +19,9 @@ import tools.jackson.databind.JsonNode;
 /**
  * OpenAI 받아쓰기 ({@code POST /audio/transcriptions}, FR-1e AC59). 키는 {@code Authorization: Bearer}
  * 헤더로만 보낸다. 파일 이름은 사용자 파일 이름 대신 {@code audio.<형식>}으로 보낸다(공급자가 확장자로 형식을 안다). 호출 1회마다 공급자 {@code
- * openai} 사용량 1행을 남기고, 응답의 토큰 수를 적어 서비스 하루 토큰 예산에 센다 (AC66). 실패는 재시도 없이 {@link
- * LlmUnavailableException}이다. 키·음성·받아쓴 글을 로그에 남기지 않는다.
+ * openai} 사용량 1행을 남기고, 응답의 토큰 수를 적어 서비스 하루 토큰 예산에 센다 (AC66). 정확도를 높이려고 질문·코드 이름을 {@code prompt}로, 긴
+ * 녹음을 말이 쉬는 곳에서 나누라고 {@code chunking_strategy=auto}를 함께 보낸다. 모델이 이 둘을 받지 않아 400이면 빼고 한 번 더 부른다. 그
+ * 밖의 실패는 재시도 없이 {@link LlmUnavailableException}이다. 키·음성·받아쓴 글을 로그에 남기지 않는다.
  */
 public class OpenAiSpeechToTextClient implements SpeechToTextClient {
 
@@ -55,32 +57,15 @@ public class OpenAiSpeechToTextClient implements SpeechToTextClient {
     }
 
     @Override
-    public Transcription transcribe(byte[] audio, String format, long userId) {
-        MultiValueMap<String, Object> form = new LinkedMultiValueMap<>();
-        form.add(
-                "file",
-                new ByteArrayResource(audio) {
-                    @Override
-                    public String getFilename() {
-                        return "audio." + format;
-                    }
-                });
-        form.add("model", model);
-        form.add("response_format", "json");
-        if (language != null && !language.isBlank()) {
-            form.add("language", language);
-        }
+    public Transcription transcribe(byte[] audio, String format, String hint, long userId) {
         long start = System.nanoTime();
         JsonNode body;
         try {
-            body =
-                    restClient
-                            .post()
-                            .uri("/audio/transcriptions")
-                            .contentType(MediaType.MULTIPART_FORM_DATA)
-                            .body(form)
-                            .retrieve()
-                            .body(JsonNode.class);
+            try {
+                body = call(audio, format, hint, true);
+            } catch (HttpClientErrorException.BadRequest e) {
+                body = call(audio, format, null, false);
+            }
         } catch (RestClientException e) {
             LlmUnavailableException failure = failure(e);
             record(userId, start, 0, 0, false, failure.getMessage());
@@ -102,6 +87,36 @@ public class OpenAiSpeechToTextClient implements SpeechToTextClient {
                         ? usage.get("seconds").asDouble()
                         : null;
         return new Transcription(text.asString().strip(), seconds);
+    }
+
+    private JsonNode call(byte[] audio, String format, String hint, boolean chunked) {
+        MultiValueMap<String, Object> form = new LinkedMultiValueMap<>();
+        form.add(
+                "file",
+                new ByteArrayResource(audio) {
+                    @Override
+                    public String getFilename() {
+                        return "audio." + format;
+                    }
+                });
+        form.add("model", model);
+        form.add("response_format", "json");
+        if (language != null && !language.isBlank()) {
+            form.add("language", language);
+        }
+        if (hint != null && !hint.isBlank()) {
+            form.add("prompt", hint);
+        }
+        if (chunked) {
+            form.add("chunking_strategy", "auto");
+        }
+        return restClient
+                .post()
+                .uri("/audio/transcriptions")
+                .contentType(MediaType.MULTIPART_FORM_DATA)
+                .body(form)
+                .retrieve()
+                .body(JsonNode.class);
     }
 
     private static int intOf(JsonNode node, String field) {

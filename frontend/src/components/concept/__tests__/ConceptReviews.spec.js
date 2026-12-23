@@ -473,6 +473,20 @@ describe('ConceptReviews (F-11 AC13~AC17)', () => {
     expect(wrapper.find('[data-role="list-error"]').text()).toBe('서버 오류가 발생했습니다.')
   })
 
+  it('점검12 목록을 못 불러오면 다시 시도로 목록만 다시 받는다', async () => {
+    conceptsApi.fetchReviews.mockRejectedValueOnce(
+      apiError(500, { code: 'COMMON_500', message: '서버 오류가 발생했습니다.' }),
+    )
+    const { wrapper } = await mountReviews()
+    const mine = conceptsApi.fetchMyReview.mock.calls.length
+    conceptsApi.fetchReviews.mockResolvedValue({ items: [], total: 0, page: 1, size: 10 })
+    await wrapper.get('[data-action="retry-reviews"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-role="list-error"]').exists()).toBe(false)
+    expect(wrapper.find('[data-role="empty"]').exists()).toBe(true)
+    expect(conceptsApi.fetchMyReview).toHaveBeenCalledTimes(mine)
+  })
+
   it('AC18 conceptId가 바뀌면 상태를 비우고 새 카드 기준으로 다시 불러온다', async () => {
     const mine = review(2, { authorId: 9 })
     conceptsApi.fetchReviews

@@ -5,9 +5,12 @@
 // UX-3: 선 얽힘 — 경로는 studyEdges가 정하고(면 나눠 찍기·줄 틈 돌리기), 거꾸로 가는 선은 점선,
 // 파일에 마우스·키보드 초점을 두거나 옆 패널에 연 파일이 있으면 그 파일의 선만 진하게 하고 나머지는 흐리게 한다.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import BaseDisclosure from '@/components/common/BaseDisclosure.vue'
 import MapLegend from '@/components/analysis/map/MapLegend.vue'
 import { useMapHover } from '@/composables/useMapHover'
 import { layerLabel } from '@/utils/layers'
+import FactBadge from '@/components/analysis/room/FactBadge.vue'
+import InlineCode from '@/components/common/InlineCode.vue'
 import { layerColorToken } from '@/utils/structureGraph'
 import { STUDY_NODE, middleEllipsis, studyEdges, studyLayout } from '@/utils/studyMap'
 
@@ -46,13 +49,15 @@ function closeTip() {
 
 // UX-7 AC34: 선 종류마다 색·화살촉이 다르다 (불러 씀 회색 · HTTP 파랑 · DB 초록). 고른 파일은 굵기로 강조한다
 const EDGE_KIND = {
-  IMPORT: { stroke: 'stroke-night-muted', marker: 'study-arrow' },
-  HTTP: { stroke: 'stroke-sky', marker: 'study-arrow-api' },
-  MYBATIS: { stroke: 'stroke-mint', marker: 'study-arrow-db' },
+  IMPORT: { stroke: 'stroke-border-input', marker: 'study-arrow' },
+  HTTP: { stroke: 'stroke-info', marker: 'study-arrow-api' },
+  MYBATIS: { stroke: 'stroke-success', marker: 'study-arrow-db' },
 }
 const edgeKind = (line) => EDGE_KIND[line.type] ?? EDGE_KIND.IMPORT
 
-const HEADER = 28
+const HEADER = 56
+// 배치는 16px 기준 숫자이고 rem으로 놓는다: 큰 모니터에서 글자(rem)만 커져 상자 밖으로 잘리지 않게 (UX-17)
+const rem = (v) => `${v / 16}rem`
 const layout = computed(() => studyLayout(props.structure))
 const nodeById = computed(() => new Map(layout.value.nodes.map((n) => [n.fileId, n])))
 const hasApi = computed(() => layout.value.edges.some((e) => e.type === 'HTTP'))
@@ -84,9 +89,9 @@ const lines = computed(() =>
 )
 const hasBack = computed(() => lines.value.some((l) => l.back))
 const markers = [
-  { id: 'study-arrow', fill: 'fill-night-muted' },
-  { id: 'study-arrow-api', fill: 'fill-sky' },
-  { id: 'study-arrow-db', fill: 'fill-mint' },
+  { id: 'study-arrow', fill: 'fill-border-input' },
+  { id: 'study-arrow-api', fill: 'fill-info' },
+  { id: 'study-arrow-db', fill: 'fill-success' },
 ]
 function markerFor(line) {
   return edgeKind(line).marker
@@ -133,6 +138,44 @@ const orderedLines = computed(() => {
   const rank = { off: 0, normal: 1, on: 2 }
   return [...lines.value].sort((p, q) => rank[lineState(p)] - rank[lineState(q)])
 })
+// 층마다 하는 일 한 줄 (열 머리)
+const LAYER_HELP = {
+  vue: '사용자가 보는 곳',
+  js: '화면을 돕는 함수',
+  controller: '요청을 처음 받는 곳',
+  service: '규칙을 확인하고 일하는 곳',
+  mapper: 'DB에 넣고 꺼내는 곳',
+  domain: '정보의 생김새',
+  config: '앱 전체 규칙',
+}
+/** 확장자를 떼어 이름이 잘리지 않게 한다. 화면 파일과 이름이 겹치면 그대로 둔다 */
+const shortName = (n) => n.name.replace(/\.(java|kt|jsx?|tsx?|vue|py|xml)$/i, '')
+/** 지도 아래 설명: 올리거나 고른 파일, 없으면 연결이 가장 많은 파일 */
+const degree = computed(() => {
+  const count = new Map()
+  for (const l of lines.value)
+    for (const id of [l.from, l.to]) count.set(id, (count.get(id) ?? 0) + 1)
+  return count
+})
+const told = computed(() => {
+  const nodes = layout.value.nodes
+  const picked = focusVisible.value ? nodeById.value.get(focusId.value) : null
+  const node =
+    picked ??
+    [...nodes].sort(
+      (a, b) => (degree.value.get(b.fileId) ?? 0) - (degree.value.get(a.fileId) ?? 0),
+    )[0]
+  if (!node) return null
+  const names = (ids) => [...new Set(ids)].map((id) => altName(nodeById.value.get(id)))
+  const text = (node.summary ?? '').split(/\n|(?<=[.!?。])\s+/)[0].trim()
+  return {
+    node,
+    picked: picked != null,
+    text,
+    uses: names(lines.value.filter((l) => l.from === node.fileId).map((l) => l.to)),
+    usedBy: names(lines.value.filter((l) => l.to === node.fileId).map((l) => l.from)),
+  }
+})
 const box = computed(() => ({
   width: layout.value.width,
   height: layout.value.height + HEADER,
@@ -171,16 +214,15 @@ watch(box, () => {
 <template>
   <section class="flex min-w-0 flex-col gap-2" data-view-panel="study" aria-label="공부용 지도">
     <p class="m-0 text-sm text-text-muted" data-role="study-hint">
-      AI가 설명한 핵심 파일 {{ layout.nodes.length }}개를 왼쪽 화면부터 오른쪽 DB·설정 순서로
-      놓았어요. 파일을 누르면 그 파일의 연결만 진하게 보이고 옆에 메서드와 코드가 열려요 (마우스를
-      올려도 연결이 보여요).
+      핵심 파일 {{ layout.nodes.length }}개, 왼쪽 화면에서 오른쪽 DB 순서예요. 파일을 누르면 연결과
+      코드가 열려요.
       <template v-if="layout.total > layout.nodes.length">
         (설명한 파일 {{ layout.total }}개 중 연결이 많은 {{ layout.nodes.length }}개)</template
       >
     </p>
     <p
       v-if="showTip"
-      class="m-0 flex items-center gap-2 rounded-sm bg-highlight px-3 py-2 text-sm text-on-highlight"
+      class="m-0 flex items-center gap-2 rounded-sm bg-surface px-4 py-1.5 text-sm"
       role="status"
       data-role="map-tip"
     >
@@ -189,31 +231,26 @@ watch(box, () => {
       >
       <button
         type="button"
-        class="rounded-sm px-2 py-1 text-sm underline"
+        class="min-h-11 shrink-0 px-2 text-sm font-semibold text-primary underline-offset-4 hover:underline"
         data-action="close-map-tip"
         @click="closeTip"
       >
         알겠어요
       </button>
     </p>
-    <MapLegend :api="hasApi" :db="hasDb" :back="hasBack" />
     <p v-if="overflowing" class="m-0 text-sm text-text-muted" data-role="study-scroll-hint">
       열이 많아 오른쪽이 가려져 있어요. 지도를 옆으로 밀면 나머지 층이 보여요 →
     </p>
-    <div
-      ref="scroller"
-      class="study-night overflow-x-auto rounded-md border border-night-line bg-night p-4"
-      data-role="study-box"
-    >
+    <div ref="scroller" class="overflow-x-auto rounded-md bg-surface p-5" data-role="study-box">
       <div
         ref="canvas"
-        class="relative"
-        :style="{ width: `${box.width}px`, height: `${box.height}px` }"
+        class="relative isolate mx-auto"
+        :style="{ width: rem(box.width), height: rem(box.height) }"
       >
         <svg
           class="pointer-events-none absolute inset-0"
-          :width="box.width"
-          :height="box.height"
+          :viewBox="`0 0 ${box.width} ${box.height}`"
+          :style="{ width: rem(box.width), height: rem(box.height) }"
           aria-hidden="true"
         >
           <defs>
@@ -268,9 +305,10 @@ watch(box, () => {
               :x="line.labelX"
               :y="line.labelY + 12"
               text-anchor="middle"
-              class="fill-night-text text-xs font-semibold"
+              font-size="12.5"
+              class="fill-text font-semibold"
               paint-order="stroke"
-              stroke="var(--color-night)"
+              stroke="var(--color-bg)"
               stroke-width="4"
               data-role="edge-label"
             >
@@ -281,7 +319,8 @@ watch(box, () => {
               :x="line.labelX"
               :y="line.labelY - 4"
               text-anchor="middle"
-              class="fill-night-text text-xs font-semibold"
+              font-size="12.5"
+              class="fill-text font-semibold"
             >
               {{ line.count }}
             </text>
@@ -290,30 +329,31 @@ watch(box, () => {
         <p
           v-for="col in layout.columns"
           :key="col.layer"
-          class="absolute top-0 m-0 font-cute text-xs tracking-[0.04em] text-night-muted"
-          :style="{ left: `${col.x}px` }"
+          class="pointer-events-none absolute inset-y-0 -z-10 m-0 flex flex-col items-center rounded-sm bg-bg pt-2 text-center"
+          :style="{ left: rem(col.x - 10), width: rem(STUDY_NODE.width + 20) }"
           data-study-column
         >
-          {{ layerLabel(col.layer) }}
+          <strong class="text-sm">{{ layerLabel(col.layer) }}</strong>
+          <span class="text-xs text-text-muted">{{ LAYER_HELP[col.layer] }}</span>
         </p>
         <button
           v-for="n in layout.nodes"
           :key="n.fileId"
           type="button"
-          class="absolute flex items-center gap-2 overflow-hidden rounded-full border px-3 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yel"
+          class="absolute flex items-center gap-2 overflow-hidden rounded-full border-2 px-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           :class="[
             openFileId === n.fileId || tourStep?.fileId === n.fileId
-              ? 'border-2 border-ink bg-yel text-on-yel shadow-sticker'
+              ? 'border-way bg-way text-on-way'
               : focusVisible && (focusId === n.fileId || linked.has(n.fileId))
-                ? 'border-way bg-night-2 text-night-text'
-                : 'border-night-line bg-night-2 text-night-text hover:border-night-muted',
+                ? 'border-way bg-surface text-text'
+                : 'border-transparent bg-surface text-text hover:border-way',
             focusVisible && focusId !== n.fileId && !linked.has(n.fileId) ? 'opacity-40' : '',
           ]"
           :style="{
-            left: `${n.x}px`,
-            top: `${n.y + HEADER}px`,
-            width: `${STUDY_NODE.width}px`,
-            height: `${STUDY_NODE.height}px`,
+            left: rem(n.x),
+            top: rem(n.y + HEADER),
+            width: rem(STUDY_NODE.width),
+            height: rem(STUDY_NODE.height),
           }"
           :title="n.path"
           :aria-label="`${n.path} (${layerLabel(n.layer)}) 메서드와 코드 보기`"
@@ -333,19 +373,21 @@ watch(box, () => {
           />
           <span
             v-if="stepBadges[n.fileId]?.length"
-            class="absolute -top-2 -right-2 rounded-full border-2 border-ink bg-way px-1.5 font-cute text-xs text-on-yel"
+            class="absolute -top-2 -right-2 rounded-full bg-way px-1.5 font-bold text-xs text-on-way"
             :data-step-badge="n.fileId"
             :aria-label="`흐름 ${stepBadges[n.fileId].join('·')}단계`"
             >{{ stepBadges[n.fileId].join('·') }}</span
           >
-          <span class="flex min-w-0 flex-col">
+          <span class="flex min-w-0 flex-col leading-tight">
             <!-- UX-2: 글자 폭이 상자(188px)보다 길면 옆 화살표 위로 넘쳤다 → 상자 안에서 자른다 -->
-            <span class="truncate text-sm font-semibold" data-field="node-name">{{
-              middleEllipsis(n.name, 22)
+            <span class="truncate text-sm leading-tight font-semibold" data-field="node-name">{{
+              middleEllipsis(shortName(n), 22)
             }}</span>
-            <span class="truncate text-xs opacity-70" data-field="node-dir">{{
-              middleEllipsis(n.path.split('/').slice(0, -1).join('/'), 24)
-            }}</span>
+            <span
+              class="line-clamp-1 text-xs leading-tight wrap-anywhere opacity-75"
+              data-field="node-dir"
+              >{{ n.role || middleEllipsis(n.path.split('/').slice(0, -1).join('/'), 24) }}</span
+            >
           </span>
         </button>
       </div>
@@ -355,15 +397,46 @@ watch(box, () => {
         </template>
       </span>
     </div>
+    <!-- 파일 설명: 지도를 보는 자리에서 바로 읽는다 (자세한 코드는 눌러서 옆 패널) -->
+    <div
+      v-if="told"
+      class="flex min-w-0 flex-col gap-2 rounded-md bg-surface px-6 py-5"
+      data-section="study-told"
+      :data-told="told.node.fileId"
+    >
+      <p class="m-0 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <strong class="text-lg wrap-anywhere">{{ told.node.name }}</strong>
+        <span class="text-sm text-text-muted"
+          >{{ layerLabel(told.node.layer)
+          }}{{ told.picked ? '' : ' · 연결이 가장 많은 파일' }}</span
+        >
+        <FactBadge v-if="told.node.role || told.text" kind="ai" />
+      </p>
+      <p v-if="told.node.role" class="m-0 font-semibold">
+        <InlineCode :text="told.node.role" />
+      </p>
+      <p v-if="told.text && told.text !== told.node.role" class="m-0 text-text-muted">
+        <InlineCode :text="told.text" />
+      </p>
+      <dl class="m-0 flex flex-wrap gap-x-8 gap-y-1 text-sm">
+        <div v-if="told.usedBy.length" class="flex min-w-0 gap-2">
+          <dt class="shrink-0 font-semibold">이 파일을 부르는 곳</dt>
+          <dd class="m-0 text-text-muted wrap-anywhere">{{ told.usedBy.join(', ') }}</dd>
+        </div>
+        <div v-if="told.uses.length" class="flex min-w-0 gap-2">
+          <dt class="shrink-0 font-semibold">이 파일이 부르는 곳</dt>
+          <dd class="m-0 text-text-muted wrap-anywhere">{{ told.uses.join(', ') }}</dd>
+        </div>
+      </dl>
+    </div>
+    <BaseDisclosure label="선 색 뜻 보기" data-role="legend-fold">
+      <MapLegend :api="hasApi" :db="hasDb" :back="hasBack" />
+    </BaseDisclosure>
   </section>
 </template>
 
 <style scoped>
-/* UX-9 밤 지도: 점 모눈 바탕과 고른 파일의 연결을 흐르는 주황 발자국 길 (토큰 클래스로 못 그리는 배경·애니메이션) */
-.study-night {
-  background-image: radial-gradient(var(--vn-night-line) 1px, transparent 1px);
-  background-size: 24px 24px;
-}
+/* 고른 파일의 연결을 흐르는 주황 발자국 길 (토큰 클래스로 못 그리는 애니메이션) */
 .way-on {
   animation: vn-way-run 1s linear infinite;
 }

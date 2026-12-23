@@ -99,20 +99,21 @@ describe('BaseTabs (F-29a AC11)', () => {
     expect(tabs().map((t) => t.text())).toEqual(['쉬움!', '보통!', '어려움!'])
   })
 
-  it('UX-9 알약 탭: 지금 탭은 크림 바탕·굵은 잉크 글자, 나머지는 흐린 글자이고 밑줄이 없다', () => {
+  it('UX-17 알약 묶음: 지금 탭만 잉크 바탕이고 밑줄이 없으며 44px이다', () => {
     mountTabs('normal')
     for (const tab of tabs()) {
       expect(tab.classes()).toEqual(
         expect.arrayContaining([
+          'min-h-11',
           'rounded-full',
-          'text-text-muted',
-          'data-[state=active]:bg-primary-soft',
-          'data-[state=active]:text-text',
-          'data-[state=active]:font-bold',
+          'data-[state=active]:bg-ink',
+          'data-[state=active]:text-bg',
         ]),
       )
       expect(tab.classes()).not.toContain('border-b-2')
     }
-    expect(wrapper.find('[role="tablist"]').classes()).not.toContain('border-b')
+    expect(wrapper.find('[role="tablist"]').classes()).toEqual(
+      expect.arrayContaining(['rounded-full', 'bg-field']),
+    )
   })
 })

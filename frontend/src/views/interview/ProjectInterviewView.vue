@@ -13,6 +13,8 @@
 // 화면 하나에 한 번뿐이라(분석을 바꿔도 다시 하지 않음) 되풀이되지 않는다.
 // UX-7 AC87: 취업 목표의 면접일이 오늘 이후면 머리에 "면접 D-n"을 보이고, 공고 키워드를 면접 질문 탭에 넘겨 그쪽 질문을 강조한다.
 // 준비도를 불러오지 못하면 표시만 빠진다 (면접 준비는 그대로).
+// UX-17: 머리는 한 줄(이름·순서 안내 | 기준 분석·링크)로 줄여 질문·소개 글이 첫 화면에 들어오게 한다. 첫 화면(SC-30)의 "답하기"는
+// ?question=, "리허설 시작"은 ?rehearsal=1로 오고, 분석을 바꾸면 두 값은 주소에서 뺀다.
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { fetchProject } from '@/api/projects'
@@ -84,14 +86,27 @@ function confirmSwitch() {
   action?.()
 }
 
+// 첫 화면에서 고른 질문·리허설은 그 분석을 처음 열 때만 쓴다
+const startQuestionId = computed(() => Number(route.query.question) || null)
+const startRehearsal = computed(() => route.query.rehearsal === '1')
+function keptQuery() {
+  const query = { ...route.query }
+  delete query.question
+  delete query.rehearsal
+  return query
+}
+
 function select(event) {
   const value = event.target.value
   // 머물기면 고르기 값을 지금 분석으로 되돌린다 (:value가 바뀌지 않아 DOM이 다시 그려지지 않는다)
   if (coverLetterDirty.value) event.target.value = String(selectedId.value)
-  guarded(() => router.replace({ query: { ...route.query, analysisId: value } }))
+  guarded(() => router.replace({ query: { ...keptQuery(), analysisId: value } }))
 }
 
 // UX-7 AC25: 추천 순서(소개 → 질문 → 자소서)대로 번호를 붙여 둔다. 기본 탭(주소 없음)은 예전대로 면접 질문
+const HEAD_LINK =
+  'inline-flex min-h-11 items-center rounded-full px-1.5 font-semibold text-text no-underline sm:px-3 transition-colors hover:bg-text/5 focus-visible:outline-2 focus-visible:outline-primary'
+
 const TABS = [
   { value: 'pitch', label: '① 소개·기술 선택' },
   { value: 'interview', label: '② 면접 질문' },
@@ -104,7 +119,7 @@ const tab = computed({
   set: (value) => {
     if (value === tab.value) return
     guarded(() => {
-      const query = { ...route.query }
+      const query = keptQuery()
       if (QUERY_TABS.includes(value)) query.tab = value
       else delete query.tab
       router.replace({ query })
@@ -238,12 +253,14 @@ watch(
 </script>
 
 <template>
-  <section class="flex flex-col gap-6 py-8">
-    <BackLink :to="{ name: 'interview-home' }" data-action="back">면접 준비</BackLink>
+  <section class="flex flex-col gap-4 py-5">
+    <BackLink v-if="!project" :to="{ name: 'interview-home' }" class="self-start" data-action="back"
+      >면접 준비</BackLink
+    >
 
     <p
       v-if="notFound"
-      class="rounded-md border border-border bg-surface px-4 py-6 text-center text-text-muted"
+      class="rounded-md bg-surface p-7 text-center text-text-muted"
       data-message="not-found"
     >
       프로젝트를 찾을 수 없어요.
@@ -251,8 +268,51 @@ watch(
 
     <AsyncState v-else :loading="loading" :error="loadError" @retry="load(projectId)">
       <template v-if="project">
-        <header class="flex flex-col gap-3">
-          <h1 class="min-w-0 wrap-anywhere">{{ project.name }} 면접 준비</h1>
+        <header class="flex flex-col gap-1">
+          <div class="flex flex-wrap items-center justify-between gap-x-1 gap-y-1">
+            <BackLink :to="{ name: 'interview-home' }" data-action="back">면접 준비</BackLink>
+            <div class="flex flex-wrap items-center text-sm">
+              <template v-if="candidates.length">
+                <label for="interview-analysis" class="me-2 font-semibold max-sm:sr-only"
+                  >기준 분석</label
+                >
+                <select
+                  id="interview-analysis"
+                  class="min-h-11 max-w-40 sm:me-1 rounded-full border-0 bg-field px-4 font-semibold text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  :value="selectedId"
+                  data-select="analysis"
+                  @change="select"
+                >
+                  <option v-for="analysis in candidates" :key="analysis.id" :value="analysis.id">
+                    {{ optionLabel(analysis) }}
+                  </option>
+                </select>
+                <RouterLink :to="roomLink(selectedId)" :class="HEAD_LINK" data-action="analysis"
+                  >분석 상세 보기</RouterLink
+                >
+              </template>
+              <RouterLink
+                :to="{ name: 'project-detail', params: { id: project.id } }"
+                :class="HEAD_LINK"
+                data-action="project"
+                >프로젝트 보기</RouterLink
+              >
+            </div>
+          </div>
+          <div class="flex flex-wrap items-baseline gap-x-5 gap-y-1">
+            <h1 class="min-w-0 text-xl leading-tight wrap-anywhere">
+              {{ project.name }} 면접 준비
+            </h1>
+            <!-- 좁은 화면은 번호가 붙은 탭이 순서를 말해 준다 -->
+            <p
+              v-if="candidates.length"
+              class="m-0 text-sm text-text-muted max-sm:hidden"
+              data-role="interview-steps"
+            >
+              이 순서로 준비해 보세요: ① 1분 소개를 내 말로 → ② 면접 질문에 답하기 → ③ 자소서 문장
+              확인
+            </p>
+          </div>
           <p
             v-if="interviewDday || postingKeywords.length"
             class="m-0 flex flex-wrap gap-x-3 text-sm"
@@ -269,17 +329,11 @@ watch(
               붙어요</span
             >
           </p>
-          <RouterLink
-            :to="{ name: 'project-detail', params: { id: project.id } }"
-            class="self-start text-sm"
-            data-action="project"
-            >프로젝트 보기</RouterLink
-          >
         </header>
 
         <div
           v-if="candidates.length === 0"
-          class="flex flex-col items-start gap-3 rounded-md border border-border bg-surface px-4 py-6"
+          class="flex flex-col items-start gap-5 rounded-md bg-surface p-7"
           data-message="no-done"
         >
           <p class="text-text-muted">아직 완료된 분석이 없어요.</p>
@@ -292,27 +346,6 @@ watch(
         </div>
 
         <template v-else>
-          <div class="flex flex-wrap items-center gap-3">
-            <label for="interview-analysis" class="text-sm font-semibold">기준 분석</label>
-            <select
-              id="interview-analysis"
-              class="h-10 rounded-sm border border-border bg-surface px-3 text-text"
-              :value="selectedId"
-              data-select="analysis"
-              @change="select"
-            >
-              <option v-for="analysis in candidates" :key="analysis.id" :value="analysis.id">
-                {{ optionLabel(analysis) }}
-              </option>
-            </select>
-            <RouterLink :to="roomLink(selectedId)" class="text-sm" data-action="analysis"
-              >분석 상세 보기</RouterLink
-            >
-          </div>
-          <p class="m-0 text-sm text-text-muted" data-role="interview-steps">
-            이 순서로 준비해 보세요: ① 1분 소개를 내 말로 → ② 면접 질문에 답하기 → ③ 자소서 문장
-            확인
-          </p>
           <BaseTabs v-model="tab" :items="TABS" label="면접 준비">
             <template #interview>
               <div class="flex flex-col gap-4">
@@ -343,6 +376,8 @@ watch(
                   :key="`${selectedId}-${interviewTabRun}`"
                   :analysis-id="selectedId"
                   :posting-keywords="postingKeywords"
+                  :start-question-id="startQuestionId"
+                  :start-rehearsal="startRehearsal"
                   @status="onInterviewStatus"
                 />
               </div>
@@ -360,7 +395,7 @@ watch(
           </BaseTabs>
           <!-- UX-7 AC25: 내보내기는 준비가 끝난 뒤 하는 일이라 화면 아래에 둔다 (소개 자료가 없으면 꺼져 있다) -->
           <div
-            class="flex flex-wrap items-center gap-3 border-t border-border pt-4"
+            class="flex flex-wrap items-center gap-3 border-t border-border pt-5"
             data-role="export-bottom"
           >
             <PortfolioExportButton

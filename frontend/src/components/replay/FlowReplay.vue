@@ -27,6 +27,7 @@ import FilePath from '@/components/analysis/FilePath.vue'
 import ShikiCode from '@/components/replay/ShikiCode.vue'
 import LayerStack from '@/components/replay/LayerStack.vue'
 import FlowSequence from '@/components/replay/FlowSequence.vue'
+import InlineCode from '@/components/common/InlineCode.vue'
 
 const props = defineProps({
   analysisId: { type: Number, required: true },
@@ -271,7 +272,7 @@ if (tabActive != null) {
               :reason="stepGradeReason(step, stepIndex > 0 ? steps[stepIndex - 1] : null)"
             />
           </p>
-          <p class="m-0 [overflow-wrap:anywhere]">{{ step.description }}</p>
+          <p class="m-0 [overflow-wrap:anywhere]"><InlineCode :text="step.description" /></p>
           <p class="m-0 text-sm text-text-muted">
             <FilePath v-if="step.path" :path="step.path" />
             <!-- 이슈 468: 남에게는 선별 밖 파일 단계의 경로를 가린다 -->

@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { useAuthStore } from '@/stores/auth'
 import VoiceAnswerRecorder, {
-  CONSENT_KEY,
+  consentKey,
   MAX_SECONDS,
 } from '@/components/interview/voice/VoiceAnswerRecorder.vue'
 import { transcribeAnswer } from '@/api/interviews'
@@ -77,12 +79,12 @@ describe('VoiceAnswerRecorder (FR-1e)', () => {
 
     expect(getUserMedia).toHaveBeenCalledWith({ audio: true })
     expect(recorders[0].state).toBe('recording')
-    expect(localStorage.getItem(CONSENT_KEY)).toBe('1')
+    expect(localStorage.getItem(consentKey())).toBe('1')
     expect(wrapper.find('[data-voice-state="recording"]').exists()).toBe(true)
   })
 
   it('AC58 한 번 동의했으면 바로 녹음한다', async () => {
-    localStorage.setItem(CONSENT_KEY, '1')
+    localStorage.setItem(consentKey(), '1')
     const wrapper = mountRecorder()
 
     await wrapper.find('[data-action="voice-start"]').trigger('click')
@@ -95,7 +97,7 @@ describe('VoiceAnswerRecorder (FR-1e)', () => {
   })
 
   it('AC59 AC60 AC61 녹음을 끝내면 받아쓰고 글·길이·전달력을 알린다', async () => {
-    localStorage.setItem(CONSENT_KEY, '1')
+    localStorage.setItem(consentKey(), '1')
     transcribeAnswer.mockResolvedValue({
       text: '음 컨트롤러가 이제 서비스를 부릅니다',
       durationSeconds: null,
@@ -123,7 +125,7 @@ describe('VoiceAnswerRecorder (FR-1e)', () => {
   })
 
   it('AC59 3분이 되면 저절로 멈추고 받아쓴다', async () => {
-    localStorage.setItem(CONSENT_KEY, '1')
+    localStorage.setItem(consentKey(), '1')
     transcribeAnswer.mockResolvedValue({ text: '긴 답', durationSeconds: 180 })
     const wrapper = mountRecorder()
     await wrapper.find('[data-action="voice-start"]').trigger('click')
@@ -137,7 +139,7 @@ describe('VoiceAnswerRecorder (FR-1e)', () => {
   })
 
   it('AC62 받아쓰기 한도·실패는 서버 문구를 보이고 다시 녹음할 수 있다', async () => {
-    localStorage.setItem(CONSENT_KEY, '1')
+    localStorage.setItem(consentKey(), '1')
     transcribeAnswer.mockRejectedValue({
       response: {
         data: { code: 'SPEECH_429', message: '오늘 음성 받아쓰기 횟수(20회)를 모두 썼습니다.' },
@@ -156,7 +158,7 @@ describe('VoiceAnswerRecorder (FR-1e)', () => {
   })
 
   it('AC58 마이크를 막으면 글로 답하라고 알린다', async () => {
-    localStorage.setItem(CONSENT_KEY, '1')
+    localStorage.setItem(consentKey(), '1')
     getUserMedia.mockRejectedValue(new Error('NotAllowedError'))
     const wrapper = mountRecorder()
 
@@ -174,7 +176,7 @@ describe('VoiceAnswerRecorder (FR-1e)', () => {
     expect(wrapper.find('[data-action="voice-start"]').exists()).toBe(false)
   })
   it('AC58 마이크 권한을 기다리는 사이 화면을 떠나면 녹음을 시작하지 않고 마이크를 끈다', async () => {
-    localStorage.setItem(CONSENT_KEY, '1')
+    localStorage.setItem(consentKey(), '1')
     let grant
     getUserMedia.mockReturnValue(new Promise((resolve) => (grant = resolve)))
     track.stop.mockClear()
@@ -191,7 +193,7 @@ describe('VoiceAnswerRecorder (FR-1e)', () => {
   })
 
   it('AC58 마이크 권한을 기다리는 사이 취소하면 권한을 허용해도 녹음·전송하지 않는다 (Codex 리뷰)', async () => {
-    localStorage.setItem(CONSENT_KEY, '1')
+    localStorage.setItem(consentKey(), '1')
     let grant
     getUserMedia.mockReturnValue(new Promise((resolve) => (grant = resolve)))
     track.stop.mockClear()
@@ -209,5 +211,180 @@ describe('VoiceAnswerRecorder (FR-1e)', () => {
     expect(track.stop).toHaveBeenCalled()
     expect(transcribeAnswer).not.toHaveBeenCalled()
     expect(wrapper.find('[data-voice]').attributes('data-voice-state')).toBe('idle')
+  })
+
+  it('UX17 마이크가 켜지기 전에는 "녹음 중"이라고 하지 않는다 (첫마디가 잘리지 않게)', async () => {
+    localStorage.setItem(consentKey(), '1')
+    let grant
+    getUserMedia.mockReturnValue(new Promise((resolve) => (grant = resolve)))
+    const wrapper = mountRecorder()
+    await wrapper.find('[data-action="voice-start"]').trigger('click')
+
+    expect(wrapper.find('[data-voice-opening]').exists()).toBe(true)
+    expect(wrapper.text()).not.toContain('녹음 중')
+
+    grant({ getTracks: () => [track] })
+    await flushPromises()
+    expect(wrapper.text()).toContain('녹음 중')
+  })
+
+  // rms: 마이크 소리 크기 0~1
+  function stubAudio(rms, state = 'running') {
+    vi.stubGlobal(
+      'AudioContext',
+      class {
+        state = state
+        resume = () => Promise.resolve()
+        close = () => Promise.resolve()
+        createMediaStreamSource = () => ({ connect: () => {} })
+        createAnalyser = () => ({
+          getByteTimeDomainData: (buffer) => buffer.fill(128 + Math.round(rms * 128)),
+        })
+      },
+    )
+  }
+  async function record(ms) {
+    localStorage.setItem(consentKey(), '1')
+    transcribeAnswer.mockResolvedValue({ text: '답', durationSeconds: 5, sample: true })
+    const wrapper = mountRecorder()
+    await wrapper.find('[data-action="voice-start"]').trigger('click')
+    await flushPromises()
+    vi.advanceTimersByTime(ms)
+    await flushPromises()
+    return wrapper
+  }
+
+  it('UX17 소리가 하나도 없으면 녹음 중에 알리고, 끝내도 보내지 않는다', async () => {
+    stubAudio(0)
+    const wrapper = await record(5_000)
+    expect(wrapper.find('[data-voice-quiet]').exists()).toBe(true)
+
+    await wrapper.find('[data-action="voice-stop"]').trigger('click')
+    await flushPromises()
+
+    expect(transcribeAnswer).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-error="voice"]').text()).toContain('소리가 들어오지 않았어요')
+  })
+
+  it('UX17 목소리가 들리면 소리 막대를 보이고 보낸다. 브라우저가 소리 재기를 멈춰 두면 조용하다고 보지 않는다', async () => {
+    stubAudio(0.1)
+    const loud = await record(5_000)
+    expect(loud.find('[data-voice-level]').exists()).toBe(true)
+    expect(loud.find('[data-voice-quiet]').exists()).toBe(false)
+    await loud.find('[data-action="voice-stop"]').trigger('click')
+    await flushPromises()
+    expect(loud.emitted('transcribed')[0][0].sample).toBe(true)
+
+    stubAudio(0, 'suspended')
+    const paused = await record(5_000)
+    await paused.find('[data-action="voice-stop"]').trigger('click')
+    await flushPromises()
+    expect(transcribeAnswer).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('VoiceAnswerRecorder 다시 보내기·회원별 동의 (화면 점검 3·9)', () => {
+  beforeEach(() => {
+    recorders.length = 0
+    localStorage.clear()
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval', 'setTimeout'] })
+    getUserMedia.mockReset().mockResolvedValue({ getTracks: () => [track] })
+    vi.stubGlobal('MediaRecorder', FakeRecorder)
+    Object.defineProperty(navigator, 'mediaDevices', {
+      value: { getUserMedia },
+      configurable: true,
+    })
+    transcribeAnswer.mockReset()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    setActivePinia(undefined)
+  })
+
+  async function recordFor(wrapper, ms = 5_000) {
+    await wrapper.get('[data-action="voice-start"]').trigger('click')
+    await flushPromises()
+    vi.advanceTimersByTime(ms)
+    await wrapper.get('[data-action="voice-stop"]').trigger('click')
+    await flushPromises()
+  }
+
+  it('점검3 전송이 실패하면 녹음을 메모리에 두고 "다시 보내기"로 같은 녹음을 보낸다', async () => {
+    localStorage.setItem(consentKey(), '1')
+    transcribeAnswer.mockRejectedValueOnce(new Error('Network Error'))
+    const wrapper = mountRecorder()
+    await recordFor(wrapper)
+    const stored = JSON.stringify([{ ...localStorage }, { ...sessionStorage }])
+
+    transcribeAnswer.mockResolvedValue({ text: '다시 보낸 답', durationSeconds: 5 })
+    await wrapper.get('[data-action="voice-resend"]').trigger('click')
+    await flushPromises()
+
+    const [first, second] = transcribeAnswer.mock.calls
+    expect(second[1]).toBe(first[1])
+    expect(second[2]).toBe(first[2])
+    expect(wrapper.emitted('transcribed')[0][0].text).toBe('다시 보낸 답')
+    expect(wrapper.find('[data-action="voice-resend"]').exists()).toBe(false)
+    expect(wrapper.find('[data-error="voice"]').exists()).toBe(false)
+    // 녹음은 브라우저 저장소에 남기지 않는다
+    expect(JSON.stringify([{ ...localStorage }, { ...sessionStorage }])).toBe(stored)
+  })
+
+  it('점검3 새로 녹음하면 보내지 못한 녹음은 버린다', async () => {
+    localStorage.setItem(consentKey(), '1')
+    transcribeAnswer.mockRejectedValueOnce(new Error('Network Error'))
+    const wrapper = mountRecorder()
+    await recordFor(wrapper)
+    transcribeAnswer.mockResolvedValue({ text: '새 녹음', durationSeconds: 8 })
+    await recordFor(wrapper, 8_000)
+    expect(transcribeAnswer.mock.calls[1][2]).toBe(8)
+    expect(wrapper.find('[data-action="voice-resend"]').exists()).toBe(false)
+  })
+
+  it('점검3 녹음 중·보내는 중·보내지 못한 녹음이 있는 동안 busy를 알린다', async () => {
+    localStorage.setItem(consentKey(), '1')
+    transcribeAnswer.mockRejectedValueOnce(new Error('Network Error'))
+    const wrapper = mountRecorder()
+    const busy = () => wrapper.emitted('busy')?.at(-1)?.[0]
+    await wrapper.get('[data-action="voice-start"]').trigger('click')
+    await flushPromises()
+    expect(busy()).toBe(true)
+    vi.advanceTimersByTime(5_000)
+    await wrapper.get('[data-action="voice-stop"]').trigger('click')
+    await flushPromises()
+    expect(busy()).toBe(true)
+    transcribeAnswer.mockResolvedValue({ text: '답', durationSeconds: 5 })
+    await wrapper.get('[data-action="voice-resend"]').trigger('click')
+    await flushPromises()
+    expect(busy()).toBe(false)
+  })
+
+  it('점검9 동의는 회원마다 따로 기억한다', async () => {
+    setActivePinia(createPinia())
+    const login = (id) =>
+      useAuthStore().setSession({
+        accessToken: 'a',
+        user: { id, nickname: 'n', level: 'BEGINNER', role: 'USER' },
+      })
+    login(1)
+    const first = mountRecorder()
+    await first.get('[data-action="voice-start"]').trigger('click')
+    await first.get('[data-action="voice-consent-agree"]').trigger('click')
+    await flushPromises()
+    first.unmount()
+
+    login(2)
+    const second = mountRecorder()
+    await second.get('[data-action="voice-start"]').trigger('click')
+    expect(second.find('[data-voice-consent]').exists()).toBe(true)
+    second.unmount()
+
+    login(1)
+    const again = mountRecorder()
+    await again.get('[data-action="voice-start"]').trigger('click')
+    await flushPromises()
+    expect(again.find('[data-voice-consent]').exists()).toBe(false)
+    again.unmount()
   })
 })

@@ -40,7 +40,7 @@ describe('AppShell 더보기 드로어', () => {
   })
 })
 
-// UX-8 AC41·NU-3 AC8·AC13: 옆 메뉴·드로어는 같은 네 묶음, 헤더 이동 경로, 묶음 화면 머리의 탭 줄
+// UX-8 AC41·NU-3 AC8, UX-17: 레일은 묶음 다섯 칸, 묶음 안의 화면은 헤더 탭, 드로어는 모든 화면
 describe('AppShell 메뉴 정리 (NU-3)', () => {
   afterEach(() => {
     document.body.innerHTML = ''
@@ -80,13 +80,19 @@ describe('AppShell 메뉴 정리 (NU-3)', () => {
     '챌린지',
   ]
 
-  it('UX-8 AC41 옆 메뉴와 더보기 드로어는 같은 네 묶음(내 프로젝트·복습·면접 준비·둘러보기)이다', async () => {
+  const rail = (wrapper) => wrapper.findAll('aside a').map((a) => [a.text(), a.attributes('href')])
+  const railCurrent = (wrapper) =>
+    wrapper.findAll('aside a[aria-current="page"]').map((a) => a.text())
+  const headerTabs = (wrapper) => wrapper.findAll('header nav[data-shell-tabs] a')
+  const headerCurrent = (wrapper) =>
+    headerTabs(wrapper)
+      .filter((a) => a.attributes('aria-current') === 'page')
+      .map((a) => a.text())
+
+  it('UX-8 AC41 UX-17 레일은 묶음 다섯 칸이고 더보기 드로어는 모든 화면을 보인다', async () => {
     const wrapper = await mountShell('/dashboard')
-    const side = wrapper
-      .findAll('aside nav[aria-label="주 메뉴"] a')
-      .map((a) => a.attributes('aria-label'))
-    expect(side).toEqual(MENU)
-    expect(wrapper.findAll('aside nav[aria-label="주 메뉴"] h2').map((h) => h.text())).toEqual([
+    expect(rail(wrapper).map(([label]) => label)).toEqual([
+      '대시보드',
       '내 프로젝트',
       '복습',
       '면접 준비',
@@ -105,48 +111,45 @@ describe('AppShell 메뉴 정리 (NU-3)', () => {
     wrapper.unmount()
   })
 
-  it('AC8 챌린지 화면: 옆 메뉴 "챌린지"가 지금 위치이고 본문 머리에 커뮤니티 탭 줄, 헤더에 "둘러보기 / 챌린지"', async () => {
+  it('AC8 챌린지 화면: 레일 "둘러보기"·헤더 탭 "챌린지"가 지금 위치이고 본문 탭 줄은 없다', async () => {
     const wrapper = await mountShell('/challenges')
 
-    expect(wrapper.find('aside a[aria-current="page"]').attributes('aria-label')).toBe('챌린지')
-    const tabs = wrapper.get('main nav[data-section-tabs="community"]')
-    // FR-1f AC76: 둘러보기 탭 줄 끝에 개발 뉴스
-    expect(tabs.findAll('a').map((a) => a.text())).toEqual([
+    expect(railCurrent(wrapper)).toEqual(['둘러보기'])
+    // FR-1f AC76: 둘러보기 탭 끝에 개발 뉴스
+    expect(headerTabs(wrapper).map((a) => a.text())).toEqual([
       '글',
       '공개 분석',
       '소식',
       '챌린지',
       '개발 뉴스',
     ])
-    expect(tabs.get('a[aria-current="page"]').text()).toBe('챌린지')
-    const crumbs = wrapper.get('nav[aria-label="이동 경로"]')
-    expect(crumbs.findAll('li').map((li) => li.text())).toEqual(['둘러보기', '/챌린지'])
+    expect(headerCurrent(wrapper)).toEqual(['챌린지'])
+    expect(wrapper.find('nav[data-section-tabs]').exists()).toBe(false)
     wrapper.unmount()
   })
 
-  it('AC8 분석 요청 화면: "분석 요청"이 지금 위치이고 내 프로젝트 탭 줄이 있다. 탭 줄이 없는 화면(대시보드)에는 없다', async () => {
+  it('AC8 분석 요청·저장소별 버전은 셸이 본문 탭 줄을 그리지 않고(화면이 제목 옆에 그린다, UX-17), 대시보드도 없다', async () => {
     const request = await mountShell('/analyses/new')
-    expect(request.find('aside a[aria-current="page"]').attributes('aria-label')).toBe('분석 요청')
-    expect(request.find('main nav[data-section-tabs="projects"]').exists()).toBe(true)
+    expect(railCurrent(request)).toEqual(['내 프로젝트'])
+    expect(headerCurrent(request)).toEqual(['분석 요청'])
+    expect(request.find('nav[data-section-tabs]').exists()).toBe(false)
     request.unmount()
+
+    const projects = await mountShell('/projects')
+    expect(headerCurrent(projects)).toEqual(['내 프로젝트'])
+    expect(projects.find('nav[data-section-tabs]').exists()).toBe(false)
+    projects.unmount()
 
     const dashboard = await mountShell('/dashboard')
     expect(dashboard.find('nav[data-section-tabs]').exists()).toBe(false)
-    expect(dashboard.get('nav[aria-label="이동 경로"]').text()).toBe('대시보드')
+    expect(dashboard.find('nav[data-shell-tabs]').exists()).toBe(false)
     dashboard.unmount()
   })
 
-  it('UX-8 AC41 오답 노트(/review?tab=wrong)에서는 "오답 노트"만 지금 위치이고 "오늘 복습"은 아니다', async () => {
+  it('UX-8 AC41 오답 노트(/review?tab=wrong)는 레일의 "복습"만 지금 위치이고, 탭은 화면 안에만 있다 (UX-17)', async () => {
     const wrapper = await mountShell('/review?tab=wrong')
-    expect(
-      wrapper.findAll('aside a[aria-current="page"]').map((a) => a.attributes('aria-label')),
-    ).toEqual(['오답 노트'])
-    expect(
-      wrapper
-        .get('nav[aria-label="이동 경로"]')
-        .findAll('li')
-        .map((li) => li.text()),
-    ).toEqual(['복습', '/오답 노트'])
+    expect(railCurrent(wrapper)).toEqual(['복습'])
+    expect(headerCurrent(wrapper)).toEqual([])
     wrapper.unmount()
   })
 })

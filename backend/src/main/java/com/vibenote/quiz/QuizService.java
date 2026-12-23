@@ -123,7 +123,7 @@ public class QuizService {
     }
 
     private QuizResponse quizResponse(long userId, long analysisId, Quiz quiz, boolean owner) {
-        List<QuizQuestion> questions = mapper.findQuestions(quiz.getId());
+        List<QuizQuestion> questions = visibleTo(owner, mapper.findQuestions(quiz.getId()));
         // AU-1 AC33: 풀기 전에도 "이 코드 보기"로 근거 줄을 볼 수 있게 채점 결과와 같은 근거 위치를 준다
         List<QuizEvidenceResponse> evidence = locateEvidence(userId, analysisId, questions);
         List<QuizQuestionResponse> items = new ArrayList<>(questions.size());
@@ -213,7 +213,8 @@ public class QuizService {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public QuizAttemptResponse submit(long userId, long quizId, QuizAttemptRequest request) {
         Quiz quiz = openQuiz(userId, quizId);
-        List<QuizQuestion> all = mapper.findQuestions(quiz.getId());
+        List<QuizQuestion> all =
+                visibleTo(quiz.getOwnerId() == userId, mapper.findQuestions(quiz.getId()));
         Map<Long, Integer> selected = selections(request.answers(), all, request.isPartial());
         // WP-7 AC16: partial이면 답한 문항만 채점한다 (문항 순서는 퀴즈 순서 그대로)
         List<QuizQuestion> questions =
@@ -425,7 +426,8 @@ public class QuizService {
                 mapper.findAnswers(attemptId).stream()
                         .collect(Collectors.toMap(AnswerRow::questionId, Function.identity()));
         // 지난 풀이는 그때 문항 그대로 보인다 (뒤에 숨긴 문항 포함, WP-7 AC19)
-        List<QuizQuestion> questions = mapper.findAllQuestions(quizId);
+        List<QuizQuestion> questions =
+                visibleTo(quiz.getOwnerId() == userId, mapper.findAllQuestions(quizId));
         Map<Long, FlowStepConcept> flowConcepts =
                 flowConcepts(
                         quiz.getAnalysisId(),
@@ -485,6 +487,18 @@ public class QuizService {
                                         || teamAnalysisAccess.isSharedWith(
                                                 userId, q.getAnalysisId()))
                 .orElseThrow(() -> new BusinessException(ErrorCode.QUIZ_404));
+    }
+
+    /**
+     * 비주인에게는 흐름 문항(FLOW)과 전체 실행이 덧붙인 문항(EXPANDED)을 뺀다. 둘은 선별 밖 파일의 코드·경로를 담을 수 있다 (UX-8a AC11, AX-1
+     * AC21).
+     */
+    private static List<QuizQuestion> visibleTo(boolean owner, List<QuizQuestion> questions) {
+        return owner
+                ? questions
+                : questions.stream()
+                        .filter(q -> !"FLOW".equals(q.origin()) && !"EXPANDED".equals(q.origin()))
+                        .toList();
     }
 
     /** 문항 순서대로 근거의 내 코드 위치 (NU-3 AC1). 원문은 (분석, 경로)마다 한 번에 읽는다. */

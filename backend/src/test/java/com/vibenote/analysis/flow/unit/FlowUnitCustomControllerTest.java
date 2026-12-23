@@ -490,7 +490,7 @@ class FlowUnitCustomControllerTest extends IntegrationTestBase {
         awaitUnit(failed);
         jdbc.update("UPDATE analysis_flow_units SET status = 'FAILED' WHERE id = ?", failed);
 
-        flowUnitMapper.deleteUnits(id);
+        flowUnitMapper.deleteUnits(id, List.of());
 
         perform(get("/api/analyses/{id}/flow-units", id), me)
                 .andExpect(jsonPath("$.units.length()").value(1))

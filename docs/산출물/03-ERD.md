@@ -1,14 +1,14 @@
 # ER Diagram — 왜이코드
 
-> 작성 상태: ✅ 최종본 (Flyway **V1~V90** 반영. 12-22 DOC-1에서 전체 관계도 `diagrams/erd.png`와 `Schema.sql`을 V90, 테이블 76개로 다시 만들고 아래 테이블 목록과 대조함. 이전 기록: 12-20 V72~V75(UX-7: 카드 그림·실무·면접 열, 학습 길 표 2개, 개념 트랙 표 2개, 취업 목표 표 1개, 테이블 71개)는 아래 테이블 목록·이력에 적고 그림·`Schema.sql`은 V71판을 둔다(제출 전 `node scripts/export-schema.mjs`로 다시 생성). 12-19 V71(AU-1, 열 5개 추가·테이블 그대로 66개)은 이력과 `Schema.sql`(V71)에 반영하고 그림은 V70판을 둔다. 12-18 V69·V70(AX-1)을 아래 그림·표·이력과 `Schema.sql`(V70, 테이블 66개)에 반영하고 전체 관계도 `diagrams/erd.png`도 V70으로 다시 만듦(ST-1)), 11-30 DDL과 테이블 31개·컬럼 대조, 12-01 V20(P-1b)·V21(F-27b) 이력·`Schema.sql` 재생성, 12-02 V22(T-1a)·V23(T-1b)·V24(I-1b) 그림·이력과 DDL 대조, 테이블 34개 `Schema.sql` 재생성 (ST-1), 12-02 V25(K-2a) NCS 두 테이블 그림·이력, 테이블 36개, 12-02 V26(K-2b) reason `NCS`, 12-03 V27(#329) TODO 하나 제약, 12-03 V28(I-2) `analysis_pitches`, 12-05 V38(WP-3) `signup_invites`·`notification_mutes`·Refresh family·팀 코드 만료, 12-07 V53~V55(WP-9) `cover_letter_checks`·꼬리 질문 답·고친 소개·자소서 하루 사용 기록, 12-14 V44 학습 루프 표 5개(`learning_days`·`learning_reads`·`concept_prerequisites`·`user_questions`·`self_explanations`)를 그림·테이블 목록에 더해 `Schema.sql`(V67) 테이블 61개와 대조 (ST-1), 12-15 V68(UC-2) `quiz_question_reports`·문항 근거·무효 시각을 `Schema.sql`(V68) 테이블 62개와 대조 (ST-1) · 12-17 전체 관계도 `diagrams/erd.png`(SchemaSpy, 테이블 62개, ST-1)). **DDL 정본은 `backend/src/main/resources/db/migration/`**(`V1__init.sql` 이후 V2+)이고, 이 문서는 그 DDL을 읽어 그린 것이다. `docs/기획서.md` 3절 "ERD 초안"은 기획 단계의 설계 기록이라 V7 이후(카드 출처 ADMIN, 팀·팀 챌린지)를 담고 있지 않다.
-> **최종본 전체 그림**(`diagrams/erd.png`, 12-22 DOC-1)은 Flyway **V1~V90**과 같은 `Schema.sql`을 적용한 실제 DB(테이블 76개, `flyway_schema_history` 제외)에서 SchemaSpy로 만든 관계도다 (계획했던 MySQL Workbench Reverse Engineer 대신, 마이그레이션이 늘면 명령 한 번으로 다시 만들려고). 표마다 PK·FK와 주요 열만 보이고, 열 전체는 아래 도메인별 다이어그램과 `Schema.sql`을 본다.
+> 작성 상태: ✅ 최종본 (Flyway **V1~V94** 반영. 12-23 UX-17에서 전체 관계도 `diagrams/erd.png`와 `Schema.sql`을 V94, 테이블 77개로 다시 만듦. 12-22 DOC-1에서 V90판을 아래 테이블 목록과 대조함. 이전 기록: 12-20 V72~V75(UX-7: 카드 그림·실무·면접 열, 학습 길 표 2개, 개념 트랙 표 2개, 취업 목표 표 1개, 테이블 71개)는 아래 테이블 목록·이력에 적고 그림·`Schema.sql`은 V71판을 둔다(제출 전 `node scripts/export-schema.mjs`로 다시 생성). 12-19 V71(AU-1, 열 5개 추가·테이블 그대로 66개)은 이력과 `Schema.sql`(V71)에 반영하고 그림은 V70판을 둔다. 12-18 V69·V70(AX-1)을 아래 그림·표·이력과 `Schema.sql`(V70, 테이블 66개)에 반영하고 전체 관계도 `diagrams/erd.png`도 V70으로 다시 만듦(ST-1)), 11-30 DDL과 테이블 31개·컬럼 대조, 12-01 V20(P-1b)·V21(F-27b) 이력·`Schema.sql` 재생성, 12-02 V22(T-1a)·V23(T-1b)·V24(I-1b) 그림·이력과 DDL 대조, 테이블 34개 `Schema.sql` 재생성 (ST-1), 12-02 V25(K-2a) NCS 두 테이블 그림·이력, 테이블 36개, 12-02 V26(K-2b) reason `NCS`, 12-03 V27(#329) TODO 하나 제약, 12-03 V28(I-2) `analysis_pitches`, 12-05 V38(WP-3) `signup_invites`·`notification_mutes`·Refresh family·팀 코드 만료, 12-07 V53~V55(WP-9) `cover_letter_checks`·꼬리 질문 답·고친 소개·자소서 하루 사용 기록, 12-14 V44 학습 루프 표 5개(`learning_days`·`learning_reads`·`concept_prerequisites`·`user_questions`·`self_explanations`)를 그림·테이블 목록에 더해 `Schema.sql`(V67) 테이블 61개와 대조 (ST-1), 12-15 V68(UC-2) `quiz_question_reports`·문항 근거·무효 시각을 `Schema.sql`(V68) 테이블 62개와 대조 (ST-1) · 12-17 전체 관계도 `diagrams/erd.png`(SchemaSpy, 테이블 62개, ST-1)). **DDL 정본은 `backend/src/main/resources/db/migration/`**(`V1__init.sql` 이후 V2+)이고, 이 문서는 그 DDL을 읽어 그린 것이다. `docs/기획서.md` 3절 "ERD 초안"은 기획 단계의 설계 기록이라 V7 이후(카드 출처 ADMIN, 팀·팀 챌린지)를 담고 있지 않다.
+> **최종본 전체 그림**(`diagrams/erd.png`, 12-23 UX-17)은 Flyway **V1~V94**와 같은 `Schema.sql`을 적용한 실제 DB(테이블 77개, `flyway_schema_history` 제외)에서 SchemaSpy로 만든 관계도다 (계획했던 MySQL Workbench Reverse Engineer 대신, 마이그레이션이 늘면 명령 한 번으로 다시 만들려고). 표마다 PK·FK와 주요 열만 보이고, 열 전체는 아래 도메인별 다이어그램과 `Schema.sql`을 본다.
 > 다시 만들기: 최신 DB를 띄운 MySQL 컨테이너에서 `docker run --rm --network container:<MySQL 컨테이너> -v <출력 폴더>:/output schemaspy/schemaspy -t mysql -host 127.0.0.1 -port 3306 -db <DB> -u <사용자> -p <비밀번호> -s <DB> -I flyway_schema_history -noimplied -norows -vizjs` → `diagrams/summary/relationships.real.compact.svg`를 PNG로 옮긴다 (Playwright 스크린샷, 12-18 V70판 3270×5811). 빈 MySQL에 `Schema.sql`을 넣어도 같은 그림이 나온다 (`export-schema.mjs`가 빈 DB 재적용을 검증한다).
 
-![ERD 전체 관계도 (V1~V90, 테이블 76개, SchemaSpy)](diagrams/erd.png)
+![ERD 전체 관계도 (V1~V94, 테이블 77개, SchemaSpy)](diagrams/erd.png)
 
 ## 다이어그램
 
-테이블 76개(V90)를 도메인 세 묶음으로 나눠 그린다. 묶음 사이를 잇는 `users`·`analyses`·`concepts`는 각 그림에 키만 다시 적었다. 컬럼은 키와 업무상 의미가 있는 것만 적고, `created_at`·`updated_at`은 생략했다 (전체 컬럼은 DDL).
+테이블 77개(V94)를 도메인 세 묶음으로 나눠 그린다. 묶음 사이를 잇는 `users`·`analyses`·`concepts`는 각 그림에 키만 다시 적었다. 컬럼은 키와 업무상 의미가 있는 것만 적고, `created_at`·`updated_at`은 생략했다 (전체 컬럼은 DDL).
 
 ### 1. 회원·소셜·커뮤니티 (F-01~04, F-17·18, NF-07, NT-1, WP-3)
 
@@ -194,6 +194,8 @@ erDiagram
     interview_answers |o--o{ interview_answers : "꼬리 질문 답 (SET NULL, WP-9 V54)"
     users ||--o{ cover_letter_checks : "자소서 검증 (CASCADE, WP-9)"
     analyses ||--o{ cover_letter_checks : "검증한 분석 (CASCADE, WP-9)"
+    users ||--o{ interview_feedback_usages : "면접 피드백 하루 사용 기록 (CASCADE, V92)"
+    interview_answers |o--o| interview_feedback_usages : "답 (지우면 SET NULL, V92)"
     users ||--o{ cover_letter_usages : "자소서 하루 사용 기록 (CASCADE, V55)"
     cover_letter_checks |o--o| cover_letter_usages : "검증 (지우면 SET NULL, V55)"
     cover_letter_checks |o--o{ interview_questions : "자소서로 만든 면접 질문 (CASCADE, FR-1f V90)"
@@ -453,11 +455,11 @@ erDiagram
     interview_answers {
         bigint id PK
         bigint question_id FK
-        bigint user_id FK "분석 소유자 (F-28a 하루 한도가 센다)"
+        bigint user_id FK "분석 소유자"
         varchar answer "앞뒤 공백을 뗀 10~2,000자"
         varchar status "PENDING|DONE|FAILED"
         varchar error_code
-        datetime requested_at "피드백을 마지막으로 요청한 시각 (보냄·다시 시도, F-28a 하루 한도가 센다, V29)"
+        datetime requested_at "피드백을 마지막으로 요청한 시각 (보냄·다시 시도, V29)"
         varchar grade "GOOD|PARTIAL|WEAK (DONE만)"
         json feedback "짚은·빠진 포인트, 개념 오류, 보완 방향, 복습 결과, 힌트·꼬리 질문 (WP-9)"
         datetime feedback_at
@@ -499,6 +501,12 @@ erDiagram
         datetime published_at
         json concept_keys "NEWS_TAG가 붙인 시드 개념 이름, NULL = 아직 안 붙임"
         datetime created_at "수집 시각 (FR-1f V90)"
+    }
+    interview_feedback_usages {
+        bigint id PK
+        bigint user_id FK
+        bigint answer_id FK "UK, 답을 지우면 NULL"
+        datetime requested_at "하루 한도 집계 (V92)"
     }
     cover_letter_usages {
         bigint id PK
@@ -946,8 +954,9 @@ erDiagram
 | analysis_files | 저장소 인덱스 전체(코드·test·migration·doc, 최대 2,000개, 키 마스킹된 원문은 V37부터 `file_blobs`에 두고 `content_hash`로 참조). 그중 설명 대상으로 고른 최대 30개만 `selected = TRUE`(중요도 `importance`, V12)이고 설명·개념·퀴즈·흐름·구조와 기본 파일 목록은 이 행만 본다 (선별 밖 목록 `selected=false`·파일 상세는 F-28b부터 인덱스 전체). 한 줄 역할(role, V4)과 설명(summary). 원문 해시 `content_hash`(SHA-256, V20 STORED 생성 열 → V37 앱이 계산하는 일반 열·`file_blobs` FK)·기준과 비교한 `change_type`·기준 설명 복사 여부 `explanation_reused`(V20). 학습 필드 `why_this_way`(이 방식을 고른 이유·대가)·`common_misconception`(흔한 오해, 퀴즈 오답 소재로도 씀, V21. 둘 다 NULL 가능, 증분 재분석 때 설명과 함께 복사). 분석 뒤 주인이 파일을 넣고 뺄 수 있다(`selected` 갱신, 30개 상한·하나는 남김, WP-5 AC30·AC31). 분석 주인이 설명 없는 파일(선별 밖·설명 실패)을 요청해 설명받으면 `explain_status`(PENDING·DONE·FAILED, 파이프라인 설명은 NULL)·`explain_requested_at`(하루 한도 세기, V30). 설명을 저장한 시각 `explained_at`(진행 화면 "읽은 파일" 순서, V45). 전역 예외 처리기 후보 `error_advice`(저장할 때 주석을 지운 코드로 계산, 실패 흐름 입력·바깥 층 근거가 원문 LIKE 대신 이 열로 고른다, V65 #470) | analyses 1:N | F-05a, F-06, F-26a, P-1b, F-27b, F-28b |
 | file_blobs | 파일 원문 공유 저장 (N8, V37). PK는 키를 가린 원문의 SHA-256 hex라 같은 원문은 여러 분석·버전이 한 행을 참조한다. 줄 수 `line_count`(V57 STORED 생성 열, 개념 위치 줄 판정, #433). 파일을 지울 때(분석 삭제·재실행·탈퇴) 어떤 `analysis_files`도 참조하지 않게 된 행을 같은 트랜잭션에서 지운다(결정 26 "원문은 분석이 있는 동안 유지") | analysis_files 1:N | WP-2 |
 | analysis_flows | API 실행 흐름(endpoint `"{METHOD} {path}"`·시나리오 `scenario` NORMAL·FAILURE(V57, WP-5)가 분석 안에서 UNIQUE, 분석당 FAILED 아닌 흐름 6개, 주인이 DONE·FAILED 흐름을 지울 수 있음, 상태 PENDING·DONE·FAILED, 요약·단계 JSON 캐시·실패 코드, V5). FAILED 다시 시도 수 `retry_count`(최대 3, V36) | analyses 1:N | F-07, WP-2 |
-| analysis_interviews, interview_questions | 분석 하나의 면접 예상 질문(V17). 생성 상태(PENDING·DONE·FAILED, 행이 없으면 NONE)·실패 코드·DONE 다시 만들기 사용 수(분석당 2회)·마지막 생성 시각을 분석당 1행에 두고, 질문(5~12개, 번호·범주·질문·핵심 포인트·근거 `{fileId, path, startLine, endLine}`·관련 카드 id, 모두 JSON 열)은 별도 테이블이다(I-1b가 질문 id에 답을 붙인다). FAILED는 질문이 없고, 다시 만들기가 성공하면 질문을 통째로 바꾼다. **#460(V63)부터** 다시 만들기가 성공하면 이전 묶음을 지우지 않고 `archived_at`을 찍어 보관하고(`generation`으로 묶음 구분, 답·피드백이 남는다), 실패하면 이전 묶음을 그대로 둔다. 분석 삭제·재실행 때 서비스가 지우고(`AnalysisDeletedEvent`), 관련 카드는 조회 때 지금 숨김이 아닌 카드만 보인다. T-1b(V23): 범주에 "내가 안 만든 부분"(`NOT_MINE`, 담당 밖 파일만 근거, 최대 3개)을 더하고, 질문을 만들 때 쓴 담당 폴더(같은 주소 팀 프로젝트들의 내 담당 합집합)를 `owned_paths` JSON에 남긴다(담당 없이 만들었거나 DONE이 아니면 NULL) | analyses 1:0..1, analysis_interviews 1:N | I-1a, T-1b |
-| analysis_pitches | 분석 하나의 프로젝트 소개 자료(V28, I-2). 생성 상태(PENDING·DONE·FAILED, 행이 없으면 NONE)·실패 코드·DONE 다시 만들기 사용 수(분석당 2회)·마지막 생성 시각과 내용 JSON(`shortScript` 30초 소개, `longScript` 2분 소개, `techChoices[]` 기술 이름·이 코드에서의 역할·대안·포기한 것·근거 `{fileId, path, startLine, endLine}`·관련 카드 id)을 분석당 1행에 둔다. 다시 만드는 동안(PENDING)은 이전 내용을 남기고 성공하면 바꾸며, FAILED는 내용이 없다. 분석 삭제·재실행 때 서비스가 지운다(`AnalysisDeletedEvent`). 포트폴리오 Markdown 내보내기는 이 내용과 개요·버전·면접 질문으로 만든다  내가 고친 30초·2분 소개(V54, WP-9 I7)는 AI 원본과 따로 두어 다시 만들어도 남고, 포트폴리오는 고친 글을 쓴다 | analyses 1:0..1 | I-2 |
+| analysis_interviews, interview_questions | 분석 하나의 면접 예상 질문(V17). 생성 상태(PENDING·DONE·FAILED, NONE은 흐름·자소서 질문만 붙은 행이고 행이 없어도 NONE으로 본다)·실패 코드·DONE 다시 만들기 사용 수(분석당 2회)·마지막 생성 시각을 분석당 1행에 두고, 질문(5~12개, 번호·범주·질문·핵심 포인트·근거 `{fileId, path, startLine, endLine}`·관련 카드 id, 모두 JSON 열)은 별도 테이블이다(I-1b가 질문 id에 답을 붙인다). FAILED는 질문이 없고, 다시 만들기가 성공하면 질문을 통째로 바꾼다. **#460(V63)부터** 다시 만들기가 성공하면 이전 묶음을 지우지 않고 `archived_at`을 찍어 보관하고(`generation`으로 묶음 구분, 답·피드백이 남는다), 실패하면 이전 묶음을 그대로 둔다. 분석 삭제·재실행 때 서비스가 지우고(`AnalysisDeletedEvent`), 관련 카드는 조회 때 지금 숨김이 아닌 카드만 보인다. T-1b(V23): 범주에 "내가 안 만든 부분"(`NOT_MINE`, 담당 밖 파일만 근거, 최대 3개)을 더하고, 질문을 만들 때 쓴 담당 폴더(같은 주소 팀 프로젝트들의 내 담당 합집합)를 `owned_paths` JSON에 남긴다(담당 없이 만들었거나 DONE이 아니면 NULL) | analyses 1:0..1, analysis_interviews 1:N | I-1a, T-1b |
+| interview_feedback_usages | 면접 답 피드백 하루 사용 기록 (V92). 요청(보냄·다시 시도)마다 답 하나에 1행이고 실패하면 지운다. 답이 지워져도 `answer_id`만 NULL이 되고 행이 남아 하루 한도가 되살아나지 않는다 (`cover_letter_usages`와 같은 방식) | users 1:N, interview_answers 1:0..1 | F-28a |
+| analysis_pitches | 분석 하나의 프로젝트 소개 자료(V28, I-2). 생성 상태(PENDING·DONE·FAILED, 행이 없으면 NONE)·실패 코드·DONE 다시 만들기 사용 수(분석당 2회)·마지막 생성 시각과 내용 JSON(`shortScript` 30초 소개, `longScript` 2분 소개, `techChoices[]` 기술 이름·이 코드에서의 역할·대안·포기한 것·근거 `{fileId, path, startLine, endLine}`·관련 카드 id)을 분석당 1행에 둔다. 다시 만드는 동안(PENDING)은 이전 내용을 남기고 성공하면 바꾸며, 실패하면 이전 내용을 두고 DONE으로 돌아간다(까닭은 `error_code`). FAILED는 처음 만들기가 실패한 것이라 내용이 없다. 분석 삭제·재실행 때 서비스가 지운다(`AnalysisDeletedEvent`). 포트폴리오 Markdown 내보내기는 이 내용과 개요·버전·면접 질문으로 만든다  내가 고친 30초·2분 소개(V54, WP-9 I7)는 AI 원본과 따로 두어 다시 만들어도 남고, 포트폴리오는 고친 글을 쓴다 | analyses 1:0..1 | I-2 |
 | analysis_share_links | 분석의 비밀 링크 (P11·R3). 토큰 원문은 만들 때 응답에만 주고 SHA-256 hex만 저장한다. 활성(취소 안 됐고 만료 전) 링크의 토큰을 `X-Share-Token` 헤더로 보내면 비공개 분석도 공개 분석의 남과 같은 범위(선별 파일만, 메모 없음)로 본다. 분석당 활성 5개, 기간 1·7·30일. 취소해도 행은 남기고(`revoked_at`), 분석 물리 삭제 시 CASCADE (V32) | analyses 1:N | WP-1 |
 | analysis_level_runs | 분석의 원래 수준이 아닌 수준(입문·주니어·숙련) 설명을 만드는 백그라운드 작업 (F3, V33). 분석·수준마다 1행(UNIQUE `(analysis_id, level)`)이고 다시 요청하면 같은 행을 다시 쓴다. 지금 보는 파일(`focus_file_id`)을 먼저, 개요 → 파일 묶음 → 흐름 순서로 만들며 단위 수(`total_units`·`done_units`·`failed_units`)로 진행을 보인다. 주인만 요청·취소하고, 분석 하루 한도에 `requested_at`으로 세되 이번 요청에서 만든 것이 없으면(`made_units` 0, 실패·만들기 전 취소) 세지 않는다. 다시 요청할 때마다 `attempt`를 늘리고 작업은 자기 `attempt`일 때만 행을 써, 취소 직후 다시 요청해도 옛 작업이 끼어들지 않는다(V34). 서버가 재시작되면 진행 중 행을 FAILED로 | analyses 1:N, users 1:N | WP-6 |
 | analysis_level_explanations | 수준별 설명 글 (V33). 대상(`target_type` OVERVIEW·FILE·FLOW, `target_id`)마다 한 행이고 `content` JSON에 그 수준 글(개요 요약·레이어 역할·읽는 순서 / 파일 역할·요약·왜·흔한 오해 / 흐름 요약·단계 제목·설명)을 둔다. 원래 수준 글은 기존 열(`analyses.overview`·`analysis_files`·`analysis_flows`)에 그대로 두고 여기에 복사하지 않는다. 흐름 단계의 개수·순서·파일은 원래 흐름을 따른다 | analyses 1:N | WP-6 |
@@ -1092,6 +1101,10 @@ erDiagram
 | V88 | `interview_answers`에 `source`(TEXT·VOICE, 기본 TEXT)·`claims`·`rubric`·`delivery` JSON. 음성 원본 열은 없다(받아쓴 글만 `answer`에 남는다). 레인 배정 V82였으나 V84·V87이 먼저 머지돼 번호만 바꿈 | FR-1e |
 | V89 | `code_questions.room`(물은 방)·`context` JSON(보던 파일·줄·흐름 단계·문항·개념), 둘 다 NULL 가능 | FR-1c |
 | V90 | 새 테이블 `news_items`(개발 뉴스), `interview_questions.cover_letter_id`(`cover_letter_checks` FK CASCADE)·`cover_letter_sentence_no`, `cover_letter_checks.question_status`·`question_requested_at` (자소서 → 면접 질문) | FR-1f |
+| V91 | `analysis_modules.module_key`·`analysis_files.module_key`를 `utf8mb4_0900_bin`으로: 폴더 이름의 대소문자만 다른 모듈을 둘 다 저장한다 (V11·V52와 같은 까닭) | F-34 (강사 리뷰 5) |
+| V92 | 새 테이블 `interview_feedback_usages`(UK `answer_id`, 답 FK SET NULL, 회원 FK CASCADE): 분석을 지워도 면접 피드백 하루 한도가 되살아나지 않게 한다. 이미 있는 FAILED 아닌 답을 옮겨 채움 | F-28a (강사 리뷰 13) |
+| V93 | 인덱스 `analyses(is_public, status, deleted_at, created_at)`·`posts(created_at)`: 공개 분석·게시판 전체 목록의 정렬을 받친다 | WP-1·F-18 (강사 리뷰 20) |
+| V94 | `cover_letter_checks`·`self_explanations`·`analysis_interviews`의 상태 열을 VARCHAR(16) + 이름 있는 CHECK로 (다른 작업 상태 열과 같게) | 공통 (강사 리뷰 25) |
 | R | `R__seed_concepts.sql` 시드 카드 (반복 적용, 내용만 덮어씀, DS-05) | F-09 |
 | R | `R__seed_ncs_units.sql` NCS 능력단위 upsert(관리자 동기화가 더 최근이면 유지)와 시드 카드 연결 다시 만들기 (이름순으로 `R__seed_concepts.sql` 뒤, DS-10) | K-2a |
 | R | `R__seed_tracks.sql` 개념 카드 트랙 다시 만들기 (`data/seed/tracks.json`에서 생성, 이름순으로 카드·선수 시드 뒤) | UX-7 |

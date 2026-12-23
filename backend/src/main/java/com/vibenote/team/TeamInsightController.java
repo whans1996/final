@@ -197,7 +197,8 @@ public class TeamInsightController {
             summary = "만든 사람 불러오기 (GitHub)",
             description =
                     "핵심 파일마다 GitHub 커밋 작성자를 가져와 팀원 GitHub 아이디와 짝지은 초안을 채운다 (FR-1h AC92·AC94). 팀이"
-                            + " 확정한 파일은 건드리지 않는다. 키 없이 부르므로 서버 전체 시간당 60회를 넘기면 부르지 않고 503이다.")
+                            + " 확정한 파일은 건드리지 않는다. 서버 전체 시간당 한도(GitHub 토큰이 있으면"
+                            + " 2,000회, 없으면 60회)를 넘기면 부르지 않고 503이다.")
     @ApiResponse(responseCode = "200", description = "불러온 뒤의 작성 × 이해 지도")
     @ApiResponse(
             responseCode = "401",

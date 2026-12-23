@@ -2,7 +2,7 @@
 // SC-41 "질문" 탭 (WP-10 AC26, P13). 받은 질문(답 쓰기·고치기, 2000자)과 보낸 질문(답 보기·지우기)을 바꿔 본다.
 // draft(담당 지도의 "이 폴더 담당자에게 질문하기")가 오면 받는 사람·프로젝트·폴더가 채워진 쓰기 창을 연다.
 // 보내면 보낸 함으로 바꿔 다시 불러온다. 함을 빨리 바꿀 때 늦게 온 응답은 버린다 (useLatestRequest).
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import {
   PEER_ANSWER_MAX,
   answerPeerQuestion,
@@ -42,7 +42,14 @@ const formDraft = ref(null)
 
 // 답 쓰기: 지금 쓰는 질문 id, 쓴 글, 저장 중, 질문별 에러
 const editingId = ref(null)
-const answerText = ref('')
+// 쓰던 답은 질문마다 둔다: 다른 질문의 답하기로 옮겼다 돌아와도 남는다. 취소·저장하면 지운다
+const answerDrafts = ref({})
+const answerText = computed({
+  get: () => answerDrafts.value[editingId.value] ?? '',
+  set: (text) => {
+    if (editingId.value != null) answerDrafts.value[editingId.value] = text
+  },
+})
 const saving = ref(false)
 const answerError = ref('')
 
@@ -107,14 +114,18 @@ function onSent() {
 
 function startAnswer(item) {
   editingId.value = item.id
-  answerText.value = item.answer ?? ''
+  if (!answerText.value.trim()) answerText.value = item.answer ?? ''
   answerError.value = ''
 }
 
 function closeAnswer() {
   editingId.value = null
-  answerText.value = ''
   answerError.value = ''
+}
+
+function cancelAnswer(item) {
+  delete answerDrafts.value[item.id]
+  closeAnswer()
 }
 
 // BE @Size와 같은 UTF-16 길이로 센다 (이모지는 2자)
@@ -126,8 +137,10 @@ async function saveAnswer(item) {
   if (!canSave()) return
   saving.value = true
   answerError.value = ''
+  const sent = answerText.value
   try {
-    const updated = await answerPeerQuestion(props.teamId, item.id, answerText.value.trim())
+    const updated = await answerPeerQuestion(props.teamId, item.id, sent.trim())
+    if (answerDrafts.value[item.id] === sent) delete answerDrafts.value[item.id]
     items.value = items.value.map((q) => (q.id === updated.id ? updated : q))
     // 저장하는 사이 다른 질문의 "답하기"를 눌러 쓰기 시작했으면 그 초안은 두고 닫지 않는다 (#422)
     if (editingId.value === item.id) closeAnswer()
@@ -157,16 +170,23 @@ async function confirmDelete() {
 </script>
 
 <template>
-  <section class="flex min-w-0 flex-col gap-4" data-role="peer-questions">
+  <section
+    class="flex min-w-0 flex-col gap-4 rounded-md bg-surface p-5 sm:p-7"
+    data-role="peer-questions"
+  >
     <div class="flex flex-wrap items-center justify-between gap-2">
-      <div class="flex gap-1" role="group" aria-label="질문함">
+      <div
+        class="flex w-max max-w-full gap-0.5 overflow-x-auto rounded-full bg-field p-1"
+        role="group"
+        aria-label="질문함"
+      >
         <button
           v-for="b in BOXES"
           :key="b.value"
           type="button"
-          class="h-8 rounded-sm border px-3 text-sm font-semibold"
+          class="min-h-11 shrink-0 cursor-pointer rounded-full border-0 px-5 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
           :class="
-            b.value === box ? 'border-text bg-text text-bg' : 'border-border bg-surface text-text'
+            b.value === box ? 'bg-ink text-bg' : 'bg-transparent text-text hover:bg-primary-soft'
           "
           :aria-pressed="b.value === box ? 'true' : 'false'"
           :data-box="b.value"
@@ -199,7 +219,7 @@ async function confirmDelete() {
     <p v-if="deleteError" class="m-0 text-sm text-danger" role="alert">{{ deleteError }}</p>
 
     <RowList
-      class="border-t border-border"
+      class="[&>li:last-child]:border-b-0"
       :loading="loading"
       :error="loadError"
       :empty="items.length === 0"
@@ -227,7 +247,7 @@ async function confirmDelete() {
               name="answer"
               rows="4"
               aria-label="답"
-              class="rounded-sm border border-border bg-surface p-2 text-text"
+              class="rounded-[26px] border-0 bg-field px-5 py-4 text-text"
             />
             <div class="flex flex-wrap items-center gap-3">
               <span
@@ -247,9 +267,9 @@ async function confirmDelete() {
               </BaseButton>
               <button
                 type="button"
-                class="text-sm text-text-muted underline"
+                class="min-h-11 cursor-pointer border-0 bg-transparent px-3 text-sm text-text-muted hover:underline"
                 data-action="cancel-answer"
-                @click="closeAnswer"
+                @click="cancelAnswer(item)"
               >
                 취소
               </button>
@@ -261,7 +281,7 @@ async function confirmDelete() {
           <template v-else>
             <p
               v-if="item.answer"
-              class="m-0 border-l-2 border-border ps-3 whitespace-pre-wrap wrap-anywhere"
+              class="m-0 rounded-[22px] bg-field px-5 py-3 whitespace-pre-wrap wrap-anywhere"
               data-role="answer"
             >
               {{ item.answer }}

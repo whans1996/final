@@ -11,7 +11,9 @@ describe('수준 카드 격자 (AU-1 AC49)', () => {
   ])('AU1 AC49 %s 수준 카드는 minmax(200px) 자동 격자이고 단어 단위로 줄바꿈한다', (_, src) => {
     const grid = src.match(/class="([^"]*)"\s+data-role="level-cards"/)
     expect(grid).not.toBeNull()
-    expect(grid[1]).toContain('grid-cols-[repeat(auto-fit,minmax(200px,1fr))]')
+    expect(grid[1]).toMatch(
+      /grid-cols-\[repeat\(auto-fit,minmax\((?:200px|min\(180px,100%\)),1fr\)\)\]/,
+    )
     expect(grid[1]).toContain('break-keep')
     expect(grid[1]).not.toContain('sm:grid-cols-3')
   })

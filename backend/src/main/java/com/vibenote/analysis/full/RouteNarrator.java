@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
@@ -60,12 +61,14 @@ class RouteNarrator {
 
     /**
      * @param files 단계 파일 (원문·내용 해시)
+     * @param halted 분석이 지워졌거나 다른 실행이 이어받았으면 true. 남은 경로를 LLM에 보내지 않는다
      * @param stop 예산 소진 등 멈춰야 하는 예외면 true. 그때는 남은 경로를 문장 없는 단계로 두고 거기까지의 결과를 돌려준다 (AC17)
      */
     Result narrate(
             DigestGenerator.Context ctx,
             List<StaticRoute> routes,
             Map<Long, FullRunFile> files,
+            BooleanSupplier halted,
             Function<RuntimeException, Boolean> stop,
             Progress progress) {
         String model = modelNames.modelFor(LlmStage.ROUTE);
@@ -93,6 +96,13 @@ class RouteNarrator {
         long tokens = 0;
         int chunk = Math.max(1, properties.routesPerCall());
         for (int from = 0; from < todo.size(); from += chunk) {
+            if (halted.getAsBoolean()) {
+                for (int idx : todo.subList(from, todo.size())) {
+                    out[idx] = new Narrated(routes.get(idx), null);
+                    failed++;
+                }
+                break;
+            }
             List<Integer> part = todo.subList(from, Math.min(todo.size(), from + chunk));
             int partFailed = 0;
             long partTokens = 0;

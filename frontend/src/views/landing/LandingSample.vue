@@ -18,6 +18,7 @@ import defaultSample from './sample.json'
 import LandingQuiz from './LandingQuiz.vue'
 import { parseLineHint } from './lineHint'
 import InlineMarkdown from '@/components/concept/InlineMarkdown'
+import InlineCode from '@/components/common/InlineCode.vue'
 
 const props = defineProps({
   // 테스트에서 바꿔 끼운다 (기본은 sample.json)
@@ -102,10 +103,8 @@ const sectionTitle = 'm-0 text-lg'
           <li v-for="f in files" :key="f.id">
             <button
               type="button"
-              class="flex w-full min-w-0 flex-col items-start gap-0.5 rounded-md border px-3 py-2 text-left hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary sm:flex-row sm:items-center sm:gap-3"
-              :class="
-                f.id === file.id ? 'border-primary bg-primary-soft' : 'border-border bg-surface'
-              "
+              class="flex w-full min-w-0 flex-col items-start gap-0.5 rounded-md px-4 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary sm:flex-row sm:items-center sm:gap-3"
+              :class="f.id === file.id ? 'bg-ink text-bg' : 'bg-surface hover:bg-primary-soft'"
               :data-file-id="f.id"
               :aria-pressed="f.id === file.id ? 'true' : 'false'"
               :title="f.path"
@@ -113,7 +112,7 @@ const sectionTitle = 'm-0 text-lg'
             >
               <span class="font-mono text-sm font-semibold break-all">{{ fileName(f.path) }}</span>
               <BaseBadge class="shrink-0">{{ layerLabel(f.layer) }}</BaseBadge>
-              <span class="min-w-0 text-sm text-text-muted sm:truncate">
+              <span class="min-w-0 text-sm opacity-80 sm:truncate">
                 {{ levelFiles.get(f.id)?.role }}
               </span>
             </button>
@@ -137,7 +136,7 @@ const sectionTitle = 'm-0 text-lg'
       <div class="flex min-w-0 flex-col gap-6">
         <section class="flex flex-col gap-3" aria-labelledby="landing-level-title">
           <h3 id="landing-level-title" :class="sectionTitle">수준별 설명</h3>
-          <div class="[&_[role=tab]]:flex-1 [&_[role=tab]]:shrink">
+          <div>
             <BaseTabs v-model="level" :items="levelTabs" label="설명 수준">
               <template v-for="tab in levelTabs" :key="tab.value" #[tab.value]>
                 <div class="flex flex-col gap-3" data-role="overview">
@@ -165,12 +164,8 @@ const sectionTitle = 'm-0 text-lg'
             <li
               v-for="(item, index) in concepts"
               :key="item.concept.name"
-              class="flex flex-col gap-2 rounded-md border p-3"
-              :class="
-                selectedConcept === index
-                  ? 'border-primary bg-primary-soft'
-                  : 'border-border bg-surface'
-              "
+              class="flex flex-col gap-2 rounded-md p-4"
+              :class="selectedConcept === index ? 'bg-primary-soft' : 'bg-surface'"
             >
               <button
                 type="button"
@@ -190,12 +185,8 @@ const sectionTitle = 'm-0 text-lg'
                   ><InlineMarkdown :source="item.concept.summary"
                 /></span>
               </button>
-              <p
-                v-if="selectedConcept === index"
-                class="m-0 border-l-2 border-primary ps-2 text-sm"
-                data-role="concept-note"
-              >
-                {{ item.contextNote }}
+              <p v-if="selectedConcept === index" class="m-0 text-sm" data-role="concept-note">
+                <InlineCode :text="item.contextNote" />
               </p>
               <RouterLink
                 :to="conceptLink(item.concept.name)"
@@ -264,10 +255,7 @@ const sectionTitle = 'm-0 text-lg'
       샘플 분석 둘러보기 →
     </RouterLink>
 
-    <div
-      class="flex flex-col gap-1 border-t border-border pt-4 text-xs text-text-muted"
-      data-role="source"
-    >
+    <div class="flex flex-col gap-1 text-xs text-text-muted" data-role="source">
       <p class="m-0">
         샘플 코드: {{ sample.source.attribution }} ·
         <a

@@ -10,6 +10,7 @@ import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useRoomMemory } from '@/composables/useAnalysisRoom'
 import BaseButton from '@/components/common/BaseButton.vue'
 import CodeBlock from '@/components/common/CodeBlock.vue'
+import InlineCode from '@/components/common/InlineCode.vue'
 
 const props = defineProps({
   analysisId: { type: Number, required: true },
@@ -107,7 +108,9 @@ watch(() => props.analysisId, load, { immediate: true })
           :data-question-id="q.id"
         >
           <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
-            <legend class="mb-1 font-semibold wrap-anywhere">{{ qi + 1 }}. {{ q.question }}</legend>
+            <legend class="mb-1 font-semibold wrap-anywhere">
+              {{ qi + 1 }}. <InlineCode :text="q.question" />
+            </legend>
             <!-- 유형 (WP-7 AC18, #415): CODE_BLANK는 코드 상자, OX는 두 칸을 한 줄에 (QuizQuestion.vue와 같은 모양) -->
             <CodeBlock v-if="q.type === 'CODE_BLANK' && q.code" :code="q.code" data-part="code" />
             <div
@@ -139,7 +142,7 @@ watch(() => props.analysisId, load, { immediate: true })
                   @change="choose(q.id, ci)"
                 />
                 <span class="wrap-anywhere">
-                  {{ choice }}
+                  <InlineCode :raw="q.type === 'CODE_BLANK'" :text="choice" />
                   <template v-if="graded && ci === q.answerIndex"> · 정답</template>
                   <template v-else-if="graded && answers[q.id] === ci"> · 내 답</template>
                 </span>
@@ -152,7 +155,7 @@ watch(() => props.analysisId, load, { immediate: true })
             :data-verdict="answers[q.id] === q.answerIndex ? 'correct' : 'wrong'"
           >
             <strong>{{ answers[q.id] === q.answerIndex ? '맞았어요' : '틀렸어요' }}</strong>
-            <template v-if="q.explanation"> · {{ q.explanation }}</template>
+            <template v-if="q.explanation"> · <InlineCode :text="q.explanation" /></template>
           </p>
         </li>
       </ol>

@@ -8,7 +8,6 @@ import { INVITE_CODE_LENGTH, createTeam, fetchMyTeams, joinTeam } from '@/api/te
 import { errorCode, errorDetails, errorMessage } from '@/api/http'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseCard from '@/components/common/BaseCard.vue'
-import EmptyState from '@/components/common/EmptyState.vue'
 import FormField from '@/components/common/FormField.vue'
 import TeamCard from '@/components/team/TeamCard.vue'
 import TeamForm from '@/components/team/TeamForm.vue'
@@ -16,6 +15,12 @@ import TeamForm from '@/components/team/TeamForm.vue'
 // UX-1 (AU-1 AC63): 괄호 없는 짧은 문장 두 개
 const JOIN_SHARE_HINT =
   '팀원에게는 닉네임·학습 수준·담당 폴더가 보여요. 퀴즈 점수는 팀 합계에만 들어가고, 팀 상세에서 바꿀 수 있어요.'
+
+const TEAM_BENEFITS = [
+  '팀원이 만든 폴더를 누가 설명할 수 있는지 보여요',
+  '발표에서 막힐 곳을 미리 찾아 함께 공부해요',
+  '코드를 만든 사람에게 바로 물어볼 수 있어요',
+]
 
 const route = useRoute()
 const router = useRouter()
@@ -112,76 +117,101 @@ async function onJoin() {
 </script>
 
 <template>
-  <section class="py-8">
-    <h1 class="mb-4">내 팀</h1>
+  <section class="flex flex-col gap-5 pt-6 pb-8 sm:pt-7">
+    <h1 class="m-0 text-xl font-black sm:text-2xl">함께 만든 코드를 함께 이해해요</h1>
 
-    <p v-if="loading" class="text-text-muted">불러오는 중…</p>
-    <div v-else-if="loadError" class="flex flex-wrap items-center gap-3">
-      <p class="text-danger" role="alert">{{ loadError }}</p>
-      <BaseButton variant="secondary" data-action="retry" @click="load">다시 시도</BaseButton>
-    </div>
-    <EmptyState
-      v-else-if="teams.length === 0"
-      message="아직 속한 팀이 없어요. 팀을 만들거나 초대 코드로 가입해 보세요."
-    />
-    <div v-else class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-3">
-      <TeamCard v-for="team in teams" :key="team.id" :team="team" />
-    </div>
+    <div class="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start sm:gap-5">
+      <div class="flex min-w-0 flex-col gap-4 sm:gap-5" data-section="my-teams">
+        <p v-if="loading" class="m-0 rounded-md bg-surface p-5 text-text-muted sm:p-7">
+          불러오는 중…
+        </p>
+        <div
+          v-else-if="loadError"
+          class="flex flex-wrap items-center gap-3 rounded-md bg-surface p-5 sm:p-7"
+        >
+          <p class="m-0 text-danger" role="alert">{{ loadError }}</p>
+          <BaseButton variant="secondary" data-action="retry" @click="load">다시 시도</BaseButton>
+        </div>
+        <!-- 아직 팀이 없으면 무엇이 달라지는지 먼저 알린다 -->
+        <div
+          v-else-if="teams.length === 0"
+          class="flex flex-col gap-3 rounded-md bg-surface-2 p-5 sm:p-7"
+          data-section="no-team"
+        >
+          <h2 class="m-0 text-lg font-bold sm:text-[1.5rem]">같이 만든 코드가 있나요?</h2>
+          <p class="m-0">아직 속한 팀이 없어요. 팀을 만들거나 초대 코드로 가입해 보세요.</p>
+          <ul class="m-0 flex list-none flex-col gap-2 ps-0">
+            <li v-for="line in TEAM_BENEFITS" :key="line" class="flex items-start gap-3">
+              <span class="mt-2 size-2.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />{{
+                line
+              }}
+            </li>
+          </ul>
+        </div>
+        <template v-else>
+          <TeamCard v-for="(team, i) in teams" :key="team.id" :team="team" :featured="i === 0" />
+        </template>
+      </div>
 
-    <div class="mt-8 grid grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] gap-4">
-      <BaseCard as="section" class="min-w-0" data-form="create-panel">
-        <h2 class="text-lg">팀 만들기</h2>
-        <TeamForm
-          data-form="create"
-          submit-label="만들기"
-          :busy="creating"
-          :field-errors="createFieldErrors"
-          :form-error="createError"
-          @submit="onCreate"
-        />
-      </BaseCard>
-
-      <BaseCard as="section" class="min-w-0">
-        <h2 class="text-lg">초대 코드로 가입</h2>
-        <form class="flex flex-col gap-3" data-form="join" novalidate @submit.prevent="onJoin">
-          <FormField
-            v-slot="{ id, describedBy, invalid }"
-            label="초대 코드"
-            :error="joinFieldError"
-            data-field="inviteCode"
-          >
-            <input
-              :id="id"
-              :value="joinCode"
-              name="inviteCode"
-              type="text"
-              autocomplete="off"
-              autocapitalize="characters"
-              placeholder="예: K7M2QX9P"
-              :aria-describedby="[describedBy, 'join-share-hint'].filter(Boolean).join(' ')"
-              :aria-invalid="invalid"
-              class="w-full rounded-sm border border-border bg-surface px-3 py-2 tracking-widest text-text aria-invalid:border-danger focus-visible:outline-2 focus-visible:outline-primary"
-              @input="onCodeInput"
-            />
-          </FormField>
-          <!-- 가입 전에 팀에 무엇이 보이는지 알린다 (WP-1 AC14). 오류가 나도 남도록 FormField hint가 아니라 따로 둔다 -->
-          <p id="join-share-hint" class="m-0 text-sm text-text-muted" data-role="share-hint">
-            {{ JOIN_SHARE_HINT }}
-          </p>
-          <p v-if="joinError" class="text-danger" role="alert" data-error="form">
-            {{ joinError }}
-          </p>
-          <div class="flex items-center justify-end gap-3">
+      <div class="flex min-w-0 flex-col gap-4 sm:gap-5">
+        <BaseCard as="section" class="min-w-0">
+          <h2 class="m-0 text-lg font-bold">초대 코드로 가입</h2>
+          <form class="flex flex-col gap-3" data-form="join" novalidate @submit.prevent="onJoin">
+            <FormField
+              v-slot="{ id, describedBy, invalid }"
+              label="초대 코드"
+              :error="joinFieldError"
+              data-field="inviteCode"
+            >
+              <input
+                :id="id"
+                :value="joinCode"
+                name="inviteCode"
+                type="text"
+                autocomplete="off"
+                autocapitalize="characters"
+                placeholder="예: K7M2QX9P"
+                :aria-describedby="[describedBy, 'join-share-hint'].filter(Boolean).join(' ')"
+                :aria-invalid="invalid"
+                class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 w-full tracking-widest text-text aria-invalid:ring-2 aria-invalid:ring-danger focus-visible:outline-2 focus-visible:outline-primary"
+                @input="onCodeInput"
+              />
+            </FormField>
+            <!-- 가입 전에 팀에 무엇이 보이는지 알린다 (WP-1 AC14). 오류가 나도 남도록 FormField hint가 아니라 따로 둔다 -->
+            <p id="join-share-hint" class="m-0 text-sm text-text-muted" data-role="share-hint">
+              {{ JOIN_SHARE_HINT }}
+            </p>
+            <p v-if="joinError" class="m-0 text-danger" role="alert" data-error="form">
+              {{ joinError }}
+            </p>
+            <BaseButton
+              type="submit"
+              variant="secondary"
+              class="w-full"
+              :disabled="!joinCode.trim() || joining"
+              >가입</BaseButton
+            >
             <span
               v-if="!joinCode.trim()"
-              class="text-sm text-text-muted"
+              class="text-center text-sm text-text-muted"
               data-role="join-disabled-hint"
               >초대 코드를 입력하면 켜져요</span
             >
-            <BaseButton type="submit" :disabled="!joinCode.trim() || joining">가입</BaseButton>
-          </div>
-        </form>
-      </BaseCard>
+          </form>
+        </BaseCard>
+
+        <BaseCard as="section" class="min-w-0" data-form="create-panel">
+          <h2 class="m-0 text-lg font-bold">팀 만들기</h2>
+          <TeamForm
+            data-form="create"
+            submit-label="만들기"
+            :busy="creating"
+            :field-errors="createFieldErrors"
+            :form-error="createError"
+            @submit="onCreate"
+          />
+        </BaseCard>
+      </div>
     </div>
   </section>
 </template>

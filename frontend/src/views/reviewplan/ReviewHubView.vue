@@ -45,19 +45,29 @@ const tab = computed({
 </script>
 
 <template>
-  <section class="mx-auto flex max-w-[1180px] flex-col gap-2 pt-6 pb-8" data-review-hub>
+  <!-- UX-17: 제목과 탭을 한 줄에 두고 안내 글은 맨 아래로 (첫 화면은 지금 풀 카드 한 장) -->
+  <section class="relative flex flex-col gap-10 pt-5 pb-8" data-review-hub>
     <!-- data-coach: FR-1b AC22 이 화면을 처음 열 때 한 번 뜨는 말풍선 자리 -->
-    <h1 class="m-0 text-2xl font-black tracking-[-0.02em]" data-coach="review-today">복습</h1>
-    <!-- UX-8 AC45: 한 줄 + 탭마다 한 점 -->
-    <MoreText
-      lead="퀴즈에서 틀린 개념은 다음 날 복습 계획에 저절로 들어가요."
-      :points="HUB_POINTS"
-      class="mb-2"
-    />
-    <BaseTabs v-model="tab" :items="TABS" label="복습 보기">
+    <h1
+      class="absolute top-5 left-0 m-0 flex h-[3.25rem] items-center text-lg font-bold max-[359px]:sr-only"
+      data-coach="review-today"
+    >
+      복습
+    </h1>
+    <BaseTabs
+      v-model="tab"
+      :items="TABS"
+      label="복습 보기"
+      class="[&>div:first-child]:ps-14 max-[359px]:[&>div:first-child]:ps-0"
+    >
       <template #today><TodayReviewView embedded /></template>
       <template #plans><ReviewPlanView embedded /></template>
       <template #wrong><WrongNoteView embedded /></template>
     </BaseTabs>
+    <!-- UX-8 AC45: 한 줄 + 탭마다 한 점 -->
+    <MoreText
+      lead="퀴즈에서 틀린 개념은 다음 날 복습 계획에 저절로 들어가요."
+      :points="HUB_POINTS"
+    />
   </section>
 </template>

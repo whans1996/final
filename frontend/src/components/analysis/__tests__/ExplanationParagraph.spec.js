@@ -58,6 +58,15 @@ describe('ExplanationParagraph (WP-6 I3 AC24 · C5 AC20)', () => {
     vi.resetAllMocks()
   })
 
+  it('UX-17 AC25 백틱은 떼고 코드 글씨로, 목록의 "- "는 글머리표로 보인다', async () => {
+    const { wrapper } = await mountParagraph(
+      P('요청을 받아요.\n- `SignupRequest`와 `save()`를 써요'),
+    )
+    expect(text(wrapper)).toBe('요청을 받아요.\n• SignupRequest와 save()를 써요')
+    const codes = wrapper.findAll('[data-text="paragraph"] code').map((c) => c.text())
+    expect(codes).toEqual(['SignupRequest', 'save()'])
+  })
+
   it('AC24 고친 문단은 누구에게나 작성자 수정과 원본 보기가 있고 원본 보기는 AI 원문으로 바꾼다', async () => {
     const { wrapper } = await mountParagraph(P('고친 글', { edited: true, aiText: 'AI 원문' }), {
       loggedIn: false,

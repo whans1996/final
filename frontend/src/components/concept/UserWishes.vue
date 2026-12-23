@@ -3,13 +3,16 @@
 // 조회가 실패해도 프로필은 그대로 두고 이 절에만 서버 message를 보여 준다.
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
+import { ArrowRight } from 'lucide-vue-next'
 import { fetchUserWishes } from '@/api/concepts'
 import { errorMessage } from '@/api/http'
-import ConceptCard from '@/components/concept/ConceptCard.vue'
-import EmptyState from '@/components/common/EmptyState.vue'
+import BaseButton from '@/components/common/BaseButton.vue'
+import { categoryLabel } from '@/utils/conceptCategories'
+import { LEVELS } from '@/utils/authValidation'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 
 const PAGE_SIZE = 12
+const difficultyLabel = (value) => LEVELS.find((l) => l.value === value)?.label ?? value
 
 const props = defineProps({
   userId: { type: Number, required: true },
@@ -70,30 +73,43 @@ watch(
 </script>
 
 <template>
-  <section class="min-w-0" data-section="wishes">
-    <h2 class="mt-6 text-lg">찜한 카드 {{ total ?? '' }}</h2>
+  <section
+    class="flex min-w-0 flex-col gap-3 rounded-md bg-surface p-5 sm:p-7"
+    data-section="wishes"
+  >
+    <h2 class="m-0 text-lg font-bold">찜한 카드 {{ total ?? '' }}</h2>
 
-    <ul
-      v-if="items.length"
-      class="mt-3 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-[repeat(auto-fill,minmax(240px,1fr))]"
-    >
-      <li v-for="card in items" :key="card.id">
-        <ConceptCard :concept="card" />
+    <ul v-if="items.length" class="m-0 list-none p-0">
+      <li v-for="card in items" :key="card.id" class="border-b-2 border-border last:border-b-0">
+        <RouterLink
+          :to="`/concepts/${card.id}`"
+          class="flex min-h-15 items-center gap-3 rounded-[18px] px-2 py-2 text-text no-underline transition-colors hover:bg-field"
+          :data-concept-id="card.id"
+        >
+          <span class="min-w-0 flex-1">
+            <b class="block wrap-anywhere">{{ card.name }}</b>
+            <span class="text-sm text-text-muted"
+              >{{ categoryLabel(card.category) }} · {{ difficultyLabel(card.difficulty) }}</span
+            >
+          </span>
+          <ArrowRight class="size-5 flex-none" stroke-width="3" aria-hidden="true" />
+        </RouterLink>
       </li>
     </ul>
 
-    <p v-if="loading" class="text-text-muted">찜한 카드를 불러오는 중…</p>
-    <p v-else-if="error" class="text-danger" role="alert">{{ error }}</p>
-    <EmptyState v-else-if="total === 0" message="아직 찜한 카드가 없어요.">
-      <template v-if="isMe" #action>
-        <RouterLink to="/concepts" data-action="browse-concepts">개념 카드 둘러보기</RouterLink>
-      </template>
-    </EmptyState>
+    <p v-if="loading" class="m-0 text-text-muted">찜한 카드를 불러오는 중…</p>
+    <p v-else-if="error" class="m-0 text-danger" role="alert">{{ error }}</p>
+    <div v-else-if="total === 0" class="flex flex-col items-start gap-3" data-empty>
+      <p class="m-0">아직 찜한 카드가 없어요.</p>
+      <BaseButton v-if="isMe" variant="secondary" to="/concepts" data-action="browse-concepts"
+        >개념 카드 둘러보기</BaseButton
+      >
+    </div>
 
     <button
       v-if="hasMore && !loading"
       type="button"
-      class="mx-auto mt-4 block h-10 cursor-pointer rounded-sm border border-border bg-surface px-6 text-text hover:bg-bg"
+      class="min-h-11 cursor-pointer self-start rounded-full border-0 bg-field px-5 py-2 font-semibold text-text hover:bg-primary-soft"
       data-action="more-wishes"
       @click="load(page + 1)"
     >

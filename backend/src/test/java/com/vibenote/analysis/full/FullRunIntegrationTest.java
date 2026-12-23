@@ -324,6 +324,57 @@ class FullRunIntegrationTest extends IntegrationTestBase {
                 .andExpect(jsonPath("$.code").value("ANALYSIS_033"));
     }
 
+    @Test
+    void 자체점검_끝난_실행은_409_ANALYSIS_039_횟수를_다_쓰면_429_ANALYSIS_040이다() throws Exception {
+        long me = user("ac5d");
+        long id = sample(me, false);
+        runNow(id);
+        assertThat(run(id).status()).isEqualTo("DONE");
+
+        perform(post("/api/analyses/{id}/full-run", id), me)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_039"));
+        jdbc.update(
+                "UPDATE analysis_full_runs SET status = 'PARTIAL', attempts = 10 WHERE analysis_id"
+                        + " = ?",
+                id);
+        perform(post("/api/analyses/{id}/full-run", id), me)
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_040"));
+        assertThat(run(id).attempts()).isEqualTo(10);
+    }
+
+    @Test
+    void 자체점검_차례를_기다리는_PENDING은_오래돼도_감시가_실패시키지_않는다() {
+        long me = user("ac6p");
+        long id = sample(me, true);
+        mapper.insertRun(
+                id, FullRunService.initialPhases(), LocalDateTime.now(clock).minusMinutes(90));
+
+        fullRunService.failInterrupted(LocalDateTime.now(clock).minusMinutes(60));
+        assertThat(run(id).status()).isEqualTo("PENDING");
+
+        // 서버가 다시 뜨면 기다리던 것도 끊긴 것이다
+        fullRunService.failInterrupted();
+        assertThat(run(id).status()).isEqualTo("FAILED");
+    }
+
+    @Test
+    void 자체점검_예산이_다해_못_만든_층은_앞_실행의_요약을_지우지_않는다() {
+        long me = user("ac13k");
+        long id = sample(me, false);
+        runNow(id);
+        int before = mapper.findModules(id).size();
+        assertThat(before).isPositive();
+        jdbc.update("UPDATE analysis_full_runs SET status = 'PARTIAL' WHERE analysis_id = ?", id);
+        mapper.restartRun(id, FullRunService.initialPhases(), LocalDateTime.now(clock));
+        given(llmBudget.available()).willReturn(false);
+
+        job.run(id, 2);
+
+        assertThat(mapper.findModules(id)).hasSize(before);
+    }
+
     private void waitFinished(long id) throws InterruptedException {
         for (int i = 0; i < 100; i++) {
             if (!FullRunStatus.valueOf(run(id).status()).inProgress()) {

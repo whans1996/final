@@ -55,8 +55,7 @@ async function mountApp(path, role) {
   return wrapper
 }
 
-const sidebarLinks = (wrapper) =>
-  wrapper.findAll('aside nav a').map((a) => a.attributes('aria-label'))
+const sidebarLinks = (wrapper) => wrapper.findAll('aside nav a').map((a) => a.text())
 const topLinks = (wrapper) => wrapper.findAll('header nav a').map((a) => a.text())
 const contentWidth = (wrapper) => wrapper.find('#main > div').classes()
 
@@ -84,38 +83,25 @@ describe('App 셸 선택 (F-29b AC6·AC7, F-00b AC8)', () => {
     expect(wrapper.find('header button[aria-label="메뉴 열기"]').exists()).toBe(true)
   })
 
-  it('AC2 회원은 공개 화면(개념 카드)에서도 회원 셸: 그룹 옆 메뉴·하단 탭·닉네임 메뉴 (관리자 없음)', async () => {
+  it('AC2 회원은 공개 화면(개념 카드)에서도 회원 셸: 묶음 레일·헤더 탭·하단 탭·내 메뉴 (관리자 없음)', async () => {
     const wrapper = await mountApp('/concepts', 'USER')
 
-    // 비회원 윗메뉴(주 메뉴)는 없고 헤더에는 이동 경로만 있다 (NU-3 AC13)
+    // 비회원 윗메뉴(주 메뉴)는 없고 헤더에는 지금 묶음의 탭이 있다 (UX-17)
     expect(wrapper.find('header nav[aria-label="주 메뉴"]').exists()).toBe(false)
-    expect(wrapper.find('header nav[aria-label="이동 경로"]').exists()).toBe(true)
-    // UX-8 AC41: 옆 메뉴는 대시보드 아래 네 묶음
+    expect(wrapper.get('header nav[data-shell-tabs] a[aria-current="page"]').text()).toBe(
+      '개념 카드',
+    )
+    // UX-8 AC41·UX-17: 레일은 대시보드와 네 묶음
     expect(sidebarLinks(wrapper)).toEqual([
       '대시보드',
-      '내 프로젝트',
-      '분석 요청',
-      '팀',
-      '개념 카드',
-      '오늘 복습',
-      '오답 노트',
-      '면접 질문',
-      '포트폴리오·자소서',
-      '커뮤니티',
-      '공개 분석',
-      '소식',
-      '챌린지',
-    ])
-    // WP-12b AC8: 대시보드는 제목 없는 맨 위 한 줄
-    expect(wrapper.findAll('aside h2').map((h) => h.text())).toEqual([
       '내 프로젝트',
       '복습',
       '면접 준비',
       '둘러보기',
     ])
-    expect(wrapper.find('aside a[aria-current="page"]').attributes('aria-label')).toBe('개념 카드')
+    expect(wrapper.get('aside a[aria-current="page"]').text()).toBe('내 프로젝트')
     expect(wrapper.find('nav[aria-label="하단 탭"]').exists()).toBe(true)
-    expect(wrapper.find('header button[aria-haspopup="menu"]').text()).toContain('코딩초보')
+    expect(wrapper.find('header button[aria-label="코딩초보 메뉴"]').exists()).toBe(true)
     expect(wrapper.find('a[href="/admin"]').exists()).toBe(false)
     expect(wrapper.find('header a[href="/login"]').exists()).toBe(false)
   })
@@ -135,12 +121,12 @@ describe('App 셸 선택 (F-29b AC6·AC7, F-00b AC8)', () => {
     expect(wrapper.find('aside').exists()).toBe(false)
   })
 
-  it('AC7 본문 최대 폭은 meta.wide면 1440px, 아니면 1080px (회원·비회원 모두)', async () => {
-    expect(contentWidth(await mountApp('/test/wide', 'USER'))).toContain('max-w-[1440px]')
+  it('AC7 본문 최대 폭은 meta.wide면 105rem, 아니면 75rem (회원·비회원 모두)', async () => {
+    expect(contentWidth(await mountApp('/test/wide', 'USER'))).toContain('max-w-[105rem]')
     document.body.innerHTML = ''
-    expect(contentWidth(await mountApp('/test/plain', 'USER'))).toContain('max-w-[1080px]')
+    expect(contentWidth(await mountApp('/test/plain', 'USER'))).toContain('max-w-[75rem]')
     document.body.innerHTML = ''
-    expect(contentWidth(await mountApp('/test/wide'))).toContain('max-w-[1440px]')
+    expect(contentWidth(await mountApp('/test/wide'))).toContain('max-w-[105rem]')
   })
 
   it('AC7 /analyses/:id와 팀 분석 상세는 wide다', () => {

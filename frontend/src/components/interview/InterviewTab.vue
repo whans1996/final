@@ -15,9 +15,12 @@
 // AU-1 AC43: 질문은 한 번에 하나씩(진행 `2 / 8`, "다음 질문"·"이전") 보이고 "전체 질문 보기"로 범주별 목록을 연다.
 // 카드는 모두 마운트해 두고 v-show로 지금 질문만 보인다 (답 수·피드백 대기 상태가 다시 만들기 확인에 그대로 쓰인다).
 // AU-1 AC47: 만드는 동안 단계(코드 읽기 → 질문 고르기 → 꼬리 질문 만들기)와 예상 시간을 보인다 (지난 시간으로 단계를 고른다).
+// UX-17: 한 문제 보기는 순서 → 큰 질문 → 답 칸·근거 코드 → 이전/다음 순서다. 면접 준비 첫 화면의 "답하기"·"리허설 시작"은
+// startQuestionId·startRehearsal로 그 질문이나 리허설을 바로 연다 (처음 질문을 받은 때 한 번).
+import { ArrowRight } from 'lucide-vue-next'
 import StateIcon from '@/components/common/StateIcon.vue'
 import { formatMonthDayTime } from '@/utils/dateFormat'
-import { computed, onBeforeMount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeMount, onMounted, reactive, ref, watch } from 'vue'
 import { fetchInterview, fetchInterviewArchives, requestInterview } from '@/api/interviews'
 import { fetchFlowUnits } from '@/api/analyses'
 import { errorCode, errorMessage } from '@/api/http'
@@ -31,6 +34,7 @@ import AsyncState from '@/components/common/AsyncState.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseDisclosure from '@/components/common/BaseDisclosure.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
+import { readInterviewDraft } from '@/components/interview/interviewDraft'
 import InterviewQuestionCard from '@/components/interview/InterviewQuestionCard.vue'
 import RehearsalMode from '@/components/interview/RehearsalMode.vue'
 
@@ -49,6 +53,8 @@ const props = defineProps({
   analysisId: { type: Number, required: true },
   // UX-7 AC87: 채용 공고 키워드. 맞는 질문을 강조한다 (프로젝트 면접 화면이 준다)
   postingKeywords: { type: Array, default: () => [] },
+  startQuestionId: { type: Number, default: null },
+  startRehearsal: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['status'])
@@ -135,6 +141,13 @@ const previousShown = computed(
 )
 
 const groups = computed(() => groupByCategory(interview.value?.questions ?? []))
+/** 묶음 없이(NONE) 먼저 생긴 질문이 어디서 왔는지: 흐름 단원이거나 자소서 문장이다 */
+const earlyFrom = computed(() => {
+  const list = interview.value?.questions ?? []
+  const letter = list.some((q) => q.coverLetterId != null)
+  const flow = list.some((q) => q.coverLetterId == null)
+  return letter && flow ? '흐름과 자소서 문장에서' : letter ? '자소서 문장에서' : '흐름에서'
+})
 // 범주 순서로 이은 질문 (번호는 이 순서로 Q1부터, AC27)
 const ordered = computed(() => groups.value.flatMap((g) => g.items))
 const numberOf = computed(() => new Map(ordered.value.map((q, i) => [q.id, i + 1])))
@@ -156,6 +169,12 @@ function moveQuestion(step) {
   const target = currentIndex.value + step
   if (target < 0 || target >= ordered.value.length) return
   currentIndex.value = target
+  // 다음 질문의 제목부터 읽게 한다 (답 칸 아래 버튼을 눌러 화면이 내려가 있을 수 있다)
+  nextTick(() => {
+    const title = document.getElementById(`interview-title-${currentId.value}`)
+    title?.focus({ preventScroll: true })
+    title?.scrollIntoView?.({ block: 'nearest' })
+  })
 }
 
 /** 지난 묶음은 그 묶음 안에서 범주 순서로 잇는다 */
@@ -168,7 +187,31 @@ const REHEARSAL_MIN = 2
 const rehearsing = ref(false)
 const canRehearse = computed(() => ordered.value.length >= REHEARSAL_MIN)
 
-function endRehearsal() {
+// 첫 화면에서 고른 질문·리허설로 바로 연다. 질문을 처음 받은 때 한 번만
+const stopStart = watch(
+  () => interview.value?.status === 'DONE' && ordered.value.length > 0,
+  (ready) => {
+    if (!ready) return
+    const index = ordered.value.findIndex((q) => q.id === props.startQuestionId)
+    if (index > 0) currentIndex.value = index
+    if (props.startRehearsal && canRehearse.value) rehearsing.value = true
+    stopStart()
+  },
+)
+
+// 리허설에서 보낸 답을 먼저 목록에 넣는다. 다시 받기 전에 답 칸이 열리면 남긴 꼬리 초안이 원래 답을 못 찾아 맥락을 버린다
+function endRehearsal(sent = []) {
+  if (interview.value && sent.length) {
+    interview.value = {
+      ...interview.value,
+      questions: interview.value.questions.map((q) => {
+        const known = new Set((q.answers ?? []).map((a) => a.id))
+        const added = sent.filter((a) => a.questionId === q.id && !known.has(a.id))
+        if (!added.length) return q
+        return { ...q, answers: [...added, ...(q.answers ?? [])].sort((a, b) => b.id - a.id) }
+      }),
+    }
+  }
   rehearsing.value = false
   reload()
 }
@@ -186,10 +229,18 @@ function onAnswersChange(questionId, state) {
   answerState[questionId] = state
 }
 
+/** 확인창을 열 때 센 보내지 않은 답 수. 다시 만들면 질문 번호가 바뀌어 초안은 어디에도 보이지 않는다 */
+const unsentCount = ref(0)
+
 function regenerate() {
-  if (answerTotal.value > 0 && !confirmingRegenerate.value) {
-    confirmingRegenerate.value = true
-    return
+  if (!confirmingRegenerate.value) {
+    unsentCount.value = (interview.value?.questions ?? []).filter((q) =>
+      readInterviewDraft(q.id),
+    ).length
+    if (answerTotal.value > 0 || unsentCount.value > 0) {
+      confirmingRegenerate.value = true
+      return
+    }
   }
   confirmingRegenerate.value = false
   create()
@@ -216,14 +267,20 @@ async function poll(isCurrent) {
     }
     return true
   } catch (error) {
-    if (request.isCurrent() && isCurrent()) loadError.value = errorMessage(error)
-    return false
+    if (!request.isCurrent()) return false
+    throw error // 몇 번까지 다시 볼지는 usePolling이 정한다 (강사 리뷰 14)
   } finally {
     if (request.isCurrent()) loading.value = false
   }
 }
 
-const polling = usePolling(poll, { interval: POLL_INTERVAL_MS })
+const polling = usePolling(poll, {
+  interval: POLL_INTERVAL_MS,
+  // 보일 것이 아직 없으면 첫 실패부터 알리고(뒤에서는 계속 다시 본다), 있으면 멈췄을 때만 알린다
+  onError: (error, { stopped }) => {
+    if (stopped || !interview.value) loadError.value = errorMessage(error)
+  },
+})
 
 function reload() {
   pendingPolls = 0
@@ -266,10 +323,10 @@ onMounted(reload)
 </script>
 
 <template>
-  <div class="flex flex-col gap-4" data-section="interview">
+  <div class="flex min-w-0 flex-col gap-5" data-section="interview">
     <div
       v-if="requestError"
-      class="flex flex-col items-start gap-2 rounded-md border border-danger/30 bg-danger-soft px-4 py-3"
+      class="flex flex-col items-start gap-3 rounded-md bg-danger-soft p-5"
       role="alert"
       data-error="request"
     >
@@ -288,7 +345,7 @@ onMounted(reload)
         <!-- 이미 받은 상태가 있는데 다시 조회(폴링)가 실패하면 폴링이 멈추므로 다시 시도를 준다 (AC14, Codex 리뷰) -->
         <div
           v-if="loadError"
-          class="flex flex-col items-start gap-2 rounded-md border border-danger/30 bg-danger-soft px-4 py-3"
+          class="flex flex-col items-start gap-3 rounded-md bg-danger-soft p-5"
           role="alert"
           data-error="load"
         >
@@ -300,7 +357,7 @@ onMounted(reload)
 
         <div
           v-if="interview.status === 'NONE'"
-          class="flex flex-col items-start gap-3"
+          class="flex flex-col items-start gap-5 rounded-md bg-surface p-5 sm:p-7"
           data-state="none"
         >
           <p class="text-text-muted">
@@ -314,14 +371,11 @@ onMounted(reload)
 
         <div
           v-else-if="interview.status === 'PENDING'"
-          class="flex flex-col items-start gap-3"
+          class="flex flex-col items-start gap-4 rounded-md bg-surface p-5 sm:p-7"
           data-state="pending"
         >
-          <p role="status" class="text-text-muted">면접 질문을 만드는 중이에요…</p>
-          <ol
-            class="flex list-none flex-wrap gap-x-4 gap-y-1 ps-0 text-sm"
-            data-role="pending-steps"
-          >
+          <p role="status" class="text-lg font-bold">면접 질문을 만드는 중이에요…</p>
+          <ol class="flex list-none flex-wrap gap-x-6 gap-y-2 ps-0" data-role="pending-steps">
             <li
               v-for="(step, i) in PENDING_STEPS"
               :key="step.key"
@@ -348,7 +402,7 @@ onMounted(reload)
 
         <div
           v-else-if="interview.status === 'FAILED'"
-          class="flex flex-col items-start gap-3"
+          class="flex flex-col items-start gap-5 rounded-md bg-surface p-5 sm:p-7"
           data-state="failed"
         >
           <p class="text-danger">{{ interview.errorMessage }}</p>
@@ -369,7 +423,7 @@ onMounted(reload)
           <!-- 이슈 473: 다시 만들기가 실패해 이전 묶음으로 돌아온 경우 (상태는 DONE, 실패는 errorCode로만 온다) -->
           <p
             v-if="regenerateFailed && interview.errorCode"
-            class="rounded-md border border-warning/30 bg-warning-soft px-4 py-3 text-sm"
+            class="rounded-md bg-warning-soft px-5 py-4"
             role="status"
             data-message="regenerate-failed"
           >
@@ -386,7 +440,7 @@ onMounted(reload)
             <span
               v-for="path in interview.ownedPaths"
               :key="path"
-              class="inline max-w-full rounded-sm border border-border bg-code-bg px-2 py-0.5 font-mono text-xs text-code-text box-decoration-clone"
+              class="inline max-w-full rounded-sm bg-surface px-3 py-1 font-mono text-xs text-text box-decoration-clone"
               data-owned-path
               ><FilePath :path="path"
             /></span>
@@ -399,18 +453,42 @@ onMounted(reload)
           >
             팀 프로젝트에서 담당 폴더를 고른 뒤 다시 만들면 '내가 안 만든 부분' 질문도 만들어요.
           </p>
-          <AiRemainingNote :id="feedbackNoteId" kind="INTERVIEW_FEEDBACK" />
-          <RehearsalMode
-            v-if="rehearsing"
-            :questions="ordered"
-            :note-id="feedbackNoteId"
-            @close="endRehearsal"
-          />
-          <template v-else>
-            <div class="flex flex-wrap items-center gap-3" data-section="rehearsal-start">
+          <div class="flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
+            <div class="contents sm:flex sm:flex-wrap sm:items-baseline sm:gap-x-4">
+              <p
+                v-if="!viewAll && !rehearsing"
+                class="font-num text-lg font-bold"
+                data-role="question-progress"
+              >
+                {{ currentIndex + 1 }} / {{ ordered.length }}
+              </p>
+              <AiRemainingNote
+                :id="feedbackNoteId"
+                class="max-sm:order-last max-sm:basis-full"
+                kind="INTERVIEW_FEEDBACK"
+              />
+            </div>
+            <div
+              v-if="!rehearsing"
+              class="flex flex-wrap items-center gap-2"
+              data-section="question-nav"
+            >
               <BaseButton
+                variant="secondary"
+                size="sm"
+                :aria-pressed="viewAll ? 'true' : 'false'"
+                data-action="toggle-all-questions"
+                @click="viewAll = !viewAll"
+              >
+                {{ viewAll ? '한 문제씩 보기' : '전체 질문 보기' }}
+              </BaseButton>
+              <BaseButton
+                variant="secondary"
                 size="sm"
                 :disabled="!canRehearse"
+                :title="
+                  canRehearse ? '질문을 하나씩 실제 면접처럼 답하고 끝에 돌아봐요.' : undefined
+                "
                 :aria-describedby="canRehearse ? undefined : 'interview-rehearsal-min'"
                 data-action="start-rehearsal"
                 @click="rehearsing = true"
@@ -420,36 +498,20 @@ onMounted(reload)
               <p
                 v-if="!canRehearse"
                 id="interview-rehearsal-min"
-                class="text-sm text-text-muted"
+                class="basis-full text-sm text-text-muted"
                 data-message="rehearsal-min"
               >
                 질문이 2개 이상이면 리허설을 할 수 있어요.
               </p>
-              <p v-else class="text-sm text-text-muted">
-                질문을 하나씩 실제 면접처럼 답하고 끝에 돌아봐요.
-              </p>
             </div>
-            <div
-              class="flex flex-wrap items-center justify-between gap-3"
-              data-section="question-nav"
-            >
-              <p
-                v-if="!viewAll"
-                class="font-num text-sm text-text-muted"
-                data-role="question-progress"
-              >
-                {{ currentIndex + 1 }} / {{ ordered.length }}
-              </p>
-              <button
-                type="button"
-                class="text-sm underline"
-                :aria-pressed="viewAll ? 'true' : 'false'"
-                data-action="toggle-all-questions"
-                @click="viewAll = !viewAll"
-              >
-                {{ viewAll ? '한 문제씩 보기' : '전체 질문 보기' }}
-              </button>
-            </div>
+          </div>
+          <RehearsalMode
+            v-if="rehearsing"
+            :questions="ordered"
+            :note-id="feedbackNoteId"
+            @close="endRehearsal"
+          />
+          <template v-else>
             <section
               v-for="group in groups"
               v-show="viewAll || group.items.some((q) => q.id === currentId)"
@@ -476,28 +538,31 @@ onMounted(reload)
             </section>
             <div
               v-if="!viewAll && ordered.length > 1"
-              class="flex flex-wrap items-center gap-4"
+              class="flex flex-wrap items-center justify-between gap-3"
               data-section="question-step"
             >
-              <button
+              <BaseButton
                 v-if="currentIndex > 0"
-                type="button"
-                class="text-sm underline"
+                variant="secondary"
                 data-action="prev-question"
                 @click="moveQuestion(-1)"
               >
-                이전
-              </button>
+                이전 질문
+              </BaseButton>
               <BaseButton
                 v-if="currentIndex < ordered.length - 1"
-                size="sm"
+                variant="secondary"
+                class="ms-auto"
                 data-action="next-question"
                 @click="moveQuestion(1)"
               >
-                다음 질문
+                다음 질문<ArrowRight class="size-5" aria-hidden="true" />
               </BaseButton>
             </div>
-            <div class="flex flex-wrap items-center gap-3" data-state="done">
+            <div
+              class="flex flex-wrap items-center gap-3 border-t border-border pt-5"
+              data-state="done"
+            >
               <BaseButton
                 variant="secondary"
                 size="sm"
@@ -525,13 +590,20 @@ onMounted(reload)
             </div>
             <div
               v-if="confirmingRegenerate && !feedbackPending"
-              class="flex flex-col items-start gap-2 rounded-md border border-warning/30 bg-warning-soft px-4 py-3"
+              class="motion-drop flex flex-col items-start gap-4 rounded-md bg-warning-soft p-5"
               role="alert"
               data-confirm="regenerate"
             >
               <p class="text-sm">
-                작성한 답 {{ answerTotal }}개와 피드백은 지우지 않고 "지난 질문 묶음"에 보관해요.
+                <template v-if="answerTotal > 0"
+                  >작성한 답 {{ answerTotal }}개와 피드백은 지우지 않고 "지난 질문 묶음"에
+                  보관해요.</template
+                >
                 다시 만들기가 실패하면 지금 질문이 그대로 남아요.
+              </p>
+              <p v-if="unsentCount > 0" class="text-sm font-semibold" data-message="unsent-drafts">
+                보내지 않은 답 {{ unsentCount }}개는 보관되지 않아요. 필요하면 먼저 보내거나 복사해
+                두세요.
               </p>
               <div class="flex flex-wrap gap-2">
                 <BaseButton
@@ -540,7 +612,7 @@ onMounted(reload)
                   data-action="confirm-regenerate"
                   @click="regenerate"
                 >
-                  보관하고 다시 만들기
+                  {{ answerTotal > 0 ? '보관하고 다시 만들기' : '다시 만들기' }}
                 </BaseButton>
                 <BaseButton
                   variant="secondary"
@@ -560,7 +632,7 @@ onMounted(reload)
           <p class="text-sm text-text-muted" data-message="previous-set">
             {{
               interview.status === 'NONE'
-                ? '자소서 문장에서 만든 질문이에요. 질문 만들기를 누르면 프로젝트 질문이 더해져요.'
+                ? `${earlyFrom} 만든 질문이에요. 질문 만들기를 누르면 프로젝트 질문이 더해져요.`
                 : interview.status === 'PENDING'
                   ? '새 질문을 만드는 동안 이전 질문과 내 답을 그대로 볼 수 있어요.'
                   : '다시 만들기에 실패해 이전 질문과 내 답을 그대로 두었어요. 계속 답할 수 있어요.'

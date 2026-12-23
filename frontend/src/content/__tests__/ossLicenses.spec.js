@@ -9,14 +9,13 @@ const fonts = OSS_LICENSES.filter((item) => item.group === 'font')
 
 // 패키지 → [글꼴 이름, 저장소 주소]
 const EXPECTED = {
-  // UX-9 (12-21): 본문 Pretendard·포인트 Jua로 바꿨다
+  // UX-9 (12-21): 본문 Pretendard로 바꿨다 (UX-17에서 포인트 Jua는 뺐다)
   pretendard: ['Pretendard', 'https://github.com/orioncactus/pretendard'],
-  '@fontsource/jua': ['Jua', 'https://fonts.google.com/specimen/Jua'],
   '@fontsource/jetbrains-mono': ['JetBrains Mono', 'https://github.com/JetBrains/JetBrainsMono'],
 }
 
 describe('글꼴 라이선스 표기 (NU-1a)', () => {
-  it('NU1a AC-A7 /licenses 글꼴은 세 줄이고 SIL OFL 1.1·저작권자·저장소 주소가 있다', () => {
+  it('NU1a AC-A7 /licenses 글꼴은 두 줄이고 SIL OFL 1.1·저작권자·저장소 주소가 있다', () => {
     expect(fonts.map((f) => f.name).sort()).toEqual(Object.keys(EXPECTED).sort())
     for (const font of fonts) {
       const [family, url] = EXPECTED[font.name]
@@ -27,7 +26,7 @@ describe('글꼴 라이선스 표기 (NU-1a)', () => {
     }
   })
 
-  it('NU1a AC-A7 루트 NOTICE에 세 글꼴이 있고 IBM Plex가 없다', () => {
+  it('NU1a AC-A7 루트 NOTICE에 두 글꼴이 있고 IBM Plex가 없다', () => {
     for (const [name, [family, url]] of Object.entries(EXPECTED)) {
       const line = notice.split('\n').find((l) => l.includes(`\`${name}\``))
       expect(line, `${name}`).toBeTruthy()

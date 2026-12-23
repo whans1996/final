@@ -498,6 +498,23 @@ class FlowUnitIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    void 자체점검_실행_횟수를_다_쓰면_흐름_다시_만들기도_429_ANALYSIS_040이다() throws Exception {
+        long me = user("ac10m");
+        long id = sample(me, false, true);
+        runNow(id);
+        jdbc.update("DELETE FROM analysis_flow_units WHERE analysis_id = ?", id);
+        jdbc.update(
+                "UPDATE analysis_full_runs SET phases = JSON_REMOVE(phases, '$[3]'), attempts = ?"
+                        + " WHERE analysis_id = ?",
+                FullRunService.MAX_ATTEMPTS,
+                id);
+
+        perform(post("/api/analyses/{id}/flow-units", id), me)
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.code").value("ANALYSIS_040"));
+    }
+
+    @Test
     void AC4_다시_채우기가_흐름_전에_멈춰도_끝난_FLOWS는_DONE으로_남는다() {
         long me = user("ac4h");
         long id = sample(me, false, true);
@@ -790,6 +807,30 @@ class FlowUnitIntegrationTest extends IntegrationTestBase {
     }
 
     @Test
+    void 자체점검_파일_수_상한은_분석당이라_다시_채워도_늘지_않는다() {
+        long me = user("ac19d");
+        long id = sample(me, false, true);
+        FullRunProperties original =
+                (FullRunProperties) ReflectionTestUtils.getField(job, "properties");
+        ReflectionTestUtils.setField(
+                job,
+                "properties",
+                with(original, true, new FullRunProperties.Explain(true, 1, 600_000)));
+        try {
+            runNow(id);
+            jdbc.update(
+                    "UPDATE analysis_full_runs SET status = 'PARTIAL' WHERE analysis_id = ?", id);
+            mapper.restartRun(id, fullRunService.restartPhases(id), LocalDateTime.now(clock));
+            job.run(id, 2);
+        } finally {
+            ReflectionTestUtils.setField(job, "properties", original);
+        }
+
+        assertThat(mapper.countFullRunExplained(id)).isEqualTo(1);
+        assertThat(phase(id, FullRunPhase.EXPLAIN).capped()).isEqualTo(1);
+    }
+
+    @Test
     void AC19_EXPLAIN_중에_하루_예산이_다하면_멈추고_실행은_PARTIAL_LLM_BUDGET이다() {
         long me = user("ac19b");
         long id = sample(me, false, true);
@@ -867,5 +908,143 @@ class FlowUnitIntegrationTest extends IntegrationTestBase {
                 p.maxRetries(),
                 flows,
                 explain);
+    }
+
+    // ── 강사 리뷰 12-23: 다시 만들기가 회원 기록을 지우지 않는다 ──
+
+    /** 주인이 흐름 문항을 풀고 면접 질문에 답한 상태로 만든다. 면접 답 id를 돌려준다. */
+    private long learn(long me, long unitId) {
+        List<Long> questions =
+                jdbc.queryForList(
+                        "SELECT id FROM quiz_questions WHERE flow_unit_id = ? ORDER BY id",
+                        Long.class,
+                        unitId);
+        long quizId =
+                jdbc.queryForObject(
+                        "SELECT quiz_id FROM quiz_questions WHERE id = ?",
+                        Long.class,
+                        questions.get(0));
+        LocalDateTime now = LocalDateTime.now(KST).withNano(0);
+        attempt(quizId, me, questions, true, now);
+        jdbc.update(
+                "INSERT INTO interview_answers (question_id, user_id, answer, status, requested_at,"
+                        + " created_at, updated_at) SELECT MIN(id), ?, '컨트롤러가 요청을 받아 서비스로"
+                        + " 넘깁니다', 'DONE', ?, ?, ? FROM interview_questions WHERE flow_unit_id = ?",
+                me,
+                now,
+                now,
+                now,
+                unitId);
+        return jdbc.queryForObject(
+                "SELECT MAX(id) FROM interview_answers WHERE user_id = ?", Long.class, me);
+    }
+
+    private int count(String sql, Object... args) {
+        return jdbc.queryForObject(sql, Integer.class, args);
+    }
+
+    private void flowsPartial(long analysisId) {
+        jdbc.update(
+                "UPDATE analysis_full_runs SET status = 'PARTIAL' WHERE analysis_id = ?",
+                analysisId);
+        List<PhaseProgress> phases =
+                FullRunJson.phases(mapper.findRun(analysisId).orElseThrow().phases()).stream()
+                        .map(
+                                p ->
+                                        p.phase().equals("FLOWS")
+                                                ? PhaseProgress.pending(FullRunPhase.FLOWS)
+                                                : p)
+                        .toList();
+        jdbc.update(
+                "UPDATE analysis_full_runs SET phases = ? WHERE analysis_id = ?",
+                FullRunJson.write(phases),
+                analysisId);
+    }
+
+    @Test
+    void 리뷰1_FLOWS를_다시_돌려도_다_만든_단원과_풀이와_면접_답은_그대로다() {
+        long me = user("rv1");
+        long id = sample(me, false, true);
+        runNow(id);
+        long unitId = unitId(id);
+        long answer = learn(me, unitId);
+        flowsPartial(id);
+        mapper.restartRun(id, fullRunService.restartPhases(id), LocalDateTime.now(clock));
+
+        job.run(id, 2);
+
+        assertThat(phase(id, FullRunPhase.FLOWS).status()).isEqualTo("DONE");
+        assertThat(unitId(id)).isEqualTo(unitId);
+        assertThat(count("SELECT COUNT(*) FROM analysis_flow_units WHERE analysis_id = ?", id))
+                .isEqualTo(1);
+        // 문항·질문이 두 벌이 되지 않는다
+        assertThat(count("SELECT COUNT(*) FROM quiz_questions WHERE flow_unit_id = ?", unitId))
+                .isEqualTo(3);
+        assertThat(count("SELECT COUNT(*) FROM interview_questions WHERE flow_unit_id = ?", unitId))
+                .isEqualTo(2);
+        assertThat(
+                        count(
+                                "SELECT COUNT(*) FROM quiz_answers a JOIN quiz_questions q ON q.id"
+                                        + " = a.question_id WHERE q.flow_unit_id = ?",
+                                unitId))
+                .isEqualTo(3);
+        assertThat(count("SELECT COUNT(*) FROM interview_answers WHERE id = ?", answer))
+                .isEqualTo(1);
+    }
+
+    @Test
+    void 리뷰1_이번에_고르지_않은_흐름은_답이_있으면_남고_없으면_지운다(
+            @Autowired com.vibenote.analysis.flow.unit.FlowUnitSaver saver) {
+        long me = user("rv1b");
+        long id = sample(me, false, true);
+        runNow(id);
+        long unitId = unitId(id);
+        long answer = learn(me, unitId);
+
+        // 고르는 규칙이 바뀌어 이 흐름이 이번 결과에 없다
+        saver.save(id, emptyFlows(), java.util.Map.of());
+
+        assertThat(count("SELECT COUNT(*) FROM interview_answers WHERE id = ?", answer))
+                .isEqualTo(1);
+        jdbc.update("DELETE FROM interview_answers WHERE id = ?", answer);
+        jdbc.update("DELETE FROM quiz_attempts WHERE user_id = ?", me);
+
+        saver.save(id, emptyFlows(), java.util.Map.of());
+
+        assertThat(count("SELECT COUNT(*) FROM analysis_flow_units WHERE analysis_id = ?", id))
+                .isZero();
+    }
+
+    private static com.vibenote.analysis.flow.unit.FlowUnitGenerator.Result emptyFlows() {
+        return new com.vibenote.analysis.flow.unit.FlowUnitGenerator.Result(
+                List.of(), false, 0, "mock");
+    }
+
+    @Test
+    void 리뷰7_FLOWS_중에_서버가_꺼지면_목록은_고르는_중이_아니라_다시_만들_수_있는_상태다() throws Exception {
+        long me = user("rv7");
+        long id = sample(me, false, true);
+        List<PhaseProgress> phases =
+                java.util.Arrays.stream(FullRunPhase.values())
+                        .map(
+                                p ->
+                                        switch (p) {
+                                            case DIGEST, MODULE, ROUTE ->
+                                                    new PhaseProgress(p.name(), "DONE", 1, 1, 0);
+                                            case FLOWS ->
+                                                    new PhaseProgress(p.name(), "RUNNING", 0, 3, 0);
+                                            default -> PhaseProgress.pending(p);
+                                        })
+                        .toList();
+        mapper.insertRun(id, FullRunJson.write(phases), LocalDateTime.now(clock));
+        jdbc.update("UPDATE analysis_full_runs SET status = 'RUNNING' WHERE analysis_id = ?", id);
+        perform(get("/api/analyses/{id}/flow-units", id), me)
+                .andExpect(jsonPath("$.status").value("RUNNING"));
+
+        fullRunService.failInterrupted();
+
+        perform(get("/api/analyses/{id}/flow-units", id), me)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("NONE"));
     }
 }

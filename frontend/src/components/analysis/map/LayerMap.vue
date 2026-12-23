@@ -7,6 +7,7 @@
 // AC27 데이터 층을 펼치면 마이그레이션을 버전 순서로 따로 보인다.
 import { computed, reactive } from 'vue'
 import BaseBadge from '@/components/common/BaseBadge.vue'
+import InlineCode from '@/components/common/InlineCode.vue'
 
 const props = defineProps({
   // GET /map 의 layers
@@ -187,7 +188,9 @@ const guessBox = (grounded, summary) => (summary && !grounded ? 'border-dashed' 
                 m.changed === 'ADDED' ? '새 모듈' : '바뀜'
               }}</BaseBadge>
             </span>
-            <span v-if="m.summary" class="text-sm text-text-muted">{{ m.summary }}</span>
+            <span v-if="m.summary" class="text-sm text-text-muted"
+              ><InlineCode :text="m.summary"
+            /></span>
           </button>
 
           <ul

@@ -8,7 +8,6 @@ import { useRoute } from 'vue-router'
 import { fetchConceptTrack } from '@/api/concepts'
 import { errorMessage } from '@/api/http'
 import BackLink from '@/components/common/BackLink.vue'
-import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import RowItem from '@/components/common/RowItem.vue'
 import RowList from '@/components/common/RowList.vue'
@@ -79,66 +78,77 @@ const difficultyLabel = (value) => LEVELS.find((l) => l.value === value)?.label 
 </script>
 
 <template>
-  <section class="py-8">
-    <BackLink to="/concepts">개념 카드</BackLink>
+  <section class="flex min-w-0 flex-col gap-4 pt-4 pb-8 sm:gap-5 sm:pt-5">
+    <BackLink to="/concepts" class="-mb-3">개념 카드</BackLink>
 
     <RowList v-if="loading || loadError" :loading="loading" :error="loadError" @retry="load" />
 
     <template v-else-if="track">
-      <h1 class="m-0 mt-2 text-xl font-black tracking-tight sm:text-2xl">{{ track.name }}</h1>
-      <p class="m-0 mt-2 text-text-muted" data-field="description">{{ track.description }}</p>
-
-      <div class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-3">
-        <p class="m-0 text-sm" data-field="progress">
-          <span class="font-num">{{ track.cardCount }}장</span>
-          <template v-if="auth.isLoggedIn">
-            · 내 진행
-            <span class="font-num font-bold">{{ track.readCount }}/{{ track.cardCount }}</span>
-          </template>
-        </p>
-        <BaseButton v-if="nextTo" :to="nextTo" data-action="next-card">{{ nextLabel }}</BaseButton>
-        <span
-          v-if="nextName && auth.isLoggedIn"
-          class="text-sm text-text-muted"
-          data-field="next-name"
-        >
-          {{ nextName }}
-        </span>
+      <div class="flex flex-wrap items-center gap-x-6 gap-y-4">
+        <div class="min-w-0 flex-[1_1_20rem]">
+          <h1 class="m-0 text-xl font-black sm:text-2xl">{{ track.name }}</h1>
+          <p class="m-0 mt-1" data-field="description">{{ track.description }}</p>
+          <p class="m-0 mt-1" data-field="progress">
+            <span class="font-num">{{ track.cardCount }}장</span>
+            <template v-if="auth.isLoggedIn">
+              · 내 진행
+              <span class="font-num font-bold">{{ track.readCount }}/{{ track.cardCount }}</span>
+            </template>
+          </p>
+        </div>
+        <div v-if="nextTo" class="flex min-w-0 flex-col gap-1 max-sm:w-full sm:items-end">
+          <BaseButton
+            :to="nextTo"
+            class="min-h-14! px-7! text-lg! max-sm:w-full"
+            data-action="next-card"
+            >{{ nextLabel }}</BaseButton
+          >
+          <span
+            v-if="nextName && auth.isLoggedIn"
+            class="text-sm text-text-muted"
+            data-field="next-name"
+          >
+            {{ nextName }}
+          </span>
+        </div>
       </div>
-      <p v-if="allRead" class="m-0 mt-3 text-sm" data-field="all-read">
+      <p v-if="allRead" class="m-0 rounded-[22px] bg-success-soft px-5 py-3" data-field="all-read">
         <StateIcon state="done" /> 이 트랙의 카드를 모두 읽었어요. 복습에 담아 잊지 않게 해 보세요.
       </p>
 
-      <h2 class="m-0 mt-8 text-base font-bold">읽는 순서</h2>
-      <RowList
-        framed
-        class="mt-2"
-        :empty="cards.length === 0"
-        empty-message="이 트랙에 아직 공개된 카드가 없어요"
-      >
-        <RowItem
-          v-for="(card, index) in cards"
-          :key="card.id"
-          :to="`/concepts/${card.id}`"
-          :selected="auth.isLoggedIn && card.id === track.nextConceptId"
-          :data-card-id="card.id"
-          :data-read="card.read ? 'true' : 'false'"
+      <div class="rounded-md bg-surface p-5 sm:p-7">
+        <h2 class="m-0 mb-2 text-lg font-bold">읽는 순서</h2>
+        <RowList
+          class="[&>li:last-child]:border-b-0"
+          :empty="cards.length === 0"
+          empty-message="이 트랙에 아직 공개된 카드가 없어요"
         >
-          <span class="flex flex-wrap items-center gap-2">
-            <span class="w-6 font-num text-sm text-text-muted">{{ index + 1 }}</span>
-            <template v-if="auth.isLoggedIn">
-              <StateIcon :state="card.read ? 'done' : 'todo'" />
-              <span class="sr-only">{{ card.read ? '읽음' : '아직 안 읽음' }}</span>
-            </template>
-            <span class="font-semibold">{{ card.name }}</span>
-            <BaseBadge>{{ categoryLabel(card.category) }}</BaseBadge>
-            <BaseBadge>{{ difficultyLabel(card.difficulty) }}</BaseBadge>
-          </span>
-          <span v-if="card.summaryBeginner" class="ps-8 text-sm text-text-muted">
-            <InlineMarkdown :source="card.summaryBeginner" />
-          </span>
-        </RowItem>
-      </RowList>
+          <RowItem
+            v-for="(card, index) in cards"
+            :key="card.id"
+            :to="`/concepts/${card.id}`"
+            :selected="auth.isLoggedIn && card.id === track.nextConceptId"
+            class="rounded-[22px] py-3!"
+            :data-card-id="card.id"
+            :data-read="card.read ? 'true' : 'false'"
+          >
+            <span class="flex flex-wrap items-center gap-2">
+              <span class="w-6 font-num text-sm text-text-muted">{{ index + 1 }}</span>
+              <template v-if="auth.isLoggedIn">
+                <StateIcon :state="card.read ? 'done' : 'todo'" />
+                <span class="sr-only">{{ card.read ? '읽음' : '아직 안 읽음' }}</span>
+              </template>
+              <span class="text-lg font-bold">{{ card.name }}</span>
+              <span class="text-sm text-text-muted"
+                >{{ categoryLabel(card.category) }} · {{ difficultyLabel(card.difficulty) }}</span
+              >
+            </span>
+            <span v-if="card.summaryBeginner" class="block ps-8 text-text-muted">
+              <InlineMarkdown :source="card.summaryBeginner" />
+            </span>
+          </RowItem>
+        </RowList>
+      </div>
     </template>
   </section>
 </template>

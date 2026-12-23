@@ -86,7 +86,7 @@ image_tag() {
 }
 backend_tag="$(image_tag backend)"
 web_tag="$(image_tag web)"
-if [[ "$backend_tag" =~ ^deploy-[0-9]{4}$ ]] && [ "$backend_tag" = "$web_tag" ]; then
+if [[ "$backend_tag" =~ ^deploy-[0-9]{4}[a-z]?$ ]] && [ "$backend_tag" = "$web_tag" ]; then
   ok "이미지 태그: $backend_tag (backend·web 같음)"
 else
   warn "이미지 태그: backend ${backend_tag:-없음}, web ${web_tag:-없음} → 둘 다 같은 deploy-MMDD로 (deploy/.env IMAGE_TAG, 9절 ①)"
@@ -261,10 +261,12 @@ else
   fi
 fi
 
-# ── 7) 백업: 가장 최근 db 백업이 24시간 안 ──
+# ── 7) 백업: 가장 최근 db 백업이 끝까지 만들어졌고(마지막 줄 "-- Dump completed", restore.sh와 같은 검사) 24시간 안 ──
 latest="$(ls -1t "$BACKUP_DIR"/db-*.sql.gz 2>/dev/null | head -n 1)"
 if [ -z "$latest" ]; then
   warn "백업 없음: $BACKUP_DIR/db-*.sql.gz (deploy/backup.sh, 9절 ⑥)"
+elif ! gunzip -c "$latest" 2>/dev/null | tail -n 1 | grep -aq '^-- Dump completed'; then
+  warn "최근 백업 $(basename "$latest")가 비었거나 손상됐다 (deploy/backup.sh를 다시 돌린다)"
 elif [ -n "$(find "$latest" -mmin -1440 2>/dev/null)" ]; then
   ok "최근 백업 $(basename "$latest") (24시간 안)"
 else

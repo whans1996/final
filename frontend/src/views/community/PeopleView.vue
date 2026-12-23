@@ -17,6 +17,9 @@ const props = defineProps({
   embedded: { type: Boolean, default: false },
 })
 
+/** 어느 행에서든 팔로우가 바뀌면 (피드가 소식을 다시 부른다) */
+defineEmits(['follow-change'])
+
 const DEBOUNCE_MS = 300
 
 const route = useRoute()
@@ -77,14 +80,18 @@ watch(
 
 <template>
   <!-- NU-1h AC-H1 (시안 Q-Social 사람): 제목 + 리드 한 줄, 닉네임 찾기, 사람 행. 연출은 팔로우 체크 하나 (PersonRow) -->
-  <section :class="props.embedded ? undefined : 'mx-auto max-w-[820px] py-8'">
-    <header :class="props.embedded ? 'mb-6' : 'mt-2 mb-6'">
+  <section
+    class="flex min-w-0 flex-col gap-4"
+    :class="props.embedded ? 'rounded-md bg-surface-2 p-5 sm:p-7' : 'pt-6 pb-8 sm:pt-7'"
+  >
+    <header>
       <component
         :is="props.embedded ? 'h2' : 'h1'"
-        class="m-0 text-2xl font-black tracking-[-0.02em]"
-        >함께하는 사람</component
+        class="m-0"
+        :class="props.embedded ? 'text-lg font-bold' : 'text-xl font-black sm:text-2xl'"
+        >{{ props.embedded ? '사람 찾기' : '함께하는 사람' }}</component
       >
-      <p class="mt-2 max-w-[68ch] text-text-muted">
+      <p class="m-0 mt-1 text-text-muted">
         팔로우하면 그 사람의 공개 분석·리뷰·챌린지가 피드에 보여요.
       </p>
     </header>
@@ -96,21 +103,26 @@ watch(
       maxlength="30"
       placeholder="닉네임으로 찾기"
       autocomplete="off"
-      class="box-border min-h-12 w-full max-w-[560px] rounded-sm border-[1.5px] border-border-input bg-surface px-3.5 text-text placeholder:text-text-muted focus:border-primary"
+      class="min-h-13 box-border w-full rounded-full border-0 bg-field px-5 py-2 text-text placeholder:text-text-muted"
       @input="onInput"
     />
 
     <template v-if="query">
-      <h2 class="mt-8 mb-3 text-xl font-bold tracking-[-0.02em]">'{{ query }}' 검색 결과</h2>
+      <h2 class="mt-2 mb-1 text-base font-bold">'{{ query }}' 검색 결과</h2>
       <RowList
-        framed
+        class="[&>li:last-child]:border-b-0"
         :loading="search.loading.value && search.items.value.length === 0"
         :error="search.items.value.length === 0 ? searchError : ''"
         :empty="search.items.value.length === 0"
         :empty-message="`'${query}'와 맞는 회원이 없어요`"
         @retry="search.reset()"
       >
-        <PersonRow v-for="person in search.items.value" :key="person.id" :person="person" />
+        <PersonRow
+          v-for="person in search.items.value"
+          :key="person.id"
+          :person="person"
+          @change="$emit('follow-change')"
+        />
       </RowList>
       <p
         v-if="searchError && search.items.value.length > 0"
@@ -122,7 +134,7 @@ watch(
       <BaseButton
         v-if="search.hasMore.value"
         variant="secondary"
-        class="mt-4 w-full"
+        class="mt-3 w-full"
         data-action="more-people"
         :loading="search.loading.value"
         loading-label="불러오는 중…"
@@ -133,16 +145,21 @@ watch(
     </template>
 
     <template v-else>
-      <h2 class="mt-8 mb-3 text-xl font-bold tracking-[-0.02em]">추천</h2>
+      <h2 class="mt-2 mb-1 text-base font-bold">추천</h2>
       <RowList
-        framed
+        class="[&>li:last-child]:border-b-0"
         :loading="recLoading"
         :error="recError"
         :empty="recommendations.length === 0"
         empty-message="추천할 회원이 아직 없어요"
         @retry="loadRecommendations"
       >
-        <PersonRow v-for="person in recommendations" :key="person.id" :person="person" />
+        <PersonRow
+          v-for="person in recommendations"
+          :key="person.id"
+          :person="person"
+          @change="$emit('follow-change')"
+        />
       </RowList>
     </template>
   </section>

@@ -85,7 +85,7 @@ spec은 하나, PR은 셋이다. PR①·② 본문은 `Roadmap: WP-5 (일부)`, 
 | ID | Given | When | Then |
 |---|---|---|---|
 | AC23 | DONE 내 분석 | `POST /api/analyses/{id}/flows` `{"endpoints":[{"method":"POST","path":"/api/todos","scenario":"FAILURE"}]}` | 202, 그 API의 **실패 경로** 흐름이 PENDING으로 생기고 생성기는 흐름 프롬프트에 "검증 실패나 예외가 나는 경로를 따라간다. 코드에 그런 경로가 없으면 steps를 비우고 summary에 그렇게 적는다" 줄을 더해 부른다. `scenario`를 빼면 `"NORMAL"`(지금과 같다). 같은 API의 NORMAL과 FAILURE는 따로 있을 수 있고, 같은 API·같은 시나리오는 지금처럼 중복이다. 응답·목록 항목에 `scenario`가 붙는다 |
-| AC24 | 흐름(FAILED 제외) 6개 | 7번째를 요청하면 | 400 `ANALYSIS_003` "실행 흐름은 분석 하나에 6개까지 만들 수 있습니다." (`analysis.flow.max-per-analysis` 3 → 6, FE `MAX_FLOWS`도 6). 하루 AI 한도·비상 스위치(LLM_001)는 지금 그대로 |
+| AC24 | 흐름(FAILED 제외) 6개 | 7번째를 요청하면 | 400 `ANALYSIS_003` "실행 흐름은 분석 하나에 6개까지 만들 수 있습니다." (`analysis.flow.max-per-analysis` 3 → 6, FE는 상세 응답의 `maxFlows`를 쓴다(12-23)). 하루 AI 한도·비상 스위치(LLM_001)는 지금 그대로 |
 | AC25 | FAILURE 흐름이 steps 빈 배열로 DONE일 때 | 흐름 카드를 보면 | "코드에서 실패 경로를 찾지 못했어요" + summary를 보이고 재생 버튼은 없다 |
 | AC26 | 흐름 탭·코드 지도 | 시나리오를 바꾸면 | 같은 API의 다른 시나리오 흐름이 보이고 1단계로 간다. 주소 `?flow=<id>&step=<n>`이 남아 뒤로 가기로 이전 시나리오·단계가 복원된다 |
 | AC27 | 내 분석의 DONE·FAILED 흐름 / PENDING 흐름 / 남의 분석·없는 흐름 | `DELETE /api/analyses/{id}/flows/{flowId}` | 204, 흐름 행과 그 흐름의 다른 수준 설명(WP-6 `analysis_level_runs` FLOW 행)이 지워지고 상한 칸이 빈다 / 409 `ANALYSIS_027` "만드는 중인 실행 흐름은 지울 수 없습니다." / 404 `ANALYSIS_404`·`ANALYSIS_028` "실행 흐름을 찾을 수 없습니다." (FE는 확인 창 한 번, WP-12a `useConfirm`) |

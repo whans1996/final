@@ -475,6 +475,26 @@ class TeamAnalysisApiTest extends TeamTestSupport {
     }
 
     @Test
+    void 자체점검_팀원에게_주지_않는_흐름_보강_문항은_문항_수와_정답률에서_빠진다() throws Exception {
+        Example e = example();
+        long quiz = quizOf(e.analysis());
+        jdbc.update("UPDATE quiz_questions SET origin = 'FLOW' WHERE id = ?", e.q().get(2));
+        // 받은 문항을 모두 맞히면 모든 모듈이 100%다
+        insertAttempt(quiz, e.u(), BASE.plusHours(1), answers(e.q(), true, true, false, true));
+
+        perform(get(UNDERSTANDING, e.team(), e.analysis()), e.u())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.questionCount").value(3))
+                .andExpect(jsonPath("$.modules", hasSize(2)))
+                .andExpect(jsonPath("$.modules[0].correctRate").value(100))
+                .andExpect(jsonPath("$.modules[1].correctRate").value(100));
+        jdbc.update("UPDATE quiz_questions SET origin = 'EXPANDED' WHERE id = ?", e.q().get(2));
+        perform(get(ANALYSES, e.team()), e.u())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].questionCount").value(3));
+    }
+
+    @Test
     void 이슈454_보는_사람과_DETAIL을_빼면_SUMMARY가_한_명이면_모듈_정답률을_숨긴다() throws Exception {
         Example e = example();
         long quiz = quizOf(e.analysis());

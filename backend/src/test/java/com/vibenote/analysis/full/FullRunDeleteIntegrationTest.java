@@ -128,4 +128,23 @@ class FullRunDeleteIntegrationTest extends IntegrationTestBase {
         assertThat(count("SELECT COUNT(*) FROM file_digests WHERE content_hash = ?", shared))
                 .isEqualTo(1);
     }
+
+    /** 강사 리뷰 5번: 폴더 이름의 대소문자만 다르면 다른 모듈이다 (V91). */
+    @Test
+    void 리뷰5_대소문자만_다른_폴더의_모듈을_둘_다_저장한다(@Autowired FullRunMapper mapper) {
+        long id = analysis(user("case"));
+        for (String key : java.util.List.of("src/components", "src/Components")) {
+            mapper.insertModule(
+                    new ModuleRow(id, key, "SCREEN", key, "요약", 2, true, null, "v1", "mock"));
+        }
+
+        assertThat(count("SELECT COUNT(*) FROM analysis_modules WHERE analysis_id = ?", id))
+                .isEqualTo(2);
+        assertThat(
+                        count(
+                                "SELECT COUNT(*) FROM analysis_modules WHERE analysis_id = ? AND"
+                                        + " module_key = 'src/Components'",
+                                id))
+                .isEqualTo(1);
+    }
 }

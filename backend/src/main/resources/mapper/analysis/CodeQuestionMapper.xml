@@ -79,7 +79,7 @@
         SELECT f.id, f.path, f.selected, b.content
         FROM analysis_files f
         JOIN file_blobs b ON b.hash = f.content_hash
-        WHERE f.analysis_id = #{analysisId} AND f.path = #{path}
+        WHERE f.analysis_id = #{analysisId} AND f.path = #{path} COLLATE utf8mb4_bin
         <if test="selectedOnly">AND f.selected = TRUE</if>
         ORDER BY f.id
         LIMIT 1

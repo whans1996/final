@@ -65,7 +65,8 @@
             FROM team_challenges c
             JOIN analyses a ON a.id = c.analysis_id AND a.deleted_at IS NULL
             JOIN quizzes z ON z.analysis_id = c.analysis_id
-            JOIN quiz_attempts qa ON qa.quiz_id = z.id
+            <!-- 일부 문항만 푼 풀이(흐름 확인·틀린 문항 다시 풀기)는 팀 이해도와 같이 세지 않는다 (WP-7 AC16) -->
+            JOIN quiz_attempts qa ON qa.quiz_id = z.id AND NOT qa.partial
                  AND qa.created_at &gt;= c.start_date
                  AND qa.created_at &lt; c.end_date + INTERVAL 1 DAY
             JOIN team_members tm ON tm.team_id = c.team_id AND tm.user_id = qa.user_id

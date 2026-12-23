@@ -43,9 +43,12 @@ watch(() => props.userId, load, { immediate: true })
 </script>
 
 <template>
-  <section class="min-w-0" data-section="public-analyses">
-    <h2 class="mt-6 text-lg">공개 분석</h2>
-    <RowList framed :loading="loading" :error="error" @retry="load">
+  <section
+    class="flex min-w-0 flex-col gap-3 rounded-md bg-surface p-5 sm:p-7"
+    data-section="public-analyses"
+  >
+    <h2 class="m-0 text-lg font-bold">공개 분석</h2>
+    <RowList :loading="loading" :error="error" @retry="load">
       <PublicAnalysisRow
         v-for="item in items"
         :key="item.id"
@@ -54,16 +57,25 @@ watch(() => props.userId, load, { immediate: true })
         copyable
       />
     </RowList>
-    <div v-if="!loading && !error && items.length === 0" class="py-3" data-empty>
-      <p class="m-0 text-text-muted">공개한 분석이 없어요</p>
-      <RouterLink v-if="isMe" to="/analyses" class="text-sm" data-action="my-analyses">
+    <div
+      v-if="!loading && !error && items.length === 0"
+      class="flex flex-col items-start gap-3"
+      data-empty
+    >
+      <p class="m-0">공개한 분석이 없어요</p>
+      <RouterLink
+        v-if="isMe"
+        to="/analyses"
+        class="inline-flex min-h-11 items-center font-semibold"
+        data-action="my-analyses"
+      >
         내 분석에서 공개로 바꿀 수 있어요
       </RouterLink>
     </div>
     <RouterLink
       v-if="!loading && !error && total > LIMIT"
       :to="{ path: '/showcase', query: { userId: String(userId) } }"
-      class="mt-2 inline-block text-sm"
+      class="inline-flex min-h-11 items-center self-start font-semibold"
       data-action="see-all"
     >
       모두 보기 ({{ total }})

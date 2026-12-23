@@ -52,7 +52,7 @@ const invalid = (name) => (props.errors[name] ? 'true' : undefined)
           :value="modelValue.name"
           :aria-describedby="describedBy"
           :aria-invalid="invalid('name')"
-          class="rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger read-only:bg-bg read-only:text-text-muted"
+          class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 text-text aria-invalid:ring-2 aria-invalid:ring-danger read-only:text-text-muted"
           @input="set('name', $event.target.value)"
         />
       </FormField>
@@ -69,7 +69,7 @@ const invalid = (name) => (props.errors[name] ? 'true' : undefined)
           :value="modelValue.category"
           :aria-describedby="describedBy"
           :aria-invalid="invalid('category')"
-          class="rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger read-only:bg-bg read-only:text-text-muted"
+          class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 text-text aria-invalid:ring-2 aria-invalid:ring-danger read-only:text-text-muted"
           @change="set('category', $event.target.value)"
         >
           <option value="">선택</option>
@@ -91,7 +91,7 @@ const invalid = (name) => (props.errors[name] ? 'true' : undefined)
           :value="modelValue.difficulty"
           :aria-describedby="describedBy"
           :aria-invalid="invalid('difficulty')"
-          class="rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger read-only:bg-bg read-only:text-text-muted"
+          class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 text-text aria-invalid:ring-2 aria-invalid:ring-danger read-only:text-text-muted"
           @change="set('difficulty', $event.target.value)"
         >
           <option value="">선택</option>
@@ -114,7 +114,7 @@ const invalid = (name) => (props.errors[name] ? 'true' : undefined)
         :value="modelValue.summary"
         :aria-describedby="describedBy"
         :aria-invalid="invalid('summary')"
-        class="resize-y rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger read-only:bg-bg read-only:text-text-muted"
+        class="rounded-[26px] border-0 bg-field px-5 py-4 resize-y text-text aria-invalid:ring-2 aria-invalid:ring-danger read-only:text-text-muted"
         @input="set('summary', $event.target.value)"
       />
     </FormField>
@@ -138,11 +138,11 @@ const invalid = (name) => (props.errors[name] ? 'true' : undefined)
           aria-label="본문"
           :value="modelValue.body"
           :aria-invalid="invalid('body')"
-          class="resize-y font-mono text-sm max-sm:group-data-[pane=preview]:hidden rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger read-only:bg-bg read-only:text-text-muted"
+          class="rounded-[26px] border-0 bg-field px-5 py-4 resize-y font-mono text-sm max-sm:group-data-[pane=preview]:hidden text-text aria-invalid:ring-2 aria-invalid:ring-danger read-only:text-text-muted"
           @input="set('body', $event.target.value)"
         />
         <div
-          class="min-h-full overflow-auto rounded-sm border border-border bg-bg px-4 py-3 max-sm:group-data-[pane=edit]:hidden"
+          class="min-h-full overflow-auto rounded-[26px] bg-surface-2 px-5 py-4 max-sm:group-data-[pane=edit]:hidden"
           data-testid="body-preview"
           aria-label="본문 미리보기"
         >
@@ -169,7 +169,7 @@ const invalid = (name) => (props.errors[name] ? 'true' : undefined)
         :value="modelValue.exampleCode"
         :aria-describedby="describedBy"
         :aria-invalid="invalid('exampleCode')"
-        class="resize-y font-mono text-sm rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger read-only:bg-bg read-only:text-text-muted"
+        class="rounded-[26px] border-0 bg-field px-5 py-4 resize-y font-mono text-sm text-text aria-invalid:ring-2 aria-invalid:ring-danger read-only:text-text-muted"
         @input="set('exampleCode', $event.target.value)"
       />
     </FormField>
@@ -189,7 +189,7 @@ const invalid = (name) => (props.errors[name] ? 'true' : undefined)
         :value="modelValue.referenceUrl"
         :aria-describedby="describedBy"
         :aria-invalid="invalid('referenceUrl')"
-        class="rounded-sm border border-border bg-surface px-3 py-2 text-text aria-invalid:border-danger read-only:bg-bg read-only:text-text-muted"
+        class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 text-text aria-invalid:ring-2 aria-invalid:ring-danger read-only:text-text-muted"
         @input="set('referenceUrl', $event.target.value)"
       />
     </FormField>

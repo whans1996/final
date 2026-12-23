@@ -172,10 +172,10 @@ const changePage = (page) => go({ page })
 </script>
 
 <template>
-  <section>
+  <section class="flex flex-col gap-4 sm:gap-5">
     <!-- NU-1h AC-H3 시안 Q-Settings-Admin "개념 카드": 제목 + 동기화·새 카드, 상태 탭(연출: 밑줄 길), 거르기, 1px 선 표 -->
-    <div class="flex flex-wrap items-end justify-between gap-4">
-      <h1 class="m-0 text-2xl">개념 카드</h1>
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <h1 class="m-0 text-xl font-black sm:text-2xl">개념 카드</h1>
       <div class="flex items-start gap-3">
         <!-- K-2a AC17 NCS 능력단위 동기화 -->
         <AdminNcsSyncButton />
@@ -185,7 +185,7 @@ const changePage = (page) => go({ page })
 
     <p
       v-if="notice"
-      class="mt-4 mb-0 rounded-sm bg-success-soft px-4 py-3 text-success"
+      class="m-0 rounded-[22px] bg-success-soft px-5 py-3 text-success"
       role="status"
     >
       {{ notice }}
@@ -197,22 +197,18 @@ const changePage = (page) => go({ page })
       @update:model-value="selectTab"
     />
 
-    <form
-      class="my-[18px] flex flex-wrap items-center gap-2.5"
-      role="search"
-      @submit.prevent="searchNow"
-    >
+    <form class="flex flex-wrap items-center gap-2.5" role="search" @submit.prevent="searchNow">
       <select
         v-model="form.source"
         name="source"
         aria-label="출처"
-        class="w-full rounded-sm border border-border-input bg-surface px-3 py-2 text-base text-text sm:w-44"
+        class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 w-full text-base text-text sm:w-44"
         @change="applyFilters"
       >
         <option value="">전체 출처</option>
         <option v-for="s in CONCEPT_SOURCES" :key="s.value" :value="s.value">{{ s.label }}</option>
       </select>
-      <div class="flex min-w-0 flex-[1_1_240px] gap-2.5 sm:max-w-[460px]">
+      <div class="flex min-w-0 flex-[1_1_240px] gap-2.5">
         <input
           v-model="form.keyword"
           name="keyword"
@@ -220,18 +216,16 @@ const changePage = (page) => go({ page })
           maxlength="50"
           placeholder="이름이나 요약으로 검색"
           aria-label="검색어"
-          class="min-w-0 flex-1 rounded-sm border border-border-input bg-surface px-3 py-2 text-base text-text"
+          class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 min-w-0 flex-1 text-base text-text"
         />
         <BaseButton type="submit" variant="secondary">검색</BaseButton>
       </div>
     </form>
 
-    <p v-if="loading" class="mt-6 text-text-muted">불러오는 중…</p>
-    <div v-else-if="loadError" class="mt-6 flex items-center gap-3 text-danger" role="alert">
+    <p v-if="loading" class="m-0 text-text-muted">불러오는 중…</p>
+    <div v-else-if="loadError" class="flex items-center gap-3 text-danger" role="alert">
       <p class="m-0">{{ loadError }}</p>
-      <BaseButton variant="secondary" size="sm" data-action="retry" @click="load"
-        >다시 시도</BaseButton
-      >
+      <BaseButton variant="secondary" data-action="retry" @click="load">다시 시도</BaseButton>
     </div>
     <EmptyState v-else-if="items.length === 0" :message="emptyMessage" />
     <template v-else>

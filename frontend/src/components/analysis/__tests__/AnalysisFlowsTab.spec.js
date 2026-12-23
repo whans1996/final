@@ -60,7 +60,7 @@ function doneFlows(n) {
 
 async function mountTab(props = {}) {
   const wrapper = mount(AnalysisFlowsTab, {
-    props: { analysisId: 42, apis, ...props },
+    props: { analysisId: 42, apis, maxFlows: 6, ...props },
     global: { stubs: { RouterLink: RouterLinkStub } },
   })
   await flushPromises()
@@ -191,6 +191,15 @@ describe('AnalysisFlowsTab (F-07)', () => {
     expect(
       checkbox(wrapper, 'DELETE /api/todos/{id}', 'FAILURE').attributes('disabled'),
     ).toBeDefined()
+  })
+
+  it('리뷰22 상한은 서버가 준 maxFlows다: 2면 흐름 2개에서 막고 2개까지라고 안내한다', async () => {
+    analysesApi.fetchAnalysisFlows.mockResolvedValue(doneFlows(2))
+
+    const wrapper = await mountTab({ maxFlows: 2 })
+
+    expect(wrapper.text()).toContain('실행 흐름은 분석 하나에 2개까지 만들 수 있어요.')
+    expect(checkbox(wrapper, 'DELETE /api/todos/{id}').attributes('disabled')).toBeDefined()
   })
 
   it('WP5_AC24 남은 자리가 3개보다 많아도 한 번에 3개까지만 고른다 (요청 하나에 1~3개)', async () => {
@@ -431,6 +440,22 @@ describe('AnalysisFlowsTab (F-07)', () => {
     expect(wrapper.find('[data-action="retry-flow"]').attributes('disabled')).toBeDefined()
   })
 
+  it('리뷰14 만드는 중 조회가 실패해도 이어서 조회하고, 5번 이어서 실패하면 멈춰 다시 시도를 보인다', async () => {
+    const failure = apiError(500, { code: 'COMMON_500', message: '서버 오류' })
+    analysesApi.fetchAnalysisFlows
+      .mockResolvedValueOnce([flow()])
+      .mockRejectedValueOnce(failure)
+      .mockResolvedValueOnce([flow()])
+      .mockRejectedValue(failure)
+    const wrapper = await mountTab()
+    await advance(6000)
+    expect(analysesApi.fetchAnalysisFlows).toHaveBeenCalledTimes(3)
+    expect(wrapper.find('[data-action="retry-load"]').exists()).toBe(false)
+    await advance(30_000)
+    expect(analysesApi.fetchAnalysisFlows).toHaveBeenCalledTimes(8)
+    expect(wrapper.find('[data-action="retry-load"]').exists()).toBe(true)
+  })
+
   it('AC16 GET이 실패하면 서버 메시지와 다시 시도를 보여 준다', async () => {
     analysesApi.fetchAnalysisFlows.mockRejectedValueOnce(
       apiError(500, { code: 'COMMON_500', message: '서버에서 오류가 발생했습니다.' }),
@@ -528,7 +553,7 @@ describe('AnalysisFlowsTab 수준 전환 (WP-6 AC13·AC14)', () => {
     await router.push('/analyses/42?tab=flows&level=SENIOR')
     await router.isReady()
     const wrapper = mount(AnalysisFlowsTab, {
-      props: { analysisId: 42, apis },
+      props: { analysisId: 42, apis, maxFlows: 6 },
       global: { plugins: [router] },
     })
     await flushPromises()
@@ -566,7 +591,7 @@ describe('AnalysisFlowsTab 수준 전환 (WP-6 AC13·AC14)', () => {
     await router.push('/analyses/42?tab=flows')
     await router.isReady()
     const wrapper = mount(AnalysisFlowsTab, {
-      props: { analysisId: 42, apis },
+      props: { analysisId: 42, apis, maxFlows: 6 },
       global: { plugins: [router] },
     })
     await flushPromises()

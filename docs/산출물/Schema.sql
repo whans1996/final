@@ -1,6 +1,6 @@
 -- 왜이코드 DB 스키마 (MySQL 8.4)
 -- 자동 생성 파일이다. 손으로 고치지 않는다. 다시 만들기: node scripts/export-schema.mjs (Docker 필요, 주간 /progress와 제출 전)
--- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V90
+-- 정본: backend/src/main/resources/db/migration/V*.sql (Flyway). 반영한 마지막 버전: V94
 -- 시드 데이터(R__seed_concepts.sql)는 넣지 않는다. 데이터 셋은 docs/산출물/09-데이터셋.md
 
 CREATE DATABASE IF NOT EXISTS vibenote DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
@@ -69,6 +69,7 @@ CREATE TABLE `analyses` (
   KEY `fk_analyses_base_analysis` (`base_analysis_id`),
   KEY `fk_analyses_base_version` (`base_version_id`),
   KEY `idx_analyses_completed` (`completed_at`),
+  KEY `idx_analyses_public_created` (`is_public`,`status`,`deleted_at`,`created_at`),
   CONSTRAINT `fk_analyses_base_analysis` FOREIGN KEY (`base_analysis_id`) REFERENCES `analyses` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_analyses_base_version` FOREIGN KEY (`base_version_id`) REFERENCES `project_versions` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_analyses_project` FOREIGN KEY (`project_id`) REFERENCES `projects` (`id`) ON DELETE CASCADE,
@@ -117,7 +118,7 @@ CREATE TABLE `analysis_files` (
   `digest_hash` char(64) DEFAULT NULL COMMENT '쓰는 file_digests 키 (AX-1): content_hash',
   `digest_prompt_version` varchar(20) DEFAULT NULL COMMENT '쓰는 file_digests 키: prompt_version',
   `digest_model` varchar(60) DEFAULT NULL COMMENT '쓰는 file_digests 키: model',
-  `module_key` varchar(500) DEFAULT NULL COMMENT 'analysis_modules.module_key (AX-1)',
+  `module_key` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin DEFAULT NULL COMMENT 'analysis_modules.module_key (AX-1)',
   `explain_source` varchar(10) DEFAULT NULL COMMENT 'FULL_RUN: 전체 실행 EXPLAIN 해설 (UX-8a AC19). 그 밖에는 NULL',
   PRIMARY KEY (`id`),
   KEY `idx_analysis_files_analysis` (`analysis_id`),
@@ -188,7 +189,7 @@ CREATE TABLE `analysis_full_runs` (
 CREATE TABLE `analysis_interviews` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `analysis_id` bigint NOT NULL,
-  `status` varchar(16) NOT NULL COMMENT 'PENDING·DONE·FAILED (I-1a). 행이 없으면 NONE',
+  `status` varchar(16) NOT NULL COMMENT 'NONE·PENDING·DONE·FAILED. NONE은 흐름·자소서 질문만 붙은 행 (행이 없는 것도 NONE으로 본다)',
   `error_code` varchar(30) DEFAULT NULL,
   `regenerations` int NOT NULL DEFAULT '0' COMMENT 'DONE 다시 만들기 사용 수',
   `generated_at` datetime DEFAULT NULL COMMENT '마지막으로 DONE이 된 시각',
@@ -201,7 +202,8 @@ CREATE TABLE `analysis_interviews` (
   PRIMARY KEY (`id`),
   UNIQUE KEY `uk_analysis_interviews_analysis` (`analysis_id`),
   KEY `idx_analysis_interviews_status` (`status`),
-  CONSTRAINT `fk_analysis_interviews_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE CASCADE
+  CONSTRAINT `fk_analysis_interviews_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `ck_analysis_interviews_status` CHECK ((`status` in (_utf8mb4'NONE',_utf8mb4'PENDING',_utf8mb4'DONE',_utf8mb4'FAILED')))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `analysis_journey` (
@@ -267,7 +269,7 @@ CREATE TABLE `analysis_level_runs` (
 
 CREATE TABLE `analysis_modules` (
   `analysis_id` bigint NOT NULL,
-  `module_key` varchar(500) NOT NULL,
+  `module_key` varchar(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_bin NOT NULL,
   `layer_group` varchar(10) NOT NULL COMMENT 'SCREEN|API|SERVICE|DATA|CONFIG|TEST|OTHER',
   `name` varchar(60) DEFAULT NULL,
   `summary` varchar(500) DEFAULT NULL,
@@ -557,7 +559,7 @@ CREATE TABLE `cover_letter_checks` (
   `user_id` bigint NOT NULL,
   `analysis_id` bigint NOT NULL,
   `mode` enum('CHECK','MATERIAL') NOT NULL,
-  `status` enum('PENDING','DONE','FAILED') NOT NULL,
+  `status` varchar(16) NOT NULL COMMENT 'PENDING·DONE·FAILED',
   `error_code` varchar(40) DEFAULT NULL,
   `save_original` tinyint(1) NOT NULL DEFAULT '0',
   `original_text` text COMMENT '처리 중에만 있음. save_original=FALSE면 DONE·FAILED 때 NULL',
@@ -574,7 +576,9 @@ CREATE TABLE `cover_letter_checks` (
   KEY `idx_clc_user_requested` (`user_id`,`requested_at`),
   KEY `idx_clc_analysis_user` (`analysis_id`,`user_id`,`created_at`),
   CONSTRAINT `fk_clc_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_clc_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+  CONSTRAINT `fk_clc_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `ck_clc_question_status` CHECK ((`question_status` in (_utf8mb4'PENDING',_utf8mb4'DONE',_utf8mb4'FAILED'))),
+  CONSTRAINT `ck_clc_status` CHECK ((`status` in (_utf8mb4'PENDING',_utf8mb4'DONE',_utf8mb4'FAILED')))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `cover_letter_usages` (
@@ -716,6 +720,18 @@ CREATE TABLE `interview_answers` (
   CONSTRAINT `fk_interview_answers_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
+CREATE TABLE `interview_feedback_usages` (
+  `id` bigint NOT NULL AUTO_INCREMENT,
+  `user_id` bigint NOT NULL,
+  `answer_id` bigint DEFAULT NULL COMMENT '답을 지우면 NULL (사용 횟수는 남김)',
+  `requested_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_ifu_answer` (`answer_id`),
+  KEY `idx_ifu_user_requested` (`user_id`,`requested_at`),
+  CONSTRAINT `fk_ifu_answer` FOREIGN KEY (`answer_id`) REFERENCES `interview_answers` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `fk_ifu_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 CREATE TABLE `interview_questions` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `interview_id` bigint NOT NULL,
@@ -853,6 +869,7 @@ CREATE TABLE `posts` (
   KEY `idx_posts_user` (`user_id`),
   KEY `fk_posts_analysis` (`analysis_id`),
   KEY `fk_posts_concept` (`concept_id`),
+  KEY `idx_posts_created` (`created_at`),
   CONSTRAINT `fk_posts_analysis` FOREIGN KEY (`analysis_id`) REFERENCES `analyses` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_posts_concept` FOREIGN KEY (`concept_id`) REFERENCES `concepts` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_posts_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
@@ -1045,7 +1062,7 @@ CREATE TABLE `self_explanations` (
   `level` varchar(10) NOT NULL DEFAULT 'JUNIOR' COMMENT '요청 때 회원 수준 (카드 본문·프롬프트 수준)',
   `text` text COMMENT '내 글 (30~1000자). 지우면 NULL',
   `cited_lines` json DEFAULT NULL COMMENT '[{startLine,endLine}] 근거 칩 (AX-1)',
-  `status` enum('PENDING','DONE','FAILED') NOT NULL DEFAULT 'PENDING',
+  `status` varchar(16) NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING·DONE·FAILED',
   `passed` tinyint(1) DEFAULT NULL COMMENT '흐름 대상 DONE만: WRONG 0·MISSING 1 이하·CORRECT 2 이상 (코드가 계산, UX-8a AC15)',
   `error_code` varchar(40) DEFAULT NULL,
   `result` json DEFAULT NULL,
@@ -1064,7 +1081,8 @@ CREATE TABLE `self_explanations` (
   CONSTRAINT `fk_self_explanations_concept` FOREIGN KEY (`concept_id`) REFERENCES `concepts` (`id`) ON DELETE CASCADE,
   CONSTRAINT `fk_self_explanations_file` FOREIGN KEY (`analysis_file_id`) REFERENCES `analysis_files` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_self_explanations_flow_unit` FOREIGN KEY (`flow_unit_id`) REFERENCES `analysis_flow_units` (`id`) ON DELETE SET NULL,
-  CONSTRAINT `fk_self_explanations_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+  CONSTRAINT `fk_self_explanations_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `ck_self_explanations_status` CHECK ((`status` in (_utf8mb4'PENDING',_utf8mb4'DONE',_utf8mb4'FAILED')))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 CREATE TABLE `signup_invites` (

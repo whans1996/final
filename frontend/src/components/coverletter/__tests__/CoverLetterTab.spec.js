@@ -308,6 +308,29 @@ describe('CoverLetterTab 처리 상태 (WP-9 AC24)', () => {
     expect(wrapper.find('[data-action="recheck"]').exists()).toBe(true)
   })
 
+  it('리뷰14 만드는 중 조회가 실패해도 이어서 조회하고, 5번 이어서 실패하면 멈춰 다시 시도를 보인다', async () => {
+    const failure = apiError(500, { code: 'COMMON_500', message: '서버 오류' })
+    coverLettersApi.requestCoverLetter.mockResolvedValue({ id: 31, status: 'PENDING' })
+    coverLettersApi.fetchCoverLetter
+      .mockRejectedValueOnce(failure)
+      .mockResolvedValueOnce(check())
+      .mockRejectedValue(failure)
+    const { wrapper } = await mountTab()
+    await send(wrapper)
+    await advance(3000)
+    expect(coverLettersApi.fetchCoverLetter).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-error="load"]').exists()).toBe(false)
+
+    await advance(30_000)
+    expect(coverLettersApi.fetchCoverLetter).toHaveBeenCalledTimes(7)
+    expect(wrapper.get('[data-error="load"]').text()).toContain('서버 오류')
+    coverLettersApi.fetchCoverLetter.mockResolvedValue(doneCheck())
+    await wrapper.get('[data-action="retry-load"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-state="done"]').exists()).toBe(true)
+    expect(wrapper.find('[data-error="load"]').exists()).toBe(false)
+  })
+
   it('AC24 FAILED면 errorMessage와 "다시 보내기"를 보이고, 원문을 저장하지 않았으면 빈 칸으로 돌아간다', async () => {
     coverLettersApi.requestCoverLetter.mockResolvedValue({ id: 31, status: 'PENDING' })
     coverLettersApi.fetchCoverLetter.mockResolvedValue(

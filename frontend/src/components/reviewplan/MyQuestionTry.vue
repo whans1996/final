@@ -2,6 +2,7 @@
 // 오늘 복습에서 내 문항 하나 풀어 보기 (WP-7 AC13, I5). 고르면 맞힘·틀림과 해설만 보이고 저장하지 않는다.
 import StateIcon from '@/components/common/StateIcon.vue'
 import { ref } from 'vue'
+import InlineCode from '@/components/common/InlineCode.vue'
 
 const props = defineProps({
   /** MyQuestion { id, type, question, choices, answerIndex, explanation } */
@@ -20,7 +21,7 @@ const correct = () => picked.value === props.question.answerIndex
         v-for="(choice, c) in question.choices"
         :key="c"
         type="button"
-        class="cursor-pointer rounded-sm border border-border bg-surface px-3 py-1 text-sm text-text wrap-anywhere disabled:cursor-default"
+        class="min-h-11 cursor-pointer rounded-sm border-0 bg-bg px-4 py-2 text-start text-sm text-text transition-colors wrap-anywhere enabled:hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-default"
         :class="{ 'font-semibold': picked === c }"
         :disabled="picked !== null"
         :aria-pressed="picked === c"
@@ -38,8 +39,8 @@ const correct = () => picked.value === props.question.answerIndex
           {{ question.choices[question.answerIndex] }}</template
         >
         <span v-if="question.explanation" class="text-text-muted">
-          · {{ question.explanation }}</span
-        >
+          · <InlineCode :text="question.explanation"
+        /></span>
       </p>
     </div>
   </div>

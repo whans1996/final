@@ -102,8 +102,12 @@ const { load: loadJobFocus, conceptIds: jobConceptIds } = ctx.jobFocus
 </script>
 
 <template>
-  <div class="flex min-w-0 flex-col gap-4" data-section="learn-room">
-    <FlowSummaryLine v-if="flowMode && flowList" :summary="flowList.summary" :mine="mine" />
+  <div class="flex min-w-0 flex-1 flex-col gap-4" data-section="learn-room">
+    <FlowSummaryLine
+      v-if="unitId == null && flowMode && flowList"
+      :summary="flowList.summary"
+      :mine="mine"
+    />
     <FlowUnitView
       v-if="unitId != null"
       :analysis-id="analysis.id"
@@ -136,7 +140,7 @@ const { load: loadJobFocus, conceptIds: jobConceptIds } = ctx.jobFocus
             class="m-0 mb-3 flex flex-wrap items-center gap-2 text-sm text-text-muted"
             data-coach="learn-room"
           >
-            흐름의 단계(파일·줄)는 코드에서 찾았어요 <FactBadge kind="code" /> 단계 설명 글은
+            파일·줄 <FactBadge kind="code" /> 단계 설명 글
             <FactBadge kind="ai" />
           </p>
           <FlowUnitHome

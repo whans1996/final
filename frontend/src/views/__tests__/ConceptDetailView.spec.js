@@ -395,6 +395,12 @@ describe('ConceptDetailView (F-10 AC9~AC13)', () => {
 
     expect(wrapper.find('[role="alert"]').text()).toBe('서버 오류가 발생했습니다.')
     expect(wrapper.find('[data-action="not-found-to-list"]').exists()).toBe(false)
+
+    // 점검12 다시 시도로 다시 받는다
+    const calls = conceptsApi.fetchConcept.mock.calls.length
+    await wrapper.get('[data-action="retry-concept"]').trigger('click')
+    await flushPromises()
+    expect(conceptsApi.fetchConcept).toHaveBeenCalledTimes(calls + 1)
   })
 
   it('AC13 숫자가 아닌 id는 상세 라우트에 걸리지 않는다', async () => {
@@ -670,7 +676,8 @@ describe('ConceptDetailView 수준별 설명 (CD-1a)', () => {
     await flushPromises()
 
     expect(wrapper.find('[role="tab"][data-state="active"]').text()).toBe('입문')
-    expect(wrapper.find('[data-role="level-summary"]').text()).toBe('새 입문')
+    // UX-17: 한 줄 요약은 머리에서 한 번만 보인다 (탭 안에서 되풀이하지 않는다)
+    expect(wrapper.find('[data-field="level-summary"]').text()).toBe('새 입문')
     expect(router.currentRoute.value.fullPath).toBe('/concepts/58')
   })
 })
@@ -905,36 +912,37 @@ describe('ConceptDetailView (NU-1f AC-F1·AC-F5)', () => {
 
   const sectionsIn = (el) => el.findAll('[data-section]').map((s) => s.attributes('data-section'))
 
-  it('NU1f AC-F1·UX-7 AC77 본문은 1024 이상 2열: 왼쪽 학습(설명·예제·확인 문항·복습·내 코드·리뷰 순), 오른쪽 aside(NCS·관련·출처)', async () => {
+  it('NU1f AC-F1·UX-7 AC77 본문은 1024 이상 2열: 왼쪽 읽기(설명·예제), 오른쪽 해 보기(복습·내 코드·확인 문항), 그 아래 내 기록 (UX-17 시안 CardDetail)', async () => {
     conceptsApi.fetchConcept.mockResolvedValue(full())
     const { wrapper } = await mountDetail()
 
     const columns = wrapper.get('[data-role="detail-columns"]')
-    expect(columns.classes()).toContain('lg:grid-cols-[minmax(0,1fr)_min(400px,38%)]')
+    expect(columns.classes()).toContain('lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]')
     const learn = columns.get('[data-column="learn"]')
     const aside = columns.get('aside')
     expect(aside.attributes('aria-label')).toBe('이 카드와 나')
-    expect(sectionsIn(learn)).toEqual(
-      expect.arrayContaining(['body', 'example', 'check', 'review-plan', 'appearances', 'reviews']),
-    )
-    expect(sectionsIn(aside)).toEqual(['ncs', 'related', 'reference'])
-    // UX-7 AC77: 확인 문항 → 복습에 담기 → 내 코드 → 리뷰 순서
-    const order = sectionsIn(learn)
-    expect(order.indexOf('check')).toBeLessThan(order.indexOf('review-plan'))
-    expect(order.indexOf('review-plan')).toBeLessThan(order.indexOf('appearances'))
-    expect(order.indexOf('appearances')).toBeLessThan(order.indexOf('reviews'))
-    // 복습 상자에 복습 버튼과 "이 카드로 글쓰기"가 함께 있다
-    const plan = learn.get('[data-section="review-plan"]')
+    expect(sectionsIn(learn)).toEqual(['body', 'example'])
+    expect(sectionsIn(aside)).toEqual([
+      'review-plan',
+      'appearances',
+      'check',
+      'ncs',
+      'related',
+      'reference',
+    ])
+    expect(sectionsIn(wrapper.get('[data-column="mine"]'))).toContain('reviews')
+    // 복습 상자에는 복습 버튼만, "이 카드로 글쓰기"는 머리 오른쪽에 있다
+    const plan = aside.get('[data-section="review-plan"]')
     expect(plan.get('h2').text()).toBe('복습')
     expect(plan.find('[data-action="login-to-review"]').exists()).toBe(true)
-    expect(plan.find('[data-action="write-post"]').exists()).toBe(true)
+    expect(wrapper.get('header').find('[data-action="write-post"]').exists()).toBe(true)
     // 등장 위치는 ■ 코드로 확인 표시가 붙는다
-    expect(learn.get('[data-section="appearances"] [data-grade="CODE"]').text()).toContain(
+    expect(aside.get('[data-section="appearances"] [data-grade="CODE"]').text()).toContain(
       '코드로 확인',
     )
   })
 
-  it('NU1f AC-F5 상세 h1은 카드 이름이고, 회원의 "복습에 추가"는 복습 상자 안에 하나뿐이다 (UX-7 AC77: 학습 열)', async () => {
+  it('NU1f AC-F5 상세 h1은 카드 이름이고, 회원의 "복습에 추가"는 복습 상자 안에 하나뿐이다 (해 보기 열)', async () => {
     conceptsApi.fetchConcept.mockResolvedValue(full())
     const { wrapper } = await mountAt(ConceptDetailView, '/concepts/57', { beforeNavigate: login })
     await flushPromises()
@@ -943,9 +951,7 @@ describe('ConceptDetailView (NU-1f AC-F1·AC-F5)', () => {
     const buttons = wrapper.findAll('[data-action="add-review-plan"]')
     expect(buttons).toHaveLength(1)
     expect(
-      wrapper
-        .get('[data-column="learn"] [data-section="review-plan"]')
-        .element.contains(buttons[0].element),
+      wrapper.get('aside [data-section="review-plan"]').element.contains(buttons[0].element),
     ).toBe(true)
   })
 })

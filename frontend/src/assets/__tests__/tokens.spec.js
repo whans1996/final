@@ -24,33 +24,33 @@ const theme = varsIn('@theme inline')
 
 // 토큰 이름 → [라이트, 다크] (NU-1 spec 5.2절 표. "NU-1a에서 정함" 값은 대비 검사를 통과하게 정해 표에 적었다)
 const PALETTE = {
-  // UX-9 (12-21) 왜이코드 길(Way) 시안 값. 정본은 main.css와 docs/specs/NU-1-new-ui-question-path.md 5.2절
-  primary: ['#1f1d2b', '#ffd84d'],
-  'primary-pressed': ['#000000', '#ffe58a'],
-  'primary-soft': ['#fff1d9', '#2a2618'],
-  accent: ['#ff7a59', '#ff8a6a'],
-  'path-glow': ['#ff9f7f', '#ffb39c'],
-  highlight: ['#ffd84d', '#3a3216'],
-  'on-highlight': ['#1f1d2b', '#ffe58a'],
-  'highlight-line': ['#ffe58a', 'rgb(255 216 77 / 0.22)'],
-  bg: ['#fffaf1', '#0b0b0e'],
-  surface: ['#ffffff', '#15161b'],
-  'surface-raised': ['#ffffff', '#1b1c22'],
-  text: ['#1f1d2b', '#f4f1ea'],
-  'text-muted': ['#6b6252', '#aaa395'],
-  border: ['#ece2cf', '#2a2a31'],
-  'border-input': ['#1f1d2b', '#4a4a53'],
-  'code-bg': ['#f7efe0', '#1d1e24'],
-  'code-text': ['#1f1d2b', '#f4f1ea'],
-  'on-solid': ['#ffffff', '#1f1d2b'],
-  success: ['#1b7a50', '#5fd39a'],
-  'success-soft': ['#ddf6ea', '#12291f'],
-  warning: ['#8a5300', '#f2b65c'],
-  'warning-soft': ['#fff1d9', '#2f2513'],
-  info: ['#245a9e', '#9cc4ff'],
-  'info-soft': ['#e4efff', '#152338'],
-  danger: ['#c0335c', '#ff8fab'],
-  'danger-soft': ['#ffe3ea', '#3a1a24'],
+  // UX-17 (12-23) 시안 캔버스 값. 정본은 main.css와 docs/specs/NU-1-new-ui-question-path.md 5.2절
+  primary: ['#1f46f0', '#a9baff'],
+  'primary-pressed': ['#14308f', '#c9d4ff'],
+  'primary-soft': ['#e6ebff', '#1c2c55'],
+  accent: ['#ff5c1a', '#ff7a42'],
+  'path-glow': ['#ff8a57', '#ffb08a'],
+  highlight: ['#ffd9c7', '#4a2a1c'],
+  'on-highlight': ['#10262e', '#ffd9c7'],
+  'highlight-line': ['#ffd9c7', 'rgb(255 92 26 / 0.3)'],
+  bg: ['#edf2f1', '#0b1a20'],
+  surface: ['#ffffff', '#12262e'],
+  'surface-raised': ['#ffffff', '#19323b'],
+  text: ['#10262e', '#edf2f1'],
+  'text-muted': ['#4c6470', '#a9bcc2'],
+  border: ['#e0e8e7', '#27414b'],
+  'border-input': ['#7f969f', '#5f7b86'],
+  'code-bg': ['#e6eceb', '#1b343d'],
+  'code-text': ['#10262e', '#edf2f1'],
+  'on-solid': ['#ffffff', '#10262e'],
+  success: ['#17664c', '#7fd8b6'],
+  'success-soft': ['#dcece6', '#123a33'],
+  warning: ['#8a3a00', '#ffb38f'],
+  'warning-soft': ['#ffe8dc', '#432719'],
+  info: ['#14308f', '#b9c6ff'],
+  'info-soft': ['#dce4ff', '#1c2c55'],
+  danger: ['#a32b00', '#ff9d7a'],
+  'danger-soft': ['#ffe3d8', '#47211a'],
 }
 
 // 같은 뜻의 짝: 새 이름 → 기존 이름 (var() 별칭이라 값이 늘 같다, AC-A2)
@@ -104,7 +104,7 @@ describe('디자인 토큰 (F-29a 구조, NU-1a 물음길 값)', () => {
 
   it('NU1a AC-A6 글자 크기·줄 간격·굵기·반응형 토큰이 spec 5.3절 값이다', () => {
     const TEXT = {
-      xs: ['0.8125rem', '1.5'],
+      xs: ['0.875rem', '1.5'],
       sm: ['0.9375rem', '1.55'],
       base: ['1.0625rem', '1.65'],
       lg: ['1.25rem', '1.4'],
@@ -115,18 +115,18 @@ describe('디자인 토큰 (F-29a 구조, NU-1a 물음길 값)', () => {
       expect(theme[`--text-${name}`], `--text-${name}`).toBe(size)
       expect(theme[`--text-${name}--line-height`], `--text-${name}--line-height`).toBe(lh)
     }
-    // UX-9: 제목은 얇고 촘촘하게 (xl 700, 2xl 600)
-    expect(theme['--text-xl--font-weight']).toBe('700')
+    // UX-17: 제목은 굵고 촘촘하게 (xl 800, 2xl 900)
+    expect(theme['--text-xl--font-weight']).toBe('800')
     expect(theme['--text-xl--letter-spacing']).toBe('-0.03em')
-    expect(theme['--text-2xl--font-weight']).toBe('600')
-    expect(theme['--text-2xl--letter-spacing']).toBe('-0.035em')
+    expect(theme['--text-2xl--font-weight']).toBe('900')
+    expect(theme['--text-2xl--letter-spacing']).toBe('-0.045em')
     // 히어로: 640 미만 48px, 이상 80px. 줄 1.08, 900, 자간 −0.03em
     expect(theme['--text-hero']).toBe('var(--vn-text-hero)')
     expect(light['--vn-text-hero']).toBe('3rem')
     expect(css).toMatch(/@media \(width >= 40rem\) \{\s*:root \{\s*--vn-text-hero: 5rem;/)
     expect(theme['--text-hero--line-height']).toBe('1.08')
-    expect(theme['--text-hero--font-weight']).toBe('600')
-    expect(theme['--text-hero--letter-spacing']).toBe('-0.04em')
+    expect(theme['--text-hero--font-weight']).toBe('900')
+    expect(theme['--text-hero--letter-spacing']).toBe('-0.05em')
 
     expect(theme['--font-weight-*']).toBe('initial')
     expect(theme['--font-weight-normal']).toBe('400')
@@ -204,24 +204,32 @@ describe('디자인 토큰 (F-29a 구조, NU-1a 물음길 값)', () => {
     expect(css).toContain('@custom-variant dark (&:where(.dark, .dark *));')
   })
 
-  it('UX-9 반경은 sm 14·md 24·full 999, 그림자는 라이트 한 단계·스티커·다크는 선이다', () => {
+  it('UX-17 반경은 sm 16·md 28·full 999, 카드 그림자는 없고 떠 있는 판만 그림자·다크는 선이다', () => {
     expect(theme['--radius-*']).toBe('initial')
-    expect(theme['--radius-sm']).toBe('14px')
-    expect(theme['--radius-md']).toBe('24px')
+    expect(theme['--radius-sm']).toBe('16px')
+    expect(theme['--radius-md']).toBe('28px')
     expect(theme['--radius-full']).toBe('999px')
     expect(theme['--shadow-*']).toBe('initial')
     expect(theme['--shadow-1']).toBe('var(--vn-shadow-1)')
     expect(theme['--shadow-2']).toBe('var(--vn-shadow-2)')
-    expect(theme['--shadow-sticker']).toBe('var(--vn-shadow-sticker)')
-    // 라이트 카드: 한 단계 (잉크 #1f1d2b), "지금"·주 버튼은 밀린 스티커 그림자
-    expect(light['--vn-shadow-1']).toBe(
-      '0 1px 0 rgb(31 29 43 / 0.06), 0 18px 40px -26px rgb(31 29 43 / 0.38)',
-    )
-    expect(light['--vn-shadow-2']).toBe('0 24px 60px -20px rgb(31 29 43 / 0.35)')
-    expect(light['--vn-shadow-sticker']).toBe('4px 4px 0 #1f1d2b')
+    expect(theme['--shadow-sticker']).toBeUndefined()
+    expect(light['--vn-shadow-1']).toBe('0 0 #0000')
+    expect(light['--vn-shadow-2']).toBe('0 24px 60px -18px rgb(16 38 46 / 0.45)')
     // 다크 카드는 그림자 없음. Tailwind가 box-shadow를 여러 겹 목록으로 합치므로 none 대신 투명 그림자(shadow-none과 같은 값)
     expect(dark['--vn-shadow-1']).toBe('0 0 #0000')
     expect(dark['--vn-shadow-2']).toBe('0 0 0 1px var(--vn-border-input)')
+  })
+
+  it('UX17 AC1 주황 버튼·연주황 메뉴·밤 코드 창 위 글자도 4.5:1을 넘고, 칸 바탕(field)은 놓인 곳에 따라 바뀐다', () => {
+    const low = ['way', 'way-pressed', 'peach', 'mint', 'sky', 'lav', 'pink'].filter(
+      (bg) => !(contrast(light['--vn-on-way'], light[`--vn-${bg}`]) >= 4.5),
+    )
+    expect(low).toEqual([])
+    for (const vars of [light, dark])
+      expect(contrast(vars['--vn-text'], vars['--vn-way-soft'])).toBeGreaterThanOrEqual(4.5)
+    for (const fg of ['night-text', 'night-muted'])
+      expect(contrast(light[`--vn-${fg}`], light['--vn-night'])).toBeGreaterThanOrEqual(4.5)
+    expect(css).toMatch(/\.bg-surface,\s*\.bg-surface-raised \{\s*--vn-field: var\(--vn-bg\);/)
   })
 
   it('NU1a AC-A3 글자/바탕 쌍이 라이트·다크 모두 WCAG AA 4.5:1을 넘는다', () => {
@@ -283,7 +291,7 @@ describe('움직임 클래스 (WP-12a)', () => {
 
   it('AC12 hl-sweep: highlight-line 바탕이 왼→오로 0.25초 칠해지고 줄마다 --hl-delay만큼 늦는다', () => {
     const body = ruleBody(css, '.hl-sweep')
-    expect(body).toContain('var(--color-highlight-line)')
+    expect(body).toContain('var(--vn-highlight-line)')
     expect(body).toMatch(/background-repeat:\s*no-repeat/)
     expect(body).toMatch(/animation:\s*vn-hl-sweep 0\.25s ease-out var\(--hl-delay, 0s\) both/)
     expect(css).toMatch(
@@ -354,7 +362,7 @@ describe('토큰 사용 (UV-1 소스 검사)', () => {
     // 지금 형광펜 위 글자가 있는 곳 (spec AC6. ChallengeProgressNotice는 NU-1h에서 형광펜 배지 대신 초록 펜 동그라미)
     for (const file of [
       'components/common/BaseBadge.vue',
-      'components/concept/ConceptLevelTabs.vue',
+      // UX-17: 카드 수준 탭의 "내 수준"은 형광펜 대신 BaseBadge(primary)를 쓴다
       'components/analysis/AnalysisFilesTab.vue',
       'views/dev/ComponentGalleryView.vue',
     ]) {
@@ -377,13 +385,13 @@ describe('토큰 사용 (UV-1 소스 검사)', () => {
     expect(HIGHLIGHT_BG.test('bg-highlight-line')).toBe(false)
   })
 
-  it('UV1 AC7 코드 줄 강조는 bg-highlight-line과 --color-highlight-line을 쓴다', () => {
+  it('UV1 AC7 코드 줄 강조는 bg-highlight-line과 --vn-highlight-line을 쓴다 (밤 코드 창이 바꾼 값이 먹게, UX-17)', () => {
     for (const file of ['components/analysis/CodeViewer.vue', 'components/replay/ShikiCode.vue']) {
       expect(SRC[file], `${file}`).toContain("'bg-highlight-line'")
       expect(SRC[file], `${file}`).not.toContain("'bg-highlight'")
     }
     expect(SRC['components/replay/ShikiCode.vue']).toContain(
-      'linear-gradient(var(--color-highlight-line), var(--color-highlight-line))',
+      'linear-gradient(var(--vn-highlight-line), var(--vn-highlight-line))',
     )
   })
 

@@ -1,19 +1,17 @@
 /*
- * 디자인 토큰·기반 스타일 (F-29a 구조, 12-21 UX-9 "왜이코드 길" 값). 토큰 값의 정본은 이 파일이다.
- * - 크림 바탕(bg)·잉크 글자(text)·primary = evidence(근거 링크·길 선·주 버튼, 라이트 잉크·다크 노랑)·형광펜 노랑(highlight)·
- *   빨간 펜(danger = pen, 첨삭·오답)·초록(success = ok). 다크는 밤 바탕에 밝은 길. 형광펜은 연한 노랑(UX-1)이고 그 위 글자(on-highlight)는 라이트 잉크·다크 밝은 노랑이다.
- *   코드 줄 강조는 구문 색이 읽히게 highlight-line(다크 = 투명 노랑)을 쓴다. path-glow·border·border-input은 글자에 쓰지 않는다
+ * 디자인 토큰·기반 스타일 (F-29a 구조, 12-23 UX-17 "물음표를 펴면 길이 된다" 값). 토큰 값의 정본은 이 파일이다.
+ * - 회녹 바탕(bg)·흰 판(surface)·잉크 글자(text). 색은 뜻이 있을 때만 쓴다: 주황(way) = 지금 하는 일·길·주 버튼,
+ *   파랑(primary = evidence) = 링크·왜?·물음표·AI 설명, 잉크(ink) = 끝낸 것, 회색(rail) = 아직 가지 않은 길.
+ *   danger(= pen)는 오답·되돌릴 수 없는 일, success(= ok)는 맞음. 카드는 테두리·그림자 없이 바탕색 차이로 나눈다
+ * - path-glow·border·border-input·rail·way는 글자에 쓰지 않는다. 주황 위 글자는 늘 잉크(on-way)다
  * - 팔레트는 --vn-* 변수로 :root(라이트)와 .dark(다크)에서 바꾸고, @theme inline으로 Tailwind 색 이름에 연결한다
  *   (bg-primary, text-danger, bg-success-soft …). 다크는 <html class="dark"> (useTheme.js, index.html 인라인 스크립트)
  * - 같은 뜻의 새 이름(evidence·pen·ok·surface-2)은 기존 토큰의 var() 별칭이라 값이 늘 같다
- * - 기존 화면이 쓰던 변수(--color-primary, --color-background, --radius, --space-* …)는 별칭으로 남긴다
  * - Tailwind 기본 팔레트·글자 크기·반경·그림자·반응형은 지우고 토큰만 쓴다 (sm 640, lg 1024)
- * 글꼴(UX-9: 본문 Pretendard Variable·포인트 Jua(font-cute)·코드 JetBrains Mono)은 npm 패키지에서 굵기별로 import해 Vite가 dist/assets로 복사한다
+ * 글꼴(Pretendard Variable·코드 JetBrains Mono)은 npm 패키지에서 import해 Vite가 dist/assets로 복사한다
  * (CDN 없음. 배포 CSP font-src 'self'. 라이선스는 루트 NOTICE). 한글은 unicode-range 조각이라 화면에 나온 글자만 받는다
  */
 @import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
-@import '@fontsource/jua/korean-400.css';
-@import '@fontsource/jua/latin-400.css';
 @import '@fontsource/jetbrains-mono/400.css';
 @import '@fontsource/jetbrains-mono/700.css';
 @import 'tailwindcss';
@@ -23,118 +21,155 @@
 :root {
   color-scheme: light;
 
-  --vn-primary: #1f1d2b;
-  --vn-primary-pressed: #000000;
-  --vn-primary-soft: #fff1d9;
-  --vn-accent: #ff7a59;
-  --vn-path-glow: #ff9f7f;
+  --vn-primary: #1f46f0;
+  --vn-primary-pressed: #14308f;
+  --vn-primary-soft: #e6ebff;
+  --vn-accent: #ff5c1a;
+  --vn-path-glow: #ff8a57;
   /* UX-1 (AU-1 AC51): 형광펜을 연하게. 꽉 찬 노랑이 화면마다 튀어 종이 바탕 위 노랑 35% 섞은 색으로 둔다 (글자는 그대로 잉크) */
-  --vn-highlight: #ffd84d;
-  --vn-on-highlight: #1f1d2b;
+  --vn-highlight: #ffd9c7;
+  --vn-on-highlight: #10262e;
   /* 코드 줄 강조는 그대로 진한 노랑 (코드 바탕 위에서 연한 노랑은 거의 구분되지 않는다, UX-1 리뷰) */
-  --vn-highlight-line: #ffe58a;
+  --vn-highlight-line: #ffd9c7;
   /* UX-9: 바탕을 한 단계 어둡게 해 흰 카드·목록 틀과 구분되게 (팀 의견 "블록 구분이 안 돼 읽기 어렵다") */
-  --vn-bg: #fffaf1;
+  --vn-bg: #edf2f1;
   --vn-surface: #ffffff;
   --vn-surface-raised: #ffffff;
-  --vn-text: #1f1d2b;
-  --vn-text-muted: #6b6252;
-  --vn-border: #ece2cf;
-  --vn-border-input: #1f1d2b;
-  --vn-code-bg: #f7efe0;
-  --vn-code-text: #1f1d2b;
+  --vn-text: #10262e;
+  --vn-text-muted: #4c6470;
+  --vn-border: #e0e8e7;
+  --vn-border-input: #7f969f;
+  --vn-code-bg: #e6eceb;
+  --vn-code-text: #10262e;
   --vn-on-solid: #ffffff;
-  --vn-success: #1b7a50;
-  --vn-success-soft: #ddf6ea;
-  --vn-warning: #8a5300;
-  --vn-warning-soft: #fff1d9;
-  --vn-info: #245a9e;
-  --vn-info-soft: #e4efff;
-  --vn-danger: #c0335c;
-  --vn-danger-soft: #ffe3ea;
+  --vn-success: #17664c;
+  --vn-success-soft: #dcece6;
+  --vn-warning: #8a3a00;
+  --vn-warning-soft: #ffe8dc;
+  --vn-info: #14308f;
+  --vn-info-soft: #dce4ff;
+  --vn-danger: #a32b00;
+  --vn-danger-soft: #ffe3d8;
 
   /* 그림자는 라이트만 한 단계 (잉크 #14161b). 카드 shadow-1, 팝오버·대화상자 shadow-2 */
-  --vn-shadow-1: 0 1px 0 rgb(31 29 43 / 0.06), 0 18px 40px -26px rgb(31 29 43 / 0.38);
-  --vn-shadow-2: 0 24px 60px -20px rgb(31 29 43 / 0.35);
+  --vn-shadow-1: 0 0 #0000;
+  --vn-shadow-2: 0 24px 60px -18px rgb(16 38 46 / 0.45);
   --vn-text-hero: 3rem;
 
   /* UX-9 왜이코드 길(Way): 잉크·길 주황·파스텔 6색(카드 바탕·아바타·트랙). 글자 색으로 쓰지 않는다 */
-  --vn-ink: #1f1d2b;
-  --vn-way: #ff7a59;
-  --vn-yel: #ffd84d;
-  --vn-lav: #d9c9ff;
-  --vn-peach: #ffcfa8;
-  --vn-mint: #a8ecd2;
-  --vn-sky: #b9d8ff;
-  --vn-pink: #ffb8c9;
-  --vn-shadow-sticker: 4px 4px 0 #1f1d2b;
+  --vn-ink: #10262e;
+  --vn-way: #ff5c1a;
+  --vn-lav: #dce4ff;
+  --vn-peach: #ffd9c7;
+  --vn-mint: #d3e4df;
+  --vn-sky: #dce4ff;
+  --vn-pink: #ffe3d8;
   /* 노랑 위 글자는 모드와 상관없이 잉크 (다크에서 ink가 밝아져도 노랑 버튼 글자는 어둡게) */
-  --vn-on-yel: #1f1d2b;
+  --vn-on-way: #10262e;
   /* UX-9 밤 구역(랜딩 히어로·숫자 띠·터널·마지막 입자, 코드 창). 모드와 상관없이 같은 값 */
-  --vn-night: #07080b;
-  --vn-night-2: #111216;
-  --vn-night-line: #26272d;
-  --vn-night-text: #e9e8e3;
-  --vn-night-muted: #a3a39e;
+  --vn-night: #10262e;
+  --vn-night-2: #1b343d;
+  --vn-night-line: #2f4a54;
+  --vn-night-text: #edf2f1;
+  --vn-night-muted: #a9bcc2;
   /* 밤 코드 창의 근거 줄 강조 (구문이 읽히는 투명 노랑) */
-  --vn-highlight-night: rgb(255 216 77 / 0.22);
-  /* 랜딩 히어로 장면 4개(분석·읽기·설명·면접)의 바탕과 잉크. UX-10: 다른 화면과 톤을 맞춰 밝은 파스텔 */
-  --vn-scene-code: #eee8ff;
-  --vn-scene-code-ink: #8f78e8;
-  --vn-scene-flow: #ffeedd;
-  --vn-scene-flow-ink: #ff7a59;
-  --vn-scene-say: #ffe8ee;
-  --vn-scene-say-ink: #c0335c;
-  --vn-scene-pen: #e5483d;
-  --vn-scene-mic: #e2f7ee;
-  --vn-scene-mic-ink: #2bb488;
+  --vn-highlight-night: rgb(255 92 26 / 0.14);
 
   /* 움직임: 들어올 때 1.2–2.4초(enter), 상호작용 0.3–0.6초(ui), 근거선 그리기(draw) */
   --vn-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --vn-dur-enter: 1.2s;
   --vn-dur-ui: 0.35s;
   --vn-dur-draw: 0.42s;
+  --vn-way-soft: #ffd9c7;
+  --vn-way-pressed: #f5500f;
+  --vn-rail: #c0cdcf;
 }
 
 .dark {
   color-scheme: dark;
 
-  --vn-primary: #ffd84d;
-  --vn-primary-pressed: #ffe58a;
-  --vn-primary-soft: #2a2618;
-  --vn-accent: #ff8a6a;
-  --vn-path-glow: #ffb39c;
+  --vn-primary: #a9baff;
+  --vn-primary-pressed: #c9d4ff;
+  --vn-primary-soft: #1c2c55;
+  --vn-accent: #ff7a42;
+  --vn-path-glow: #ffb08a;
   /* UX-1 (AU-1 AC51): 다크는 밤 바탕에 노랑 16% 섞은 어두운 노랑 + 밝은 노랑 글자 (꽉 찬 노랑 띠가 눈부셨다) */
-  --vn-highlight: #3a3216;
-  --vn-on-highlight: #ffe58a;
-  --vn-highlight-line: rgb(255 216 77 / 0.22);
-  --vn-bg: #0b0b0e;
-  --vn-surface: #15161b;
-  --vn-surface-raised: #1b1c22;
-  --vn-text: #f4f1ea;
-  --vn-text-muted: #aaa395;
-  --vn-border: #2a2a31;
-  --vn-border-input: #4a4a53;
-  --vn-code-bg: #1d1e24;
-  --vn-code-text: #f4f1ea;
-  --vn-on-solid: #1f1d2b;
-  --vn-success: #5fd39a;
-  --vn-success-soft: #12291f;
-  --vn-warning: #f2b65c;
-  --vn-warning-soft: #2f2513;
-  --vn-info: #9cc4ff;
-  --vn-info-soft: #152338;
-  --vn-danger: #ff8fab;
-  --vn-danger-soft: #3a1a24;
+  --vn-highlight: #4a2a1c;
+  --vn-on-highlight: #ffd9c7;
+  --vn-highlight-line: rgb(255 92 26 / 0.3);
+  --vn-bg: #0b1a20;
+  --vn-surface: #12262e;
+  --vn-surface-raised: #19323b;
+  --vn-text: #edf2f1;
+  --vn-text-muted: #a9bcc2;
+  --vn-border: #27414b;
+  --vn-border-input: #5f7b86;
+  --vn-code-bg: #1b343d;
+  --vn-code-text: #edf2f1;
+  --vn-on-solid: #10262e;
+  --vn-success: #7fd8b6;
+  --vn-success-soft: #123a33;
+  --vn-warning: #ffb38f;
+  --vn-warning-soft: #432719;
+  --vn-info: #b9c6ff;
+  --vn-info-soft: #1c2c55;
+  --vn-danger: #ff9d7a;
+  --vn-danger-soft: #47211a;
 
   /* 다크는 그림자 대신 테두리로 층을 나눈다. Tailwind가 box-shadow를 여러 겹 목록으로 합쳐 none을 쓰면
      선언 전체가 무효가 되므로 shadow-none과 같은 투명 그림자를 쓴다 */
   --vn-shadow-1: 0 0 #0000;
   --vn-shadow-2: 0 0 0 1px var(--vn-border-input);
 
-  --vn-ink: #f4f1ea;
+  --vn-ink: #edf2f1;
   /* 파스텔(lav·peach·mint·sky·pink)은 다크에서도 밝게 둔다: 그 위 글자는 늘 잉크(on-yel)라 어둡게 바꾸면 읽히지 않는다 (Codex #572) */
-  --vn-shadow-sticker: 4px 4px 0 #000000;
+  --vn-way-soft: #5a3019;
+  --vn-rail: #3f5a64;
+}
+
+/*
+ * UX-17 칸 바탕(field): 입력 칸·보조 버튼은 놓인 곳과 반대 바탕을 쓴다 (캔버스 `.w .in`: 흰 카드 안은 회녹, 바탕 위는 흰색).
+ * bg-surface를 쓴 요소 안에서는 자동으로 bg 색이 된다. 값만 정하는 규칙이라 클래스끼리 다투지 않는다
+ */
+:root,
+.bg-bg,
+.bg-surface-2 {
+  --vn-field: var(--vn-surface);
+}
+
+.bg-surface,
+.bg-surface-raised {
+  --vn-field: var(--vn-bg);
+}
+
+/* 옆으로 미는 상자 안의 sr-only(절대 위치) 글이 상자를 벗어나 화면을 옆으로 넘치게 하지 않게 기준 상자로 만든다 */
+@layer base {
+  .overflow-x-auto {
+    position: relative;
+  }
+}
+
+@media (width >= 64rem) {
+  .lg\:bg-surface {
+    --vn-field: var(--vn-bg);
+  }
+}
+
+/* UX-17 큰 모니터: rem을 키워 글자·여백·칸이 같이 커진다 (캔버스 .zr 확대 단계와 같은 폭·높이) */
+@media (width >= 1880px) and (height >= 860px) {
+  html {
+    font-size: 110%;
+  }
+}
+@media (width >= 2400px) and (height >= 1150px) {
+  html {
+    font-size: 140%;
+  }
+}
+@media (width >= 3000px) and (height >= 1500px) {
+  html {
+    font-size: 180%;
+  }
 }
 
 /* 히어로 글자는 640 미만 48px, 이상 80px */
@@ -207,8 +242,11 @@
   --color-pen: var(--vn-pen);
   --color-ink: var(--vn-ink);
   --color-way: var(--vn-way);
-  --color-yel: var(--vn-yel);
-  --color-on-yel: var(--vn-on-yel);
+  --color-way-soft: var(--vn-way-soft);
+  --color-way-pressed: var(--vn-way-pressed);
+  --color-on-way: var(--vn-on-way);
+  --color-rail: var(--vn-rail);
+  --color-field: var(--vn-field);
   --color-night: var(--vn-night);
   --color-night-2: var(--vn-night-2);
   --color-night-line: var(--vn-night-line);
@@ -224,11 +262,10 @@
     'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo',
     'Malgun Gothic', sans-serif;
   --font-num: 'Pretendard Variable', Pretendard, ui-sans-serif, sans-serif;
-  --font-cute: Jua, 'Pretendard Variable', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+  --font-mono: 'JetBrains Mono', ui-monospace, Consolas, 'Pretendard Variable', monospace;
 
   --text-*: initial;
-  --text-xs: 0.8125rem;
+  --text-xs: 0.875rem;
   --text-xs--line-height: 1.5;
   --text-sm: 0.9375rem;
   --text-sm--line-height: 1.55;
@@ -238,16 +275,16 @@
   --text-lg--line-height: 1.4;
   --text-xl: 1.75rem;
   --text-xl--line-height: 1.3;
-  --text-xl--font-weight: 700;
+  --text-xl--font-weight: 800;
   --text-xl--letter-spacing: -0.03em;
   --text-2xl: 2.5rem;
   --text-2xl--line-height: 1.25;
-  --text-2xl--font-weight: 600;
-  --text-2xl--letter-spacing: -0.035em;
+  --text-2xl--font-weight: 900;
+  --text-2xl--letter-spacing: -0.045em;
   --text-hero: var(--vn-text-hero);
   --text-hero--line-height: 1.08;
-  --text-hero--font-weight: 600;
-  --text-hero--letter-spacing: -0.04em;
+  --text-hero--font-weight: 900;
+  --text-hero--letter-spacing: -0.05em;
 
   --font-weight-*: initial;
   --font-weight-normal: 400;
@@ -257,14 +294,13 @@
   --font-weight-black: 900;
 
   --radius-*: initial;
-  --radius-sm: 14px;
-  --radius-md: 24px;
+  --radius-sm: 16px;
+  --radius-md: 28px;
   --radius-full: 999px;
 
   --shadow-*: initial;
   --shadow-1: var(--vn-shadow-1);
   --shadow-2: var(--vn-shadow-2);
-  --shadow-sticker: var(--vn-shadow-sticker);
 
   --breakpoint-*: initial;
   --breakpoint-sm: 40rem;
@@ -295,12 +331,14 @@
 
   h1 {
     font-size: 2em;
-    font-weight: 700;
+    font-weight: 900;
+    letter-spacing: -0.045em;
   }
 
   h2 {
     font-size: 1.5em;
-    font-weight: 700;
+    font-weight: 800;
+    letter-spacing: -0.03em;
   }
 
   h3 {
@@ -448,7 +486,23 @@
   }
 }
 
+/* UX-17: 눌러서 연 내용이 위에서 한 번 펼쳐진다 (왜?·정답·근거). 저절로 뜨는 것에는 쓰지 않는다 */
+@keyframes vn-drop {
+  from {
+    clip-path: inset(0 -8px 100% -8px);
+    transform: translateY(-8px);
+  }
+  to {
+    clip-path: inset(-8px -8px -8px -8px);
+    transform: none;
+  }
+}
+
 @layer components {
+  .motion-drop {
+    animation: vn-drop 0.42s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
   .motion-rail-fill {
     transform-origin: left;
     animation: vn-rail-fill 0.2s ease-out both;
@@ -459,13 +513,14 @@
   }
 
   .hl-sweep {
-    background-image: linear-gradient(var(--color-highlight-line), var(--color-highlight-line));
+    background-image: linear-gradient(var(--vn-highlight-line), var(--vn-highlight-line));
     background-repeat: no-repeat;
     background-size: 100% 100%;
     animation: vn-hl-sweep 0.25s ease-out var(--hl-delay, 0s) both;
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .motion-drop,
     .hl-sweep,
     .motion-rail-fill,
     .motion-rail-pop {
@@ -476,6 +531,7 @@
 
   /* FR-1d AC43: 앱 설정 "모션 끄기"(vn.motion)·?motion=off는 <html class="vn-motion-off">로 OS 동작 줄이기처럼 멈춘다
      (useReducedMotion.js의 syncMotionClass, ?motion=off는 라우터 화면에서). CSS 움직임은 끝 상태로 바로 보인다 */
+  :root.vn-motion-off .motion-drop,
   :root.vn-motion-off .hl-sweep,
   :root.vn-motion-off .motion-rail-fill,
   :root.vn-motion-off .motion-rail-pop {

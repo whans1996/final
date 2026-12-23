@@ -111,9 +111,9 @@ async function markAll() {
   }
 }
 
-// NU-1c: 헤더 아이콘 버튼 물음길 .q-ib 모양 (AppHeader·ThemeToggle과 같음)
+// UX-17: 헤더 둥근 단추 (찾기와 같은 모양)
 const iconButton =
-  'relative flex size-11 sm:size-9 shrink-0 items-center justify-center rounded-sm border-[1.5px] border-border-input bg-surface text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary'
+  'relative grid size-11 shrink-0 place-items-center rounded-full bg-field text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
 </script>
 
 <template>
@@ -124,7 +124,7 @@ const iconButton =
         v-if="badge"
         data-testid="notification-badge"
         aria-hidden="true"
-        class="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] leading-none font-bold text-on-solid"
+        class="absolute top-0 right-0 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-danger px-1 text-[10px] leading-none font-bold text-on-solid"
       >
         {{ badge }}
       </span>
@@ -136,7 +136,7 @@ const iconButton =
         :collision-padding="8"
         aria-label="알림 목록"
         data-testid="notification-panel"
-        class="z-50 flex max-h-[min(32rem,80vh)] w-[min(22rem,calc(100vw-1rem))] flex-col rounded-md border border-border bg-surface shadow-2 dark:bg-surface-raised"
+        class="z-50 flex max-h-[min(32rem,80vh)] w-[min(22rem,calc(100vw-1rem))] flex-col rounded-md bg-surface shadow-2 dark:bg-surface-raised"
       >
         <div class="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
           <h2 class="text-sm font-semibold text-text">알림</h2>

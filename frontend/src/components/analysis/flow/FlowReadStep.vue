@@ -1,18 +1,20 @@
 <script setup>
-// UX-8 AC29 흐름 읽기 단계: 단계를 하나씩 보인다. 왼쪽 순서도(UX-7b FlowSequence, 지금 단계 밝힘),
-// 오른쪽 `파일:줄` 코드(근거 줄 강조) + 한 줄 문장 + "왜?" 한 줄. 이전·다음, 마지막 단계에서 "다 읽었어요"(done)를 부모가 PUT …/read로 남긴다.
-// AC34: 근거가 약한 단계(grounded=false)는 "추정" 배지. AC39: 1024 미만(lg 전)에서는 순서도가 위, 코드가 아래로 쌓인다 (640~1024는 두 칸이 좁아 코드가 잘린다).
+// UX-8 AC29 흐름 읽기 단계: 단계를 하나씩 보인다. 위의 길(FlowRail)은 부모가 그린다. UX-17 시안 S-Why: 왼쪽 잉크 코드 상자(`파일:줄`, 근거 줄 강조),
+// 오른쪽 한 줄 문장과 "왜?". "왜?"는 먼저 스스로 떠올려 보게 눌러서 연다(why). 이전·다음, 마지막 단계에서 "다 읽었어요"(done)를 부모가 PUT …/read로 남긴다.
+// AC34: 근거가 약한 단계(grounded=false)는 "추정" 배지. AC39: 1024 미만(lg 전)에서는 설명이 위, 코드가 아래로 쌓인다 (640~1024는 두 칸이 좁아 코드가 잘린다).
 // 지금 단계는 부모가 주소(?step=, 1부터)에 둔다 (index, v-model).
 import { computed, nextTick, ref, watch } from 'vue'
+import { ArrowLeft, ArrowRight } from 'lucide-vue-next'
 import { fetchAnalysisFile } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import InlineCode from '@/components/common/InlineCode.vue'
 import CodeViewer from '@/components/analysis/CodeViewer.vue'
-import FlowSequence from '@/components/replay/FlowSequence.vue'
 import TableNote from '@/components/analysis/TableNote.vue'
-import FlowMiniMap from './FlowMiniMap.vue'
+import FlowBar from './FlowBar.vue'
+import FlowCodePointer from './FlowCodePointer.vue'
 import FactBadge from '@/components/analysis/room/FactBadge.vue'
 import { useHotkeys } from '@/composables/useHotkeys'
 import { fileLinesLabel } from '@/utils/codeLink'
@@ -23,20 +25,15 @@ const props = defineProps({
   /** 로그인한 회원이면 마지막 단계에 "다 읽었어요" */
   canMarkRead: { type: Boolean, default: true },
   marking: { type: Boolean, default: false },
+  /** "왜?"를 연 단계 순서 */
+  opened: { type: Set, default: () => new Set() },
 })
 const index = defineModel('index', { type: Number, default: 0 })
-const emit = defineEmits(['done', 'select-file'])
+const emit = defineEmits(['done', 'select-file', 'why'])
 
 const step = computed(() => props.steps[index.value] ?? null)
 const isLast = computed(() => index.value >= props.steps.length - 1)
-// AS-1 AC4: 엔티티 단계(table)는 순서도와 작은 지도에서 데이터 줄에 둔다
-const sequenceSteps = computed(() =>
-  props.steps.map((s) => ({
-    layer: s.table ? 'mapper' : s.layer,
-    no: s.order,
-    title: s.symbol ?? baseName(s.path),
-  })),
-)
+const whyOpen = computed(() => props.opened.has(step.value?.order))
 
 function baseName(path) {
   const parts = String(path ?? '').split(/[\\/]/)
@@ -89,7 +86,7 @@ const where = computed(() => {
   if (!s) return ''
   return s.startLine != null
     ? fileLinesLabel(s.path, s.startLine, s.endLine ?? s.startLine)
-    : s.path
+    : baseName(s.path)
 })
 
 function go(i) {
@@ -104,42 +101,80 @@ useHotkeys(
 </script>
 
 <template>
-  <div class="flex min-w-0 flex-col gap-4" data-section="flow-read">
+  <div class="flex min-w-0 flex-1 flex-col" data-section="flow-read">
     <p v-if="steps.length === 0" class="m-0 text-text-muted" data-message="no-steps">
       이 흐름의 단계를 아직 만들지 못했어요.
     </p>
     <template v-else>
-      <div class="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <!-- FR-1d AC52: 순서도 위에 작은 지도를 겹쳐 지금 단계의 층을 짚는다 (1024 미만은 코드 위 가로 네 칸) -->
-        <div class="flex min-w-0 flex-col gap-3">
-          <FlowMiniMap :steps="sequenceSteps" :index="index" />
-          <FlowSequence :steps="sequenceSteps" :index="index" trace class="min-w-0" @go="go" />
-        </div>
-        <article v-if="step" class="flex min-w-0 flex-col gap-3" :data-read-step="step.order">
-          <p class="m-0 flex flex-wrap items-center gap-2 text-sm text-text-muted">
-            <span class="font-num font-bold text-text">{{ step.order }} / {{ steps.length }}</span>
-            단계
+      <article
+        v-if="step"
+        class="grid min-w-0 flex-1 gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-8"
+        :data-read-step="step.order"
+      >
+        <!-- 넓은 화면은 코드가 왼쪽, 좁으면 무슨 일인지(문장) 먼저 읽고 코드를 본다 -->
+        <div class="flex min-w-0 flex-col gap-4 lg:order-2 lg:pt-2" aria-live="polite">
+          <div v-if="step.sentence" class="flex flex-col items-start gap-2.5">
+            <h3
+              class="m-0 text-xl leading-snug font-bold tracking-tight break-keep wrap-anywhere lg:text-2xl lg:leading-snug"
+              data-field="sentence"
+            >
+              <InlineCode :text="step.sentence" />
+              <!-- 단계 문장은 AI가 쓴 설명이다 (grounded는 문장 속 이름이 코드에 있는지만 본다, PR #592 Codex) -->
+              <FactBadge kind="ai" class="ms-1 align-middle font-normal tracking-normal" />
+            </h3>
             <BaseBadge v-if="step.grounded === false" tone="neutral" data-badge="guess"
               >추정</BaseBadge
             >
-          </p>
-          <p
-            v-if="step.sentence"
-            class="m-0 text-lg font-semibold wrap-anywhere"
-            data-field="sentence"
+          </div>
+          <BaseBadge
+            v-else-if="step.grounded === false"
+            tone="neutral"
+            class="self-start"
+            data-badge="guess"
+            >추정</BaseBadge
           >
-            {{ step.sentence }}
-            <!-- 단계 문장은 AI가 쓴 설명이다 (grounded는 문장 속 이름이 코드에 있는지만 본다, PR #592 Codex) -->
-            <FactBadge kind="ai" class="ms-2 align-middle font-normal" />
-          </p>
-          <p v-if="step.why" class="m-0 text-sm wrap-anywhere" data-field="why">
-            <span class="font-semibold">왜?</span> {{ step.why }}
-            <FactBadge kind="ai" class="ms-2 align-middle" />
-          </p>
-          <p class="m-0 flex flex-wrap items-center gap-2" data-field="step-where">
+          <template v-if="step.why">
+            <button
+              v-if="!whyOpen"
+              type="button"
+              class="min-h-12 cursor-pointer self-start rounded-full bg-primary px-6 text-base font-bold text-on-solid hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              aria-expanded="false"
+              data-action="open-why"
+              @click="emit('why', step.order)"
+            >
+              왜?
+            </button>
+            <div v-else class="relative motion-drop ps-9" data-field="why">
+              <!-- 왜?의 파란 갈림길 (장식) -->
+              <span
+                class="absolute top-2.5 bottom-0 left-2 w-1.5 rounded-full bg-primary"
+                aria-hidden="true"
+              />
+              <span
+                class="absolute top-0.5 left-0 size-5.5 rounded-full border-[5px] border-primary bg-surface"
+                aria-hidden="true"
+              />
+              <p class="m-0 text-base leading-relaxed break-keep wrap-anywhere lg:text-lg">
+                <span class="font-bold text-primary">왜?</span> <InlineCode :text="step.why" />
+                <FactBadge kind="ai" class="ms-1 align-middle" />
+              </p>
+            </div>
+          </template>
+          <TableNote v-if="step.table" :table="step.table" />
+        </div>
+
+        <div
+          class="relative flex min-w-0 flex-col overflow-hidden rounded-md bg-night text-night-text lg:order-1 lg:h-[clamp(17rem,calc(100dvh-25.5rem),46rem)]"
+        >
+          <!-- 지금 역에서 내려온 길이 근거 줄에서 끝난다 (장식) -->
+          <FlowCodePointer :viewer="viewer" :highlight="highlight" />
+          <p
+            class="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 px-4 pt-3 pb-1 lg:ps-14"
+            data-field="step-where"
+          >
             <button
               type="button"
-              class="font-mono text-xs wrap-anywhere text-primary underline-offset-4 hover:underline"
+              class="min-h-8 cursor-pointer rounded-sm font-mono text-sm wrap-anywhere text-night-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-night-text"
               :title="step.path"
               data-action="step-file"
               @click="
@@ -153,11 +188,14 @@ useHotkeys(
               {{ where }}
             </button>
             <!-- 파일·줄 위치와 아래 코드는 내 코드 그대로다 -->
-            <FactBadge kind="code" class="align-middle" />
+            <FactBadge kind="code" class="ms-auto align-middle" on-night />
           </p>
-          <TableNote v-if="step.table" :table="step.table" />
-          <p v-if="fileError" class="m-0 text-sm text-danger" role="alert">{{ fileError }}</p>
-          <p v-else-if="content == null" class="m-0 text-sm text-text-muted">코드를 불러오는 중…</p>
+          <p v-if="fileError" class="m-0 px-4 py-6 text-sm lg:ps-14" role="alert">
+            {{ fileError }}
+          </p>
+          <p v-else-if="content == null" class="m-0 px-4 py-6 text-sm text-night-muted lg:ps-14">
+            코드를 불러오는 중…
+          </p>
           <CodeViewer
             v-else
             ref="viewer"
@@ -167,15 +205,29 @@ useHotkeys(
             :highlight="highlight"
             :focus-on-highlight="false"
             :scroll-ready="false"
-            boxed
             trace
+            fill
+            class="max-lg:max-h-[55dvh] lg:ms-12"
             data-role="step-code"
           />
-        </article>
-      </div>
-      <div class="flex flex-wrap items-center gap-4">
+        </div>
+      </article>
+      <FlowBar>
+        <template #back>
+          <slot name="back" />
+          <button
+            v-if="index > 0"
+            type="button"
+            class="grid size-12 cursor-pointer place-items-center rounded-full bg-surface text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            aria-label="이전 단계"
+            data-action="read-prev"
+            @click="go(index - 1)"
+          >
+            <ArrowLeft class="size-5" aria-hidden="true" />
+          </button>
+        </template>
         <BaseButton v-if="!isLast" data-action="read-next" @click="go(index + 1)">
-          다음 단계
+          다음 단계 <ArrowRight class="size-5" aria-hidden="true" />
         </BaseButton>
         <BaseButton
           v-else-if="canMarkRead"
@@ -184,18 +236,9 @@ useHotkeys(
           loading-label="남기는 중…"
           @click="emit('done')"
         >
-          다 읽었어요
+          다 읽었어요 <ArrowRight class="size-5" aria-hidden="true" />
         </BaseButton>
-        <button
-          v-if="index > 0"
-          type="button"
-          class="text-sm text-text-muted underline"
-          data-action="read-prev"
-          @click="go(index - 1)"
-        >
-          이전
-        </button>
-      </div>
+      </FlowBar>
     </template>
   </div>
 </template>

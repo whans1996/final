@@ -19,7 +19,7 @@ import java.util.regex.PatternSyntaxException;
  * 고르고, 남은 최상위 후보의 파일이 하나면 그 파일이다.
  *
  * <p>FE 와일드카드가 API의 리터럴·정규식 세그먼트와 맞서야만 맞는 후보가 있거나 메서드를 모르면, 실제 요청이 어느 후보로 갈지 모르므로 후보가 모두 한 파일일 때만 그
- * 파일이다 (5.3절 5).
+ * 파일이다 (5.3절 5). 후보가 하나뿐이고 FE 와일드카드가 정규식 변수와 맞서면 그 API로 본다 (UX-17): 그 요청을 받을 수 있는 API가 그것뿐이다.
  *
  * <p>API 경로는 분석마다 한 번 나누고 정규식을 컴파일한다 (요청마다 다시 하지 않는다, 5.3절 3).
  */
@@ -138,7 +138,7 @@ public final class ApiPathMatcher {
                 continue;
             }
             boolean[] undecided = {false};
-            if (matches(c.pattern(), c.fixed(), request.path(), false, budget, undecided)) {
+            if (matches(c.pattern(), c.fixed(), request.path(), Facing.ANY, budget, undecided)) {
                 // 와일드카드가 변수·이중 별표와만 맞서도 맞으면 그 값이 무엇이든 이 후보와 맞는다
                 boolean certain =
                         !wildcards
@@ -146,10 +146,19 @@ public final class ApiPathMatcher {
                                         c.pattern(),
                                         c.fixed(),
                                         request.path(),
-                                        true,
+                                        Facing.SURE,
                                         budget,
                                         undecided);
-                candidates.add(Candidate.of(c.api(), c.pattern(), certain, undecided[0]));
+                boolean dynamic =
+                        certain
+                                || matches(
+                                        c.pattern(),
+                                        c.fixed(),
+                                        request.path(),
+                                        Facing.VARIABLE,
+                                        budget,
+                                        undecided);
+                candidates.add(Candidate.of(c.api(), c.pattern(), certain, dynamic, undecided[0]));
             }
         }
         if (candidates.isEmpty()) {
@@ -172,8 +181,12 @@ public final class ApiPathMatcher {
         }
         if (request.method() == null || candidates.stream().anyMatch(c -> !c.certain())) {
             List<Long> files = candidates.stream().map(Candidate::fileId).distinct().toList();
-            return Resolved.of(
-                    files.size() == 1 ? ApiMatch.matched(files.get(0)) : ApiMatch.AMBIGUOUS);
+            if (files.size() != 1) {
+                return Resolved.of(ApiMatch.AMBIGUOUS);
+            }
+            return new Resolved(
+                    ApiMatch.matched(files.get(0)),
+                    request.method() == null ? null : onlyDynamic(candidates));
         }
         Candidate best = candidates.stream().min(MOST_SPECIFIC).orElseThrow();
         List<Candidate> top =
@@ -190,6 +203,16 @@ public final class ApiPathMatcher {
         // 가장 구체적인 후보가 API 하나일 때만 그 API가 받는다고 확정한다 (W-1 AC3)
         return new Resolved(
                 ApiMatch.matched(files.get(0)), top.size() == 1 ? top.get(0).api() : null);
+    }
+
+    /**
+     * 받을 수 있는 API가 하나뿐이고 FE 와일드카드가 모두 경로 변수와 맞서면 그 API. 리터럴 API와도 맞으면 어느 쪽이 받는지 모르므로 null (W-1
+     * AC3).
+     */
+    private static ApiEndpoint onlyDynamic(List<Candidate> candidates) {
+        return candidates.size() == 1 && candidates.getFirst().dynamic()
+                ? candidates.getFirst().api()
+                : null;
     }
 
     /**
@@ -237,14 +260,14 @@ public final class ApiPathMatcher {
 
     /**
      * 패턴 세그먼트 i 이후가 경로 세그먼트 j 이후와 맞는지를 뒤에서부터 채운다 (O(패턴 × 경로) 시간, 행 두 개만 둬 O(경로) 메모리). 고정 세그먼트 수로
-     * 길이가 맞을 수 없으면 표를 채우지 않는다. strict면 FE 와일드카드는 정규식 없는 변수·이중 별표와만 맞는다. 정규식을 끝까지 보지 못한 세그먼트는 맞는 것으로
-     * 채우고 undecided[0]을 켠다.
+     * 길이가 맞을 수 없으면 표를 채우지 않는다. FE 와일드카드가 맞을 수 있는 세그먼트는 {@link Facing}이 정한다. 정규식을 끝까지 보지 못한 세그먼트는 맞는
+     * 것으로 채우고 undecided[0]을 켠다.
      */
     private static boolean matches(
             List<ApiSegment> pattern,
             int fixed,
             List<PathSegment> path,
-            boolean strict,
+            Facing facing,
             WorkBudget budget,
             boolean[] undecided) {
         int p = pattern.size();
@@ -263,7 +286,7 @@ public final class ApiPathMatcher {
                     cur[j] = next[j] || (j < n && cur[j + 1]);
                 } else {
                     cur[j] =
-                            j < n && next[j + 1] && segment.accepts(path.get(j), strict, undecided);
+                            j < n && next[j + 1] && segment.accepts(path.get(j), facing, undecided);
                 }
             }
             boolean[] swap = next;
@@ -274,6 +297,16 @@ public final class ApiPathMatcher {
     }
 
     private static final Pattern NEVER = Pattern.compile("(?!)");
+
+    /** FE 와일드카드가 맞을 수 있는 API 세그먼트. */
+    private enum Facing {
+        /** 리터럴까지 모두 (그 값일 수도 있다) */
+        ANY,
+        /** 어떤 값이어도 맞는 것만: 정규식 없는 변수·이중 별표 */
+        SURE,
+        /** 경로 변수(정규식 포함)·이중 별표만 */
+        VARIABLE
+    }
 
     private enum Type {
         LITERAL,
@@ -380,12 +413,16 @@ public final class ApiPathMatcher {
         }
 
         /**
-         * strict면 FE 와일드카드는 어떤 값이어도 맞는 세그먼트(정규식 없는 변수·이중 별표)와만 맞는다. 입력이 너무 길거나 읽기 예산을 넘어 정규식을 끝까지
-         * 보지 못하면 맞는 것으로 보고 undecided[0]을 켠다 (확정하지 않는다).
+         * FE 와일드카드는 {@link Facing}이 허락한 세그먼트와만 맞는다. 입력이 너무 길거나 읽기 예산을 넘어 정규식을 끝까지 보지 못하면 맞는 것으로 보고
+         * undecided[0]을 켠다 (확정하지 않는다).
          */
-        boolean accepts(PathSegment fe, boolean strict, boolean[] undecided) {
+        boolean accepts(PathSegment fe, Facing facing, boolean[] undecided) {
             if (fe.wildcard()) {
-                return !strict || type == Type.MULTI || (type == Type.VARIABLE && regex == null);
+                return switch (facing) {
+                    case ANY -> true;
+                    case SURE -> type == Type.MULTI || (type == Type.VARIABLE && regex == null);
+                    case VARIABLE -> type != Type.LITERAL;
+                };
             }
             return switch (type) {
                 case LITERAL -> literal.equals(fe.literal());
@@ -445,6 +482,7 @@ public final class ApiPathMatcher {
     /**
      * @param variables 변수 무게의 합
      * @param certain FE 와일드카드가 어떤 값이어도 이 후보와 맞는다
+     * @param dynamic FE 와일드카드가 모두 경로 변수와 맞선다 (리터럴과 맞서지 않는다)
      * @param undecided 정규식을 끝까지 보지 못해 맞는지 모른다
      */
     private record Candidate(
@@ -453,6 +491,7 @@ public final class ApiPathMatcher {
             int variables,
             boolean multi,
             boolean certain,
+            boolean dynamic,
             boolean undecided) {
 
         long fileId() {
@@ -460,7 +499,11 @@ public final class ApiPathMatcher {
         }
 
         static Candidate of(
-                ApiEndpoint api, List<ApiSegment> pattern, boolean certain, boolean undecided) {
+                ApiEndpoint api,
+                List<ApiSegment> pattern,
+                boolean certain,
+                boolean dynamic,
+                boolean undecided) {
             int literals = 0;
             int variables = 0;
             boolean multi = false;
@@ -471,7 +514,7 @@ public final class ApiPathMatcher {
                     case MULTI -> multi = true;
                 }
             }
-            return new Candidate(api, literals, variables, multi, certain, undecided);
+            return new Candidate(api, literals, variables, multi, certain, dynamic, undecided);
         }
     }
 }

@@ -108,7 +108,7 @@ function audioExtension(type) {
  * @param {number} questionId
  * @param {Blob} audio webm·ogg·mp4·m4a, 10MB·3분 이하
  * @param {number|null} durationSeconds 브라우저가 잰 녹음 길이(초)
- * @returns {Promise<{ text: string, durationSeconds: number|null }>}
+ * @returns {Promise<{ text: string, durationSeconds: number|null, sample: boolean }>} sample이면 연습용 서버의 예시 글
  */
 export function transcribeAnswer(questionId, audio, durationSeconds = null) {
   const data = new FormData()

@@ -68,13 +68,16 @@ const GONE_TEXT = '이 대화가 지워졌어요. 새 대화로 시작해 주세
 
 const usage = useAiUsageStore()
 const draft = ref('')
-// UC-5 P2: 보내지 않은 질문이 있으면 다른 화면으로 갈 때 묻는다 (분석 상세 안 탭 이동은 D4로 남으므로 묻지 않는다)
+// UC-5 P2: 보내지 않은 질문이 있으면 다른 화면으로 갈 때 묻는다 (분석 상세 안 탭 이동은 D4로 남으므로 묻지 않는다).
+// 같은 분석의 방(한눈에·지도·배우기·말하기)은 한 부모 화면의 자식 route라 서랍과 쓰던 질문이 남는다
+const sameAnalysisScreen = (to, from) =>
+  to.matched[0] === from.matched[0] && to.params.id === from.params.id
 const {
   open: leaveOpen,
   stay: leaveStay,
   leave: leaveGo,
   dialog: leaveDialog,
-} = useLeaveGuard(() => draft.value.trim().length > 0)
+} = useLeaveGuard(() => draft.value.trim().length > 0, { keeps: sameAnalysisScreen })
 const presetKey = ref(null)
 const sending = ref(false)
 const pendingQuestion = ref('')
@@ -573,7 +576,7 @@ onMounted(() => {
           >
             <p
               v-if="item.room === 'LEARN' && item.context?.quizQuestionId != null"
-              class="m-0 self-start rounded-full border-[1.5px] border-ink bg-peach px-3 font-cute text-xs text-text"
+              class="m-0 self-start rounded-full bg-peach px-3 font-bold text-xs text-text"
               data-badge="hint-mode"
             >
               힌트 모드 — 정답 대신 되물어요
@@ -614,16 +617,13 @@ onMounted(() => {
         <div v-if="roomLabel" class="flex flex-col gap-1" data-context>
           <p class="m-0 flex flex-wrap items-center gap-2 text-sm">
             <span class="text-text-muted">맥락:</span>
-            <span
-              class="rounded-full border-[1.5px] border-ink bg-bg px-3 text-sm text-text"
-              data-room
-            >
+            <span class="rounded-full bg-bg px-3 text-sm text-text" data-room>
               {{ roomLabel }}
             </span>
             <span
               v-for="chip in contextChips"
               :key="chip.key"
-              class="flex items-center gap-1 rounded-full border-[1.5px] border-ink bg-bg px-3 text-sm text-text"
+              class="flex items-center gap-1 rounded-full bg-bg px-3 text-sm text-text"
               :class="{ 'font-mono': chip.mono }"
               :data-context-chip="chip.key"
             >

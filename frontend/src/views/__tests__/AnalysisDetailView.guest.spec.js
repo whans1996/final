@@ -33,6 +33,7 @@ function detail(partial) {
     status: 'DONE',
     progress: 100,
     isPublic: true,
+    maxFlows: 6,
     errorCode: null,
     errorMessage: null,
     createdAt: '2026-11-24T14:20:00+09:00',

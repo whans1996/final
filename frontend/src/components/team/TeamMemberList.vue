@@ -20,24 +20,35 @@ const emit = defineEmits(['remove', 'transfer'])
     <li
       v-for="member in members"
       :key="member.userId"
-      class="flex flex-wrap items-center justify-between gap-2 border-b border-border py-3"
+      class="flex flex-wrap items-center gap-x-3 gap-y-2 border-t-2 border-border py-3 first:border-t-0"
       :data-team-member="member.userId"
     >
-      <div class="flex min-w-0 flex-wrap items-center gap-2">
-        <RouterLink :to="`/users/${member.userId}`" class="font-semibold text-text wrap-anywhere">
-          {{ member.nickname }}
-        </RouterLink>
+      <span
+        class="grid size-11 shrink-0 place-items-center rounded-full bg-primary-soft font-bold text-primary"
+        aria-hidden="true"
+        >{{ member.nickname.slice(0, 1) }}</span
+      >
+      <div class="min-w-0 flex-[1_1_8rem]">
+        <RouterLink
+          :to="`/users/${member.userId}`"
+          class="font-bold text-text no-underline wrap-anywhere hover:underline"
+          >{{ member.nickname }}</RouterLink
+        >
+        <span class="block text-sm text-text-muted"
+          ><span data-role="joined">{{ formatDate(member.joinedAt) }}</span> 가입</span
+        >
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
         <BaseBadge v-if="member.role === 'OWNER'" tone="primary" data-role="owner">팀장</BaseBadge>
         <BaseBadge v-if="levelLabel(member.level)" data-role="level">
           {{ levelLabel(member.level) }}
         </BaseBadge>
       </div>
-      <div class="flex min-w-0 flex-wrap items-center gap-2">
-        <span class="text-sm text-text-muted" data-role="joined">{{
-          formatDate(member.joinedAt)
-        }}</span>
+      <div
+        v-if="canManage && member.role !== 'OWNER'"
+        class="flex w-full flex-wrap items-center gap-2 ps-14 min-[1240px]:w-auto min-[1240px]:ps-0"
+      >
         <BaseButton
-          v-if="canManage && member.role !== 'OWNER'"
           variant="secondary"
           size="sm"
           data-action="transfer-owner"
@@ -47,7 +58,6 @@ const emit = defineEmits(['remove', 'transfer'])
           팀장 넘기기
         </BaseButton>
         <BaseButton
-          v-if="canManage && member.role !== 'OWNER'"
           variant="danger-outline"
           size="sm"
           data-action="remove-member"

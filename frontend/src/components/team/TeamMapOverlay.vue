@@ -56,7 +56,7 @@ const closeLink = computed(() => {
 
 <template>
   <section
-    class="flex flex-col gap-3 rounded-md border border-border bg-surface-2 px-4 py-3"
+    class="flex flex-col gap-3 rounded-md bg-surface-2 px-4 py-3"
     data-component="team-map-overlay"
     aria-labelledby="team-map-overlay-title"
   >

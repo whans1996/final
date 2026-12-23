@@ -204,7 +204,7 @@ describe('FeedView 시간 줄 (NU-1h AC-H1)', () => {
   it('NU1h AC-H1 제목·리드 한 줄과 시간 줄 위의 활동 카드(보드 선택자)를 보인다', async () => {
     feedApi.fetchFeed.mockResolvedValue(page([activity(3), activity(1, 'REVIEW')]))
     const { wrapper } = await open()
-    expect(wrapper.find('h1').text()).toBe('소식')
+    expect(wrapper.find('h1').text()).toBe('함께 배우는 사람들')
     expect(wrapper.text()).toContain('내가 팔로우한 사람들이 무엇을 배우고 있는지 보여요.')
     expect(wrapper.find('[data-role="timeline"]').exists()).toBe(true)
     const first = wrapper.find('[data-activity="3"]')
@@ -283,7 +283,7 @@ describe('FeedView 탭 (NU-3 AC11)', () => {
     await flushPromises()
 
     expect(selected(wrapper)).toBe('사람 찾기')
-    expect(wrapper.get('[role="tabpanel"] h2').text()).toBe('함께하는 사람')
+    expect(wrapper.get('[role="tabpanel"] h2').text()).toBe('사람 찾기')
     expect(wrapper.findAll('h1')).toHaveLength(1)
     expect(usersApi.fetchRecommendations).toHaveBeenCalledTimes(1)
     expect(feedApi.fetchFeed).not.toHaveBeenCalled()
@@ -364,4 +364,31 @@ describe('FeedView 탭 (NU-3 AC11)', () => {
       expect(selected(wrapper)).toBe('사람 찾기')
     },
   )
+
+  // UX-17 시안 Feed: 넓은 화면은 소식과 사람 찾기를 나란히 보인다
+  it('넓은 화면이면 탭 없이 소식·사람 찾기를 함께 보이고, 팔로우를 바꾸면 소식을 다시 부른다', async () => {
+    mockMatchMedia({ '(min-width: 1024px)': true })
+    feedApi.fetchFeed.mockResolvedValue(page([]))
+    usersApi.fetchRecommendations.mockResolvedValue({
+      items: [{ id: 9, nickname: '뷰린이', level: 'BEGINNER', followerCount: 0, following: false }],
+    })
+    followsApi.follow.mockResolvedValue({ following: true, followerCount: 1, followingCount: 0 })
+    const { wrapper } = await open()
+
+    expect(tabs(wrapper)).toHaveLength(0)
+    expect(
+      wrapper
+        .get('[data-layout="wide"]')
+        .findAll('h2')
+        .map((h) => h.text()),
+    ).toEqual(expect.arrayContaining(['팔로우 중 소식', '사람 찾기']))
+    // 옆에 사람 찾기가 보이므로 그리로 가는 버튼은 없다
+    expect(wrapper.find('[data-action="find-people"]').exists()).toBe(false)
+    expect(feedApi.fetchFeed).toHaveBeenCalledTimes(1)
+
+    await wrapper.get('[data-person-id="9"] [data-action="toggle-follow"]').trigger('click')
+    await flushPromises()
+    expect(feedApi.fetchFeed).toHaveBeenCalledTimes(2)
+    restoreBrowserMocks()
+  })
 })

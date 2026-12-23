@@ -179,6 +179,12 @@ class SampleApiTest extends IntegrationTestBase {
                         + " 'CODE_BLANK', 'int x = ____;')",
                 quizId);
 
+        // 샘플 퀴즈가 주지 않는 흐름 문항은 문항 수에도 넣지 않는다
+        jdbc.update(
+                "INSERT INTO quiz_questions (quiz_id, question, choices, answer_index, type,"
+                        + " origin) VALUES (?, '흐름 질문', '[\"맞다\", \"아니다\"]', 0, 'OX', 'FLOW')",
+                quizId);
+
         mockMvc.perform(get("/api/samples"))
                 .andExpect(status().isOk())
                 .andExpect(

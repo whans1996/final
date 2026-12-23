@@ -13,7 +13,6 @@ import { errorCode, errorDetails, errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
-import BaseCard from '@/components/common/BaseCard.vue'
 import { askConfirm } from '@/composables/useConfirmDialog'
 
 const props = defineProps({
@@ -110,15 +109,18 @@ defineExpose({ load })
 </script>
 
 <template>
-  <section class="flex flex-col gap-3" data-section="team-projects">
-    <h2 class="text-lg" data-role="project-count">
+  <section
+    class="flex min-w-0 flex-col gap-3 rounded-md bg-surface p-5 sm:p-7"
+    data-section="team-projects"
+  >
+    <h2 class="m-0 text-lg font-bold" data-role="project-count">
       팀 프로젝트 {{ projects.length }}/{{ MAX_TEAM_PROJECTS }}
     </h2>
 
     <AsyncState :loading="loading" :error="loadError" @retry="load">
       <p
         v-if="projects.length === 0"
-        class="rounded-md border border-dashed border-border px-4 py-5 text-center text-sm text-text-muted"
+        class="m-0 rounded-[22px] bg-field px-5 py-4 text-text-muted"
         data-role="empty"
       >
         {{
@@ -128,40 +130,44 @@ defineExpose({ load })
         }}
       </p>
 
-      <ul v-else class="m-0 flex list-none flex-col gap-2 ps-0">
-        <li v-for="p in projects" :key="p.id" :data-project="p.id">
-          <BaseCard>
-            <div class="flex flex-wrap items-center gap-3">
-              <FolderGit2 class="size-5 shrink-0 text-primary" aria-hidden="true" />
-              <div class="flex min-w-0 flex-1 flex-col gap-0.5">
-                <strong class="wrap-anywhere">{{ p.name }}</strong>
-                <span class="text-sm text-text-muted wrap-anywhere">{{ p.sourceUrl }}</span>
-                <span class="text-sm text-text-muted" data-role="analyzed">
-                  {{ p.analyzedMemberCount }}/{{ p.memberCount }}명 분석
-                </span>
-              </div>
-              <div class="flex flex-wrap gap-2">
-                <BaseButton
-                  size="sm"
-                  :to="{ name: 'team-project', params: { id: teamId, projectId: p.id } }"
-                  data-action="open-project"
-                >
-                  열기
-                </BaseButton>
-                <BaseButton
-                  v-if="isOwner"
-                  size="sm"
-                  variant="secondary"
-                  data-action="delete-project"
-                  :loading="deletingId === p.id"
-                  :disabled="deletingId !== null"
-                  @click="onDelete(p)"
-                >
-                  삭제
-                </BaseButton>
-              </div>
+      <ul v-else class="m-0 flex list-none flex-col ps-0">
+        <li
+          v-for="p in projects"
+          :key="p.id"
+          class="border-t-2 border-border py-3 first:border-t-0"
+          :data-project="p.id"
+        >
+          <div class="flex flex-wrap items-center gap-3">
+            <FolderGit2 class="size-5 shrink-0 text-primary" aria-hidden="true" />
+            <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+              <strong class="wrap-anywhere">{{ p.name }}</strong>
+              <span class="text-sm text-text-muted wrap-anywhere">{{ p.sourceUrl }}</span>
+              <span class="text-sm text-text-muted" data-role="analyzed">
+                {{ p.analyzedMemberCount }}/{{ p.memberCount }}명 분석
+              </span>
             </div>
-          </BaseCard>
+            <div class="flex flex-wrap gap-2">
+              <BaseButton
+                size="sm"
+                variant="secondary"
+                :to="{ name: 'team-project', params: { id: teamId, projectId: p.id } }"
+                data-action="open-project"
+              >
+                열기
+              </BaseButton>
+              <BaseButton
+                v-if="isOwner"
+                size="sm"
+                variant="secondary"
+                data-action="delete-project"
+                :loading="deletingId === p.id"
+                :disabled="deletingId !== null"
+                @click="onDelete(p)"
+              >
+                삭제
+              </BaseButton>
+            </div>
+          </div>
         </li>
       </ul>
     </AsyncState>
@@ -186,13 +192,14 @@ defineExpose({ load })
           placeholder="https://github.com/owner/repo"
           maxlength="500"
           autocomplete="off"
-          class="h-10 min-w-0 flex-1 rounded-sm border border-border bg-surface px-3 text-text aria-[invalid=true]:border-danger focus-visible:outline-2 focus-visible:outline-primary"
+          class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 min-w-0 flex-1 text-text aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-danger focus-visible:outline-2 focus-visible:outline-primary"
           :disabled="full"
           :aria-invalid="createError ? 'true' : undefined"
           :aria-describedby="createError ? 'team-project-url-error' : undefined"
         />
         <BaseButton
           type="submit"
+          variant="secondary"
           data-action="create-project"
           :disabled="!canCreate"
           :loading="creating"

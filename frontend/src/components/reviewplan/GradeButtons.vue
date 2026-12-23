@@ -65,9 +65,9 @@ if (props.hotkeys) {
       v-for="g in grades"
       :key="g.value"
       type="button"
-      class="flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-sm bg-surface px-2 py-1.5 hover:border-primary disabled:opacity-50"
+      class="flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-sm bg-surface px-2 py-1.5 transition-colors hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50"
       :class="
-        shownSuggested === g.value ? 'border-2 border-primary' : 'border-[1.5px] border-border'
+        shownSuggested === g.value ? 'border-3 border-primary' : 'border-3 border-transparent'
       "
       :disabled="disabled"
       :data-grade="g.value"

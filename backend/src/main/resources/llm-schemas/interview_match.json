@@ -8,22 +8,23 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["claim", "verdict", "fileId", "startLine", "endLine", "reason"],
+        "required": ["claim", "reason", "verdict", "fileId", "startLine", "endLine"],
         "properties": {
           "claim": { "type": "integer" },
+          "reason": { "type": "string" },
           "verdict": { "type": "string", "enum": ["SUPPORTED", "NOT_FOUND", "CONTRADICTED"] },
           "fileId": { "type": ["integer", "null"] },
           "startLine": { "type": ["integer", "null"] },
-          "endLine": { "type": ["integer", "null"] },
-          "reason": { "type": "string" }
+          "endLine": { "type": ["integer", "null"] }
         }
       }
     },
     "why": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["score", "tip"],
+      "required": ["reasonQuote", "score", "tip"],
       "properties": {
+        "reasonQuote": { "type": ["string", "null"] },
         "score": { "type": "integer" },
         "tip": { "type": "string" }
       }
@@ -31,8 +32,10 @@
     "tradeoff": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["score", "tip"],
+      "required": ["otherWay", "whyNot", "score", "tip"],
       "properties": {
+        "otherWay": { "type": ["string", "null"] },
+        "whyNot": { "type": ["string", "null"] },
         "score": { "type": "integer" },
         "tip": { "type": "string" }
       }

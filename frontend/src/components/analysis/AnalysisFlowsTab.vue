@@ -1,11 +1,11 @@
 <script setup>
-// SC-07 "실행 흐름" 탭 (F-07 AC14~AC16). 개요 apis에서 남은 개수(3 − FAILED가 아닌 흐름)까지 골라 요청하고,
+// SC-07 "실행 흐름" 탭 (F-07 AC14~AC16). 개요 apis에서 남은 개수(maxFlows − FAILED가 아닌 흐름)까지 골라 요청하고,
 // PENDING이 있으면 3초마다 목록을 다시 불러 모두 끝나면 멈춘다 (탭을 떠나면 unmount로 멈춤).
 // readonly(남의 공개 분석, F-19 AC14)면 API 선택·만들기·다시 만들기를 숨기고 흐름 카드만 보여 준다.
 // 내 분석이면 AI 사용량을 불러와 AI를 잠시 멈췄을 때 FAILED 다시 만들기를 끄고, 접수가 503 LLM_001이면 다시 불러온다 (WP-2b #383).
 // 다른 수준을 보고 있으면 DONE 흐름의 요약·단계 제목·설명을 그 수준 글로 바꾼다 (WP-6 AC13). 단계 개수·순서·파일은 원래와 같다 (AC4).
 // 웹 바깥 층(W-1 AC11)의 고정 글도 지금 보이는 수준으로 고른다 (수준 정보가 없으면 주니어).
-// WP-5 AC23·AC24: API마다 정상·실패 경로를 따로 고르고(같은 API의 두 시나리오는 다른 흐름), 상한은 FAILED 제외 6개.
+// WP-5 AC23·AC24: API마다 정상·실패 경로를 따로 고르고(같은 API의 두 시나리오는 다른 흐름), 상한(FAILED 제외)은 서버 설정값 maxFlows다.
 // AX-1 AC24: 맨 위 "모든 요청 경로" 접힘을 열면 찾은 API 전부의 코드 경로(RouteList)를 불러오고, 항목의 "자세한 흐름 만들기"는
 // 그 API의 정상 경로 흐름을 만든다 (이미 있으면 그 흐름을 고른다).
 import { RouterLink } from 'vue-router'
@@ -29,7 +29,6 @@ import { useAiUsageStore } from '@/stores/aiUsage'
 import AiRemainingNote from '@/components/usage/AiRemainingNote.vue'
 
 const POLL_INTERVAL_MS = 3000
-const MAX_FLOWS = 6
 // 요청 한 번에 보낼 수 있는 (API, 시나리오) 수 (BE CreateFlowsRequest @Size(max = 3), PR③ Codex)
 const MAX_PER_REQUEST = 3
 const STATUS_LABELS = { PENDING: '생성 중', DONE: '완료', FAILED: '실패' }
@@ -38,6 +37,8 @@ const STATUS_TONES = { PENDING: 'neutral', DONE: 'success', FAILED: 'danger' }
 const props = defineProps({
   analysisId: { type: Number, required: true },
   apis: { type: Array, required: true },
+  /** 분석당 FAILED가 아닌 흐름 상한. 분석 상세 응답의 maxFlows (서버 설정값, 강사 리뷰 22) */
+  maxFlows: { type: Number, required: true },
   readonly: { type: Boolean, default: false },
   // WP-5 AC26 주소의 흐름(?flow=)과 재생 단계(?step=). 그 흐름의 시나리오를 보이고 step이 있으면 재생을 연다
   flowId: { type: Number, default: null },
@@ -78,7 +79,7 @@ const key = (api, scenario) => flowKey({ ...api, scenario })
 
 const flowByKey = computed(() => new Map((flows.value ?? []).map((f) => [flowKey(f), f])))
 const remaining = computed(
-  () => MAX_FLOWS - (flows.value ?? []).filter((f) => f.status !== 'FAILED').length,
+  () => props.maxFlows - (flows.value ?? []).filter((f) => f.status !== 'FAILED').length,
 )
 const hasPending = (list) => list.some((f) => f.status === 'PENDING')
 
@@ -180,26 +181,27 @@ function hasNewDone(before, after) {
 }
 
 async function poll(isCurrent) {
-  try {
-    const result = await fetchAnalysisFlows(props.analysisId)
-    if (!isCurrent()) return false
-    const before = flows.value
-    flows.value = result
-    loadError.value = ''
-    // 흐름이 새로 DONE이 되면 새 문단에 고치기·신고가 붙게 원래 수준 설명을 다시 읽는다 (WP-6 PR② Codex)
-    if (before && hasNewDone(before, result)) {
-      levelStore.refreshOriginal(props.analysisId)
-      emit('flows-done')
-    }
-    if (!props.readonly && hasNewFailed(before ?? [], result)) aiUsage.refresh()
-    return hasPending(result)
-  } catch (error) {
-    if (isCurrent()) loadError.value = errorMessage(error)
-    return false
+  const result = await fetchAnalysisFlows(props.analysisId)
+  if (!isCurrent()) return false
+  const before = flows.value
+  flows.value = result
+  loadError.value = ''
+  // 흐름이 새로 DONE이 되면 새 문단에 고치기·신고가 붙게 원래 수준 설명을 다시 읽는다 (WP-6 PR② Codex)
+  if (before && hasNewDone(before, result)) {
+    levelStore.refreshOriginal(props.analysisId)
+    emit('flows-done')
   }
+  if (!props.readonly && hasNewFailed(before ?? [], result)) aiUsage.refresh()
+  return hasPending(result)
 }
 
-const polling = usePolling(poll, { interval: POLL_INTERVAL_MS })
+const polling = usePolling(poll, {
+  interval: POLL_INTERVAL_MS,
+  // 몇 번까지 다시 볼지는 usePolling이 정한다. 보일 것이 아직 없으면 첫 실패부터, 있으면 멈췄을 때만 알린다 (강사 리뷰 14)
+  onError: (error, { stopped }) => {
+    if (stopped || flows.value === null) loadError.value = errorMessage(error)
+  },
+})
 
 onMounted(() => {
   polling.start()
@@ -277,7 +279,7 @@ function makeFlow({ method, path }) {
     return
   }
   if (remaining.value <= 0) {
-    requestError.value = `실행 흐름은 분석 하나에 ${MAX_FLOWS}개까지 만들 수 있어요.`
+    requestError.value = `실행 흐름은 분석 하나에 ${props.maxFlows}개까지 만들 수 있어요.`
     return
   }
   submit([{ method, path, scenario: 'NORMAL' }])
@@ -336,11 +338,11 @@ async function confirmDelete() {
     </div>
 
     <details
-      class="rounded-sm border border-border bg-surface-2 px-3 py-2"
+      class="rounded-md bg-surface px-5 py-4"
       data-section="all-routes"
       @toggle="onRoutesToggle"
     >
-      <summary class="cursor-pointer text-base font-semibold">모든 요청 경로</summary>
+      <summary class="cursor-pointer py-2 text-base font-semibold">모든 요청 경로</summary>
       <p class="mt-1 mb-3 text-sm text-text-muted">
         찾은 API마다 화면 호출 → 컨트롤러 → 서비스 → 매퍼까지 코드로 이은 길이에요. 줄 번호를 누르면
         그 코드로 가요.
@@ -367,7 +369,7 @@ async function confirmDelete() {
         </p>
         <template v-else>
           <p v-if="remaining <= 0" class="text-text-muted" data-message="limit">
-            실행 흐름은 분석 하나에 {{ MAX_FLOWS }}개까지 만들 수 있어요.
+            실행 흐름은 분석 하나에 {{ maxFlows }}개까지 만들 수 있어요.
           </p>
           <p v-else class="text-text-muted">
             요청이 들어와 응답이 나갈 때까지의 흐름을 설명해요. 실행 흐름을 {{ remaining }}개 더
@@ -400,7 +402,7 @@ async function confirmDelete() {
                 v-for="api in recommended"
                 :key="apiKey(api)"
                 type="button"
-                class="rounded-sm border border-border px-2 py-1 font-mono text-xs hover:bg-surface-raised"
+                class="min-h-11 rounded-full bg-field px-4 font-mono text-xs hover:bg-primary-soft aria-pressed:bg-ink aria-pressed:text-bg"
                 :aria-pressed="selected.includes(key(api, 'NORMAL')) ? 'true' : 'false'"
                 :data-recommended="apiKey(api)"
                 @click="pickRecommended(api)"
@@ -414,7 +416,7 @@ async function confirmDelete() {
             <input
               v-model="apiQuery"
               type="search"
-              class="rounded-sm border border-border-input bg-surface px-2 py-1.5"
+              class="rounded-full border border-border-input bg-field px-3.5 py-1.5"
               placeholder="예: login, studies, POST"
               data-role="api-search"
             />

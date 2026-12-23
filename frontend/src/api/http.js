@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { useAuthStore } from '@/stores/auth'
+import { isTransientRefreshError, useAuthStore } from '@/stores/auth'
 import { SHARE_TOKEN_HEADER, shareTokenFor } from '@/api/shareToken'
 
 /**
@@ -77,8 +77,8 @@ http.interceptors.response.use(
         config.headers.Authorization = `Bearer ${token}`
         return http(config)
       } catch (refreshError) {
-        // UC-1 S3: 재발급이 요청 한도(429)에 걸렸으면 로그아웃하지 않고 그 오류를 그대로 돌려준다
-        if (refreshError?.response?.status === 429) return Promise.reject(refreshError)
+        // 로그인이 끝났는지 모르는 실패(429·5xx·연결 끊김)면 로그아웃하지 않고 그 오류를 그대로 돌려준다 (UC-1 S3, 강사 리뷰 8)
+        if (isTransientRefreshError(refreshError)) return Promise.reject(refreshError)
         // GET이면 토큰 없이 한 번 더, 아니면 아래에서 로그인 화면으로 보낸다
         if ((config.method ?? 'get').toLowerCase() === 'get') {
           auth.clear()

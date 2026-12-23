@@ -428,6 +428,22 @@ class TeamChallengeApiTest extends TeamTestSupport {
     }
 
     @Test
+    void 자체점검_일부_문항만_푼_풀이는_팀_목표_달성을_바꾸지_않는다() throws Exception {
+        Progress p = progress();
+        // 전체 3/5(미달성) 뒤 한 문항만 다시 맞혀도 달성이 아니고, 4/5(달성) 뒤 흐름 확인을 다 틀려도 달성이다
+        long mine = attempt(p.analysis(), p.u(), LocalDateTime.of(2026, 11, 21, 13, 0), 1, 1);
+        long theirs = attempt(p.analysis(), p.v(), LocalDateTime.of(2026, 11, 21, 13, 0), 0, 3);
+        jdbc.update("UPDATE quiz_attempts SET partial = TRUE WHERE id IN (?, ?)", mine, theirs);
+
+        perform(get(CHALLENGES, p.team()), p.w())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].members[0].attempt.total").value(5))
+                .andExpect(jsonPath("$[0].members[0].achieved").value(false))
+                .andExpect(jsonPath("$[0].members[1].attempt.total").value(5))
+                .andExpect(jsonPath("$[0].members[1].achieved").value(true));
+    }
+
+    @Test
     void AC5_종료일_23시59분59초_풀이는_세고_다음_날_00시_풀이는_세지_않는다() throws Exception {
         Progress p = progress();
         attempt(p.analysis(), p.u(), LocalDateTime.of(2026, 11, 24, 23, 59, 59), 5, 5);

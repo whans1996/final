@@ -54,10 +54,39 @@ watch(text, (now) => emit('shown-text', now ?? ''), { immediate: true })
 // 용어로 먼저 나누고, 용어가 아닌 조각 안에서 코드 이름을 찾는다 (이름은 문단에서 처음 한 번만)
 const pieces = computed(() => {
   const seen = new Set()
-  return splitGlossary(text.value ?? '').flatMap((piece) =>
-    piece.entry ? [piece] : splitSymbols(piece.text, props.symbols, seen),
-  )
+  // 목록 줄의 "- "는 글머리표로 보인다 (저장된 글은 그대로)
+  const shown = (text.value ?? '').replace(/^[-*] /gm, '• ')
+  // `이름`은 백틱을 떼고 코드 글씨로 보인다. 용어·코드 이름 찾기는 백틱을 뗀 글에서 한다
+  const codes = []
+  let plain = ''
+  shown.split(/`([^`\n]+)`/).forEach((part, i) => {
+    if (i % 2) codes.push([plain.length, plain.length + part.length])
+    plain += part
+  })
+  let at = 0
+  return splitGlossary(plain)
+    .flatMap((piece) => (piece.entry ? [piece] : splitSymbols(piece.text, props.symbols, seen)))
+    .flatMap((piece) => {
+      const start = at
+      at += piece.text.length
+      return piece.entry || piece.symbol ? [piece] : splitCode(piece.text, start, codes)
+    })
 })
+/** 글 조각을 코드 글씨 자리(codes: [시작, 끝])에서 나눈다 */
+function splitCode(text, start, codes) {
+  const parts = []
+  let last = 0
+  for (const [from, to] of codes) {
+    const a = Math.max(0, from - start)
+    const b = Math.min(text.length, to - start)
+    if (a >= b) continue
+    if (a > last) parts.push({ text: text.slice(last, a) })
+    parts.push({ text: text.slice(a, b), code: true })
+    last = b
+  }
+  if (last < text.length) parts.push({ text: text.slice(last) })
+  return parts
+}
 
 const editing = ref(false)
 const draft = ref('')
@@ -209,6 +238,7 @@ async function chooseReason(reason) {
           @click="emit('goto-line', piece.line)"
         >
           {{ piece.text }}</button
+        ><code v-else-if="piece.code" class="font-mono text-[0.92em]">{{ piece.text }}</code
         ><template v-else>{{ piece.text }}</template></template
       >
     </p>

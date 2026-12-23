@@ -1,28 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { mount, RouterLinkStub } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import ResultHeaderBar from '@/components/analysis/ResultHeaderBar.vue'
 
 function mountBar(props = {}, slot = '<p data-test="inside">수준 3칸</p>') {
   return mount(ResultHeaderBar, {
     props: { status: 'DONE', levelLabel: '주니어', ...props },
     slots: { default: slot },
-    global: { stubs: { RouterLink: RouterLinkStub } },
   })
 }
 
 describe('ResultHeaderBar (AX-1 AC40·AC43)', () => {
-  it('AC40 한 줄 바에 상태 배지·분석 완료·수준 ▾·다음 할 일이 보인다', () => {
-    const wrapper = mountBar({
-      nextAction: { to: '/analyses/1/quiz', label: '확인 퀴즈 풀기 →', kind: 'quiz' },
-    })
+  it('AC40 한 줄 바에 상태 배지·분석 완료·수준 ▾이 보인다 (다음 할 일은 헤더가 맡는다, UX-17)', () => {
+    const wrapper = mountBar()
 
     expect(wrapper.find('[data-status="badge"]').exists()).toBe(true)
     expect(wrapper.find('[data-message="done"]').text()).toBe('분석 완료')
     expect(wrapper.find('[data-action="toggle-result-details"]').text()).toContain('주니어')
-    const next = wrapper.findComponent(RouterLinkStub)
-    expect(next.props('to')).toBe('/analyses/1/quiz')
-    expect(next.text()).toBe('다음: 확인 퀴즈 풀기 →')
-    expect(next.attributes('data-next')).toBe('quiz')
   })
 
   it('UX-2 "분석 완료"는 바에 한 번만 보인다 (배지와 글자가 겹치지 않음)', () => {
@@ -48,8 +41,9 @@ describe('ResultHeaderBar (AX-1 AC40·AC43)', () => {
     expect(wrapper.emitted('update:open')[0]).toEqual([true])
   })
 
-  it('AC43 다음 할 일이 없으면 링크를 그리지 않는다', () => {
-    const wrapper = mountBar({ nextAction: null })
-    expect(wrapper.find('[data-next-link]').exists()).toBe(false)
+  it('UX-17 bar를 끄면(단원 화면) 상태·수준을 그리지 않고 제목과 도구만 남는다', () => {
+    const wrapper = mountBar({ bar: false })
+    expect(wrapper.find('[data-status="badge"]').exists()).toBe(false)
+    expect(wrapper.find('[data-action="toggle-result-details"]').exists()).toBe(false)
   })
 })

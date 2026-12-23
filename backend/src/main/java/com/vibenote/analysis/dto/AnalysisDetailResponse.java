@@ -199,7 +199,12 @@ public record AnalysisDetailResponse(
                                 "같은 프로젝트에 이 분석보다 먼저 끝낸 내 분석이 있어 \"바뀐 부분\"에서 비교할 수 있는지 (WP-11"
                                         + " AC17). 수준·버전 번호와 관계없다. 주인이 아니면 false",
                         example = "true")
-                boolean canCompare) {
+                boolean canCompare,
+        @Schema(
+                        requiredMode = Schema.RequiredMode.REQUIRED,
+                        description = "분석당 FAILED가 아닌 실행 흐름 상한 (analysis.flow.max-per-analysis)",
+                        example = "6")
+                int maxFlows) {
 
     /** 지원 밖 파일 수와 확장자별 개수 (WP-4 AC19). */
     @Schema(description = "지원 밖 파일")
@@ -231,6 +236,7 @@ public record AnalysisDetailResponse(
      * @param maxConceptReruns 분석당 개념 다시 뽑기 상한 ({@code analysis.concept.max-reruns})
      * @param stackDepths 스택별 읽은 깊이 (AS-1 AC1)
      * @param deployConfigs 실행·배포 구성 (AS-1 AC5). 주인이 아니면 빈 목록
+     * @param maxFlows 분석당 실행 흐름 상한 ({@code analysis.flow.max-per-analysis})
      */
     public static AnalysisDetailResponse from(
             AnalysisDetail a,
@@ -238,7 +244,8 @@ public record AnalysisDetailResponse(
             int maxRegenerations,
             int maxConceptReruns,
             List<StackDepth> stackDepths,
-            List<DeployConfig> deployConfigs) {
+            List<DeployConfig> deployConfigs,
+            int maxFlows) {
         boolean mine = viewerId != null && viewerId.equals(a.getUserId());
         return new AnalysisDetailResponse(
                 a.getId(),
@@ -301,7 +308,8 @@ public record AnalysisDetailResponse(
                 a.getConceptStatus(),
                 Math.max(0, maxConceptReruns - a.getConceptReruns()),
                 // 이전 분석은 주인의 것(비공개일 수 있다)이라 주인에게만 알린다
-                mine && a.isHasEarlierAnalyses());
+                mine && a.isHasEarlierAnalyses(),
+                maxFlows);
     }
 
     private static String emptyToNull(String value) {

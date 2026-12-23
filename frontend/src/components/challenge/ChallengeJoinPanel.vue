@@ -60,6 +60,9 @@ function join() {
   run(joinChallenge)
 }
 
+// 주황 판 위라 주 버튼은 잉크로 둔다
+const INK = 'min-h-14! px-7! text-lg! bg-night! text-night-text! hover:bg-night-2!'
+
 function askCancel() {
   error.value = ''
   confirming.value = true
@@ -72,9 +75,7 @@ async function confirmCancel() {
 </script>
 
 <template>
-  <div
-    class="flex flex-col items-stretch gap-3 rounded-md border border-border bg-surface px-6 py-5 shadow-1"
-  >
+  <div class="flex flex-col items-stretch gap-3">
     <template v-if="participation">
       <ChallengeProgressPath
         :progress="participation.progress"
@@ -84,20 +85,20 @@ async function confirmCancel() {
       <!-- BaseBadge는 작은 글자라 달성 완료 표시는 본문 크기 토큰 클래스로 둔다 -->
       <span
         v-if="participation.completedAt"
-        class="inline-flex items-center gap-1 self-start rounded-full border border-success px-3 py-1 font-bold text-success"
+        class="inline-flex min-h-11 items-center gap-1 self-start rounded-full bg-success-soft px-5 font-bold text-success"
         data-badge="completed"
       >
         달성 완료 · {{ monthDay(participation.completedAt) }}
       </span>
-      <p v-else-if="ended" class="text-text-muted">종료된 챌린지예요.</p>
-      <div class="mt-2 flex flex-wrap items-center gap-3">
-        <BaseButton v-if="action" :to="action.to" data-action="go-goal">
+      <p v-else-if="ended" class="m-0 font-semibold">종료된 챌린지예요.</p>
+      <div class="flex flex-wrap items-center gap-2">
+        <BaseButton v-if="action" :class="INK" :to="action.to" data-action="go-goal">
           {{ action.label }}
         </BaseButton>
         <BaseButton
           v-if="!participation.completedAt && !ended"
           variant="ghost"
-          class="text-danger!"
+          class="text-on-way! hover:bg-on-way/10!"
           data-action="cancel"
           :disabled="busy"
           @click="askCancel"
@@ -106,10 +107,25 @@ async function confirmCancel() {
         </BaseButton>
       </div>
     </template>
-    <p v-else-if="ended" class="text-text-muted">종료된 챌린지예요.</p>
-    <BaseButton v-else data-action="join" :disabled="busy" @click="join">참여하기</BaseButton>
+    <p v-else-if="ended" class="m-0 font-semibold">종료된 챌린지예요.</p>
+    <BaseButton
+      v-else
+      class="self-start max-sm:w-full"
+      :class="INK"
+      data-action="join"
+      :disabled="busy"
+      @click="join"
+      >참여하기</BaseButton
+    >
 
-    <p v-if="error" class="text-danger" role="alert" data-testid="join-error">{{ error }}</p>
+    <p
+      v-if="error"
+      class="m-0 self-start rounded-full bg-surface px-5 py-2 text-danger"
+      role="alert"
+      data-testid="join-error"
+    >
+      {{ error }}
+    </p>
 
     <ConfirmDialog
       v-model:open="confirming"

@@ -3,10 +3,21 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { ROOT } from '../lib/common.mjs';
 
 const read = (path) => readFileSync(join(ROOT, path), 'utf8');
@@ -420,11 +431,12 @@ const NOT_PASSED_TO_BACKEND = {
   OPENAI_ROUTE_MODEL: '단계 모델은 코드 기본값으로 고정한다 (AX-1 spec 6절, 평가와 같게)',
   OPENAI_CONCEPT_EXPAND_MODEL: '단계 모델은 코드 기본값으로 고정한다 (AX-1 spec 6절, 평가와 같게)',
   OPENAI_FLOW_UNIT_MODEL: '단계 모델은 코드 기본값으로 고정한다 (UX-8 spec 6절, 평가와 같게)',
+  OPENAI_INTERVIEW_FEEDBACK_MODEL: '단계 모델은 코드 기본값으로 고정한다 (UX-17, 평가와 같게)',
+  OPENAI_INTERVIEW_MATCH_MODEL: '단계 모델은 코드 기본값으로 고정한다 (UX-17, 평가와 같게)',
   GEMINI_MODEL: '배포 공급자는 gms다. Gemini는 K2 임베딩만 쓴다',
   GEMINI_EMBEDDING_MODEL: '임베딩 모델은 코드 기본값으로 고정한다',
   OLLAMA_BASE_URL: '배포 VM(4GB)에는 Ollama를 넣지 않는다 (#391)',
   OLLAMA_MODEL: '배포 VM(4GB)에는 Ollama를 넣지 않는다 (#391)',
-  SIGNUP_INVITE_REQUIRED: '배포는 초대 코드 가입만 연다 (결정 ㉞). .env로 끌 수 없게 기본값 true를 쓴다',
 };
 
 /** 설정 파일들의 `${KEY` 환경변수 이름. */
@@ -555,6 +567,17 @@ case "$args" in
 esac
 `;
 
+/** backup.sh가 만드는 덤프의 모양 (mysqldump --databases: USE 줄이 있고, 끝까지 성공하면 마지막 줄이 Dump completed) */
+const DUMP_SQL = [
+  '-- MySQL dump 10.13  Distrib 8.4.3, for Linux (x86_64)',
+  'CREATE DATABASE /*!32312 IF NOT EXISTS*/ `vibenote` /*!40100 DEFAULT CHARACTER SET utf8mb4 */;',
+  'USE `vibenote`;',
+  // 잘랐을 때 중간에서 끊기게 잘 눌리지 않는 내용을 넣는다
+  ...Array.from({ length: 50 }, (_, i) => `INSERT INTO t VALUES ('${createHash('sha256').update(String(i)).digest('hex')}');`),
+  '-- Dump completed on 2026-12-23  4:30:00',
+  '',
+].join('\n');
+
 /** 모두 준비된 발표 서버 (⚠️ 0). 비밀 값에는 SECRET을 넣어 출력에 새는지 본다 */
 const READY = {
   STUB_TAG: 'deploy-1218',
@@ -583,9 +606,9 @@ const READY = {
 
 /**
  * 가짜 docker를 PATH 앞에 두고 preflight.sh를 돌린다 (Git Bash·CI ubuntu).
- * backupAgeHours가 null이면 백업 파일이 없다. 돌려주는 sql은 mysql로 보낸 SQL 전부다
+ * backupAgeHours가 null이면 백업 파일이 없다. backup은 백업 파일 내용. 돌려주는 sql은 mysql로 보낸 SQL 전부다
  */
-function runPreflight(env, { backupAgeHours = 1 } = {}) {
+function runPreflight(env, { backupAgeHours = 1, backup = gzipSync(DUMP_SQL) } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'preflight-'));
   try {
     const stubDir = join(dir, 'bin');
@@ -595,7 +618,7 @@ function runPreflight(env, { backupAgeHours = 1 } = {}) {
     writeFileSync(join(stubDir, 'docker'), DOCKER_STUB, { mode: 0o755 });
     if (backupAgeHours !== null) {
       const file = join(backups, 'db-20261218-043000.sql.gz');
-      writeFileSync(file, '');
+      writeFileSync(file, backup);
       const at = new Date(Date.now() - backupAgeHours * 3600_000);
       utimesSync(file, at, at);
     }
@@ -728,6 +751,18 @@ test('O1b AC2 백업·시연 계정이 없어도 멈추지 않고 ⚠️, openai
   assert.match(r.lines.at(-1), /⚠️ \d+개/);
 });
 
+test('강사 리뷰 3 preflight는 크기 0·잘린 백업을 통과시키지 않는다', () => {
+  const full = gzipSync(DUMP_SQL);
+  for (const [name, backup] of [
+    ['크기 0', ''],
+    ['잘린 gz', full.subarray(0, full.length / 2)],
+  ]) {
+    const r = runPreflight(READY, { backup });
+    assert.equal(r.status, 1, `${name}: ${r.stdout}`);
+    assert.match(warnings(r).join('\n'), /최근 백업 db-[\d-]+\.sql\.gz가 비었거나 손상됐다/, name);
+  }
+});
+
 test('O1b AC2 DEMO_EMAIL에 따옴표 등 이메일이 아닌 값이 오면 SQL에 넣지 않고 ⚠️', () => {
   const r = runPreflight({ ...READY, DEMO_EMAIL: "x' OR '1'='1" });
   assert.equal(r.status, 1);
@@ -799,4 +834,174 @@ test('O1b AC3 README 9절 .env 표의 키는 모두 compose backend environment�
   }
   const missing = keys.filter((key) => !passed.has(key));
   assert.deepEqual(missing, [], `compose backend environment에 없는 키: ${missing.join(', ')}`);
+});
+
+// ── 강사 코드 리뷰 3·11 (백업·복구) ──
+
+/**
+ * 가짜 docker: 받은 인자를 STUB_LOG에 한 줄씩 남긴다. mysqldump·tar -cf는 백업 내용을 내보내고, 나머지 exec는 표준입력을 끝까지 읽는다.
+ * mysql로 들어온 SQL은 STUB_SQL에 남긴다
+ */
+const BACKUP_DOCKER_STUB = `#!/usr/bin/env bash
+args="$*"
+printf '%s\\n' "$args" >> "$STUB_LOG"
+case "$args" in
+  *mysqldump*) cat "$STUB_DUMP" ;;
+  *"tar -C /data -cf - uploads"*) printf 'tar' ;;
+  *"DROP DATABASE"*) ;;
+  *"exec -T mysql "*) cat >> "$STUB_SQL" ;;
+  *"exec -T backend tar "*) cat > /dev/null ;;
+  *" stop backend" | *" start backend") ;;
+  *) echo "stub docker: 모르는 명령 $args" >&2; exit 9 ;;
+esac
+`;
+
+/**
+ * 임시 폴더에 deploy/<script>를 복사하고 가짜 docker를 PATH 앞에 둔 채 임시 폴더에서 돌린다 (실제 docker·DB·백업은 건드리지 않는다.
+ * DOCKER_HOST도 없는 주소라 가짜가 빠져도 실제 docker에 닿지 않는다). files는 임시 폴더에 둘 파일, check는 지우기 전에 볼 것
+ */
+function runBackupScript(script, args, { files = {}, input = 'y\n', check = () => {} } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'backup-script-'));
+  try {
+    const stubDir = join(dir, 'bin');
+    mkdirSync(stubDir);
+    mkdirSync(join(dir, 'deploy'));
+    copyFileSync(join(ROOT, 'deploy', script), join(dir, 'deploy', script));
+    writeFileSync(join(stubDir, 'docker'), BACKUP_DOCKER_STUB, { mode: 0o755 });
+    for (const [name, content] of Object.entries(files)) writeFileSync(join(dir, name), content);
+    const paths = { STUB_LOG: 'docker.log', STUB_SQL: 'restored.sql', STUB_DUMP: 'dump.sql' };
+    for (const name of Object.values(paths)) writeFileSync(join(dir, name), name === 'dump.sql' ? DUMP_SQL : '');
+    const stubEnv = Object.fromEntries(Object.entries(paths).map(([key, name]) => [key, join(dir, name).replaceAll('\\', '/')]));
+    const r = spawnSync(
+      'bash',
+      [
+        '-c',
+        'PATH="$(cygpath -u "$STUB_DIR" 2>/dev/null || printf %s "$STUB_DIR"):$PATH"; exec bash "$0" "$@"',
+        `deploy/${script}`,
+        ...args.map((arg) => arg.replace('<dir>', dir.replaceAll('\\', '/'))),
+      ],
+      {
+        cwd: dir,
+        encoding: 'utf8',
+        input,
+        env: { ...process.env, ...stubEnv, HOME: dir, STUB_DIR: stubDir, DOCKER_HOST: 'tcp://127.0.0.1:1' },
+      },
+    );
+    check(dir);
+    return { ...r, docker: readFileSync(join(dir, 'docker.log'), 'utf8'), sql: readFileSync(join(dir, 'restored.sql'), 'utf8') };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+const DB_GZ = gzipSync(DUMP_SQL);
+
+/** uploads 폴더 하나가 든 tar.gz (ustar 머리 512바이트 + 끝을 알리는 빈 블록 2개). */
+function uploadsTarGz() {
+  const header = Buffer.alloc(512);
+  header.write('uploads/', 0);
+  header.write('0000755\0', 100);
+  header.write('0000000\0', 108);
+  header.write('0000000\0', 116);
+  header.write('00000000000\0', 124);
+  header.write('00000000000\0', 136);
+  header.write('        ', 148);
+  header.write('5', 156);
+  header.write('ustar\x0000', 257);
+  const sum = header.reduce((a, b) => a + b, 0);
+  header.write(`${sum.toString(8).padStart(6, '0')}\0 `, 148);
+  return gzipSync(Buffer.concat([header, Buffer.alloc(1024)]));
+}
+
+test('강사 리뷰 3 restore.sh는 백업을 끝까지 확인하지 못하면 docker를 한 번도 부르지 않는다 (DROP·backend 정지 없음)', () => {
+  const uploads = uploadsTarGz();
+  for (const [name, files, args] of [
+    ['빈 파일', { 'db.sql.gz': '' }, ['db.sql.gz']],
+    ['잘린 gz', { 'db.sql.gz': DB_GZ.subarray(0, DB_GZ.length / 2) }, ['db.sql.gz']],
+    ['완료 문구 없는 덤프', { 'db.sql.gz': gzipSync(DUMP_SQL.replace(/-- Dump completed.*\n/, '')) }, ['db.sql.gz']],
+    ['vibenote DB를 고르지 않는 덤프', { 'db.sql.gz': gzipSync(DUMP_SQL.replace('USE `vibenote`;', '')) }, ['db.sql.gz']],
+    ['DB 자리에 uploads', { 'uploads.tar.gz': uploads }, ['uploads.tar.gz']],
+    ['두 파일 순서를 바꿈', { 'db.sql.gz': DB_GZ, 'uploads.tar.gz': uploads }, ['uploads.tar.gz', 'db.sql.gz']],
+    ['uploads 자리에 DB 백업', { 'db.sql.gz': DB_GZ }, ['db.sql.gz', 'db.sql.gz']],
+    ['잘린 uploads', { 'db.sql.gz': DB_GZ, 'uploads.tar.gz': uploads.subarray(0, 40) }, ['db.sql.gz', 'uploads.tar.gz']],
+    ['uploads 파일 없음', { 'db.sql.gz': DB_GZ }, ['db.sql.gz', 'none.tar.gz']],
+    ['DB 파일 없음', {}, ['none.sql.gz']],
+    ['인자 없음', {}, []],
+  ]) {
+    // 절대 경로로 넘겨 경로 해석(리뷰 11)과 따로 본다
+    const r = runBackupScript('restore.sh', args.map((arg) => `<dir>/${arg}`), { files });
+    assert.equal(r.docker, '', `${name}: docker를 불렀다`);
+    assert.equal(r.status, 2, `${name}: ${r.stdout}${r.stderr}`);
+    assert.notEqual(r.stderr, '', `${name}: 이유를 알려야 한다`);
+  }
+});
+
+test('강사 리뷰 3·11 restore.sh는 정상 백업을 실행한 폴더 기준 상대 경로로도 받아 업로드 → 정지 → DROP → 복구 → 시작 순서로 한다', () => {
+  const files = { 'db.sql.gz': DB_GZ, 'uploads.tar.gz': uploadsTarGz() };
+  for (const args of [['db.sql.gz', './uploads.tar.gz'], ['<dir>/db.sql.gz', '<dir>/uploads.tar.gz']]) {
+    const r = runBackupScript('restore.sh', args, { files });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    const order = ['tar -C /data -xf -', 'stop backend', 'DROP DATABASE IF EXISTS vibenote', 'mysql -uroot\n', 'start backend'].map((s) =>
+      r.docker.indexOf(s),
+    );
+    assert.ok(order.every((at, i) => at >= 0 && (i === 0 || at > order[i - 1])), `순서 ${order}:\n${r.docker}`);
+    assert.equal(r.sql, DUMP_SQL, '덤프 전체가 mysql로 간다');
+  }
+});
+
+test('강사 리뷰 3 restore.sh는 확인 질문에 y가 아니면 아무것도 하지 않는다', () => {
+  const r = runBackupScript('restore.sh', ['db.sql.gz'], { files: { 'db.sql.gz': DB_GZ }, input: 'n\n' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /취소했습니다/);
+  assert.equal(r.docker, '');
+});
+
+test('강사 리뷰 11 backup.sh의 상대 경로는 실행한 폴더 기준이고, 만든 백업은 restore.sh 검사를 통과할 모양이다', () => {
+  const list = (dir) => (existsSync(dir) ? readdirSync(dir).sort() : null);
+  for (const arg of ['./backups', '<dir>/backups']) {
+    let made;
+    let inDeploy;
+    let dump;
+    const r = runBackupScript('backup.sh', [arg], {
+      check: (dir) => {
+        made = list(join(dir, 'backups'));
+        inDeploy = list(join(dir, 'deploy'));
+        const db = made?.find((name) => name.startsWith('db-'));
+        if (db) dump = gunzipSync(readFileSync(join(dir, 'backups', db))).toString('utf8');
+      },
+    });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.deepEqual(inDeploy, ['backup.sh'], 'deploy/ 안에 백업 폴더를 만들지 않는다');
+    assert.equal(made?.length, 2, `backups에 ${made}`);
+    assert.match(made[0], /^db-\d{8}-\d{6}\.sql\.gz$/);
+    assert.match(made[1], /^uploads-\d{8}-\d{6}\.tar\.gz$/);
+    assert.equal(dump, DUMP_SQL);
+  }
+  // restore.sh·preflight.sh는 덤프 끝의 완료 문구(주석)를 본다: 주석을 빼는 옵션을 쓰면 모든 백업이 거절된다
+  assert.doesNotMatch(read('deploy/backup.sh'), /--(skip-comments|compact|comments=0)/);
+});
+
+test('강사 리뷰 11 저장소 안에 만든 백업은 커밋 후보가 되지 않는다 (회원 이메일·비밀번호 해시가 들어 있다)', () => {
+  for (const path of ['backups/db-20261223-043000.sql.gz', 'deploy/backups/uploads-20261223-043000.tar.gz', 'db-20261223-043000.sql.gz.part']) {
+    const r = spawnSync('git', ['check-ignore', '-q', path], { cwd: ROOT });
+    assert.equal(r.status, 0, `${path}가 .gitignore에 없다`);
+  }
+});
+
+// ── 강사 코드 리뷰 19 (실행기 스레드 수) ──
+
+test('강사 리뷰 19 실행기 스레드 수는 모두 환경변수로 받고 yml·compose·.env.example의 기본값이 같다', () => {
+  const block = read('backend/src/main/resources/application.yml').split(/^ {2}executors:\s*$/m)[1].split(/^ {0,2}\S/m)[0];
+  const rows = [...block.matchAll(/^ {4}([a-z][a-z-]*): \{ threads: (.+?), queue: \d+ \}\s*$/gm)];
+  assert.equal(rows.length, [...block.matchAll(/^ {4}[a-z][a-z-]*:/gm)].length, '읽지 못한 실행기 줄이 있다');
+  assert.ok(rows.length >= 6);
+  const compose = services(read('deploy/compose.yml')).backend;
+  const example = read('deploy/.env.example').split(/\r?\n/);
+  for (const [, name, threads] of rows) {
+    const key = `JOBS_EXECUTORS_${name.toUpperCase().replaceAll('-', '_')}_THREADS`;
+    const value = threads.match(new RegExp(`^"\\$\\{${key}:(\\d+)\\}"$`))?.[1];
+    assert.ok(value, `${name} 스레드 수를 "\${${key}:기본값}"으로 적는다 (지금 ${threads})`);
+    assert.ok(compose.includes(`${key}: \${${key}:-${value}}`), `compose backend에 ${key} 기본값 ${value}이 없다`);
+    assert.ok(example.includes(`${key}=${value}`), `.env.example에 ${key}=${value}가 없다`);
+  }
 });

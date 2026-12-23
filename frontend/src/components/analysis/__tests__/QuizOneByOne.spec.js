@@ -88,7 +88,24 @@ describe('QuizOneByOne (UX-7 AC59·AC60)', () => {
       { questionId: 22, selectedIndex: 1, confident: false },
       { questionId: 23, selectedIndex: 2, confident: false },
     ])
-    expect(Object.keys(sessionStorage).filter((k) => k.startsWith('vibenote.quizOne.'))).toEqual([])
+    expect(Object.keys(sessionStorage).filter((k) => k.startsWith('vibenote.quiz.'))).toEqual([])
+  })
+
+  it('리뷰16 "한 번에 보기"(QuizView)에서 고른 답을 이어 받고, 같은 키에 저장한다', async () => {
+    sessionStorage.setItem(
+      'vibenote.quiz.0.3',
+      JSON.stringify({ answers: { 21: 2 }, confident: { 21: true } }),
+    )
+    mountOne()
+    expect(wrapper.get('[data-message="one-progress"]').text()).toContain('1 / 3')
+    expect(wrapper.find('[data-question] input[value="2"]').element.checked).toBe(true)
+    await next()
+    await pick(1)
+    expect(JSON.parse(sessionStorage.getItem('vibenote.quiz.0.3')).answers).toEqual({
+      21: 2,
+      22: 1,
+    })
+    expect(sessionStorage).toHaveLength(1)
   })
 
   it('UX-7 AC59 한 번에 한 문항만 보이고, 답을 골라야 다음으로 간다', async () => {

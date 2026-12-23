@@ -3,10 +3,12 @@
 // 흐름 상세의 질문은 id·글만 주므로, 분석 면접 질문(GET /analyses/{id}/interview)을 받아 같은 id의 질문(핵심 포인트·지난 답 포함)을 그린다.
 // 면접 질문이 아직 없으면(면접 질문을 만들기 전) 흐름 상세의 질문 글만 보이고 면접 화면으로 보낸다. "모든 면접 질문 보기"는 /projects/:id/interview.
 import { computed, ref, watch } from 'vue'
-import { RouterLink } from 'vue-router'
 import { fetchInterview } from '@/api/interviews'
 import { errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
+import InlineCode from '@/components/common/InlineCode.vue'
+import BaseButton from '@/components/common/BaseButton.vue'
+import FlowBar from './FlowBar.vue'
 import InterviewQuestionCard from '@/components/interview/InterviewQuestionCard.vue'
 
 const props = defineProps({
@@ -70,60 +72,75 @@ function onAnswersChange(questionId, state) {
 </script>
 
 <template>
-  <div class="flex min-w-0 flex-col gap-4" data-section="flow-interview">
-    <p v-if="questions.length === 0" class="m-0 text-text-muted" data-message="no-interview">
-      이 흐름의 면접 질문이 아직 없어요.
-    </p>
-    <template v-else>
-      <p class="m-0 text-sm text-text-muted">
-        방금 따라간 흐름을 면접관에게 설명하듯 답해 보세요. 답을 내면 AI가 피드백을 줘요.
+  <div class="flex min-w-0 flex-1 flex-col" data-section="flow-interview">
+    <div class="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-4 pb-4">
+      <p v-if="questions.length === 0" class="m-0 text-text-muted" data-message="no-interview">
+        이 흐름의 면접 질문이 아직 없어요.
       </p>
-      <p v-if="loading" class="m-0 text-sm text-text-muted">불러오는 중…</p>
-      <p v-else-if="error" class="m-0 text-sm text-danger" role="alert">{{ error }}</p>
-      <div v-else class="flex flex-col gap-4">
-        <template v-for="q in questions" :key="q.id">
-          <InterviewQuestionCard
-            v-if="q.full"
-            :question="q.full"
-            :number="q.no"
-            :analysis-id="analysisId"
-            @answers-change="(state) => onAnswersChange(q.id, state)"
-          />
-          <article
-            v-else
-            class="flex flex-col gap-2 rounded-md border border-border p-4"
-            :data-flow-question="q.id"
+      <template v-else>
+        <p v-if="loading" class="m-0 text-text-muted">불러오는 중…</p>
+        <div v-else-if="error" class="flex flex-col items-start gap-2">
+          <p class="m-0 text-sm text-danger" role="alert">{{ error }}</p>
+          <BaseButton
+            variant="secondary"
+            size="sm"
+            data-action="retry-flow-interview"
+            @click="load"
           >
-            <p class="m-0 font-semibold wrap-anywhere">{{ q.no }}. {{ q.question }}</p>
-            <p class="m-0 text-sm text-text-muted">면접 화면에서 답할 수 있어요.</p>
-          </article>
-        </template>
-      </div>
-      <p
-        v-if="questions.some((q) => q.stepOrders?.length)"
-        class="m-0 flex flex-wrap gap-2 text-sm"
-      >
-        <span class="text-text-muted">관련 단계</span>
-        <button
-          v-for="order in [...new Set(questions.flatMap((q) => q.stepOrders ?? []))].sort(
-            (a, b) => a - b,
-          )"
-          :key="order"
-          type="button"
-          class="rounded-sm border border-border px-2 text-xs font-semibold hover:bg-surface-2"
-          :data-action="`interview-step-${order}`"
-          @click="emit('go-step', order)"
+            다시 시도
+          </BaseButton>
+        </div>
+        <div v-else class="flex flex-col gap-4">
+          <template v-for="q in questions" :key="q.id">
+            <InterviewQuestionCard
+              v-if="q.full"
+              :question="q.full"
+              :number="q.no"
+              :analysis-id="analysisId"
+              @answers-change="(state) => onAnswersChange(q.id, state)"
+            />
+            <article
+              v-else
+              class="flex flex-col gap-2 rounded-md bg-surface p-6"
+              :data-flow-question="q.id"
+            >
+              <p class="m-0 text-xl font-bold break-keep wrap-anywhere">
+                {{ q.no }}. <InlineCode :text="q.question" />
+              </p>
+              <p class="m-0 text-sm text-text-muted">면접 화면에서 답할 수 있어요.</p>
+            </article>
+          </template>
+        </div>
+        <p
+          v-if="questions.some((q) => q.stepOrders?.length)"
+          class="m-0 flex flex-wrap items-center gap-2 text-sm"
         >
-          {{ order }}단계
-        </button>
-      </p>
-    </template>
-    <RouterLink
-      v-if="interviewTo"
-      :to="interviewTo"
-      class="self-start text-sm font-semibold"
-      data-action="all-interview"
-      >모든 면접 질문 보기 →</RouterLink
-    >
+          <span class="text-text-muted">관련 단계</span>
+          <button
+            v-for="order in [...new Set(questions.flatMap((q) => q.stepOrders ?? []))].sort(
+              (a, b) => a - b,
+            )"
+            :key="order"
+            type="button"
+            class="min-h-11 cursor-pointer rounded-full bg-surface px-4 font-bold hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            :data-action="`interview-step-${order}`"
+            @click="emit('go-step', order)"
+          >
+            {{ order }}단계
+          </button>
+        </p>
+      </template>
+    </div>
+    <FlowBar>
+      <template #back><slot name="back" /></template>
+      <BaseButton
+        v-if="interviewTo"
+        variant="secondary"
+        :to="interviewTo"
+        data-action="all-interview"
+      >
+        모든 면접 질문 보기
+      </BaseButton>
+    </FlowBar>
   </div>
 </template>

@@ -25,6 +25,7 @@ class MultipartConcurrencyFilterTest {
     private static MockHttpServletRequest request(String contentType) {
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/analyses");
         request.setContentType(contentType);
+        request.setUserPrincipal(() -> "1");
         return request;
     }
 
@@ -106,6 +107,21 @@ class MultipartConcurrencyFilterTest {
                 new MockHttpServletResponse(),
                 (req, res) -> reached.incrementAndGet());
         assertThat(reached).hasValue(1);
+    }
+
+    @Test
+    void 자체점검_로그인하지_않은_multipart_요청은_공개_주소여도_401이고_자리를_차지하지_않는다() throws Exception {
+        MockHttpServletRequest anonymous = request("multipart/form-data; boundary=x");
+        anonymous.setUserPrincipal(null);
+        anonymous.setRequestURI("/uploads/x");
+        AtomicInteger reached = new AtomicInteger();
+        MockHttpServletResponse rejected = new MockHttpServletResponse();
+
+        filter.doFilter(anonymous, rejected, (req, res) -> reached.incrementAndGet());
+
+        assertThat(reached).hasValue(0);
+        assertThat(rejected.getStatus()).isEqualTo(401);
+        assertThat(rejected.getContentAsString()).contains("\"code\":\"AUTH_401\"");
     }
 
     private static void await(CountDownLatch latch) {

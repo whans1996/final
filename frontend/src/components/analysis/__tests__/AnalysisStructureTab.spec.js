@@ -1058,9 +1058,9 @@ describe('AnalysisStructureTab 코드 지도 2차 (UX-7 7b)', () => {
     const wrapper = mountStudy()
     await flushPromises()
     const http = wrapper.get('[data-key="105-101"] path[data-type="HTTP"]')
-    expect(http.classes()).toContain('stroke-sky')
+    expect(http.classes()).toContain('stroke-info')
     expect(wrapper.get('[data-key="101-102"] path[data-type="IMPORT"]').classes()).toContain(
-      'stroke-night-muted',
+      'stroke-border-input',
     )
     await wrapper.get('[data-key="105-101"] [data-action="edge-why"]').trigger('click')
     await flushPromises()
@@ -1133,7 +1133,12 @@ describe('AnalysisStructureTab 코드 지도 2차 (UX-7 7b)', () => {
     await flushPromises()
     const list = wrapper.get('[data-view-panel="list"]')
     expect(list.findAll('summary').map((s) => s.text().split(' ')[0])).toContain('API')
-    expect(list.text()).toContain('todoApi.js → TodoController.java (HTTP 호출)')
+    expect(
+      list
+        .findAll('li')
+        .find((li) => li.text().startsWith('todoApi.js'))
+        .text(),
+    ).toContain('부르는 곳: TodoController.java (HTTP 호출)')
   })
 
   it('AC47 처음 방문이면 "파일 상자 하나를 눌러 보세요" 도움말이 한 번 보이고 닫으면 다시 안 보인다', async () => {

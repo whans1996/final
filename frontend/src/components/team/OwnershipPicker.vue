@@ -71,7 +71,10 @@ async function save() {
 </script>
 
 <template>
-  <div class="flex flex-col gap-3 rounded-md border border-border p-4" data-role="ownership-picker">
+  <div
+    class="flex flex-col gap-3 motion-drop rounded-md bg-surface-2 p-5"
+    data-role="ownership-picker"
+  >
     <AsyncState
       :loading="loading"
       :error="loadError"
@@ -86,10 +89,11 @@ async function save() {
           :style="{ paddingInlineStart: `${folder.depth * 1.25}rem` }"
           :data-folder="folder.path"
         >
-          <label class="flex items-center gap-2 text-sm">
+          <label class="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
             <input
               v-model="selected"
               type="checkbox"
+              class="size-5 accent-primary"
               :value="folder.path"
               :disabled="isCovered(folder.path, selected)"
             />
@@ -112,7 +116,7 @@ async function save() {
       data-role="missing-folders"
     >
       <li v-for="path in missing" :key="path" :data-folder="path">
-        <label class="flex items-center gap-2 text-sm">
+        <label class="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
           <input v-model="selected" type="checkbox" :value="path" />
           <span class="font-semibold wrap-anywhere">{{ path }}/</span>
           <span class="text-xs text-text-muted">이 분석에 없는 폴더</span>

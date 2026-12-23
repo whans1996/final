@@ -71,10 +71,10 @@ const dotStyle = computed(() => ({
 
 const hasSides = computed(() => props.prerequisites.length > 0 || props.nextConcepts.length > 0)
 
-const GROUP_TITLE = 'm-0 text-xs font-bold text-text-muted'
+const GROUP_TITLE = 'm-0 text-sm font-semibold text-text-muted'
 const CHIP =
-  'inline-flex min-h-11 items-center rounded-full border-[1.5px] border-border bg-surface px-3.5 text-sm font-semibold text-text no-underline hover:border-primary hover:text-primary'
-const SEG = 'relative hidden h-[3px] bg-border lg:block'
+  'inline-flex min-h-11 items-center rounded-full bg-surface px-4 py-2 text-sm font-semibold text-text no-underline hover:bg-primary-soft'
+const SEG = 'relative hidden h-1 bg-rail lg:block'
 </script>
 
 <template>
@@ -84,7 +84,12 @@ const SEG = 'relative hidden h-[3px] bg-border lg:block'
     aria-label="학습 흐름"
     data-role="concept-flow"
     :data-motion="motion"
-    class="relative mt-4 flex flex-col items-start gap-4 rounded-md border border-border bg-surface p-5 shadow-1 sm:px-6 lg:grid lg:grid-cols-[minmax(0,1fr)_4rem_auto_4rem_minmax(0,1fr)] lg:items-center lg:gap-0 dark:bg-surface-raised"
+    class="relative flex flex-col items-start gap-3 rounded-md bg-surface-2 px-5 py-4 lg:grid lg:items-center lg:gap-0"
+    :class="
+      prerequisites.length
+        ? 'lg:grid-cols-[minmax(0,1fr)_3rem_auto_3rem_minmax(0,1fr)]'
+        : 'lg:grid-cols-[0_0_auto_3rem_minmax(0,1fr)]'
+    "
   >
     <span
       ref="track"
@@ -120,7 +125,7 @@ const SEG = 'relative hidden h-[3px] bg-border lg:block'
     <span v-else class="hidden lg:block" aria-hidden="true" />
 
     <p
-      class="m-0 flex flex-col items-start gap-0.5 rounded-md bg-primary px-5 py-3 text-lg font-bold text-on-solid lg:items-center"
+      class="m-0 flex flex-col items-start gap-0.5 max-lg:hidden rounded-[22px] bg-ink px-6 py-2.5 font-bold text-bg lg:items-center"
       aria-current="page"
       data-role="flow-current"
       :style="currentStyle"

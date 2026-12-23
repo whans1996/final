@@ -75,12 +75,18 @@ async function poll(isCurrent) {
     }
     return true
   } catch (error) {
-    if (request.isCurrent() && isCurrent()) loadError.value = errorMessage(error)
-    return false
+    if (!request.isCurrent()) return false
+    throw error // 몇 번까지 다시 볼지는 usePolling이 정한다 (강사 리뷰 14)
   }
 }
 
-const polling = usePolling(poll, { interval: POLL_INTERVAL_MS })
+const polling = usePolling(poll, {
+  interval: POLL_INTERVAL_MS,
+  // 보일 것이 아직 없으면 첫 실패부터 알리고(뒤에서는 계속 다시 본다), 있으면 멈췄을 때만 알린다
+  onError: (error, { stopped }) => {
+    if (stopped || current.value === null) loadError.value = errorMessage(error)
+  },
+})
 
 function openCheck(id, placeholder = null) {
   latest.invalidate()
@@ -215,13 +221,18 @@ function onHistoryChanged({ type, id }) {
 }
 
 onMounted(() => loadHistory({ resume: true }))
+
+// 확인이 끝난 자소서는 "새 자소서 확인하기"를 결과의 첫 줄(복습에 추가 옆)에 둔다 (UX-17)
+const checkDone = computed(
+  () => current.value?.status === 'DONE' && current.value.mode !== 'MATERIAL',
+)
 </script>
 
 <template>
   <div class="flex flex-col gap-6" data-section="cover-letter">
     <div
       v-if="requestError"
-      class="rounded-md border border-danger/30 bg-danger-soft px-4 py-3"
+      class="rounded-md bg-danger-soft p-5"
       role="alert"
       data-error="request"
     >
@@ -229,7 +240,8 @@ onMounted(() => loadHistory({ resume: true }))
     </div>
 
     <template v-if="currentId === null">
-      <p class="m-0 text-text-muted">
+      <h2 class="text-xl leading-tight font-black sm:text-2xl">자소서 문장이 코드와 맞는지 봐요</h2>
+      <p class="m-0 -mt-3 text-text-muted">
         자소서 문장마다 이 분석의 코드에서 근거를 찾아 확인됨·일부·못 찾음을 붙이고, 그 문장에서
         나올 면접 질문을 보여 드려요.
       </p>
@@ -243,12 +255,13 @@ onMounted(() => loadHistory({ resume: true }))
       />
 
       <section
-        class="flex flex-col items-start gap-3 border-t border-border pt-4"
+        class="flex flex-col items-start gap-4"
+        :class="materialOpen ? 'motion-drop rounded-md bg-surface-2 p-5 sm:p-7' : ''"
         data-section="material"
       >
         <BaseButton
           v-if="!materialOpen"
-          variant="ghost"
+          variant="secondary"
           size="sm"
           data-action="open-material"
           @click="materialOpen = true"
@@ -259,11 +272,11 @@ onMounted(() => loadHistory({ resume: true }))
           <p class="m-0 text-text-muted">
             이 분석의 코드에서 자소서에 쓸 만한 소재를 찾아 드려요. 자소서를 대신 쓰지는 않아요.
           </p>
-          <label class="flex items-start gap-2">
+          <label class="flex min-h-11 cursor-pointer items-center gap-3">
             <input
               v-model="materialConsent"
               type="checkbox"
-              class="mt-1"
+              class="size-5 shrink-0 accent-primary"
               data-input="material-consent"
             />
             <span>코드 요약이 AI(외부 LLM)로 보내져요. 결과는 나만 봐요</span>
@@ -294,6 +307,7 @@ onMounted(() => loadHistory({ resume: true }))
 
     <template v-else>
       <BaseButton
+        v-if="!checkDone"
         variant="secondary"
         size="sm"
         class="self-start"
@@ -305,7 +319,7 @@ onMounted(() => loadHistory({ resume: true }))
 
       <div
         v-if="loadError"
-        class="flex flex-col items-start gap-2 rounded-md border border-danger/30 bg-danger-soft px-4 py-3"
+        class="flex flex-col items-start gap-3 rounded-md bg-danger-soft p-5"
         role="alert"
         data-error="load"
       >
@@ -320,10 +334,10 @@ onMounted(() => loadHistory({ resume: true }))
       </p>
       <div
         v-else-if="current?.status === 'PENDING'"
-        class="flex flex-col items-start gap-3"
+        class="flex flex-col items-start gap-4 rounded-md bg-surface p-5 sm:p-7"
         data-state="pending"
       >
-        <p role="status" class="m-0 text-text-muted">
+        <p role="status" class="m-0 text-lg font-bold">
           {{ current.mode === 'MATERIAL' ? '코드에서 쓸 거리를 찾는 중…' : '코드와 대조하는 중…' }}
         </p>
         <template v-if="timedOut">
@@ -335,7 +349,7 @@ onMounted(() => loadHistory({ resume: true }))
       </div>
       <div
         v-else-if="current?.status === 'FAILED'"
-        class="flex flex-col items-start gap-3"
+        class="flex flex-col items-start gap-5 rounded-md bg-surface p-5 sm:p-7"
         data-state="failed"
       >
         <p class="m-0 text-danger">{{ current.errorMessage }}</p>
@@ -345,7 +359,13 @@ onMounted(() => loadHistory({ resume: true }))
         v-else-if="current?.status === 'DONE' && current.mode === 'MATERIAL'"
         :check="current"
       />
-      <CoverLetterResult v-else-if="current?.status === 'DONE'" :check="current" />
+      <CoverLetterResult v-else-if="current?.status === 'DONE'" :check="current">
+        <template #actions>
+          <BaseButton variant="secondary" size="sm" data-action="new-check" @click="newCheck">
+            새 자소서 확인하기
+          </BaseButton>
+        </template>
+      </CoverLetterResult>
     </template>
 
     <CoverLetterHistory

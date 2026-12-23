@@ -279,12 +279,26 @@
         SELECT id FROM interview_answers WHERE id = #{answerId} AND status = 'PENDING' FOR UPDATE
     </select>
 
-    <!-- F-28a AC1·AC3·AC4: 오늘 면접 답 피드백 사용량. 요청 시각(보냄·다시 시도, V29)으로 세고 FAILED는 세지 않는다.
-         어제 실패한 답을 오늘 다시 시도하면 requested_at이 오늘이 되어 오늘 사용량에 들어간다 (idx_interview_answers_user_requested) -->
+    <!-- F-28a AC1·AC3·AC4: 오늘 면접 답 피드백 사용량. 답이 지워져도 남는 사용 기록(V92)을 요청 시각(보냄·다시 시도)으로 센다.
+         실패하면 기록을 지우고, 어제 실패한 답을 오늘 다시 시도하면 오늘 기록이 생긴다 -->
     <select id="countFeedbackSince" resultType="long">
-        SELECT COUNT(*) FROM interview_answers
-        WHERE user_id = #{userId} AND requested_at &gt;= #{since} AND status &lt;&gt; 'FAILED'
+        SELECT COUNT(*) FROM interview_feedback_usages
+        WHERE user_id = #{userId} AND requested_at &gt;= #{since}
     </select>
+
+    <insert id="recordFeedbackUsage">
+        INSERT INTO interview_feedback_usages (user_id, answer_id, requested_at)
+        VALUES (#{userId}, #{answerId}, #{requestedAt})
+        ON DUPLICATE KEY UPDATE requested_at = #{requestedAt}
+    </insert>
+
+    <!-- FAILED는 한도에 세지 않는다. answerId가 없으면 실패한 답 전부 (여러 번 돌아도 같다) -->
+    <delete id="deleteFailedFeedbackUsages">
+        DELETE u FROM interview_feedback_usages u
+        JOIN interview_answers a ON a.id = u.answer_id
+        WHERE a.status = 'FAILED'
+        <if test="answerId != null">AND a.id = #{answerId}</if>
+    </delete>
 
     <select id="countPendingAnswersOfQuestion" resultType="int">
         SELECT COUNT(*) FROM interview_answers WHERE question_id = #{questionId} AND status = 'PENDING'

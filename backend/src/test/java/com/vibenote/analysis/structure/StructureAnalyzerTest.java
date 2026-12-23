@@ -1310,6 +1310,51 @@ class StructureAnalyzerTest {
     }
 
     @Test
+    void UX17_토큰_헤더만_붙이는_인터셉터는_화면에서_API로_가는_연결을_막지_않는다() {
+        List<String> harmless =
+                List.of(
+                        "(config) => { const t = token(); if (t) { config.headers.Authorization ="
+                                + " `Bearer ${t}` } return config }",
+                        "async function (c) { c.headers['X-Id'] = share(c); return c }, (e) =>"
+                                + " Promise.reject(e)",
+                        "c => ({ ...c, headers: { ...c.headers, A: 1 } })",
+                        "async (c) => { c.headers.A = 1; return c }",
+                        "c => { if (c.url.includes('/auth')) return c; c.headers[NAME] = 1; return"
+                                + " c }");
+        List<String> rewriting =
+                List.of(
+                        "rewrite",
+                        "rewrite, error => Promise.reject(error)",
+                        "wrap(c => c)",
+                        "c => { c.url = '/v2' + c.url; return c }",
+                        "c => ({ ...c, baseURL })",
+                        "c => rewrite(c)",
+                        "c => { c = other; return c }",
+                        "c => { c[key] = 1; return c }",
+                        "c => ({ ...c, ...extra })",
+                        "c => { Object.assign(c, extra); return c }");
+        harmless.forEach(h -> assertThat(http(interceptor(h))).as(h).hasSize(1));
+        rewriting.forEach(h -> assertThat(http(interceptor(h))).as(h).isEmpty());
+    }
+
+    private AnalysisStructureResponse interceptor(String handler) {
+        return run(
+                List.of(api("GET", "/api/todos", 100)),
+                js(
+                        1,
+                        "src/client.js",
+                        "import axios from 'axios'\n"
+                                + "const http = axios.create({ baseURL: '/api' })\n"
+                                + "http.interceptors.request.use("
+                                + handler
+                                + ")\nexport default http"),
+                js(
+                        2,
+                        "src/a.js",
+                        "import http from './client'\nexport const f = () => http.get('/todos')"));
+    }
+
+    @Test
     void AC7_require를_가린_지역_이름이_있으면_require_axios가_아니다() {
         AnalysisStructureResponse response =
                 run(
@@ -1682,7 +1727,7 @@ class StructureAnalyzerTest {
                                 a.defaults.baseURL = '/api'
                                 a.get('/todos')
                                 const b = axios.create({ baseURL: '/api' })
-                                b.interceptors.request.use(c => c)
+                                b.interceptors.request.use(c => ({ ...c, url: '/other' }))
                                 b.get('/todos')
                                 const c = axios.create({ baseURL: '/api' })
                                 c.interceptors.response.use(r => r)

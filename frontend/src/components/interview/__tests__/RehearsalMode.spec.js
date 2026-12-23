@@ -170,6 +170,31 @@ describe('RehearsalMode (NU-3 AC32)', () => {
     expect(wrapper.find('[data-section="rehearsal-feedback"]').exists()).toBe(false)
   })
 
+  it('리뷰14 피드백이 6분을 넘기면 시간 초과와 "상태 다시 확인"을 보이고, 누르면 다시 조회한다', async () => {
+    const waiting = pendingAnswer({ id: 901, questionId: 301 })
+    interviewsApi.submitAnswer.mockResolvedValue(waiting)
+    interviewsApi.fetchAnswer.mockResolvedValue(waiting)
+    wrapper = await mountRehearsal()
+    await answerWith(wrapper)
+    await advance(3000 * 119)
+    expect(wrapper.find('[data-message="timeout"]').exists()).toBe(false)
+    await advance(3000 * 5)
+
+    expect(interviewsApi.fetchAnswer).toHaveBeenCalledTimes(120)
+    expect(wrapper.get('[data-message="timeout"]').text()).toContain('예상보다 오래')
+
+    // 돌아보기로 가도 멈췄다는 표시와 다시 확인이 있다
+    await wrapper.get('[data-action="stop-rehearsal"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.findAll('[data-message="timeout"]')).toHaveLength(1)
+    interviewsApi.fetchAnswer.mockResolvedValue(answer({ id: 901, questionId: 301 }))
+    await wrapper.get('[data-action="recheck"]').trigger('click')
+    await flushPromises()
+    expect(interviewsApi.fetchAnswer).toHaveBeenCalledTimes(121)
+    expect(wrapper.find('[data-message="timeout"]').exists()).toBe(false)
+    expect(wrapper.get('[data-row="301"] [data-state]').attributes('data-state')).toBe('PARTIAL')
+  })
+
   it('AC32 쓰던 답이 있으면 다른 화면이나 같은 화면의 탭(?tab)으로 갈 때 떠나기를 묻고, 머물면 답이 남는다 (Codex P2)', async () => {
     wrapper = await mountRehearsal()
     await wrapper.get('[data-input="rehearsal-answer"]').setValue('쓰던 답')
@@ -422,5 +447,109 @@ describe('RehearsalMode (NU-3 AC32)', () => {
     await wrapper.get('[data-action="skip"]').trigger('click')
     await flushPromises()
     expect(wrapper.get('[data-part="rehearsal-question"]').text()).toContain('Q2.')
+  })
+})
+
+describe('RehearsalMode 쓰던 답 지키기 (화면 점검 4)', () => {
+  let wrapper
+  const stored = (id) => JSON.parse(sessionStorage.getItem(`vibenote.interviewDraft.${id}`))
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
+    vi.mocked(aiUsageApi.fetchAiUsage).mockResolvedValue(usage())
+    localStorage.clear()
+    sessionStorage.clear()
+  })
+  afterEach(() => wrapper?.unmount())
+
+  it('점검4 쓰던 글이 있으면 "답하지 않고 넘어가기"·"그만하기"가 초안으로 남기고, 한도 안내는 보이지 않는다', async () => {
+    wrapper = await mountRehearsal()
+    await wrapper.get('[data-input="rehearsal-answer"]').setValue('짧은 메모')
+    await wrapper.get('[data-action="skip"]').trigger('click')
+    await flushPromises()
+    expect(stored(301)).toEqual({ text: '짧은 메모', followUp: null })
+    expect(wrapper.get('[data-input="rehearsal-answer"]').element.value).toBe('')
+    expect(wrapper.find('[data-message="feedback-limit"]').exists()).toBe(false)
+
+    await wrapper.get('[data-input="rehearsal-answer"]').setValue('둘째 메모')
+    await wrapper.get('[data-action="stop-rehearsal"]').trigger('click')
+    await flushPromises()
+    expect(stored(302).text).toBe('둘째 메모')
+    const summary = wrapper.getComponent(RehearsalSummary)
+    expect(summary.props('rows').map((r) => r.state)).toEqual(['SAVED', 'SAVED'])
+    expect(summary.props('limited')).toBe(false)
+    // 글은 초안으로 남았으니 떠날 때 다시 묻지 않는다
+    await lastRouter.push('/concepts/1')
+    expect(lastRouter.currentRoute.value.path).toBe('/concepts/1')
+  })
+
+  it('점검4 질문 카드에 쓰던 초안이 있으면 덮어쓰지 않고 아래에 붙인다', async () => {
+    sessionStorage.setItem(
+      'vibenote.interviewDraft.301',
+      JSON.stringify({ text: '카드에서 쓴 글', followUp: null, voice: null }),
+    )
+    wrapper = await mountRehearsal()
+    await wrapper.get('[data-input="rehearsal-answer"]').setValue('리허설에서 쓴 글')
+    await wrapper.get('[data-action="skip"]').trigger('click')
+    expect(stored(301).text).toBe('카드에서 쓴 글\n\n리허설에서 쓴 글')
+  })
+
+  it('점검4 이미 답한 질문을 다시 쓰다 그만두어도 앞 답의 피드백은 돌아보기에 남는다', async () => {
+    interviewsApi.submitAnswer.mockResolvedValue(answer({ id: 901, questionId: 301 }))
+    wrapper = await mountRehearsal()
+    await answerWith(wrapper)
+    await wrapper.get('[data-action="stop-rehearsal"]').trigger('click')
+    wrapper.getComponent(RehearsalSummary).vm.$emit('retry', 0)
+    await flushPromises()
+    await wrapper.get('[data-input="rehearsal-answer"]').setValue('다시 쓰던 글')
+    await wrapper.get('[data-action="stop-rehearsal"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.getComponent(RehearsalSummary).props('rows')[0].state).toBe('PARTIAL')
+    expect(stored(301).text).toBe('다시 쓰던 글')
+  })
+
+  it('점검4 저장한 꼬리 질문에 쓰던 답도 그 꼬리 질문과 함께 남긴다', async () => {
+    const followUps = [{ question: '어떻게 확인했나요?', intent: 'VERIFY', keyPoints: ['테스트'] }]
+    interviewsApi.submitAnswer.mockResolvedValue(
+      answer({ id: 901, questionId: 301, feedback: feedback({ followUp: null }) }),
+    )
+    wrapper = await mountRehearsal([
+      question({ id: 301, no: 1, category: 'STRUCTURE', question: '구조 질문', followUps }),
+    ])
+    await answerWith(wrapper)
+    await wrapper.get('[data-action="answer-follow-up"]').trigger('click')
+    await wrapper.get('[data-input="rehearsal-answer"]').setValue('테스트로요')
+    await wrapper.get('[data-action="stop-rehearsal"]').trigger('click')
+    expect(stored(301)).toEqual({
+      text: '테스트로요',
+      followUp: { of: 901, question: '어떻게 확인했나요?', no: 1 },
+    })
+  })
+
+  it('점검4 마지막 질문을 보내는 중에 넘어가 돌아보기로 왔으면 늦은 응답이 화면을 되돌리지 않는다', async () => {
+    let resolve
+    interviewsApi.submitAnswer.mockReturnValue(new Promise((r) => (resolve = r)))
+    wrapper = await mountRehearsal(questions().slice(0, 1))
+    await answerWith(wrapper)
+    await wrapper.get('[data-action="skip"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.findComponent(RehearsalSummary).exists()).toBe(true)
+    resolve(pendingAnswer({ id: 901, questionId: 301 }))
+    await flushPromises()
+    expect(wrapper.findComponent(RehearsalSummary).exists()).toBe(true)
+    expect(sessionStorage.getItem('vibenote.interviewDraft.301')).toBeNull()
+  })
+
+  it('점검4 보내는 중에 넘어간 답이 실패하면 초안으로 남긴다', async () => {
+    let reject
+    interviewsApi.submitAnswer.mockReturnValue(new Promise((_, r) => (reject = r)))
+    wrapper = await mountRehearsal()
+    await answerWith(wrapper)
+    await wrapper.get('[data-action="skip"]').trigger('click')
+    reject(apiError(500, { code: 'COMMON_500', message: '서버 오류' }))
+    await flushPromises()
+    expect(stored(301).text).toBe(ANSWER_TEXT)
+    expect(wrapper.find('[data-message="feedback-limit"]').exists()).toBe(false)
   })
 })

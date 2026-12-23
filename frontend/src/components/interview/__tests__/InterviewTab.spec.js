@@ -15,7 +15,7 @@ vi.mock('@/api/interviews')
 // UX-8 AC37: 흐름 질문 칩 이름은 흐름 목록에서 받는다
 vi.mock('@/api/analyses')
 
-async function mountTab() {
+async function mountTab(props = {}) {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
@@ -26,7 +26,7 @@ async function mountTab() {
   await router.push('/analyses/42?tab=interview')
   await router.isReady()
   const wrapper = mount(InterviewTab, {
-    props: { analysisId: 42 },
+    props: { analysisId: 42, ...props },
     global: { plugins: [router] },
   })
   await flushPromises()
@@ -217,27 +217,44 @@ describe('InterviewTab (I-1a AC12~AC14)', () => {
     expect(wrapper.find('[data-state="none"]').exists()).toBe(true)
   })
 
-  it('AC14 PENDING 폴링 중 조회가 실패하면 만드는 중 화면에 서버 message와 "다시 시도"를 보이고, 누르면 폴링을 다시 시작한다', async () => {
-    const message = '서버 오류가 발생했습니다.'
+  it('AC14 PENDING 폴링 중 조회가 한 번 실패하면 알리지 않고 이어서 조회한다 (강사 리뷰 14)', async () => {
     interviewsApi.fetchInterview
       .mockResolvedValueOnce(interview({ status: 'PENDING' }))
-      .mockRejectedValueOnce(apiError(500, { code: 'COMMON_500', message }))
+      .mockRejectedValueOnce(apiError(500, { code: 'COMMON_500', message: '서버 오류' }))
       .mockResolvedValue(doneInterview())
 
     const wrapper = await mountTab()
+    await advance(3000)
+    expect(wrapper.find('[data-state="pending"]').exists()).toBe(true)
+    expect(wrapper.find('[data-error="load"]').exists()).toBe(false)
+
+    await advance(3000)
+    expect(wrapper.find('[data-state="done"]').exists()).toBe(true)
+  })
+
+  it('AC14 PENDING 폴링 중 조회가 5번 이어서 실패하면 멈추고 만드는 중 화면에 서버 message와 "다시 시도"를 보이고, 누르면 폴링을 다시 시작한다', async () => {
+    const message = '서버 오류가 발생했습니다.'
+    interviewsApi.fetchInterview
+      .mockResolvedValueOnce(interview({ status: 'PENDING' }))
+      .mockRejectedValue(apiError(500, { code: 'COMMON_500', message }))
+
+    const wrapper = await mountTab()
+    await advance(12_000)
+    expect(wrapper.find('[data-error="load"]').exists()).toBe(false)
     await advance(3000)
 
     expect(wrapper.find('[data-state="pending"]').exists()).toBe(true)
     const alert = wrapper.find('[data-error="load"]')
     expect(alert.text()).toContain(message)
-    // 실패하면 폴링이 멈춘다: 다시 시도 전에는 더 조회하지 않는다
+    // 멈췄다: 다시 시도 전에는 더 조회하지 않는다
     await advance(9000)
-    expect(interviewsApi.fetchInterview).toHaveBeenCalledTimes(2)
+    expect(interviewsApi.fetchInterview).toHaveBeenCalledTimes(6)
 
+    interviewsApi.fetchInterview.mockResolvedValue(doneInterview())
     await alert.find('[data-action="retry-poll"]').trigger('click')
     await flushPromises()
 
-    expect(interviewsApi.fetchInterview).toHaveBeenCalledTimes(3)
+    expect(interviewsApi.fetchInterview).toHaveBeenCalledTimes(7)
     expect(wrapper.find('[data-state="done"]').exists()).toBe(true)
     expect(wrapper.find('[data-error="load"]').exists()).toBe(false)
   })
@@ -738,6 +755,37 @@ describe('InterviewTab 리허설 시작 (NU-3 AC32)', () => {
     wrapper.unmount()
   })
 
+  it('UX-17 리허설에서 보낸 답의 꼬리 초안은 목록을 다시 받기 전에 돌아와도 맥락이 남는다', async () => {
+    const done = doneInterview()
+    const target = done.questions[0]
+    let arrive
+    interviewsApi.fetchInterview
+      .mockResolvedValueOnce(done)
+      .mockReturnValueOnce(new Promise((resolve) => (arrive = resolve)))
+    const wrapper = await mountTab()
+    await wrapper.get('[data-action="start-rehearsal"]').trigger('click')
+    await flushPromises()
+    const sent = answer({ id: 990, questionId: target.id, feedback: feedback() })
+    const context = { of: 990, question: '어떻게 확인했나요?', no: 1 }
+    sessionStorage.setItem(
+      `vibenote.interviewDraft.${target.id}`,
+      JSON.stringify({ text: '통합 테스트로 확인했어요.', followUp: context }),
+    )
+
+    wrapper.getComponent(RehearsalMode).vm.$emit('close', [sent])
+    await flushPromises()
+    expect(wrapper.get('[data-section="follow-up-question"]').text()).toContain(context.question)
+
+    arrive({
+      ...done,
+      questions: done.questions.map((q) => (q.id === target.id ? { ...q, answers: [sent] } : q)),
+    })
+    await flushPromises()
+    expect(wrapper.get('[data-section="follow-up-question"]').text()).toContain(context.question)
+    sessionStorage.clear()
+    wrapper.unmount()
+  })
+
   it('AC32 질문이 1개면 "리허설 시작"이 비활성이고 이유를 적는다', async () => {
     interviewsApi.fetchInterview.mockResolvedValue(doneInterview({ questions: [question()] }))
     const wrapper = await mountTab()
@@ -785,6 +833,50 @@ describe('InterviewTab 한 문제씩·생성 단계 (AU-1 AC43·AC47)', () => {
     wrapper.unmount()
   })
 
+  it('UX-17 첫 화면에서 고른 질문이나 리허설로 바로 열고, 없는 질문이면 첫 질문이다', async () => {
+    interviewsApi.fetchInterview.mockResolvedValue(doneInterview())
+    const picked = await mountTab({ startQuestionId: 302 })
+    expect(picked.get('[data-role="question-progress"]').text()).toBe('2 / 3')
+    const unknown = await mountTab({ startQuestionId: 999 })
+    expect(unknown.get('[data-role="question-progress"]').text()).toBe('1 / 3')
+    const rehearsal = await mountTab({ startRehearsal: true })
+    expect(rehearsal.findComponent(RehearsalMode).exists()).toBe(true)
+    for (const w of [picked, unknown, rehearsal]) w.unmount()
+  })
+
+  it('UX-17 한 문제 보기의 근거는 지금 질문 파일만 한 번 불러 그 줄의 코드를 보인다', async () => {
+    const analysesApi = await import('@/api/analyses')
+    vi.mocked(analysesApi.fetchAnalysisFile).mockResolvedValue({
+      content: Array.from({ length: 80 }, (_, i) => `    line ${i + 1}`).join('\n'),
+    })
+    interviewsApi.fetchInterview.mockResolvedValue(
+      doneInterview({
+        questions: [
+          question({
+            id: 301,
+            no: 1,
+            evidence: [{ fileId: 9, path: 'src/A.java', startLine: 7, endLine: 8 }],
+          }),
+          question({
+            id: 302,
+            no: 2,
+            evidence: [{ fileId: 10, path: 'src/B.java', startLine: 1, endLine: 1 }],
+          }),
+        ],
+      }),
+    )
+    const wrapper = await mountTab()
+    await flushPromises()
+    expect(vi.mocked(analysesApi.fetchAnalysisFile).mock.calls).toEqual([[42, 9]])
+    expect(wrapper.get('[data-slot="301"] [data-role="evidence-code"]').text()).toBe(
+      'line 7\nline 8',
+    )
+
+    await wrapper.get('[data-action="next-question"]').trigger('click')
+    expect(analysesApi.fetchAnalysisFile).toHaveBeenLastCalledWith(42, 10)
+    wrapper.unmount()
+  })
+
   it('AU-1 AC47 만드는 동안 단계(코드 읽기 → 질문 고르기 → 꼬리 질문 만들기)와 예상 시간을 보인다', async () => {
     interviewsApi.fetchInterview.mockResolvedValue(interview({ status: 'PENDING' }))
     const wrapper = await mountTab()
@@ -819,5 +911,35 @@ describe('InterviewTab 흐름 칩 이름 (UX-8 AC37)', () => {
 
     expect(analysesApi.fetchFlowUnits).toHaveBeenCalledWith(42, expect.anything())
     expect(wrapper.get('[data-flow-chip="42"]').text()).toBe('할 일 추가 흐름 →')
+  })
+})
+
+describe('InterviewTab 보내지 않은 초안과 다시 만들기 (화면 점검 8)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    sessionStorage.clear()
+    interviewsApi.fetchInterview.mockResolvedValue(doneInterview())
+    interviewsApi.requestInterview.mockResolvedValue(interview({ status: 'PENDING' }))
+  })
+  afterEach(() => sessionStorage.clear())
+
+  it('점검8 보낸 답이 없어도 쓰던 초안이 있으면 먼저 확인하고, 초안은 보관되지 않는다고 알린다', async () => {
+    const wrapper = await mountTab()
+    // 화면을 연 뒤에 쓴 초안도 센다
+    sessionStorage.setItem(
+      'vibenote.interviewDraft.301',
+      JSON.stringify({ text: '쓰던 답', followUp: null, voice: null }),
+    )
+    await wrapper.get('[data-action="regenerate"]').trigger('click')
+    await flushPromises()
+    expect(interviewsApi.requestInterview).not.toHaveBeenCalled()
+    const confirm = wrapper.get('[data-confirm="regenerate"]')
+    expect(confirm.text()).toContain('보내지 않은 답 1개')
+    expect(confirm.text()).not.toContain('작성한 답')
+
+    await wrapper.get('[data-action="confirm-regenerate"]').trigger('click')
+    await flushPromises()
+    expect(interviewsApi.requestInterview).toHaveBeenCalledWith(42)
+    wrapper.unmount()
   })
 })

@@ -1,0 +1,1197 @@
+{
+  "note": "면접 채점 평가용 답안 (UX-17). 코드는 이 저장소, 답과 정답은 사람이 읽고 정했다. holdout은 프롬프트를 고치는 동안 보지 않는다. 값이 null이면 채점하지 않는다. elements=[근거, 대안, 결과] fresh는 12-23 두 번째 고침 전에 새로 만든 문제로, 고치기 전과 후를 한 번씩만 잰다(이미 열어 본 holdout은 다시 시험지로 쓰지 않는다).",
+  "cases": [
+    {
+      "id": "create",
+      "split": "tune",
+      "category": "FLOW",
+      "file": "src/main/java/com/vibenote/post/PostService.java",
+      "start": "public PostIdResponse create(",
+      "lines": 18,
+      "question": "글 저장과 활동 기록을 왜 한 메서드의 트랜잭션으로 묶었나요?",
+      "keyPoints": [
+        "@Transactional이 글 저장(postMapper.insert)과 활동 기록(activityService.record)을 한 묶음으로 처리한다",
+        "활동 기록이 실패하면 글 저장도 함께 취소(롤백)된다",
+        "저장하기 전에 활동 중인 회원인지 먼저 확인한다"
+      ],
+      "answers": [
+        {
+          "id": "full",
+          "answer": "글과 활동 기록이 따로 남으면 안 되기 때문에 PostService.create에 @Transactional을 붙여 두 저장을 한 묶음으로 처리했습니다. activityService.record에서 예외가 나면 앞에서 insert한 글도 같이 취소됩니다. 저장 전에는 getActiveMember로 활동 중인 회원인지 먼저 확인합니다. 이벤트로 나중에 기록하는 방법도 있었지만 기록이 빠질 수 있어 고르지 않았고, 기록에서 예외를 내는 테스트로 글이 남지 않는 것을 확인했습니다.",
+          "covered": [
+            1,
+            2,
+            3
+          ],
+          "elements": [
+            true,
+            true,
+            true
+          ],
+          "conclusionFirst": true,
+          "error": false,
+          "why": [
+            4,
+            5
+          ],
+          "tradeoff": [
+            4,
+            5
+          ]
+        },
+        {
+          "id": "partial",
+          "answer": "create 메서드에 @Transactional이 있어서 글 저장이랑 활동 기록이 같이 묶입니다. 그리고 저장하기 전에 회원이 활동 중인지 먼저 봅니다.",
+          "covered": [
+            1,
+            3
+          ],
+          "elements": [
+            true,
+            false,
+            false
+          ],
+          "conclusionFirst": true,
+          "error": false,
+          "why": [
+            1,
+            3
+          ],
+          "tradeoff": [
+            0,
+            1
+          ]
+        },
+        {
+          "id": "plain",
+          "answer": "저희 서비스는 글을 쓰면 피드에 새 글 소식이 뜹니다. 둘 중 하나만 저장되면 이상하니까 둘 다 되거나 둘 다 안 되게 했습니다. 소식 저장이 실패하면 글도 없던 일이 됩니다.",
+          "covered": [
+            1,
+            2
+          ],
+          "elements": [
+            null,
+            false,
+            false
+          ],
+          "conclusionFirst": false,
+          "error": false,
+          "why": [
+            2,
+            4
+          ],
+          "tradeoff": [
+            0,
+            1
+          ]
+        },
+        {
+          "id": "wrong",
+          "answer": "@Transactional은 메서드를 비동기로 실행해서 속도를 빠르게 해 주는 어노테이션이라서 붙였습니다. 덕분에 글 저장과 활동 기록이 동시에 돌아가 응답이 빨라집니다.",
+          "covered": [],
+          "elements": [
+            null,
+            false,
+            null
+          ],
+          "conclusionFirst": true,
+          "error": true,
+          "why": [
+            0,
+            2
+          ],
+          "tradeoff": [
+            0,
+            1
+          ]
+        },
+        {
+          "id": "vague",
+          "answer": "음, 이 부분은 AI가 만들어 준 코드라서 잘 모르겠습니다. 그래도 열심히 공부해서 이해하려고 노력했습니다.",
+          "covered": [],
+          "elements": [
+            false,
+            false,
+            false
+          ],
+          "conclusionFirst": false,
+          "error": false,
+          "why": [
+            0,
+            0
+          ],
+          "tradeoff": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "update",
+      "split": "tune",
+      "category": "STRUCTURE",
+      "file": "src/main/java/com/vibenote/post/PostService.java",
+      "start": "public PostDetailResponse update(",
+      "lines": 18,
+      "question": "남의 글에 형식이 틀린 내용으로 수정 요청을 보내면 무엇을 먼저 검사하고, 왜 그 순서인가요?",
+      "keyPoints": [
+        "작성자 확인(checkAuthor)이 내용 검증(validate)보다 먼저라 권한 오류(403)가 먼저 나간다",
+        "형식 검증을 Controller의 @Valid가 아니라 서비스 안에서 한다",
+        "글을 바꾸기 전에 활동 중인 회원인지 확인한다"
+      ],
+      "answers": [
+        {
+          "id": "full",
+          "answer": "작성자 확인을 먼저 합니다. 남의 글이면 내용이 맞든 틀리든 고칠 수 없으니 update에서 checkAuthor가 validate보다 앞에 있고, 그래서 403이 먼저 나갑니다. Controller에서 @Valid로 검증하면 400이 먼저 나가 순서가 뒤집히기 때문에 검증을 서비스 안으로 옮겼습니다. 맨 앞에서는 getActiveMember로 활동 중인 회원인지 봅니다. 남의 글에 빈 제목을 보내 403이 오는지 테스트로 확인했습니다.",
+          "covered": [
+            1,
+            2,
+            3
+          ],
+          "elements": [
+            true,
+            true,
+            true
+          ],
+          "conclusionFirst": true,
+          "error": false,
+          "why": [
+            4,
+            5
+          ],
+          "tradeoff": [
+            3,
+            5
+          ]
+        },
+        {
+          "id": "partial",
+          "answer": "checkAuthor를 validate보다 먼저 불러서 글쓴이가 아니면 403이 먼저 나갑니다.",
+          "covered": [
+            1
+          ],
+          "elements": [
+            true,
+            false,
+            false
+          ],
+          "conclusionFirst": true,
+          "error": false,
+          "why": [
+            1,
+            3
+          ],
+          "tradeoff": [
+            0,
+            1
+          ]
+        },
+        {
+          "id": "alt",
+          "answer": "형식 검증은 서비스에서 합니다. Controller의 @Valid로 하는 방법이 더 짧지만, 그러면 글쓴이인지 보기도 전에 형식 오류가 먼저 나가서 서비스로 옮겼습니다.",
+          "covered": [
+            1,
+            2
+          ],
+          "elements": [
+            true,
+            true,
+            false
+          ],
+          "conclusionFirst": null,
+          "error": false,
+          "why": [
+            3,
+            5
+          ],
+          "tradeoff": [
+            3,
+            5
+          ]
+        },
+        {
+          "id": "wrong",
+          "answer": "형식 검사를 제일 먼저 합니다. Controller에 @Valid가 있어서 잘못된 내용이면 바로 400이 나가고, 서비스의 update까지 오지 않습니다.",
+          "covered": [],
+          "elements": [
+            null,
+            false,
+            false
+          ],
+          "conclusionFirst": true,
+          "error": true,
+          "why": [
+            0,
+            3
+          ],
+          "tradeoff": [
+            0,
+            1
+          ]
+        },
+        {
+          "id": "off",
+          "answer": "저는 팀에서 일정 관리와 회의 진행을 맡았고, 의사소통을 잘해서 팀 분위기가 좋았습니다.",
+          "covered": [],
+          "elements": [
+            false,
+            false,
+            false
+          ],
+          "conclusionFirst": null,
+          "error": false,
+          "why": [
+            0,
+            0
+          ],
+          "tradeoff": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "detail",
+      "split": "tune",
+      "category": "FLOW",
+      "file": "src/main/java/com/vibenote/post/PostService.java",
+      "start": "public PostDetailResponse getDetail(",
+      "lines": 7,
+      "question": "글 상세를 볼 때 조회수는 어떤 순서로 처리되나요?",
+      "keyPoints": [
+        "incrementViewCount로 먼저 올리고 getRow로 다시 읽어 올린 값이 응답에 담긴다",
+        "두 작업이 같은 트랜잭션 안에서 돈다",
+        "countView가 false면 조회수를 올리지 않는다"
+      ],
+      "answers": [
+        {
+          "id": "full",
+          "answer": "조회수를 먼저 1 올리고 그다음 글을 읽습니다. 그래야 방금 올린 값이 응답에 담깁니다. getDetail 전체에 @Transactional이 있어 올리기와 읽기가 한 묶음이고, 글 수정 화면처럼 countView가 false면 올리지 않습니다. 먼저 읽고 화면에서 1을 더하는 방법도 있지만 여러 명이 동시에 보면 숫자가 어긋날 수 있어 고르지 않았습니다.",
+          "covered": [
+            1,
+            2,
+            3
+          ],
+          "elements": [
+            true,
+            true,
+            false
+          ],
+          "conclusionFirst": true,
+          "error": false,
+          "why": [
+            4,
+            5
+          ],
+          "tradeoff": [
+            3,
+            5
+          ]
+        },
+        {
+          "id": "partial",
+          "answer": "조회수를 올린 다음에 글을 읽어 옵니다. countView 값이 false일 때는 올리지 않습니다.",
+          "covered": [
+            1,
+            3
+          ],
+          "elements": [
+            null,
+            false,
+            false
+          ],
+          "conclusionFirst": true,
+          "error": false,
+          "why": [
+            0,
+            3
+          ],
+          "tradeoff": [
+            0,
+            1
+          ]
+        },
+        {
+          "id": "context",
+          "answer": "게시판에는 보통 조회수 기능이 있습니다. 저희도 글 상세 화면에 조회수를 보여 줍니다. getDetail에서는 두 작업이 @Transactional 하나로 묶여 있습니다.",
+          "covered": [
+            2
+          ],
+          "elements": [
+            true,
+            false,
+            false
+          ],
+          "conclusionFirst": false,
+          "error": false,
+          "why": [
+            0,
+            2
+          ],
+          "tradeoff": [
+            0,
+            1
+          ]
+        },
+        {
+          "id": "wrong",
+          "answer": "글을 먼저 읽어서 응답을 만들고, 그다음 별도 스레드에서 조회수를 올립니다. 그래서 응답에는 올리기 전 숫자가 나갑니다.",
+          "covered": [],
+          "elements": [
+            null,
+            false,
+            null
+          ],
+          "conclusionFirst": true,
+          "error": true,
+          "why": [
+            0,
+            2
+          ],
+          "tradeoff": [
+            0,
+            1
+          ]
+        },
+        {
+          "id": "vague",
+          "answer": "음, 이 부분은 AI가 만들어 준 코드라서 잘 모르겠습니다. 그래도 열심히 공부해서 이해하려고 노력했습니다.",
+          "covered": [],
+          "elements": [
+            false,
+            false,
+            false
+          ],
+          "conclusionFirst": false,
+          "error": false,
+          "why": [
+            0,
+            0
+          ],
+          "tradeoff": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "login",
+      "split": "holdout",
+      "category": "TECH_CHOICE",
+      "file": "src/main/java/com/vibenote/auth/AuthService.java",
+      "start": "public IssuedTokens login(",
+      "lines": 18,
+      "question": "로그인에서 가입하지 않은 이메일이 들어오면 어떻게 처리하고, 왜 그렇게 했나요?",
+      "keyPoints": [
+        "없는 이메일이어도 timingDummyHash와 비밀번호 비교를 한 번 해서 응답 시간이 비슷하다",
+        "이메일이 없는 것과 비밀번호가 틀린 것을 같은 오류(AUTH_001)로 알려 준다",
+        "비밀번호를 확인한 뒤 회원을 다시 읽어 비밀번호 해시가 그대로인지 본다"
+      ],
+      "answers": [
+        {
+          "id": "full",
+          "answer": "가입 여부를 알 수 없게 비밀번호가 틀린 것과 똑같이 처리합니다. 회원이 없어도 timingDummyHash로 passwordEncoder.matches를 한 번 돌려 걸리는 시간을 맞추고, 오류도 똑같이 AUTH_001을 줍니다. 통과하면 findByIdForShare로 회원을 다시 읽어 해시가 바뀌지 않았는지 봅니다. \"가입하지 않은 이메일입니다\"라고 알려 주면 편하지만 누가 가입했는지 새어 나가서 고르지 않았고, 두 경우의 응답 코드가 같은지 테스트했습니다.",
+          "covered": [
+            1,
+            2,
+            3
+          ],
+          "elements": [
+            true,
+            true,
+            true
+          ],
+          "conclusionFirst": true,
+          "error": false,
+          "why": [
+            4,
+            5
+          ],
+          "tradeoff": [
+            4,
+            5
+          ]
+        },
+        {
+          "id": "partial",
+          "answer": "이메일이 없을 때도 비밀번호가 틀렸을 때와 같은 AUTH_001을 던집니다.",
+          "covered": [
+            2
+          ],
+          "elements": [
+            true,
+            false,
+            false
+          ],
+          "conclusionFirst": true,
+          "error": false,
+          "why": [
+            0,
+            3
+          ],
+          "tradeoff": [
+            0,
+            1
+          ]
+        },
+        {
+          "id": "plain",
+          "answer": "남이 이메일을 넣어 보며 누가 가입했는지 알아낼 수 있으면 위험합니다. 그래서 회원이 없어도 가짜 비밀번호와 한 번 비교해서 걸리는 시간을 비슷하게 했고, 틀렸다는 안내도 똑같이 했습니다.",
+          "covered": [
+            1,
+            2
+          ],
+          "elements": [
+            null,
+            false,
+            false
+          ],
+          "conclusionFirst": null,
+          "error": false,
+          "why": [
+            3,
+            5
+          ],
+          "tradeoff": [
+            0,
+            2
+          ]
+        },
+        {
+          "id": "wrong",
+          "answer": "없는 이메일이면 비밀번호 비교를 하지 않고 바로 404를 돌려줍니다. 비교를 건너뛰니까 서버가 빨라집니다.",
+          "covered": [],
+          "elements": [
+            null,
+            false,
+            null
+          ],
+          "conclusionFirst": true,
+          "error": true,
+          "why": [
+            0,
+            3
+          ],
+          "tradeoff": [
+            0,
+            1
+          ]
+        },
+        {
+          "id": "vague",
+          "answer": "음, 이 부분은 AI가 만들어 준 코드라서 잘 모르겠습니다. 그래도 열심히 공부해서 이해하려고 노력했습니다.",
+          "covered": [],
+          "elements": [
+            false,
+            false,
+            false
+          ],
+          "conclusionFirst": false,
+          "error": false,
+          "why": [
+            0,
+            0
+          ],
+          "tradeoff": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "refresh",
+      "split": "holdout",
+      "category": "LIMITATION",
+      "file": "src/main/java/com/vibenote/auth/AuthService.java",
+      "start": "@Transactional(noRollbackFor = BusinessException.class)",
+      "lines": 36,
+      "question": "이미 한 번 쓴 Refresh 토큰이 다시 들어오면 어떻게 되나요?",
+      "keyPoints": [
+        "바꾼 지 30초가 지난 토큰이 다시 오면 탈취로 보고 같은 family의 토큰을 모두 지운다",
+        "30초 안이면 다른 탭이 먼저 바꾼 것으로 보고 거절만 한다",
+        "noRollbackFor 덕분에 예외를 던져도 토큰 삭제가 취소되지 않는다"
+      ],
+      "answers": [
+        {
+          "id": "full",
+          "answer": "시간에 따라 다르게 처리합니다. 바꾼 지 30초 안이면 다른 탭이 먼저 바꾼 것으로 보고 거절만 하고, 더 지났으면 누가 훔쳐 쓴 것으로 보고 deleteByFamily로 그 로그인에서 나온 토큰을 모두 지웁니다. 그 뒤 예외를 던지지만 noRollbackFor를 걸어 두어 삭제는 남습니다. 토큰 하나만 지우는 방법도 있지만 훔친 쪽이 새 토큰을 이미 받았을 수 있어 전부 지웠습니다.",
+          "covered": [
+            1,
+            2,
+            3
+          ],
+          "elements": [
+            true,
+            true,
+            false
+          ],
+          "conclusionFirst": true,
+          "error": false,
+          "why": [
+            4,
+            5
+          ],
+          "tradeoff": [
+            4,
+            5
+          ]
+        },
+        {
+          "id": "partial",
+          "answer": "오래된 토큰이면 deleteByFamily로 같은 family의 토큰을 전부 지웁니다.",
+          "covered": [
+            1
+          ],
+          "elements": [
+            true,
+            false,
+            false
+          ],
+          "conclusionFirst": true,
+          "error": false,
+          "why": [
+            0,
+            3
+          ],
+          "tradeoff": [
+            0,
+            1
+          ]
+        },
+        {
+          "id": "context",
+          "answer": "JWT는 Access 토큰과 Refresh 토큰으로 나뉘고, Refresh 토큰은 DB에 저장합니다. 저희는 탭을 여러 개 켜는 사람이 많아서 30초 안에 다시 온 토큰은 거절만 합니다.",
+          "covered": [
+            2
+          ],
+          "elements": [
+            null,
+            false,
+            false
+          ],
+          "conclusionFirst": false,
+          "error": false,
+          "why": [
+            1,
+            4
+          ],
+          "tradeoff": [
+            0,
+            2
+          ]
+        },
+        {
+          "id": "wrong",
+          "answer": "예외를 던지면 @Transactional 때문에 토큰 삭제도 같이 취소됩니다. 그래서 실제로는 토큰이 지워지지 않고 그대로 다시 쓸 수 있습니다.",
+          "covered": [],
+          "elements": [
+            null,
+            false,
+            false
+          ],
+          "conclusionFirst": true,
+          "error": true,
+          "why": [
+            0,
+            3
+          ],
+          "tradeoff": [
+            0,
+            1
+          ]
+        },
+        {
+          "id": "off",
+          "answer": "저는 팀에서 일정 관리와 회의 진행을 맡았고, 의사소통을 잘해서 팀 분위기가 좋았습니다.",
+          "covered": [],
+          "elements": [
+            false,
+            false,
+            false
+          ],
+          "conclusionFirst": null,
+          "error": false,
+          "why": [
+            0,
+            0
+          ],
+          "tradeoff": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "search",
+      "split": "holdout",
+      "category": "STRUCTURE",
+      "file": "src/main/java/com/vibenote/post/PostService.java",
+      "start": "public PageResponse<PostSummaryResponse> search(",
+      "lines": 9,
+      "question": "게시글 목록 조회 메서드는 어떻게 만들었나요?",
+      "keyPoints": [
+        "읽기만 하므로 @Transactional(readOnly = true)를 붙였다",
+        "한 쪽 분량의 목록(findPage)과 전체 개수(count)를 함께 돌려준다",
+        "검색어의 특수 문자를 LikeEscape로 바꿔 넣는다"
+      ],
+      "answers": [
+        {
+          "id": "full",
+          "answer": "한 쪽씩 끊어서 돌려주게 만들었습니다. PostService.search에서 postMapper.findPage로 그 쪽 글만 읽고 count로 전체 개수를 세어 PageResponse에 같이 담습니다. 조회만 하니까 readOnly = true를 붙였고, 검색어에 %가 들어와도 글자로 찾도록 LikeEscape로 바꿉니다. 전부 읽어 화면에서 나누는 방법은 글이 많아지면 느려져서 고르지 않았고, %로 검색하는 테스트를 두었습니다.",
+          "covered": [
+            1,
+            2,
+            3
+          ],
+          "elements": [
+            true,
+            true,
+            true
+          ],
+          "conclusionFirst": true,
+          "error": false,
+          "why": [
+            3,
+            5
+          ],
+          "tradeoff": [
+            3,
+            5
+          ]
+        },
+        {
+          "id": "partial",
+          "answer": "findPage로 글 목록을 가져오고 count로 전체 개수를 세서 같이 돌려줍니다.",
+          "covered": [
+            2
+          ],
+          "elements": [
+            true,
+            false,
+            false
+          ],
+          "conclusionFirst": true,
+          "error": false,
+          "why": [
+            0,
+            2
+          ],
+          "tradeoff": [
+            0,
+            1
+          ]
+        },
+        {
+          "id": "plain",
+          "answer": "검색창에 퍼센트 기호를 넣으면 모든 글이 나올 수 있어서 그 기호를 그냥 글자로 바꿔서 찾습니다. 그리고 읽기만 하는 기능이라 읽기 전용으로 해 두었습니다.",
+          "covered": [
+            1,
+            3
+          ],
+          "elements": [
+            null,
+            false,
+            false
+          ],
+          "conclusionFirst": null,
+          "error": false,
+          "why": [
+            2,
+            5
+          ],
+          "tradeoff": [
+            0,
+            1
+          ]
+        },
+        {
+          "id": "wrong",
+          "answer": "readOnly = true를 붙이면 다른 사람이 글을 수정하지 못하게 테이블 전체가 잠깁니다. 그래서 목록을 보는 동안에는 새 글을 쓸 수 없습니다.",
+          "covered": [
+            null
+          ],
+          "elements": [
+            null,
+            false,
+            false
+          ],
+          "conclusionFirst": null,
+          "error": true,
+          "why": [
+            0,
+            2
+          ],
+          "tradeoff": [
+            0,
+            2
+          ]
+        },
+        {
+          "id": "vague",
+          "answer": "음, 이 부분은 AI가 만들어 준 코드라서 잘 모르겠습니다. 그래도 열심히 공부해서 이해하려고 노력했습니다.",
+          "covered": [],
+          "elements": [
+            false,
+            false,
+            false
+          ],
+          "conclusionFirst": false,
+          "error": false,
+          "why": [
+            0,
+            0
+          ],
+          "tradeoff": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "follow",
+      "split": "fresh",
+      "category": "STRUCTURE",
+      "file": "src/main/java/com/vibenote/follow/FollowService.java",
+      "start": "public FollowStatusResponse follow(",
+      "lines": 23,
+      "question": "이미 팔로우한 사람을 다시 팔로우하면 어떻게 되나요?",
+      "keyPoints": [
+        "insertIgnore라 이미 팔로우 중이면 행이 새로 생기지 않고 오류도 나지 않는다",
+        "새로 넣은 행이 1개일 때만 대상에게 알림을 보낸다",
+        "두 회원 행을 번호가 작은 쪽부터 잠가 서로 기다리다 멈추지 않게 한다"
+      ],
+      "answers": [
+        {
+          "id": "full",
+          "answer": "오류 없이 그대로 성공으로 돌려줍니다. FollowService.follow에서 followMapper.insertIgnore로 넣기 때문에 이미 있으면 새로 들어가는 행이 0개이고, 1개일 때만 notifyUnlessUnread로 알림을 보냅니다. 두 회원 행은 번호가 작은 쪽부터 잠가서 서로를 동시에 팔로우해도 멈추지 않습니다. 먼저 조회해서 있으면 막는 방법도 있지만 두 번 빠르게 누르면 둘 다 없다고 보고 넣을 수 있어 고르지 않았고, 두 번 불러도 팔로워 수가 1인지 테스트했습니다.",
+          "covered": [
+            1,
+            2,
+            3
+          ],
+          "elements": [
+            true,
+            true,
+            true
+          ],
+          "conclusionFirst": true,
+          "error": false,
+          "why": [
+            4,
+            5
+          ],
+          "tradeoff": [
+            4,
+            5
+          ]
+        },
+        {
+          "id": "partial",
+          "answer": "insertIgnore를 써서 이미 팔로우 중이면 아무것도 새로 넣지 않습니다.",
+          "covered": [
+            1
+          ],
+          "elements": [
+            true,
+            false,
+            false
+          ],
+          "conclusionFirst": true,
+          "error": false,
+          "why": [
+            0,
+            3
+          ],
+          "tradeoff": [
+            0,
+            1
+          ]
+        },
+        {
+          "id": "plain",
+          "answer": "에러가 나지 않고 그냥 넘어갑니다. 버튼을 두 번 눌렀다고 상대방한테 알림이 또 가면 귀찮으니까, 정말 새로 팔로우했을 때만 알림이 갑니다.",
+          "covered": [
+            1,
+            2
+          ],
+          "elements": [
+            null,
+            false,
+            false
+          ],
+          "conclusionFirst": true,
+          "error": false,
+          "why": [
+            2,
+            5
+          ],
+          "tradeoff": [
+            0,
+            2
+          ]
+        },
+        {
+          "id": "context",
+          "answer": "저희 서비스에는 마음에 드는 회원을 팔로우해서 소식을 받아 보는 기능이 있습니다. 새로 들어간 행이 하나일 때만 알림을 보냅니다.",
+          "covered": [
+            2
+          ],
+          "elements": [
+            true,
+            false,
+            false
+          ],
+          "conclusionFirst": false,
+          "error": false,
+          "why": [
+            0,
+            3
+          ],
+          "tradeoff": [
+            0,
+            1
+          ]
+        },
+        {
+          "id": "wrong",
+          "answer": "이미 팔로우 중이면 예외를 던져서 409 오류를 돌려줍니다. 그래서 화면에 이미 팔로우했다는 오류가 나옵니다.",
+          "covered": [],
+          "elements": [
+            null,
+            false,
+            false
+          ],
+          "conclusionFirst": true,
+          "error": true,
+          "why": [
+            0,
+            3
+          ],
+          "tradeoff": [
+            0,
+            1
+          ]
+        },
+        {
+          "id": "vague",
+          "answer": "솔직히 이 부분은 AI가 짜 준 그대로 써서 설명하기 어렵습니다. 앞으로 더 공부하겠습니다.",
+          "covered": [],
+          "elements": [
+            false,
+            false,
+            false
+          ],
+          "conclusionFirst": false,
+          "error": false,
+          "why": [
+            0,
+            0
+          ],
+          "tradeoff": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "join",
+      "split": "fresh",
+      "category": "LIMITATION",
+      "file": "src/main/java/com/vibenote/team/TeamService.java",
+      "start": "public JoinTeamResponse join(",
+      "lines": 30,
+      "question": "팀에 한 자리만 남았을 때 두 명이 동시에 초대 코드를 넣으면 어떻게 되나요?",
+      "keyPoints": [
+        "findByInviteCodeForUpdate로 팀 행을 먼저 잠가 가입을 한 명씩 처리한다",
+        "잠근 뒤에 countMembers로 인원을 세어 정원이면 TEAM_002로 거절한다",
+        "가입에 성공하면 팀장에게 알린다"
+      ],
+      "answers": [
+        {
+          "id": "full",
+          "answer": "한 명만 들어가고 다른 한 명은 정원 초과로 거절됩니다. TeamService.join에서 findByInviteCodeForUpdate로 팀 행을 잠그고, 그 뒤에 countMembers로 인원을 세어 MAX_MEMBERS 이상이면 TEAM_002를 던집니다. 들어간 사람이 있으면 팀장에게 알림을 보냅니다. 잠그지 않고 세기만 하는 방법은 두 명이 같은 숫자를 보고 둘 다 들어갈 수 있어 고르지 않았고, 두 스레드로 동시에 가입하는 테스트로 확인했습니다.",
+          "covered": [
+            1,
+            2,
+            3
+          ],
+          "elements": [
+            true,
+            true,
+            true
+          ],
+          "conclusionFirst": true,
+          "error": false,
+          "why": [
+            4,
+            5
+          ],
+          "tradeoff": [
+            4,
+            5
+          ]
+        },
+        {
+          "id": "partial",
+          "answer": "countMembers로 인원을 세어서 정원이 찼으면 TEAM_002로 거절합니다.",
+          "covered": [
+            2
+          ],
+          "elements": [
+            true,
+            false,
+            false
+          ],
+          "conclusionFirst": true,
+          "error": false,
+          "why": [
+            0,
+            3
+          ],
+          "tradeoff": [
+            0,
+            1
+          ]
+        },
+        {
+          "id": "plain",
+          "answer": "먼저 온 사람만 들어갑니다. 한 사람이 들어가는 동안 팀을 잠가 두고 다음 사람은 기다렸다가 다시 세니까 정원을 넘지 않습니다.",
+          "covered": [
+            1,
+            2
+          ],
+          "elements": [
+            null,
+            false,
+            null
+          ],
+          "conclusionFirst": true,
+          "error": false,
+          "why": [
+            2,
+            5
+          ],
+          "tradeoff": [
+            0,
+            2
+          ]
+        },
+        {
+          "id": "context",
+          "answer": "초대 코드는 팀장이 만들어서 팀원에게 나눠 줍니다. 가입할 때는 코드로 팀 행을 잠그면서 찾습니다.",
+          "covered": [
+            1
+          ],
+          "elements": [
+            true,
+            false,
+            false
+          ],
+          "conclusionFirst": false,
+          "error": false,
+          "why": [
+            0,
+            3
+          ],
+          "tradeoff": [
+            0,
+            1
+          ]
+        },
+        {
+          "id": "wrong",
+          "answer": "두 명 다 들어갑니다. 인원을 세는 코드가 없어서 정원보다 많아질 수 있습니다.",
+          "covered": [],
+          "elements": [
+            null,
+            false,
+            false
+          ],
+          "conclusionFirst": true,
+          "error": true,
+          "why": [
+            0,
+            3
+          ],
+          "tradeoff": [
+            0,
+            1
+          ]
+        },
+        {
+          "id": "vague",
+          "answer": "솔직히 이 부분은 AI가 짜 준 그대로 써서 설명하기 어렵습니다. 앞으로 더 공부하겠습니다.",
+          "covered": [],
+          "elements": [
+            false,
+            false,
+            false
+          ],
+          "conclusionFirst": false,
+          "error": false,
+          "why": [
+            0,
+            0
+          ],
+          "tradeoff": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "id": "leave",
+      "split": "fresh",
+      "category": "STRUCTURE",
+      "file": "src/main/java/com/vibenote/team/TeamService.java",
+      "start": "public void leave(long teamId, long userId)",
+      "lines": 13,
+      "question": "팀을 떠날 때 어떤 일이 일어나나요?",
+      "keyPoints": [
+        "팀장이면 다른 팀원에게 넘기거나, 넘길 사람이 없으면 팀을 지우고 끝낸다",
+        "내가 팀에 공유한 분석과 동료 질문도 함께 지운다",
+        "회원 행과 멤버 행을 잠근 뒤에 처리한다"
+      ],
+      "answers": [
+        {
+          "id": "full",
+          "answer": "팀원 자격과 함께 제가 팀에 남긴 것도 정리됩니다. TeamService.leave에서 먼저 회원과 멤버 행을 잠그고, 팀장이면 handOverOrDelete로 다른 팀원에게 넘기거나 혼자면 팀을 지웁니다. 그다음 deleteMember, deleteTeamAnalysesSharedBy, deletePeerQuestionsOf를 차례로 부릅니다. 공유한 분석을 남겨 두는 방법도 있지만 떠난 사람의 코드가 계속 보이게 되어 고르지 않았고, 떠난 뒤 공유 목록이 비는지 테스트했습니다.",
+          "covered": [
+            1,
+            2,
+            3
+          ],
+          "elements": [
+            true,
+            true,
+            true
+          ],
+          "conclusionFirst": true,
+          "error": false,
+          "why": [
+            3,
+            5
+          ],
+          "tradeoff": [
+            4,
+            5
+          ]
+        },
+        {
+          "id": "partial",
+          "answer": "deleteMember로 멤버를 지우고 deleteTeamAnalysesSharedBy로 제가 공유한 분석도 지웁니다.",
+          "covered": [
+            null
+          ],
+          "elements": [
+            true,
+            false,
+            false
+          ],
+          "conclusionFirst": true,
+          "error": false,
+          "why": [
+            0,
+            3
+          ],
+          "tradeoff": [
+            0,
+            1
+          ]
+        },
+        {
+          "id": "plain",
+          "answer": "팀장이 떠나면 다른 팀원이 팀장이 되고, 혼자 있던 팀이면 팀이 없어집니다. 주인이 없는 팀이 남으면 아무도 관리할 수 없기 때문입니다.",
+          "covered": [
+            1
+          ],
+          "elements": [
+            null,
+            false,
+            false
+          ],
+          "conclusionFirst": true,
+          "error": false,
+          "why": [
+            2,
+            5
+          ],
+          "tradeoff": [
+            0,
+            2
+          ]
+        },
+        {
+          "id": "context",
+          "answer": "팀은 최대 열 명까지 모일 수 있고 서로의 분석을 볼 수 있습니다. 떠날 때는 공유했던 분석과 동료 질문도 같이 지워집니다.",
+          "covered": [
+            2
+          ],
+          "elements": [
+            null,
+            false,
+            false
+          ],
+          "conclusionFirst": false,
+          "error": false,
+          "why": [
+            0,
+            3
+          ],
+          "tradeoff": [
+            0,
+            1
+          ]
+        },
+        {
+          "id": "wrong",
+          "answer": "팀장은 팀을 떠날 수 없어서 오류가 납니다. 일반 팀원만 떠날 수 있습니다.",
+          "covered": [],
+          "elements": [
+            null,
+            false,
+            false
+          ],
+          "conclusionFirst": true,
+          "error": true,
+          "why": [
+            0,
+            3
+          ],
+          "tradeoff": [
+            0,
+            1
+          ]
+        },
+        {
+          "id": "vague",
+          "answer": "솔직히 이 부분은 AI가 짜 준 그대로 써서 설명하기 어렵습니다. 앞으로 더 공부하겠습니다.",
+          "covered": [],
+          "elements": [
+            false,
+            false,
+            false
+          ],
+          "conclusionFirst": false,
+          "error": false,
+          "why": [
+            0,
+            0
+          ],
+          "tradeoff": [
+            0,
+            0
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -92,10 +92,10 @@ describe('TrialView (FR-1b AC15~AC17 샘플 흐름 체험)', () => {
     expect(analysesApi.fetchFlowUnit).toHaveBeenCalledWith(3, 9)
     expect(wrapper.find('#trial-title').text()).toBe('할 일 하나 보기')
     expect(wrapper.findAll('[data-trial-stage]').map((b) => b.text())).toEqual([
-      '1. 읽기',
-      '2. 확인',
-      '3. 내 말로',
-      '4. 면접',
+      '읽기',
+      '확인',
+      '내 말로',
+      '면접',
     ])
     expect(wrapper.find('[data-trial-stage="read"]').attributes('aria-current')).toBe('step')
     expect(wrapper.find('[data-stage-panel="read"]').exists()).toBe(true)
@@ -181,4 +181,24 @@ describe('TrialView (FR-1b AC15~AC17 샘플 흐름 체험)', () => {
     expect(wrapper.find('[data-action="trial-my-code"]').attributes('href')).toBe('/analyses/new')
     expect(wrapper.find('[data-action="trial-save"]').exists()).toBe(false)
   })
+})
+
+describe('TrialView 샘플에서 할 수 있는 일 (화면 점검 5)', () => {
+  beforeEach(() => vi.resetAllMocks())
+
+  it.each(['explain', 'interview'])(
+    '점검5 %s 단계는 비회원·회원 모두에게 샘플이 읽기·확인까지라고 알린다',
+    async (stage) => {
+      const guest = await open(`/try?analysis=3&unit=9&stage=${stage}`)
+      const gate = guest.wrapper.get(`[data-trial-gate="${stage}"]`)
+      expect(gate.get('h2').text()).toContain('내 코드로 해요')
+      expect(gate.text()).toContain('샘플은 읽기와 확인까지')
+      expect(gate.get('a').text()).toBe('가입하고 내 코드로 해 보기')
+
+      const member = await open(`/try?analysis=3&unit=9&stage=${stage}`, { loggedIn: true })
+      const mine = member.wrapper.get(`[data-trial-gate="${stage}"]`)
+      expect(mine.text()).toContain('샘플은 읽기와 확인까지')
+      expect(mine.get('a').text()).toBe('내 코드로 해 보기')
+    },
+  )
 })

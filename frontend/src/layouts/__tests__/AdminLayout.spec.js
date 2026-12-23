@@ -95,7 +95,9 @@ describe('AdminLayout 관리 탭 (UX-4, AU-1 AC55)', () => {
     expect(el.classes()).not.toContain('bg-surface')
     expect(el.find('#admin-nav-title').exists()).toBe(false)
     expect(el.find('svg').exists()).toBe(false)
-    expect(el.find('ul').classes()).toEqual(expect.arrayContaining(['flex', 'border-b']))
+    expect(el.find('ul').classes()).toEqual(
+      expect.arrayContaining(['flex', 'rounded-md', 'bg-surface']),
+    )
   })
 
   it('UX-4 신고 3종은 "신고 처리" 탭 하나이고 어느 신고 화면에서도 그 탭이 지금 위치다', async () => {
@@ -107,14 +109,15 @@ describe('AdminLayout 관리 탭 (UX-4, AU-1 AC55)', () => {
     ])
   })
 
-  it('UX-4 새로 만들기 같은 탭 아래 화면에서도 그 탭이 지금 위치이고 굵은 글자·잉크 밑줄이다', async () => {
+  it('UX-4 새로 만들기 같은 탭 아래 화면에서도 그 탭이 지금 위치이고 잉크 알약이다 (UX-17)', async () => {
     const { wrapper } = await mountAdmin(children, '/admin/concepts/new')
     const [cards, reports] = links(wrapper)
 
     expect(cards.attributes('aria-current')).toBe('page')
-    expect(cards.classes()).toEqual(expect.arrayContaining(['font-bold', 'border-text']))
+    expect(cards.classes()).toEqual(
+      expect.arrayContaining(['aria-[current=page]:bg-ink', 'aria-[current=page]:text-bg']),
+    )
     expect(reports.attributes('aria-current')).toBeUndefined()
-    expect(reports.classes()).toContain('border-transparent')
   })
 
   // #449 (O-1a): 375px 가로 스크롤 줄에서 지금 탭이 화면 밖에 숨었다. jsdom은 배치를 계산하지 않아 클래스로 본다

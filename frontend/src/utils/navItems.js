@@ -10,7 +10,7 @@
 //         `/review?tab=wrong`). show·group은 원래 항목을 따르고, 주소의 쿼리가 같을 때만 지금 위치다(activeNavPath)
 //   묶음 대표 강조: meta.navSection = NAV_SECTIONS의 key (그 화면에 있으면 대표 메뉴 항목이 지금 위치로 강조된다, NU-3 AC8)
 //   묶음 탭 줄: meta.sectionTabs = SECTION_TABS의 key (회원 셸이 화면 머리에 SectionTabs를 그린다, NU-3 AC8)
-//   이동 경로 탭 이름: meta.tabs = { <?tab 값>: '탭 이름' } (NU-3 AC13 "학습 / 복습 / 오답 노트")
+//   회원 셸(UX-17): 왼쪽 레일은 묶음 다섯 칸(railItems), 묶음 안의 화면은 헤더 가운데 탭(shellTabs)이다
 //   관리 탭: /admin 자식 route의 meta.adminNav = { label, order, group? } (UX-4: 관리자 화면 머리의 링크 탭 줄.
 //         group이 같은 항목(신고 3종 'reports')은 ADMIN_TAB_GROUPS 이름의 탭 하나로 묶는다)
 
@@ -197,23 +197,53 @@ export function activeNavPath(path, items, section, query = {}) {
   return null
 }
 
+/** 묶음마다 레일에 쓰는 그림 (UX-17). 이름은 utils/navIcons.js */
+const RAIL_ICONS = {
+  home: 'CalendarCheck',
+  project: 'Way',
+  review: 'RotateCcw',
+  interview: 'Mic',
+  explore: 'Compass',
+}
+
+/** 묶음의 화면들. 둘러보기는 메뉴에 없는 개발 뉴스까지 담은 SECTION_TABS를 쓴다 */
+function groupScreens(group) {
+  return group.key === 'explore' ? SECTION_TABS.community.items : group.items
+}
+
+/** 왼쪽 레일 `[{ key, label, to, icon }]` (UX-17): 묶음 하나가 칸 하나, 누르면 그 묶음의 첫 화면 */
+export function railItems(groups) {
+  return groups.map((g) => ({
+    key: g.key,
+    label: g.label || g.items[0].label,
+    to: g.items[0].to,
+    icon: RAIL_ICONS[g.key] ?? g.items[0].icon,
+  }))
+}
+
+/** 지금 화면이 속한 묶음 (없으면 null: 설정·알림·관리자처럼 묶음 밖 화면) */
+export function activeGroup(route, groups) {
+  const to = activeNavPath(
+    route.path,
+    groups.flatMap((g) => groupScreens(g)),
+    route.meta?.navSection,
+    route.query,
+  )
+  return groups.find((g) => to && groupScreens(g).some((item) => item.to === to)) ?? null
+}
+
 /**
- * 헤더 이동 경로 (NU-3 AC13): `[{ kind: 'group' | 'screen' | 'tab', label }]`. "둘러보기 / 챌린지", "복습 / 오답 노트".
- * 묶음은 지금 강조되는 메뉴 항목(activeNavPath)의 묶음 이름(제목 없는 home 묶음은 빼고), 화면은 meta.title(없으면 메뉴 이름),
- * 탭은 meta.tabs[?tab]이다 (기본 탭은 쿼리가 없어 붙지 않는다). UX-8: 묶음 이름과 화면 이름이 같으면("복습 / 복습") 묶음은 뺀다.
- * @param {{ path: string, query?: object, meta?: object }} route
- * @param {Array} groups navGroups() 결과
+ * 헤더 가운데 탭 (UX-17, NU-3 이동 경로·묶음 탭 줄을 합침): 지금 묶음의 화면들과 지금 탭의 순서.
+ * 화면이 하나뿐인 묶음(대시보드)과 묶음 밖 화면은 null.
+ * @returns {{ key: string, label: string, items: { label: string, to: string }[], active: number } | null}
  */
-export function breadcrumb(route, groups) {
-  const meta = route.meta ?? {}
-  const entries = groups.flatMap((g) => g.items.map((item) => ({ ...item, group: g.label })))
-  const activeTo = activeNavPath(route.path, entries, meta.navSection, route.query)
-  const active = entries.find((e) => e.to === activeTo)
-  const screen = meta.title || meta.nav?.label || active?.label
-  const tab = typeof route.query?.tab === 'string' ? meta.tabs?.[route.query.tab] : undefined
-  return [
-    active?.group && active.group !== screen ? { kind: 'group', label: active.group } : null,
-    screen ? { kind: 'screen', label: screen } : null,
-    tab ? { kind: 'tab', label: tab } : null,
-  ].filter(Boolean)
+export function shellTabs(route, groups) {
+  // 화면 안에 같은 탭이 있으면(복습: 오늘·계획·오답 노트) 헤더에 두 번 보이지 않는다
+  if (route.meta?.ownTabs) return null
+  const group = activeGroup(route, groups)
+  if (!group) return null
+  const items = groupScreens(group)
+  if (items.length < 2) return null
+  const to = activeNavPath(route.path, items, route.meta?.navSection, route.query)
+  return { key: group.key, label: group.label, items, active: items.findIndex((i) => i.to === to) }
 }

@@ -128,14 +128,13 @@ describe('NewsView 개발 뉴스 (FR-1f AC75·AC76)', () => {
     expect(failed.find('[data-news="31"]').exists()).toBe(true)
   })
 
-  it('AC76 /news는 회원 화면이고 둘러보기 묶음 탭 줄에 "개발 뉴스"로 들어간다', () => {
+  it('AC76 /news는 회원 화면이고 둘러보기 묶음(헤더 탭, UX-17)에 "개발 뉴스"로 들어간다', () => {
     const route = routes.find((r) => r.path === '/news')
 
     expect(route.meta).toMatchObject({
       title: '개발 뉴스',
       requiresAuth: true,
       navSection: 'community',
-      sectionTabs: 'community',
     })
     expect(route.meta.nav).toMatchObject({ label: '개발 뉴스', show: 'user' })
     // 옆 메뉴 네 묶음은 그대로 둔다 (UX-8 AC41)

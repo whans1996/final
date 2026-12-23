@@ -23,7 +23,7 @@ defineProps({
         <span class="text-sm text-text-muted">{{ unit.total }}문항</span>
         <span
           v-if="index === 0"
-          class="rounded-full border border-danger px-2 text-xs text-danger"
+          class="rounded-full bg-danger-soft px-3 py-0.5 text-xs font-semibold text-danger"
           data-role="weakest"
           >가장 약한 능력단위</span
         >
@@ -36,9 +36,9 @@ defineProps({
         </RouterLink>
       </div>
       <div class="flex items-center gap-2">
-        <div class="h-3 flex-1 overflow-hidden rounded-full bg-bg">
+        <div class="h-3.5 flex-1 overflow-hidden rounded-full bg-field">
           <div
-            class="h-full bg-primary"
+            class="h-full rounded-full bg-primary"
             data-role="bar"
             :style="{ width: `${unit.correctRate}%` }"
           ></div>

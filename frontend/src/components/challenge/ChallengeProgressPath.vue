@@ -81,7 +81,7 @@ const doneStyle = computed(() => drawStyle(1300, 550))
           data-role="path-hook"
           :d="HOOK"
           pathLength="1"
-          class="stroke-primary"
+          class="stroke-current"
           stroke-width="4"
           stroke-linecap="round"
           :style="hookStyle"
@@ -91,7 +91,7 @@ const doneStyle = computed(() => drawStyle(1300, 550))
           :y1="Y"
           :x2="END"
           :y2="Y"
-          class="stroke-border"
+          class="stroke-current opacity-25"
           stroke-width="4"
           stroke-linecap="round"
         />
@@ -103,7 +103,7 @@ const doneStyle = computed(() => drawStyle(1300, 550))
           :x2="nowX"
           :y2="Y"
           pathLength="1"
-          class="stroke-primary"
+          class="stroke-current"
           stroke-width="4"
           stroke-linecap="round"
           :style="doneStyle"
@@ -113,34 +113,29 @@ const doneStyle = computed(() => drawStyle(1300, 550))
             :cx="stop.x"
             :cy="Y"
             r="9"
-            :class="stop.on ? 'fill-primary' : 'fill-surface stroke-border'"
+            :class="stop.on ? 'fill-current' : 'fill-surface stroke-current'"
             stroke-width="3"
           />
           <text
             :x="stop.x"
             :y="Y + 34"
             text-anchor="middle"
-            class="hidden fill-text-muted font-num text-sm sm:inline"
+            class="hidden fill-current font-num text-sm sm:inline"
           >
             {{ stop.n }}
           </text>
         </g>
         <g data-role="path-now">
-          <circle
-            :cx="nowX"
-            :cy="Y"
-            r="20"
-            class="stroke-path-glow"
-            stroke-width="3"
-            opacity="0.5"
-          />
-          <circle :cx="nowX" :cy="Y" r="12" class="fill-primary" />
+          <circle :cx="nowX" :cy="Y" r="20" class="stroke-current" stroke-width="3" opacity="0.5" />
+          <circle :cx="nowX" :cy="Y" r="12" class="fill-current" />
         </g>
       </svg>
     </div>
     <p class="m-0 flex flex-wrap items-baseline gap-x-3">
-      <b v-if="showRemaining && remaining > 0" data-role="remaining">{{ remaining }}번 남았어요.</b>
-      <span class="font-num text-sm text-text-muted">{{ text }}</span>
+      <b v-if="showRemaining && remaining > 0" class="text-lg" data-role="remaining"
+        >{{ remaining }}번 남았어요.</b
+      >
+      <span class="font-num font-bold">{{ text }}</span>
     </p>
   </div>
 </template>

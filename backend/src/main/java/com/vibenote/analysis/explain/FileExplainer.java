@@ -140,13 +140,16 @@ public class FileExplainer {
         return result;
     }
 
-    /** 선택 학습 필드 (F-27b AC3). 문자열이 아니거나(키 없음·null·숫자·배열) 공백뿐이면 null. 이 필드 때문에 묶음을 다시 요청하지 않는다. */
+    /**
+     * 선택 학습 필드 (F-27b AC3). 문자열이 아니거나(키 없음·null·숫자·배열) 공백뿐이거나 모델이 글자로 쓴 "null"이면 null (화면에 null이
+     * 보이지 않게, UX-17). 이 필드 때문에 묶음을 다시 요청하지 않는다.
+     */
     private static String learningField(JsonNode item, String field, int max) {
         JsonNode value = item.get(field);
         if (value == null || !value.isString()) {
             return null;
         }
         String stripped = value.asString().strip();
-        return stripped.isEmpty() ? null : cut(stripped, max);
+        return stripped.isEmpty() || stripped.equalsIgnoreCase("null") ? null : cut(stripped, max);
     }
 }

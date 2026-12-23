@@ -6,11 +6,11 @@ export default [
     name: 'news',
     component: () => import('@/views/news/NewsView.vue'),
     meta: {
+      wide: true,
       title: '개발 뉴스',
       requiresAuth: true,
       nav: { label: '개발 뉴스', order: 54, show: 'user', icon: 'Newspaper' },
       navSection: 'community',
-      sectionTabs: 'community',
     },
   },
 ]

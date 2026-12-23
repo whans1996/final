@@ -69,7 +69,8 @@ class TranscriptionControllerTest extends InterviewAnswerTestSupport {
         send(f.questionId(), f.userId(), audio("audio/webm;codecs=opus", AUDIO), "12.5")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.text").value(MockSpeechToTextClient.FIXTURE_TEXT))
-                .andExpect(jsonPath("$.durationSeconds").value(3.0));
+                .andExpect(jsonPath("$.durationSeconds").value(3.0))
+                .andExpect(jsonPath("$.sample").value(true));
 
         Map<String, Object> usage = lastUsage(f.userId());
         assertThat(usage.get("stage")).isEqualTo("transcription");

@@ -1,5 +1,4 @@
 <script setup>
-import WayBuddy from '@/components/brand/WayBuddy.vue'
 // 404 (F-00). 모양은 물음길 Q-Account 보드 (NU-1h AC-H2): 가운데 그림 + 제목 + 한 줄 + "홈으로".
 // 연출(화면에 하나, 들어올 때 한 번): "?"에서 이어지던 길이 그려지다 끊긴다(QPath). 다 그리면 끊긴 자리의 점선과
 // "여기서 끊겼어요"가 나타나고, 빛 점이 길을 거꾸로 한 번 되돌아간다. 동작 줄이기면 모두 끝 상태로 바로 보인다.
@@ -84,9 +83,7 @@ const shown = () => (reduced.value || entered.value ? 'opacity-100' : 'opacity-0
         />
       </svg>
     </div>
-    <!-- UX-9: 끊긴 길 앞에서 길잡이가 서성인다 -->
-    <WayBuddy :size="96" walking class="-mt-6" />
-    <h1 class="m-0 text-2xl">페이지를 찾을 수 없어요</h1>
+    <h1 class="m-0 text-xl font-black sm:text-2xl">페이지를 찾을 수 없어요</h1>
     <p class="m-0 text-base text-text-muted">주소가 바뀌었거나 지워진 페이지예요.</p>
     <BaseButton to="/" class="min-h-12">
       <House class="size-5" aria-hidden="true" />

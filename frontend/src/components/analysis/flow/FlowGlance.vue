@@ -6,6 +6,7 @@ import { computed, ref, watch } from 'vue'
 import { fetchAnalysisMap } from '@/api/analyses'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { layerLabel, sortByLayer } from '@/utils/layers'
+import { uniqueTech } from '@/utils/techStack'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseDisclosure from '@/components/common/BaseDisclosure.vue'
 import AnalysisOverviewTab from '@/components/analysis/AnalysisOverviewTab.vue'
@@ -34,8 +35,19 @@ async function loadMap(id) {
 }
 watch(() => props.analysis.id, loadMap, { immediate: true })
 
-const summary = computed(() => props.analysis.overview?.summary ?? '')
-const stack = computed(() => props.analysis.overview?.techStack ?? [])
+// AI 요약은 첫 문장 + "- " 목록으로 올 때가 많다. 기호를 글자로 두지 않고 문단·목록으로 나눈다
+const summary = computed(() => {
+  const lines = (props.analysis.overview?.summary ?? '')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+  const isPoint = (l) => /^[-•*]\s+/.test(l)
+  return {
+    lead: lines.filter((l) => !isPoint(l)),
+    points: lines.filter(isPoint).map((l) => l.replace(/^[-•*]\s+/, '')),
+  }
+})
+const stack = computed(() => uniqueTech(props.analysis.overview?.techStack))
 const layers = computed(() => {
   if (mapLayers.value?.length) {
     return mapLayers.value
@@ -52,7 +64,7 @@ const moreOpen = ref(false)
 
 <template>
   <section
-    class="flex flex-col gap-3 rounded-md border border-border bg-surface p-4 sm:p-5"
+    class="flex flex-col gap-3 rounded-md bg-surface px-5 py-5 sm:px-7"
     aria-labelledby="flow-glance-title"
     data-section="flow-glance"
   >
@@ -60,7 +72,16 @@ const moreOpen = ref(false)
       <h2 id="flow-glance-title" class="m-0 text-lg">한눈에</h2>
       <span class="text-xs text-text-muted" data-field="read-time">다 읽는 데 약 3분</span>
     </div>
-    <p v-if="summary" class="m-0 wrap-anywhere" data-field="glance-summary">{{ summary }}</p>
+    <div
+      v-if="summary.lead.length || summary.points.length"
+      class="flex max-w-[45em] flex-col gap-2 wrap-anywhere"
+      data-field="glance-summary"
+    >
+      <p v-for="line in summary.lead" :key="line" class="m-0">{{ line }}</p>
+      <ul v-if="summary.points.length" class="m-0 flex flex-col gap-1.5">
+        <li v-for="point in summary.points" :key="point">{{ point }}</li>
+      </ul>
+    </div>
     <ul
       v-if="stack.length || analysis.stackSummary"
       class="m-0 flex list-none flex-wrap gap-2 p-0"
@@ -71,7 +92,7 @@ const moreOpen = ref(false)
       </li>
       <li v-if="!stack.length && analysis.stackSummary" class="max-w-full">
         <span
-          class="inline-block max-w-full rounded-sm border border-border px-1.5 py-0.5 text-xs font-semibold wrap-anywhere"
+          class="inline-block max-w-full rounded-full bg-surface-2 px-3 py-1 text-xs font-semibold wrap-anywhere"
           >{{ analysis.stackSummary }}</span
         >
       </li>

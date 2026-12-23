@@ -42,7 +42,7 @@ const dotDelay = (index) =>
 </script>
 
 <template>
-  <div class="flex flex-col gap-4">
+  <div class="flex flex-col gap-3">
     <section
       v-if="unversioned.length"
       class="rounded-md border border-dashed border-border bg-surface p-4"
@@ -88,7 +88,7 @@ const dotDelay = (index) =>
       <section
         v-for="({ version, analyses: items }, index) in groups"
         :key="version.id"
-        class="relative rounded-md border border-border bg-surface p-4 shadow-1 dark:bg-surface-raised"
+        class="relative rounded-md bg-surface p-4"
         :data-version-id="version.id"
       >
         <span

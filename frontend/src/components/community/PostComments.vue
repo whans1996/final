@@ -9,6 +9,7 @@ import { RouterLink } from 'vue-router'
 import { createComment, fetchComments } from '@/api/posts'
 import { errorCode, errorDetails, errorMessage } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
+import BaseButton from '@/components/common/BaseButton.vue'
 import CommentForm from '@/components/community/CommentForm.vue'
 import CommentItem from '@/components/community/CommentItem.vue'
 import { useLatestRequest } from '@/composables/useLatestRequest'
@@ -37,7 +38,14 @@ const editingId = ref(null)
 
 // 답글 대상 { comment, rootId } (한 번에 하나)
 const replying = ref(null)
-const replyDraft = ref('')
+// 답글 초안은 댓글마다 둔다: 다른 댓글의 답글이나 수정으로 옮겼다 돌아와도 쓰던 글이 남는다. 취소·등록하면 지운다
+const replyDrafts = ref({})
+const replyDraft = computed({
+  get: () => replyDrafts.value[replying.value?.comment.id] ?? '',
+  set: (text) => {
+    if (replying.value) replyDrafts.value[replying.value.comment.id] = text
+  },
+})
 const replySaving = ref(false)
 const replyFieldError = ref('')
 const replyError = ref('')
@@ -89,6 +97,11 @@ async function load() {
   }
 }
 
+function retryLoad() {
+  loading.value = true
+  load()
+}
+
 watch(
   () => props.postId,
   () => {
@@ -98,6 +111,7 @@ watch(
     loadError.value = ''
     editingId.value = null
     replying.value = null
+    replyDrafts.value = {}
     hashHandled = false
     load()
   },
@@ -133,35 +147,39 @@ onBeforeUnmount(() => clearTimeout(highlightTimer))
 
 function onReply(comment) {
   editingId.value = null
-  replyDraft.value = ''
   replyFieldError.value = ''
   replyError.value = ''
   replySaving.value = false
   replying.value = { comment, rootId: comment.parentId ?? comment.id }
 }
 
+function cancelReply() {
+  delete replyDrafts.value[replying.value.comment.id]
+  replying.value = null
+}
+
 async function onCreateReply() {
   // 저장 중에 다른 댓글의 답글 창을 열거나 닫으면 응답은 그 창·초안을 건드리지 않는다 (#408)
   const target = replying.value
   const isCurrent = () => replying.value === target
+  const content = replyDraft.value
   replySaving.value = true
   replyFieldError.value = ''
   replyError.value = ''
   try {
     await createComment(props.postId, {
-      content: replyDraft.value,
+      content,
       parentId: target.comment.id,
     })
-    if (isCurrent()) {
-      replying.value = null
-      replyDraft.value = ''
-    }
+    if (replyDrafts.value[target.comment.id] === content)
+      delete replyDrafts.value[target.comment.id]
+    if (isCurrent()) replying.value = null
     await load()
   } catch (error) {
     // 답할 댓글이 그사이 지워졌으면(POST_003) 목록을 다시 받는다
     if (errorCode(error) === 'POST_003') load()
     if (!isCurrent()) {
-      // 그사이 다른 답글 창을 열거나 닫아 초안이 사라졌으니 댓글 절 공통 오류로 알린다 (#408 reviewer)
+      // 그사이 다른 답글 창을 열거나 닫아 그 창이 보이지 않으니 댓글 절 공통 오류로 알린다 (#408 reviewer)
       formError.value = `이전 답글을 등록하지 못했어요. ${errorMessage(error)}`
       return
     }
@@ -206,12 +224,15 @@ function onEdit(id) {
 </script>
 
 <template>
-  <section class="mt-10" data-role="comments">
-    <h2 class="mt-0 mb-4 text-xl font-bold tracking-[-0.02em]">
+  <section
+    class="flex min-w-0 flex-col gap-4 rounded-md bg-surface-2 p-5 sm:p-7"
+    data-role="comments"
+  >
+    <h2 class="m-0 text-lg font-bold sm:text-[1.5rem]">
       댓글{{ loading || loadError ? '' : ` ${total}` }}
     </h2>
 
-    <div class="mb-4">
+    <div>
       <template v-if="auth.isLoggedIn">
         <CommentForm
           v-model="draft"
@@ -229,15 +250,23 @@ function onEdit(id) {
           {{ formError }}
         </p>
       </template>
-      <RouterLink v-else :to="loginLink" class="text-primary" data-action="login-to-comment">
+      <RouterLink
+        v-else
+        :to="loginLink"
+        class="inline-flex min-h-13 items-center rounded-full bg-surface px-6 font-bold text-text no-underline hover:bg-primary-soft"
+        data-action="login-to-comment"
+      >
         로그인하고 댓글 남기기
       </RouterLink>
     </div>
 
     <p v-if="loading" class="text-text-muted">댓글을 불러오는 중…</p>
-    <p v-else-if="loadError" class="mt-2 mb-0 text-danger" role="alert" data-role="comments-error">
-      {{ loadError }}
-    </p>
+    <div v-else-if="loadError" class="flex flex-col items-start gap-2">
+      <p class="m-0 text-danger" role="alert" data-role="comments-error">{{ loadError }}</p>
+      <BaseButton variant="secondary" size="sm" data-action="retry-comments" @click="retryLoad">
+        다시 시도
+      </BaseButton>
+    </div>
     <p v-else-if="items.length === 0" class="text-text-muted" data-role="comments-empty">
       첫 댓글을 남겨 주세요
     </p>
@@ -245,7 +274,7 @@ function onEdit(id) {
       <p v-if="hiddenCount > 0" class="text-text-muted" data-role="comments-truncated">
         이전 댓글 {{ hiddenCount }}개는 보이지 않아요
       </p>
-      <ul class="m-0 list-none border-t border-border p-0" data-role="comment-list">
+      <ul class="m-0 flex list-none flex-col gap-2 p-0" data-role="comment-list">
         <template v-for="comment in items" :key="comment.id">
           <CommentItem
             :comment="comment"
@@ -263,7 +292,7 @@ function onEdit(id) {
           />
           <li
             v-if="replyAfterId === comment.id"
-            class="border-b border-border py-3 ps-6"
+            class="motion-drop ms-6 rounded-[22px] bg-surface p-4"
             data-role="reply-form"
           >
             <CommentForm
@@ -275,7 +304,7 @@ function onEdit(id) {
               :saving="replySaving"
               :field-error="replyFieldError"
               @submit="onCreateReply"
-              @cancel="replying = null"
+              @cancel="cancelReply"
             />
             <p v-if="replyError" class="mt-2 mb-0 text-danger" role="alert" data-role="reply-error">
               {{ replyError }}

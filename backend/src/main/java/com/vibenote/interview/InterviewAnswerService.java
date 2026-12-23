@@ -139,6 +139,7 @@ public class InterviewAnswerService {
         }
         created.setElapsedSeconds(elapsed);
         mapper.insertAnswer(created);
+        mapper.recordFeedbackUsage(userId, created.getId(), created.getCreatedAt());
         events.publishEvent(new InterviewFeedbackRequestedEvent(created.getId()));
         return response(mapper.findAnswer(created.getId()).orElseThrow(), Map.of());
     }
@@ -190,9 +191,11 @@ public class InterviewAnswerService {
             throw new BusinessException(ErrorCode.INTERVIEW_001);
         }
         aiUsageService.checkAvailable(user, AiLimitKind.INTERVIEW_FEEDBACK);
-        if (mapper.resetAnswerFailed(answerId, now()) != 1) {
+        LocalDateTime now = now();
+        if (mapper.resetAnswerFailed(answerId, now) != 1) {
             throw new BusinessException(ErrorCode.INTERVIEW_001);
         }
+        mapper.recordFeedbackUsage(userId, answerId, now);
         events.publishEvent(new InterviewFeedbackRequestedEvent(answerId));
         return response(mapper.findAnswer(answerId).orElseThrow(), Map.of());
     }

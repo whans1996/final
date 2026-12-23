@@ -5,7 +5,7 @@
 // 지난 풀이가 있으면 아래에 "풀이 기록"(회차별 문항 결과)을 보인다 (L-1b AC10).
 // 분석 주인에게는 펼침 "문항 관리"로 문항 숨기기·다시 보이기를 둔다 (WP-7 AC19).
 // 남은 다시 만들기 횟수가 있으면 펼침 "문항 더 만들기"로 수(3~10)·난이도를 골라 덧붙인다. 같은 폴링으로 READY를 기다리고
-// 문항 수가 늘었는지로 결과를 알린다 (WP-7 AC20).
+// 문항 수가 늘었는지로 결과를 알린다 (WP-7 AC20). 못 만들면 서버가 쓴 횟수를 돌려주므로(AU-1 AC5) 끝날 때 남은 횟수를 다시 받는다.
 // AX-1 AC29: 전체 파일 보강 문항(origin EXPANDED)은 "전체 파일에서 더 찾은 문항" 수로 따로 알리고, 문항 관리에서 따로 묶는다.
 // UX-7 AC59: 기본은 "한 문항씩"(QuizOneByOne, 이 탭 안에서 푼다)이고 "한 번에 보기"를 고르면 기존 풀이 화면(SC-08) 링크다.
 // 고른 방식은 localStorage vibenote.quizMode('one'·'all')에 기억한다.
@@ -14,7 +14,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { fetchAnalysisQuiz, regenerateQuiz } from '@/api/quizzes'
-import { fetchAnalysisStatus } from '@/api/analyses'
+import { fetchAnalysis, fetchAnalysisStatus } from '@/api/analyses'
 import { errorCode, errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { usePolling } from '@/composables/usePolling'
@@ -26,6 +26,7 @@ import QuizAttemptHistory from '@/components/quiz/QuizAttemptHistory.vue'
 import QuizQuestionManager from '@/components/quiz/QuizQuestionManager.vue'
 import QuizOneByOne from '@/components/analysis/QuizOneByOne.vue'
 import { attemptTime } from '@/utils/quizFormat'
+import { QUIZ_RELOADED } from '@/utils/quizDraft'
 
 const POLL_INTERVAL_MS = 2000
 // 6분. LLM 응답 상한(180초) × 형식 오류 재시도 1회보다 길다. 넘으면 서버가 멈춘 것으로 보고 조회를 멈춘다
@@ -81,6 +82,8 @@ const DIFFICULTIES = [
 const more = ref({ count: 5, difficulty: 'NORMAL' })
 /** 덧붙이기 전 문항 수. null이 아니면 다음 READY에서 결과를 알린다 */
 let countBeforeMore = null
+/** 마지막으로 끝난 만들기가 쓴 횟수를 서버가 돌려줬는지 */
+let refunded = false
 const moreResult = ref('')
 
 async function load() {
@@ -97,7 +100,7 @@ async function load() {
       moreResult.value =
         added > 0
           ? `${added}문항을 더 만들었어요.`
-          : '새 문항을 만들지 못했어요. 횟수는 돌아오지 않아요.'
+          : `새 문항을 만들지 못했어요.${refunded ? ' 쓴 횟수는 돌아왔어요.' : ''}`
       countBeforeMore = null
     }
   } catch (error) {
@@ -106,6 +109,15 @@ async function load() {
     else loadError.value = errorMessage(error)
   } finally {
     if (req.isCurrent()) loading.value = false
+  }
+}
+
+/** 서버가 아는 남은 횟수. 못 받으면 null이고, 화면은 요청 때 받은 값을 그대로 둔다 */
+async function fetchLeft() {
+  try {
+    return (await fetchAnalysis(props.analysisId))?.quizRegenerationsLeft ?? null
+  } catch {
+    return null
   }
 }
 
@@ -121,9 +133,17 @@ async function poll(isCurrent) {
     if (!isCurrent()) return false
     regenerateError.value = ''
     if (result.quizStatus === 'GENERATING') return polls < MAX_POLLS || giveUp()
+    const serverLeft = await fetchLeft()
+    if (!isCurrent()) return false
+    refunded = serverLeft !== null && serverLeft > left.value
+    if (serverLeft !== null) left.value = serverLeft
     status.value = result.quizStatus
     failReason.value = result.quizFailReason ?? null
-    emit('updated', { quizStatus: result.quizStatus, quizFailReason: failReason.value })
+    emit('updated', {
+      quizStatus: result.quizStatus,
+      quizFailReason: failReason.value,
+      ...(serverLeft !== null ? { quizRegenerationsLeft: serverLeft } : {}),
+    })
     if (result.quizStatus === 'READY') load()
     else missing.value = true
     return false
@@ -212,8 +232,15 @@ function setMode(value) {
     // 저장소를 못 쓰면 이번 화면에서만 바뀐다
   }
 }
+// 푸는 사이 문항이 바뀌어 제출이 막히면(QUIZ_400) 퀴즈를 다시 불러온다. 고른 답은 초안에서 이어진다
+const staleNotice = ref('')
+function onStale() {
+  staleNotice.value = QUIZ_RELOADED
+  load()
+}
 /** 전체 풀이를 제출하면 "지난 풀이"와 풀이 기록을 바로 고친다 (일부만 다시 푼 풀이는 지난 풀이에서 빠진다, WP-7 AC16) */
 function onSubmitted({ attempt, partial }) {
+  staleNotice.value = ''
   emit('submitted', { partial })
   if (partial || !quiz.value) return
   const { attemptId, score, total, createdAt } = attempt
@@ -335,19 +362,15 @@ const flowCount = computed(
           <div
             role="group"
             aria-label="푸는 방식"
-            class="flex flex-wrap gap-x-4 gap-y-1 text-sm"
+            class="flex w-fit gap-0.5 rounded-full bg-field p-1 text-sm"
             data-role="quiz-mode"
           >
             <button
               v-for="m in MODES"
               :key="m.value"
               type="button"
-              class="min-h-9 border-b-2 px-0.5"
-              :class="
-                mode === m.value
-                  ? 'border-text font-bold text-text'
-                  : 'border-transparent text-text-muted'
-              "
+              class="min-h-11 cursor-pointer rounded-full px-4"
+              :class="mode === m.value ? 'bg-ink font-bold text-bg' : 'hover:bg-primary-soft'"
               :aria-pressed="mode === m.value"
               data-action="quiz-mode"
               :data-mode="m.value"
@@ -377,7 +400,10 @@ const flowCount = computed(
         :analysis-id="analysisId"
         :quiz="quiz"
         :result-memory-key="`quizOneResult:${analysisId}`"
+        :notice="staleNotice"
         @submitted="onSubmitted"
+        @restart="staleNotice = ''"
+        @stale="onStale"
       />
       <p v-if="moreResult" class="m-0 text-sm" role="status" data-message="more-result">
         {{ moreResult }}

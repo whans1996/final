@@ -1,0 +1,34 @@
+<script setup>
+// UX-17 찾기 칸 (시안 `.in`): 큰 알약 하나에 글자 칸과 돋보기 버튼. 목록 화면(내 프로젝트·글·공개 분석·사람)이 같이 쓴다.
+// 이름(label)은 화면에 보이지 않고 aria-label로 읽는다. 찾기 버튼은 폼 안에서 submit이다
+import { Search } from 'lucide-vue-next'
+
+defineOptions({ inheritAttrs: false }) // name·maxlength·data-*는 입력 칸에
+
+defineProps({
+  label: { type: String, required: true },
+  placeholder: { type: String, default: '' },
+})
+const model = defineModel({ type: String, default: '' })
+</script>
+
+<template>
+  <div class="relative min-w-0 flex-1 basis-64">
+    <input
+      v-model="model"
+      type="search"
+      v-bind="$attrs"
+      :aria-label="label"
+      :placeholder="placeholder"
+      class="block h-14 w-full min-w-0 rounded-full border-0 bg-field ps-6 pe-15 text-base text-text placeholder:text-text-muted focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary"
+    />
+    <button
+      type="submit"
+      class="absolute top-1.5 right-1.5 grid size-11 place-items-center rounded-full bg-transparent text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
+      data-action="search"
+      aria-label="검색"
+    >
+      <Search class="size-5" aria-hidden="true" />
+    </button>
+  </div>
+</template>

@@ -5,12 +5,13 @@
 // 동작 줄이기면 이어진 채로 보인다. 칸은 떠오르지 않는다(금지 목록 fade-up).
 import { formatDate } from '@/utils/dateFormat'
 import { computed, ref, watch } from 'vue'
-import { RouterLink, useRoute } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { fetchUser, fetchUserStats } from '@/api/users'
 import { errorCode, errorMessage } from '@/api/http'
 import { LEVELS } from '@/utils/authValidation'
 import UserWishes from '@/components/concept/UserWishes.vue'
+import BaseButton from '@/components/common/BaseButton.vue'
 import FollowSummary from '@/components/follow/FollowSummary.vue'
 import UserChallenges from '@/components/challenge/UserChallenges.vue'
 import UserPublicAnalyses from '@/components/user/UserPublicAnalyses.vue'
@@ -80,63 +81,65 @@ watch(userId, load, { immediate: true })
 </script>
 
 <template>
-  <section class="mx-auto max-w-[1040px] py-8">
-    <p v-if="loading" class="text-text-muted">불러오는 중…</p>
-    <p v-else-if="notFound" class="text-text-muted">탈퇴했거나 없는 사용자예요.</p>
-    <p v-else-if="loadError" class="text-danger" role="alert">{{ loadError }}</p>
+  <!-- UX-17 시안 Me: 한 줄 머리(얼굴·이름·소개 | 숫자 셋 | 정보 수정) 아래 공개 분석·찜한 카드·챌린지 세 판 -->
+  <section class="flex min-w-0 flex-col gap-4 pt-6 pb-8 sm:gap-5 sm:pt-7">
+    <p v-if="loading" class="m-0 text-text-muted">불러오는 중…</p>
+    <p v-else-if="notFound" class="m-0 rounded-md bg-surface p-5 text-lg font-bold sm:p-7">
+      탈퇴했거나 없는 사용자예요.
+    </p>
+    <p v-else-if="loadError" class="m-0 text-danger" role="alert">{{ loadError }}</p>
 
     <template v-else-if="profile">
       <header
-        class="flex flex-col items-start gap-6 rounded-md border border-border bg-surface px-6 py-5 shadow-1 sm:flex-row sm:items-center"
+        class="flex min-w-0 flex-wrap items-center gap-x-8 gap-y-5 rounded-md bg-surface p-5 sm:p-7"
         data-section="profile-head"
       >
-        <span
-          class="grid size-21 flex-none place-items-center rounded-full border border-border bg-surface-2 font-num text-2xl font-bold"
-          aria-hidden="true"
-          >{{ initial }}</span
-        >
-        <div class="flex min-w-0 flex-col gap-1.5">
-          <div class="flex flex-wrap items-center gap-3">
-            <h1 class="m-0 text-2xl font-black tracking-[-0.02em] wrap-anywhere">
-              {{ profile.nickname }}
-            </h1>
-            <span
-              class="inline-flex h-7 items-center rounded-full border border-primary px-2.5 text-xs leading-none font-bold text-primary"
-              >{{ levelLabel }}</span
-            >
+        <div class="flex min-w-0 flex-[1_1_24rem] items-center gap-5 max-sm:items-start">
+          <span
+            class="grid size-16 flex-none place-items-center rounded-full bg-primary-soft text-2xl font-black text-primary sm:size-24 sm:text-3xl"
+            aria-hidden="true"
+            >{{ initial }}</span
+          >
+          <div class="flex min-w-0 flex-col gap-0.5">
+            <h1 class="m-0 text-xl font-black wrap-anywhere sm:text-2xl">{{ profile.nickname }}</h1>
+            <p v-if="profile.bio" class="m-0 whitespace-pre-wrap wrap-anywhere">
+              {{ profile.bio }}
+            </p>
+            <p class="m-0 text-sm text-text-muted">{{ levelLabel }} · {{ joinedAt }} 가입</p>
+            <FollowSummary :user-id="userId" :is-me="isMe" />
           </div>
-          <FollowSummary :user-id="userId" :is-me="isMe" />
-          <p class="m-0 text-text-muted">{{ joinedAt }} 가입</p>
-          <p v-if="profile.bio" class="m-0 whitespace-pre-wrap">{{ profile.bio }}</p>
-          <RouterLink v-if="isMe" :to="{ name: 'my-settings' }" class="self-start">
-            정보 수정
-          </RouterLink>
         </div>
+        <section aria-labelledby="profile-stats-h" class="max-sm:w-full">
+          <h2 id="profile-stats-h" class="sr-only">학습 통계</h2>
+          <!-- UX-1 (AU-1 AC55): 칸 사이 장식 선(길 잇기)은 뺐다. 숫자 3칸만 고르게 둔다 -->
+          <dl class="m-0 grid grid-cols-3 gap-4 sm:gap-8" data-role="learning-stats">
+            <div
+              v-for="item in statItems"
+              :key="item.label"
+              class="flex flex-col-reverse items-center gap-1 text-center"
+              v-bind="item.attrs"
+            >
+              <dt class="text-sm">{{ item.label }}</dt>
+              <dd class="m-0 font-num text-xl leading-none font-black sm:text-2xl">
+                {{ item.value ?? '-' }}
+              </dd>
+            </div>
+          </dl>
+        </section>
+        <BaseButton
+          v-if="isMe"
+          variant="secondary"
+          :to="{ name: 'my-settings' }"
+          class="max-sm:w-full"
+          >정보 수정</BaseButton
+        >
       </header>
 
-      <section class="mt-10" aria-labelledby="profile-stats-h">
-        <h2 id="profile-stats-h" class="mt-0 mb-3.5 text-xl font-bold tracking-[-0.02em]">
-          학습 통계
-        </h2>
-        <!-- UX-1 (AU-1 AC55): 칸 사이 장식 선(길 잇기)은 뺐다. 숫자 3칸만 고르게 둔다 -->
-        <dl class="m-0 grid grid-cols-3 gap-3 sm:gap-4" data-role="learning-stats">
-          <div
-            v-for="item in statItems"
-            :key="item.label"
-            class="flex flex-col-reverse items-center gap-0.5 rounded-md border border-border bg-surface px-3 py-5 text-center"
-            v-bind="item.attrs"
-          >
-            <dt class="text-sm font-medium text-text-muted">{{ item.label }}</dt>
-            <dd class="m-0 font-num text-xl leading-[1.1] font-bold text-primary sm:text-2xl">
-              {{ item.value ?? '-' }}
-            </dd>
-          </div>
-        </dl>
-      </section>
-
-      <UserPublicAnalyses :user-id="userId" :is-me="isMe" />
-      <UserWishes :user-id="userId" :is-me="isMe" />
-      <UserChallenges :user-id="userId" :is-me="isMe" />
+      <div class="grid min-w-0 items-start gap-4 sm:gap-5 lg:grid-cols-3">
+        <UserPublicAnalyses :user-id="userId" :is-me="isMe" />
+        <UserWishes :user-id="userId" :is-me="isMe" />
+        <UserChallenges :user-id="userId" :is-me="isMe" />
+      </div>
     </template>
   </section>
 </template>

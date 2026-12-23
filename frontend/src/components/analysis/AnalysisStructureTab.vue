@@ -542,7 +542,8 @@ function fileLink(fileId) {
 
 <template>
   <div class="flex min-w-0 flex-col gap-4">
-    <div class="flex flex-wrap items-end gap-x-4 gap-y-2">
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <h2 class="m-0 me-auto text-lg">파일끼리 부르는 길</h2>
       <FilterTabs
         :model-value="mapMode"
         :items="VIEW_ITEMS"
@@ -557,18 +558,18 @@ function fileLink(fileId) {
         @toggle="otherOpen = $event.target.open"
       >
         <summary
-          class="cursor-pointer rounded-sm px-2 py-1 hover:bg-surface-raised"
-          :class="OTHER_VIEWS.some((v) => v.value === mapMode) ? 'font-bold' : 'text-text-muted'"
+          class="flex min-h-11 cursor-pointer list-none items-center rounded-full bg-field px-4.5 font-semibold hover:bg-primary-soft [&::-webkit-details-marker]:hidden"
+          :class="OTHER_VIEWS.some((v) => v.value === mapMode) ? 'text-text' : 'text-text-muted'"
         >
           {{ otherLabel }} ▾
         </summary>
         <ul
-          class="absolute z-10 m-0 mt-1 flex w-40 list-none flex-col rounded-md border border-border bg-surface p-1 ps-1 shadow-1"
+          class="absolute right-0 z-10 m-0 mt-1 flex w-44 list-none flex-col rounded-md border border-border bg-surface p-1 ps-1 shadow-1"
         >
           <li v-for="v in OTHER_VIEWS" :key="v.value">
             <button
               type="button"
-              class="w-full rounded-sm px-2 py-1.5 text-left hover:bg-surface-raised"
+              class="min-h-11 w-full rounded-sm px-3 text-left hover:bg-primary-soft"
               :class="mapMode === v.value ? 'font-bold' : ''"
               :aria-pressed="mapMode === v.value ? 'true' : 'false'"
               :data-view="v.value"
@@ -613,14 +614,14 @@ function fileLink(fileId) {
         <!-- UX-7 AC39·AC40 지도 따라 읽기 · AC41 흐름 겹치기 -->
         <div class="flex flex-wrap items-center gap-2 text-sm" data-section="map-tour">
           <template v-if="tourStep == null">
-            <BaseButton size="sm" data-action="start-tour" @click="startTour">
+            <BaseButton variant="secondary" size="sm" data-action="start-tour" @click="startTour">
               지도 따라 읽기
             </BaseButton>
             <label v-if="doneFlows.length" class="flex items-center gap-1">
               <span class="text-text-muted">순서</span>
               <select
                 v-model="tourSource"
-                class="rounded-sm border border-border-input bg-surface px-2 py-1"
+                class="rounded-full border border-border-input bg-field px-3.5 py-1"
                 data-role="tour-source"
               >
                 <option value="default">화면부터 DB까지 (기본)</option>
@@ -633,7 +634,7 @@ function fileLink(fileId) {
               <span class="text-text-muted">흐름 겹치기</span>
               <select
                 :value="overlayFlow ? String(overlayFlow.id) : ''"
-                class="rounded-sm border border-border-input bg-surface px-2 py-1"
+                class="rounded-full border border-border-input bg-field px-3.5 py-1"
                 data-role="study-flow-overlay"
                 @change="onFlowChange"
               >
@@ -646,7 +647,7 @@ function fileLink(fileId) {
           </template>
           <div
             v-else
-            class="flex w-full flex-col gap-1 rounded-md border border-primary bg-primary-soft p-3"
+            class="flex w-full flex-col gap-1 rounded-md bg-primary-soft p-5"
             role="region"
             aria-label="지도 따라 읽기"
             aria-live="polite"
@@ -752,7 +753,7 @@ function fileLink(fileId) {
               <label :for="overlaySelectId" class="font-semibold">흐름 겹치기</label>
               <select
                 :id="overlaySelectId"
-                class="rounded-sm border border-border bg-surface px-2 py-1 text-text"
+                class="min-h-11 rounded-full border border-border-input bg-field px-3.5 text-text"
                 data-e2e="flow-overlay"
                 :value="overlayFlow ? String(overlayFlow.id) : ''"
                 @change="onFlowChange"

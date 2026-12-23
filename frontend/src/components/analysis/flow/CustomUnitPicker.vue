@@ -96,7 +96,7 @@ async function create() {
 
 <template>
   <section
-    class="flex min-w-0 flex-col gap-2 rounded-md border border-border bg-surface px-4 py-3"
+    class="flex min-w-0 flex-col gap-2 rounded-md bg-surface px-5 py-5 sm:px-7"
     data-section="custom-unit"
     aria-labelledby="custom-unit-title"
   >
@@ -108,7 +108,7 @@ async function create() {
       <li
         v-for="id in picks"
         :key="id"
-        class="inline-flex items-center gap-1 rounded-full border border-border bg-surface-2 py-0.5 ps-3 pe-1 font-mono text-xs"
+        class="inline-flex items-center gap-1 rounded-full bg-surface-2 py-0.5 ps-3 pe-1 font-mono text-xs"
         :title="paths[id]"
       >
         {{ nameOf(id) }}

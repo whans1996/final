@@ -4,11 +4,7 @@ import SignupView from '@/views/SignupView.vue'
 import * as authApi from '@/api/auth'
 import { useAuthStore } from '@/stores/auth'
 import { routes } from '@/router'
-import {
-  REDUCED,
-  mockMatchMedia,
-  restoreBrowserMocks,
-} from '@/components/motion/__tests__/motionEnv'
+import { restoreBrowserMocks } from '@/components/motion/__tests__/motionEnv'
 import { apiError, fill, mountAt, submit } from './viewTestUtils'
 
 vi.mock('@/api/auth')
@@ -247,25 +243,60 @@ describe('SignupView (WP-3 AC8 초대 코드·동의)', () => {
     expect(wrapper.find('input[name="inviteCode"]').exists()).toBe(false)
   })
 
-  it('AC8 설정을 못 받으면 코드 칸을 보이고, 버전 없이 보내 서버가 알린 고지 변경을 보인다', async () => {
-    authApi.signup.mockRejectedValue(
-      apiError(400, {
-        code: 'COMMON_400',
-        message: '요청 값이 올바르지 않아요.',
-        details: { termsVersion: '고지가 바뀌었습니다. 새로고침 후 다시 확인해 주세요.' },
-      }),
-    )
+  it('점검2 설정을 못 받으면 코드 칸 없이 다시 시도를 보이고, 다시 받으면 고지 버전과 함께 가입한다', async () => {
     const { wrapper } = await mountWith(new Error('Network Error'))
+    await flushPromises()
+    expect(wrapper.find('input[name="inviteCode"]').exists()).toBe(false)
+    expect(wrapper.get('[data-error="signup-options"]').text()).toContain('불러오지 못했어요')
 
-    expect(wrapper.find('input[name="inviteCode"]').exists()).toBe(true)
-    await fill(wrapper, { ...VALID, inviteCode: 'K7QM-X4RT-9PWA' })
+    authApi.fetchSignupOptions.mockResolvedValue({
+      inviteRequired: false,
+      termsVersion: TERMS_VERSION,
+    })
+    await wrapper.get('[data-action="retry-options"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-error="signup-options"]').exists()).toBe(false)
+
+    authApi.signup.mockResolvedValue({ id: 1 })
+    authApi.login.mockResolvedValue(SESSION)
+    await fill(wrapper, VALID)
     await consent(wrapper)
     await submit(wrapper)
+    expect(authApi.signup).toHaveBeenCalledWith(expect.objectContaining(CONSENT))
+  })
 
-    expect(authApi.signup).toHaveBeenCalledWith(expect.objectContaining({ termsVersion: null }))
-    expect(wrapper.find('[data-error="termsVersion"]').text()).toBe(
-      '고지가 바뀌었습니다. 새로고침 후 다시 확인해 주세요.',
+  it('점검2 다시 시도를 누르지 않아도 제출할 때 설정을 다시 받고, 또 실패하면 버전 없이 보내지 않는다', async () => {
+    const { wrapper } = await mountWith(new Error('Network Error'))
+    await fill(wrapper, VALID)
+    await consent(wrapper)
+    await submit(wrapper)
+    expect(authApi.fetchSignupOptions).toHaveBeenCalledTimes(2)
+    expect(authApi.signup).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-error="signup-options"]').exists()).toBe(true)
+
+    authApi.fetchSignupOptions.mockResolvedValue({
+      inviteRequired: false,
+      termsVersion: TERMS_VERSION,
+    })
+    authApi.signup.mockResolvedValue({ id: 1 })
+    authApi.login.mockResolvedValue(SESSION)
+    await submit(wrapper)
+    expect(authApi.signup).toHaveBeenCalledWith(expect.objectContaining(CONSENT))
+  })
+
+  it('점검2 코드가 필요 없다고 했어도 서버가 초대 코드 오류를 주면 그때 코드 칸을 보인다', async () => {
+    authApi.signup.mockRejectedValue(
+      apiError(400, {
+        code: 'USER_004',
+        message: '초대 코드가 올바르지 않거나 만료되었습니다.',
+        details: { inviteCode: '초대 코드가 올바르지 않거나 만료되었습니다.' },
+      }),
     )
+    const { wrapper } = await mountWith({ inviteRequired: false, termsVersion: TERMS_VERSION })
+    await fill(wrapper, VALID)
+    await consent(wrapper)
+    await submit(wrapper)
+    expect(wrapper.get('[data-field="inviteCode"] [data-error]').text()).toContain('초대 코드')
   })
 })
 
@@ -276,12 +307,7 @@ describe('SignupView 물음길 모양 (NU-1h AC-H2)', () => {
   })
   afterEach(restoreBrowserMocks)
 
-  const states = (wrapper) =>
-    wrapper.findAll('[data-step]').map((s) => s.attributes('data-step-state'))
-  const fills = (wrapper) =>
-    wrapper.findAll('[data-role="step-fill"]').map((f) => f.classes('scale-y-100'))
-
-  it('NU1h AC-H2 셸 없는 2단(bare)이고 칸이 초대 코드→이메일→비밀번호→닉네임→동의 길 위에 놓인다', async () => {
+  it('NU1h AC-H2 셸 없는 2단(bare)이고 칸이 초대 코드→이메일→비밀번호→닉네임→동의 순서로 놓인다', async () => {
     expect(routes.find((r) => r.name === 'signup').meta.layout).toBe('bare')
     const { wrapper } = await mountAt(SignupView, '/signup')
     await flushPromises()
@@ -295,46 +321,12 @@ describe('SignupView 물음길 모양 (NU-1h AC-H2)', () => {
       'nickname',
       'consent',
     ])
-    // 마지막 칸 아래에는 잇는 선이 없다. 점·선은 장식
-    expect(wrapper.findAll('[data-role="step-fill"]')).toHaveLength(4)
-    wrapper
-      .findAll('[data-role="step-dot"]')
-      .forEach((dot) => expect(dot.attributes('aria-hidden')).toBe('true'))
-    expect(wrapper.findAll('[data-role="signup-flow"] li')).toHaveLength(4)
+    expect(wrapper.find('[data-role="auth-aside"]').exists()).toBe(true)
+    expect(wrapper.get('h1').text()).toBe('내 코드를 설명하러 가요')
     // 그대로 둔 선택자
     expect(wrapper.find('[data-role="terms-link"]').exists()).toBe(true)
     expect(wrapper.find('#signup-submit-missing[data-message="submit-missing"]').exists()).toBe(
       true,
     )
-  })
-
-  it('NU1h AC-H2 연출: 칸에 포커스하면 그 칸까지 길이 따라 내려간다 (지나온 칸은 채움, 지금 칸은 current)', async () => {
-    mockMatchMedia({})
-    const { wrapper } = await mountAt(SignupView, '/signup')
-    await flushPromises()
-
-    // FR-1b AC20: 수준 칸이 빠져 다섯 칸이다
-    expect(states(wrapper)).toEqual(['current', 'todo', 'todo', 'todo', 'todo'])
-    expect(fills(wrapper)).toEqual([false, false, false, false])
-
-    await wrapper.find('input[name="password"]').trigger('focusin')
-    expect(states(wrapper)).toEqual(['done', 'done', 'current', 'todo', 'todo'])
-    expect(fills(wrapper)).toEqual([true, true, false, false])
-    expect(wrapper.find('[data-role="step-fill"]').classes()).toContain('transition-transform')
-
-    await wrapper.find('input[name="agreeTerms"]').trigger('focusin')
-    expect(states(wrapper)).toEqual(['done', 'done', 'done', 'done', 'current'])
-  })
-
-  it('NU1h AC-H2 동작 줄이기면 길이 움직이지 않고 끝 상태로 바로 바뀐다', async () => {
-    mockMatchMedia(REDUCED)
-    const { wrapper } = await mountAt(SignupView, '/signup')
-    await flushPromises()
-
-    await wrapper.find('input[name="nickname"]').trigger('focusin')
-    expect(fills(wrapper)).toEqual([true, true, true, false])
-    wrapper
-      .findAll('[data-role="step-fill"]')
-      .forEach((f) => expect(f.classes()).not.toContain('transition-transform'))
   })
 })

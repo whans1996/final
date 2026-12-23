@@ -7,14 +7,14 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { Menu } from 'lucide-vue-next'
 import BaseButton from '@/components/common/BaseButton.vue'
 import AppHeader from '@/components/shell/AppHeader.vue'
+import ThemeToggle from '@/components/shell/ThemeToggle.vue'
 import NavDrawer from '@/components/shell/NavDrawer.vue'
 import { useAuthStore } from '@/stores/auth'
 import { activeNavPath, navGroups, navItems } from '@/utils/navItems'
-import { hasOwnSearch } from '@/utils/searchTargets'
 import SkipLink from './SkipLink.vue'
 
 defineProps({
-  /** 본문 최대 폭 1440px (meta.wide), 아니면 1080px */
+  /** 본문 최대 폭 105rem (meta.wide), 아니면 75rem */
   wide: { type: Boolean, default: false },
 })
 
@@ -33,15 +33,14 @@ const drawerOpen = ref(false)
 
 <template>
   <SkipLink />
-  <!-- UX-1 (AU-1 AC52): 자기 검색 칸이 있는 목록(개념 카드·커뮤니티)에서는 헤더 검색을 숨긴다 -->
-  <AppHeader inline-search-from="lg" :search="!hasOwnSearch(route.path)">
+  <AppHeader>
     <template #menu-button>
       <button
         type="button"
         aria-label="메뉴 열기"
         aria-haspopup="dialog"
         :aria-expanded="drawerOpen ? 'true' : 'false'"
-        class="flex size-11 shrink-0 items-center justify-center rounded-sm text-text-muted hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary sm:size-9 lg:hidden"
+        class="flex size-11 shrink-0 items-center justify-center rounded-full bg-field text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary lg:hidden"
         @click="drawerOpen = true"
       >
         <Menu class="size-5" aria-hidden="true" />
@@ -56,14 +55,15 @@ const drawerOpen = ref(false)
           :to="item.to"
           :aria-current="item.to === activeTo ? 'page' : undefined"
           :class="[
-            'rounded-sm px-2 py-1 text-sm whitespace-nowrap no-underline hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary',
-            item.to === activeTo ? 'font-semibold text-primary' : 'text-text',
+            'flex min-h-11 items-center rounded-full px-3.5 text-base font-semibold whitespace-nowrap text-text no-underline hover:bg-bg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary',
+            item.to === activeTo ? 'bg-way-soft' : '',
           ]"
         >
           {{ item.label }}
         </RouterLink>
       </nav>
     </template>
+    <template #notifications><ThemeToggle /></template>
     <template #account>
       <div class="hidden items-center gap-1 lg:flex">
         <BaseButton
@@ -79,7 +79,7 @@ const drawerOpen = ref(false)
     </template>
   </AppHeader>
   <main id="main" tabindex="-1" class="px-4 pb-8 outline-none sm:px-6">
-    <div :class="['mx-auto w-full', wide ? 'max-w-[1440px]' : 'max-w-[1080px]']">
+    <div :class="['mx-auto w-full', wide ? 'max-w-[105rem]' : 'max-w-[75rem]']">
       <slot />
     </div>
   </main>

@@ -166,40 +166,34 @@ async function confirmDelete() {
 </script>
 
 <template>
-  <section>
-    <div class="flex flex-wrap items-end justify-between gap-4">
-      <h1 class="m-0 text-2xl">챌린지</h1>
+  <section class="flex flex-col gap-4 sm:gap-5">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <h1 class="m-0 text-xl font-black sm:text-2xl">챌린지</h1>
       <BaseButton :to="{ name: 'admin-challenge-new' }" data-action="new">새 챌린지</BaseButton>
     </div>
 
     <p
       v-if="notice"
-      class="mt-4 mb-0 rounded-sm bg-success-soft px-4 py-3 text-success"
+      class="m-0 rounded-[22px] bg-success-soft px-5 py-3 text-success"
       role="status"
     >
       {{ notice }}
     </p>
     <p
       v-if="actionError"
-      class="mt-4 mb-0 rounded-sm bg-danger-soft px-4 py-3 text-danger"
+      class="m-0 rounded-[22px] bg-danger-soft px-5 py-3 text-danger"
       role="alert"
       data-testid="action-error"
     >
       {{ actionError }}
     </p>
 
-    <AdminChallengeStatusTabs
-      class="mt-5"
-      :model-value="conditions.tab"
-      @update:model-value="selectTab"
-    />
+    <AdminChallengeStatusTabs :model-value="conditions.tab" @update:model-value="selectTab" />
 
-    <p v-if="loading" class="mt-6 text-text-muted">불러오는 중…</p>
-    <div v-else-if="loadError" class="mt-6 flex items-center gap-3 text-danger" role="alert">
+    <p v-if="loading" class="m-0 text-text-muted">불러오는 중…</p>
+    <div v-else-if="loadError" class="flex items-center gap-3 text-danger" role="alert">
       <p class="m-0">{{ loadError }}</p>
-      <BaseButton variant="secondary" size="sm" data-action="retry" @click="load()"
-        >다시 시도</BaseButton
-      >
+      <BaseButton variant="secondary" data-action="retry" @click="load()">다시 시도</BaseButton>
     </div>
     <EmptyState v-else-if="items.length === 0" :message="EMPTY_MESSAGES[conditions.tab]">
       <template #action>

@@ -6,6 +6,8 @@ import EvidenceMark from '@/components/common/EvidenceMark.vue'
 defineProps({
   /** code = 코드에서 확인, ai = AI 설명 */
   kind: { type: String, default: 'code', validator: (v) => v === 'code' || v === 'ai' },
+  /** 잉크 코드 상자 위에 놓을 때 */
+  onNight: { type: Boolean, default: false },
 })
 </script>
 
@@ -14,6 +16,7 @@ defineProps({
     :kind="kind"
     :label="kind === 'code' ? '코드에서 확인' : 'AI 설명'"
     class="text-xs"
+    :on-night="onNight"
     :data-fact="kind"
   />
 </template>

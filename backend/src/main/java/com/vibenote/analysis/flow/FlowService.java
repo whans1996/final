@@ -113,7 +113,10 @@ public class FlowService {
             // PENDING·DONE은 캐시: 다시 만들지 않고 그대로 돌려준다 (AC6)
         }
         if (active + created.size() + retried.size() > properties.maxPerAnalysis()) {
-            throw new BusinessException(ErrorCode.ANALYSIS_003);
+            throw new BusinessException(
+                    ErrorCode.ANALYSIS_003,
+                    "실행 흐름은 분석 하나에 " + properties.maxPerAnalysis() + "개까지 만들 수 있습니다.",
+                    null);
         }
 
         // WP-2b (#383)·#458: 비상 스위치·하루 상한이면 새 흐름·다시 시도가 섞인 요청 전체를 접수하지 않는다(행·횟수 그대로).

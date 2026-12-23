@@ -32,14 +32,19 @@ onMounted(() => heading.value?.focus())
 </script>
 
 <template>
-  <section class="flex flex-col gap-4" data-section="rehearsal-summary">
-    <h3 ref="heading" tabindex="-1" class="text-lg focus:outline-none">리허설 돌아보기</h3>
-    <p class="font-num text-sm font-semibold" data-role="total-elapsed">
+  <section
+    class="flex flex-col gap-5 rounded-md bg-surface p-5 sm:p-7"
+    data-section="rehearsal-summary"
+  >
+    <h3 ref="heading" tabindex="-1" class="text-xl font-black focus:outline-none">
+      리허설 돌아보기
+    </h3>
+    <p class="font-num font-semibold" data-role="total-elapsed">
       총 걸린 시간 {{ totalSeconds > 0 ? elapsedLabel(totalSeconds) : '0초' }}
     </p>
     <p
       v-if="limited"
-      class="rounded-sm border border-border px-3 py-2 text-sm text-text-muted"
+      class="rounded-sm bg-surface-2 px-5 py-3 text-sm"
       role="status"
       data-message="feedback-limit"
     >
@@ -52,13 +57,13 @@ onMounted(() => heading.value?.focus())
         </caption>
         <thead>
           <tr class="border-b border-border text-start text-text-muted">
-            <th scope="col" class="py-2 pe-3 text-start font-semibold">질문</th>
-            <th scope="col" class="py-2 pe-3 text-start font-semibold">결과</th>
-            <th scope="col" class="py-2 pe-3 text-end font-semibold">짚은 것</th>
-            <th scope="col" class="py-2 pe-3 text-end font-semibold">빠진 것</th>
-            <th scope="col" class="py-2 pe-3 text-end font-semibold">3요소</th>
-            <th scope="col" class="py-2 pe-3 text-end font-semibold">걸린 시간</th>
-            <th scope="col" class="py-2 text-start font-semibold">다시</th>
+            <th scope="col" class="py-3 pe-3 text-start font-semibold">질문</th>
+            <th scope="col" class="py-3 pe-3 text-start font-semibold">결과</th>
+            <th scope="col" class="py-3 pe-3 text-end font-semibold">짚은 것</th>
+            <th scope="col" class="py-3 pe-3 text-end font-semibold">빠진 것</th>
+            <th scope="col" class="py-3 pe-3 text-end font-semibold">3요소</th>
+            <th scope="col" class="py-3 pe-3 text-end font-semibold">걸린 시간</th>
+            <th scope="col" class="py-3 text-start font-semibold">다시</th>
           </tr>
         </thead>
         <tbody>
@@ -68,10 +73,10 @@ onMounted(() => heading.value?.focus())
             class="border-b border-border align-top"
             :data-row="row.id"
           >
-            <th scope="row" class="py-2 pe-3 text-start font-normal wrap-anywhere">
+            <th scope="row" class="py-3 pe-3 text-start font-normal wrap-anywhere">
               <span class="font-num font-semibold">Q{{ row.number }}.</span> {{ row.question }}
             </th>
-            <td class="py-2 pe-3 whitespace-nowrap" :data-state="row.state">
+            <td class="py-3 pe-3 whitespace-nowrap" :data-state="row.state">
               <StateIcon
                 v-if="answerState(row.state).icon"
                 :state="answerState(row.state).icon"
@@ -81,15 +86,15 @@ onMounted(() => heading.value?.focus())
               }}</span
               >{{ answerState(row.state).label }}
             </td>
-            <td class="py-2 pe-3 text-end font-num">{{ count(row.covered) }}</td>
-            <td class="py-2 pe-3 text-end font-num">{{ count(row.missed) }}</td>
-            <td class="py-2 pe-3 text-end font-num" data-role="elements-met">
+            <td class="py-3 pe-3 text-end font-num">{{ count(row.covered) }}</td>
+            <td class="py-3 pe-3 text-end font-num">{{ count(row.missed) }}</td>
+            <td class="py-3 pe-3 text-end font-num" data-role="elements-met">
               {{ row.elements == null ? '–' : `${row.elements}/3` }}
             </td>
-            <td class="py-2 pe-3 text-end whitespace-nowrap">
+            <td class="py-3 pe-3 text-end whitespace-nowrap">
               {{ row.elapsedSeconds == null ? '–' : elapsedLabel(row.elapsedSeconds) }}
             </td>
-            <td class="py-2">
+            <td class="py-3">
               <BaseButton
                 v-if="canRetry(row)"
                 variant="ghost"

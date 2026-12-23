@@ -53,6 +53,7 @@ function detail(partial) {
     status: 'DONE',
     progress: 100,
     isPublic: false,
+    maxFlows: 6,
     fileCount: 2,
     explainedFileCount: 2,
     liteMode: false,
@@ -111,12 +112,12 @@ describe('한눈에 방 대표 흐름 (FR-1a AC1)', () => {
     expect(wrapper.get('[data-field="one-line"]').text()).toContain(
       '할 일을 등록하는 Todo 서비스입니다.',
     )
-    expect(wrapper.get('[data-field="stack"]').text()).toContain('Spring Boot · Vue')
+    expect(wrapper.get('[data-field="stack"]').text()).toMatch(/Spring Boot.*Vue/)
     expect(wrapper.get('[data-field="api-count"]').text()).toContain('0개')
     // AC9: AI가 덧붙인 것이 섞인 overview.techStack은 AI 설명, 한 문장도 AI 설명, API 수는 코드
     expect(wrapper.find('[data-field="stack"] [data-fact="ai"]').exists()).toBe(true)
-    expect(wrapper.find('[data-field="one-line"] [data-fact="ai"]').exists()).toBe(true)
-    expect(wrapper.find('[data-field="api-count"] [data-fact="code"]').exists()).toBe(true)
+    expect(wrapper.find('[data-section="project-id"] [data-fact="ai"]').exists()).toBe(true)
+    expect(wrapper.find('dl:has([data-field="api-count"]) [data-fact="code"]').exists()).toBe(true)
     const flows = wrapper.findAll('[data-top-flow]')
     expect(flows).toHaveLength(2)
     expect(flows[0].attributes('href')).toBe('/analyses/42/learn/41')
@@ -132,9 +133,16 @@ describe('한눈에 방 대표 흐름 (FR-1a AC1)', () => {
     analysesApi.fetchAnalysis.mockResolvedValue(detail({ stackSummary: 'Spring Boot 4 · MySQL' }))
     const { wrapper } = await mountDetail()
     const stack = wrapper.get('[data-field="stack"]')
-    expect(stack.text()).toContain('Spring Boot 4 · MySQL')
+    expect(stack.text()).toMatch(/Spring Boot 4.*MySQL/)
     expect(stack.find('[data-fact="code"]').exists()).toBe(true)
-    expect(stack.find('[data-fact="ai"]').exists()).toBe(false)
+    // 앞의 AI 설명 하나는 한 문장 몫이고, 스택 뒤에는 코드 표시만 붙는다
+    expect(
+      stack
+        .findAll('[data-fact]')
+        .map((f) => f.attributes('data-fact'))
+        .at(-1),
+    ).toBe('code')
+    expect(stack.findAll('[data-fact="ai"]')).toHaveLength(1)
     wrapper.unmount()
   })
 
@@ -223,7 +231,7 @@ describe('배우기 방 흐름 단원 (UX-8 AC23·AC24)', () => {
       'interview',
     ])
     expect(dots.map((d) => d.attributes('data-done'))).toEqual(['true', 'false', 'false', 'false'])
-    expect(row.get('[data-action="open-flow-unit"]').text()).toBe('이어서 · 확인 →')
+    expect(row.get('[data-action="open-flow-unit"]').text()).toBe('이어서 · 확인')
     wrapper.unmount()
   })
 
@@ -497,7 +505,7 @@ describe('여정 막대 다음 할 일 (UX-8 AC38 → FR-1a AC4)', () => {
     const { wrapper, router } = await mountDetail()
 
     const link = wrapper.get('[data-role="journey-rail"] [data-action="rail-next"]')
-    expect(link.text()).toBe('할 일 추가 흐름 · 확인 문제 풀기')
+    expect(link.text()).toBe('다음 할 일: 할 일 추가 흐름 · 확인 문제 풀기')
     await link.trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/analyses/42/learn/42')

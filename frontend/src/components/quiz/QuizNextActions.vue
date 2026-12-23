@@ -61,11 +61,13 @@ const hasAny = computed(
 
 <template>
   <div v-if="hasAny || loaded" class="flex flex-col gap-1" data-next-actions>
-    <p class="text-sm font-semibold text-text">다음에 할 일</p>
+    <p class="m-0 text-lg font-bold text-text">다음에 할 일</p>
     <p v-if="nextReview" class="m-0 text-sm text-text-muted" data-message="next-review">
       다음 복습: {{ monthDayLabel(nextReview.date) }} · {{ nextReview.count }}장
     </p>
-    <ul class="m-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-sm">
+    <ul
+      class="m-0 flex list-none flex-col gap-x-6 p-0 text-sm font-semibold sm:max-lg:flex-row sm:max-lg:flex-wrap [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center"
+    >
       <li v-if="pathNext">
         <RouterLink :to="`/concepts/${pathNext.id}`" data-next="path"
           >학습 경로 다음: {{ pathNext.name }}</RouterLink

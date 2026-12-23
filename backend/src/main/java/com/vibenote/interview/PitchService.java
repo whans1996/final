@@ -201,12 +201,13 @@ public class PitchService {
         AnalysisPitch pitch = found.get();
         boolean done = pitch.getStatus() == InterviewStatus.DONE && pitch.getContent() != null;
         boolean failed = pitch.getStatus() == InterviewStatus.FAILED;
-        String errorCode = failed ? pitch.getErrorCode() : null;
+        // 다시 만들기가 실패해 DONE으로 돌아온 자료도 사유를 준다 (성공 저장이 error_code를 지운다)
+        String errorCode = failed || done ? pitch.getErrorCode() : null;
         return new PitchResponse(
                 analysisId,
                 pitch.getStatus(),
                 errorCode,
-                failed ? errorMessage(errorCode) : null,
+                errorMessage(errorCode),
                 Math.max(0, properties.maxRegenerations() - pitch.getRegenerations()),
                 done && pitch.getGeneratedAt() != null
                         ? pitch.getGeneratedAt().atZone(ClockConfig.ZONE).toOffsetDateTime()

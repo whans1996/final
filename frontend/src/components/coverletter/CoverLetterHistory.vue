@@ -32,7 +32,8 @@ function labelLine(item) {
 const DIALOGS = {
   delete: {
     title: '확인 기록을 지울까요?',
-    message: '라벨·근거·질문이 모두 지워지고 되돌릴 수 없어요.',
+    message:
+      '라벨·근거·질문과, 이 자소서로 만든 면접 질문에 쓴 답·피드백까지 모두 지워지고 되돌릴 수 없어요.',
     confirmLabel: '지우기',
   },
   original: {
@@ -76,8 +77,8 @@ async function confirm() {
 </script>
 
 <template>
-  <section class="flex flex-col gap-2" data-section="history">
-    <h3 class="m-0 text-lg">확인 기록</h3>
+  <section class="flex flex-col gap-2 rounded-md bg-surface p-5 sm:p-7" data-section="history">
+    <h3 class="m-0 text-lg font-bold">확인 기록</h3>
     <p v-if="deleteError" class="m-0 text-sm text-danger" role="alert" data-error="delete">
       {{ deleteError }}
     </p>
@@ -91,14 +92,14 @@ async function confirm() {
       <li
         v-for="item in items"
         :key="item.id"
-        class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border border-l-[3px] px-3 py-3"
-        :class="item.id === currentId ? 'border-l-text bg-primary-soft' : 'border-l-transparent'"
+        class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-sm px-3 py-1.5 transition-colors"
+        :class="item.id === currentId ? 'bg-primary-soft' : 'hover:bg-field'"
         :aria-current="item.id === currentId ? 'true' : undefined"
         :data-history-item="item.id"
       >
         <button
           type="button"
-          class="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-start text-text"
+          class="flex min-h-11 min-w-0 flex-1 flex-col items-start justify-center gap-0.5 rounded-sm text-start text-text focus-visible:outline-2 focus-visible:outline-primary"
           data-action="open"
           @click="emit('open', item.id)"
         >
@@ -108,13 +109,17 @@ async function confirm() {
             <template v-if="STATUS_TEXT[item.status]"> · {{ STATUS_TEXT[item.status] }}</template>
             <template v-if="item.originalSaved"> · 원문 저장</template>
           </span>
-          <span class="font-mono text-xs">{{ labelLine(item) }}</span>
+          <span
+            v-if="item.status !== 'FAILED' || item.mode === 'MATERIAL'"
+            class="text-sm font-semibold"
+            >{{ labelLine(item) }}</span
+          >
         </button>
-        <div class="flex gap-3 text-sm">
+        <div class="flex flex-wrap gap-3 text-sm">
           <button
             v-if="item.originalSaved"
             type="button"
-            class="text-text-muted underline underline-offset-4 hover:text-text"
+            class="min-h-11 text-text-muted underline underline-offset-4 hover:text-text"
             data-action="delete-original"
             @click="ask('original', item.id)"
           >
@@ -122,7 +127,7 @@ async function confirm() {
           </button>
           <button
             type="button"
-            class="text-danger underline underline-offset-4"
+            class="min-h-11 text-danger underline underline-offset-4"
             data-action="delete"
             @click="ask('delete', item.id)"
           >

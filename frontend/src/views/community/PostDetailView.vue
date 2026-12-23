@@ -148,100 +148,118 @@ async function onDelete() {
 </script>
 
 <template>
-  <!-- NU-1h AC-H1 (시안 Q-Social 글 상세): 뒤로 링크, 게시판 칩·큰 제목·작성자 줄, 본문(70자 폭), 첨부 카드, 댓글.
+  <!-- UX-17 시안 Post: 머리(게시판·제목·작성자 | 수정·삭제·신고) 아래 왼쪽은 글과 첨부, 오른쪽은 댓글 판.
        연출은 알림에서 연 댓글 형광펜 하나 (CommentItem) -->
-  <article class="py-8">
-    <BackLink to="/community" data-action="back-to-list">목록으로</BackLink>
+  <article class="flex min-w-0 flex-col gap-4 pt-4 pb-8 sm:gap-5 sm:pt-5">
+    <BackLink class="-mb-3" to="/community" data-action="back-to-list">목록으로</BackLink>
 
-    <p v-if="notice" class="mt-4 rounded-sm bg-bg px-4 py-3" role="status">{{ notice }}</p>
+    <p v-if="notice" class="m-0 rounded-[22px] bg-primary-soft px-5 py-3" role="status">
+      {{ notice }}
+    </p>
 
-    <p v-if="loading" class="mt-6 text-text-muted">불러오는 중…</p>
+    <p v-if="loading" class="m-0 text-text-muted">불러오는 중…</p>
 
     <!-- 돌아갈 길은 위 "목록으로"(BackLink) 하나로 충분하다 (ST-1) -->
-    <p v-else-if="notFound" class="mt-6">게시글을 찾을 수 없어요.</p>
+    <p v-else-if="notFound" class="m-0 rounded-md bg-surface p-5 text-lg font-bold sm:p-7">
+      게시글을 찾을 수 없어요.
+    </p>
 
-    <p v-else-if="loadError" class="mt-4 text-danger" role="alert">{{ loadError }}</p>
+    <div v-else-if="loadError" class="flex flex-col items-start gap-3">
+      <p class="m-0 text-danger" role="alert">{{ loadError }}</p>
+      <BaseButton
+        variant="secondary"
+        size="sm"
+        data-action="retry-post"
+        @click="load(Number(route.params.id))"
+      >
+        다시 시도
+      </BaseButton>
+    </div>
 
     <template v-else-if="post">
-      <header class="mt-2">
-        <span
-          class="inline-flex h-7 items-center rounded-full border border-primary px-2.5 text-xs leading-none font-bold text-primary"
-          data-role="board"
-          >{{ boardChip(post.boardType) }}</span
-        >
-        <h1 class="mt-2.5 mb-3 text-xl font-black tracking-[-0.02em] wrap-anywhere sm:text-2xl">
-          {{ post.title }}
-        </h1>
-        <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-sm text-text-muted">
-          <RouterLink
-            v-if="post.authorId !== null"
-            :to="`/users/${post.authorId}`"
-            class="font-bold text-text"
-            data-role="author"
+      <header class="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <div class="min-w-0 flex-[1_1_18rem]">
+          <span
+            class="inline-flex min-h-8 items-center rounded-full bg-primary-soft px-3.5 text-sm font-semibold text-primary"
+            data-role="board"
+            >{{ boardChip(post.boardType) }}</span
           >
-            {{ post.authorNickname }}
-          </RouterLink>
-          <span v-else data-role="author">{{ authorName(post) }}</span>
-          <span data-role="date">{{ formatDateTime(post.createdAt) }}</span>
-          <span class="inline-flex items-center gap-1" data-role="views"
-            ><Eye class="size-4" aria-hidden="true" />조회 {{ post.viewCount }}</span
+          <h1 class="m-0 mt-2 mb-1.5 text-xl font-black wrap-anywhere sm:text-2xl">
+            {{ post.title }}
+          </h1>
+          <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-sm text-text-muted">
+            <RouterLink
+              v-if="post.authorId !== null"
+              :to="`/users/${post.authorId}`"
+              class="font-bold text-text"
+              data-role="author"
+            >
+              {{ post.authorNickname }}
+            </RouterLink>
+            <span v-else data-role="author">{{ authorName(post) }}</span>
+            <span data-role="date">{{ formatDateTime(post.createdAt) }}</span>
+            <span class="inline-flex items-center gap-1" data-role="views"
+              ><Eye class="size-4" aria-hidden="true" />조회 {{ post.viewCount }}</span
+            >
+          </div>
+        </div>
+        <div v-if="isMine" class="flex gap-2">
+          <BaseButton variant="secondary" :to="`/community/${post.id}/edit`" data-action="edit">
+            수정
+          </BaseButton>
+          <BaseButton
+            variant="danger-outline"
+            data-action="delete"
+            :disabled="deleting"
+            @click="onDelete"
           >
+            삭제
+          </BaseButton>
+        </div>
+        <div v-else-if="canAdminDelete || canReport" class="flex flex-wrap items-center gap-2">
+          <span
+            v-if="reported"
+            class="text-sm text-text-muted"
+            data-message="reported"
+            role="status"
+          >
+            신고했어요
+          </span>
+          <BaseButton
+            v-if="canReport"
+            variant="secondary"
+            data-action="report-post"
+            @click="reportOpen = true"
+          >
+            <Flag class="size-4.5" aria-hidden="true" />신고
+          </BaseButton>
+          <BaseButton
+            v-if="canAdminDelete"
+            variant="danger-outline"
+            data-action="admin-delete"
+            :disabled="deleting"
+            @click="adminDeleteOpen = true"
+          >
+            삭제(관리자)
+          </BaseButton>
         </div>
       </header>
+      <p v-if="actionError" class="m-0 text-danger" role="alert">{{ actionError }}</p>
 
-      <!-- WP-13b AC13: ``` 울타리는 코드 상자로, 나머지는 평문 그대로 -->
-      <PostBody
-        :content="post.content"
-        class="mt-6 max-w-[70ch] leading-[1.85]"
-        data-role="content"
-      />
-
-      <PostAttachment :analysis="post.analysis" :concept="post.concept" />
-
-      <div v-if="isMine" class="mt-6 flex justify-end gap-2">
-        <BaseButton variant="secondary" :to="`/community/${post.id}/edit`" data-action="edit">
-          수정
-        </BaseButton>
-        <BaseButton
-          variant="danger-outline"
-          data-action="delete"
-          :disabled="deleting"
-          @click="onDelete"
-        >
-          삭제
-        </BaseButton>
-      </div>
-      <div v-else-if="canAdminDelete || canReport" class="mt-6 flex justify-end gap-2">
-        <BaseButton
-          v-if="canReport"
-          variant="ghost"
-          size="sm"
-          class="text-danger!"
-          data-action="report-post"
-          @click="reportOpen = true"
-        >
-          <Flag class="size-4" aria-hidden="true" />신고
-        </BaseButton>
-        <BaseButton
-          v-if="canAdminDelete"
-          variant="danger-outline"
-          size="sm"
-          data-action="admin-delete"
-          :disabled="deleting"
-          @click="adminDeleteOpen = true"
-        >
-          삭제(관리자)
-        </BaseButton>
-      </div>
-      <p
-        v-if="reported"
-        class="mt-2 text-end text-sm text-text-muted"
-        data-message="reported"
-        role="status"
+      <div
+        class="grid min-w-0 items-start gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]"
       >
-        신고했어요
-      </p>
-      <p v-if="actionError" class="mt-4 text-danger" role="alert">{{ actionError }}</p>
+        <div class="flex min-w-0 flex-col gap-4 sm:gap-5">
+          <!-- WP-13b AC13: ``` 울타리는 코드 상자로, 나머지는 평문 그대로 -->
+          <PostBody
+            :content="post.content"
+            class="min-w-0 rounded-md bg-surface p-5 text-lg leading-[1.75] sm:p-7"
+            data-role="content"
+          />
+          <PostAttachment :analysis="post.analysis" :concept="post.concept" />
+        </div>
+        <PostComments :post-id="post.id" :hash="route.hash" @count="liveCommentCount = $event" />
+      </div>
       <ReportDialog
         v-if="canReport"
         v-model:open="reportOpen"
@@ -258,8 +276,6 @@ async function onDelete() {
         :loading="deleting"
         @confirm="onAdminDelete"
       />
-
-      <PostComments :post-id="post.id" :hash="route.hash" @count="liveCommentCount = $event" />
     </template>
   </article>
 </template>

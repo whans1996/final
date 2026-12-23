@@ -15,12 +15,16 @@ const width = (count) => `${max.value > 0 ? Math.round((count / max.value) * 100
 </script>
 
 <template>
-  <section v-if="max > 0" class="flex flex-col gap-3" data-section="job-distribution">
-    <h2 class="text-lg">직무 분포</h2>
+  <section
+    v-if="max > 0"
+    class="flex flex-col gap-3 rounded-md bg-surface p-5 sm:p-7"
+    data-section="job-distribution"
+  >
+    <h2 class="m-0 text-lg font-bold">직무 분포</h2>
     <p class="m-0 text-sm text-text-muted">
       팀원이 바라는 직무와, 팀 코드에서 그 직무 능력단위에 걸린 개념 수예요.
     </p>
-    <ul class="m-0 list-none border-t border-border p-0">
+    <ul class="m-0 list-none p-0 [&>li:last-child]:border-b-0">
       <li
         v-for="job in jobs"
         :key="job.code"
@@ -38,9 +42,9 @@ const width = (count) => `${max.value > 0 ? Math.round((count / max.value) * 100
           >
         </div>
         <div class="flex items-center gap-2">
-          <div class="h-2 flex-1 overflow-hidden rounded-sm bg-bg">
+          <div class="h-3.5 flex-1 overflow-hidden rounded-full bg-field">
             <div
-              class="h-full bg-primary"
+              class="h-full rounded-full bg-primary"
               data-role="bar"
               :style="{ width: width(job.conceptCount) }"
             ></div>

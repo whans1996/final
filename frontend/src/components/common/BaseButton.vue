@@ -21,32 +21,31 @@ const props = defineProps({
 
 const emit = defineEmits(['click'])
 
-// UX-9 왜이코드 길: 주 버튼은 노란 스티커 알약(잉크 테두리·밀린 그림자, 누르면 꾹), 보조는 흰 알약 + 잉크 선
+// UX-17 시안: 테두리·그림자 없는 알약. 주 버튼은 주황 바탕 + 잉크 글자(지금 할 일 하나), 보조는 놓인 곳과 반대 바탕(field)
 const VARIANTS = {
-  primary:
-    'border-2 border-ink bg-yel text-on-yel shadow-sticker active:translate-x-[3px] active:translate-y-[3px] active:shadow-none',
-  secondary: 'border-[1.5px] border-ink bg-surface text-text hover:bg-primary-soft',
+  primary: 'bg-way text-on-way hover:bg-way-pressed',
+  secondary: 'bg-field text-text hover:bg-primary-soft',
   ghost: 'bg-transparent text-text hover:bg-text/5',
-  danger: 'border-2 border-ink bg-danger text-on-solid hover:bg-danger/90',
-  // UX-1 (AU-1 AC54·AC63): 되돌릴 수 없지만 자주 누르지 않는 동작(관리자 삭제·팀 떠나기)은 빨간 외곽선. 꽉 찬 빨강은 확인 창의 마지막 버튼에만
-  'danger-outline': 'border-[1.5px] border-danger bg-surface text-danger hover:bg-danger-soft',
+  danger: 'bg-danger text-on-solid hover:bg-danger/90',
+  // UX-1 (AU-1 AC54·AC63): 되돌릴 수 없지만 자주 누르지 않는 동작(관리자 삭제·팀 떠나기)은 빨간 글자·연한 바탕. 꽉 찬 빨강은 확인 창의 마지막 버튼에만
+  'danger-outline': 'bg-danger-soft text-danger hover:bg-danger/20',
 }
 
-// UC-9 U8: 640px 미만(터치)에서는 누르는 높이 44px
+// UC-9 U8·UX-17: 누르는 높이는 어디서나 44px 이상
 // UX-12: 높이는 최소값만 둔다. 고정 높이(h-12)면 긴 글(예: "퀴즈 이어서 풀기 · 긴 저장소 이름")이 두 줄이 될 때
 // 글자가 버튼 밖으로 넘쳐 아래 버튼과 겹쳤다(375px 복습 빈 화면). 한 줄 버튼의 높이는 그대로다.
 const SIZES = {
-  sm: 'min-h-11 px-4 py-1.5 text-sm sm:min-h-9',
-  md: 'min-h-12 px-6 py-2 text-base',
+  sm: 'min-h-11 px-4.5 py-1.5 text-sm',
+  md: 'min-h-13 px-6 py-2 text-base',
 }
 
 const classes = computed(() => [
-  'inline-flex items-center justify-center gap-2 rounded-full text-center leading-snug font-semibold no-underline',
-  'transition-[background-color,transform,box-shadow] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+  'inline-flex items-center justify-center gap-2 rounded-full border-0 text-center leading-snug font-bold no-underline',
+  'transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
   'disabled:cursor-not-allowed',
   // UX-1 (AU-1 AC63): 입력 전이라 꺼진 주 버튼은 흐린 파랑 대신 회색 (눌러도 되는 버튼처럼 보였다). 처리 중(loading)은 그대로 흐리게
   props.variant === 'primary' && props.disabled && !props.loading
-    ? 'disabled:border-border disabled:bg-border disabled:text-text-muted disabled:shadow-none'
+    ? 'disabled:bg-border disabled:text-text-muted'
     : 'disabled:opacity-50',
   VARIANTS[props.variant],
   SIZES[props.size],

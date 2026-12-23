@@ -65,6 +65,8 @@ public class AnalysisConceptService {
         List<AnalysisConceptItem> items =
                 links.stream()
                         .filter(l -> !l.hidden() && published.containsKey(l.conceptId()))
+                        // 자체 점검: 선별 밖 파일의 경로·줄·메모는 주인에게만 (WP-1 AC3, AX-1 AC21). 카드 이름은 그대로 준다
+                        .map(l -> owner || l.selected() ? l : l.withoutFile())
                         .map(
                                 l -> {
                                     ConceptLocation at =

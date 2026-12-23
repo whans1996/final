@@ -92,14 +92,13 @@ async function markAll() {
 </script>
 
 <template>
-  <section class="mx-auto max-w-[820px] py-8">
-    <div class="mt-2 mb-6 flex flex-wrap items-end justify-between gap-6">
-      <h1 class="m-0 text-2xl font-black tracking-[-0.02em]">알림</h1>
-      <div class="flex items-center gap-2">
+  <section class="flex min-w-0 flex-col gap-4 pt-6 pb-8 sm:pt-7">
+    <div class="flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
+      <h1 class="m-0 text-xl font-black sm:text-2xl">알림</h1>
+      <div class="flex flex-wrap items-center gap-2">
         <span v-if="markAllError" role="alert" class="text-sm text-danger">{{ markAllError }}</span>
         <BaseButton
           variant="secondary"
-          size="sm"
           data-action="mark-all-read"
           :disabled="!hasUnread"
           :loading="markingAll"
@@ -107,13 +106,19 @@ async function markAll() {
         >
           <Check class="size-[18px]" aria-hidden="true" />모두 읽음
         </BaseButton>
+        <BaseButton
+          variant="secondary"
+          :to="{ name: 'my-settings', hash: '#notifications' }"
+          data-action="notification-settings"
+          >알림 설정</BaseButton
+        >
       </div>
     </div>
 
     <BaseTabs v-model="filter" :items="TABS" label="알림 거르기">
       <template v-for="tab in TABS" :key="tab.value" #[tab.value]>
         <RowList
-          framed
+          class="rounded-md bg-surface px-3 py-2 sm:px-4"
           :loading="firstLoading"
           :error="list.items.value.length === 0 ? listError : ''"
           :empty="list.items.value.length === 0"
@@ -123,7 +128,7 @@ async function markAll() {
           <li
             v-for="item in list.items.value"
             :key="item.id"
-            class="border-b border-border last:border-b-0"
+            class="border-b-2 border-border py-1 last:border-b-0"
           >
             <NotificationItem
               :notification="item"

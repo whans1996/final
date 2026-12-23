@@ -19,7 +19,15 @@ export const LEAVE_DIALOG = Object.freeze({
   initialFocus: 'cancel', // 머무는 쪽이 안전하다 (Enter로 바로 떠나지 않게)
 })
 
-export function useLeaveGuard(dirty, { queryKeys = [] } = {}) {
+/** "떠나기"를 고른 이동. 한 화면에 초안이 여러 개여도(질문 카드마다 가드 하나) 이동 하나에 한 번만 묻는다 (강사 리뷰 15) */
+const approved = new WeakSet()
+
+/**
+ * @param {import('vue').MaybeRefOrGetter<boolean>} dirty
+ * @param {{ queryKeys?: import('vue').MaybeRefOrGetter<string[]>, keeps?: (to, from) => boolean }} [options]
+ *   keeps: 경로가 바뀌어도 쓰던 글이 남는 이동이면 true (예: 분석 방 이동, 서랍은 그대로다). 묻지 않는다
+ */
+export function useLeaveGuard(dirty, { queryKeys = [], keeps = () => false } = {}) {
   const router = useRouter()
   const open = ref(false)
   let pending = null
@@ -35,12 +43,16 @@ export function useLeaveGuard(dirty, { queryKeys = [] } = {}) {
   const removeGuard = router
     ? router.beforeEach((to, from) => {
         const sameScreen =
-          to.path === from.path && (queryKeys ?? []).every((k) => to.query[k] === from.query[k])
-        if (!toValue(dirty) || sameScreen) return true
+          to.path === from.path &&
+          (toValue(queryKeys) ?? []).every((k) => to.query[k] === from.query[k])
+        if (!toValue(dirty) || sameScreen || keeps(to, from) || approved.has(to)) return true
         settle(false) // 묻는 중에 또 이동하면 앞의 이동은 취소
         open.value = true
         return new Promise((resolve) => {
-          pending = resolve
+          pending = (ok) => {
+            if (ok) approved.add(to)
+            resolve(ok)
+          }
         })
       })
     : () => {}

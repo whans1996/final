@@ -31,18 +31,20 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <div class="min-w-0 rounded-sm border border-border bg-code-bg text-code-text">
-    <div class="flex items-center justify-end gap-2 px-3 pt-2 text-sm">
-      <span v-if="failed" class="text-danger" role="alert">복사하지 못했어요.</span>
+  <div class="min-w-0 overflow-hidden rounded-[22px] bg-night text-night-text">
+    <div class="flex items-center justify-end gap-2 px-3 pt-3 text-sm">
+      <span v-if="failed" class="font-semibold" role="alert">복사하지 못했어요.</span>
       <button
         type="button"
-        class="cursor-pointer rounded-sm border border-border bg-surface px-3 py-1 text-text hover:bg-bg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+        class="min-h-11 rounded-full border-0 bg-night-2 px-5 py-2 cursor-pointer font-semibold text-night-text transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary hover:bg-night-line"
         data-action="copy-code"
         @click="copy"
       >
         {{ copied ? '복사됨' : '복사' }}
       </button>
     </div>
-    <pre class="m-0 overflow-x-auto p-3 text-sm leading-normal"><code>{{ code }}</code></pre>
+    <pre
+      class="m-0 overflow-x-auto px-5 pt-1 pb-5 text-sm leading-relaxed"
+    ><code>{{ code }}</code></pre>
   </div>
 </template>

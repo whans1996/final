@@ -2,7 +2,7 @@
 // SC-06 내 분석 목록 (F-05a AC16). 공개 배지와 메모 첫 줄을 보여 준다 (F-19 AC15). 수정·삭제·공개 설정은 SC-07에서만 한다.
 // 머리에 프로젝트별 보기(SC-25) 링크가 있다 (P-1a 5절).
 // 검색어·상태·쪽은 주소(?keyword=&status=&page=)에 둔다: 상세에 갔다가 뒤로 오면 같은 조건·같은 쪽이 보인다 (WP-11 U6 AC4).
-// NU-1e AC-E6 (Q-Home-Analyze 보드 "내 분석"): 한 줄씩 쌓은 행(왼쪽 제목·메모·수준·날짜, 오른쪽 상태 배지·진행률 막대).
+// UX-17 (시안 Projects 보드): 분석 하나가 흰 카드 하나. 맨 위 끝난 분석은 흐름 길(FlowRoutes)까지 펼친다. 상태는 알약 탭으로 거른다.
 // 진행 중 막대 위로 빛 하나가 흐른다(vn-glow-dot, 이 화면의 유일한 반복). 목록이 화면 밖이면 멈추고, 동작 줄이기면 빛이 없다.
 import { useDebouncedSearch } from '@/composables/useDebouncedSearch'
 import { formatDate } from '@/utils/dateFormat'
@@ -10,6 +10,7 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { fetchAnalyses } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
+import { Plus } from 'lucide-vue-next'
 import RowList from '@/components/common/RowList.vue'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useInView } from '@/composables/useInView'
@@ -18,17 +19,20 @@ import { LEVELS } from '@/utils/authValidation'
 import { STATUS_LABELS, isInProgress, statusTone } from '@/utils/analysisStatus'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
-import EmptyState from '@/components/common/EmptyState.vue'
+import FilterTabs from '@/components/common/FilterTabs.vue'
+import SectionTabs from '@/components/common/SectionTabs.vue'
+import SearchPill from '@/components/explore/SearchPill.vue'
+import FlowRoutes from '@/components/project/FlowRoutes.vue'
 import PageNav from '@/components/common/PageNav.vue'
 
 const PAGE_SIZE = 20
 /** 서버 검색어 최대 길이 (AnalysisSearchRequest) */
 const KEYWORD_MAX = 50
 const STATUS_OPTIONS = [
-  { value: '', label: '전체 상태' },
+  { value: 'ALL', label: '전체' },
   { value: 'DONE', label: '완료' },
-  { value: 'RUNNING', label: '진행 중' },
-  { value: 'FAILED', label: '실패·취소' },
+  { value: 'RUNNING', label: '분석 중' },
+  { value: 'FAILED', label: '실패' },
 ]
 
 const route = useRoute()
@@ -40,13 +44,12 @@ const filters = computed(() => {
     keyword: String(route.query.keyword ?? '')
       .trim()
       .slice(0, KEYWORD_MAX),
-    status: STATUS_OPTIONS.some((o) => o.value === status) ? status : '',
+    status: STATUS_OPTIONS.some((o) => o.value === status && status !== 'ALL') ? status : '',
     page: Math.max(1, Number.parseInt(route.query.page, 10) || 1),
   }
 })
 const filtered = computed(() => filters.value.keyword !== '' || filters.value.status !== '')
 const keywordInput = ref('')
-const statusInput = ref('')
 
 const items = ref([])
 const page = ref(1)
@@ -69,6 +72,17 @@ const glowStyle = computed(() => ({
   animation: 'vn-glow-dot 2400ms linear infinite',
   animationPlayState: listInView.value ? 'running' : 'paused',
 }))
+
+// UX-17: 다 끝난 분석 중 맨 위 하나만 흐름 길을 펼친다 (시안 Projects)
+const topId = computed(() => items.value.find((a) => a.status === 'DONE')?.id ?? null)
+const badgeTone = (status) => (status === 'DONE' ? 'neutral' : statusTone(status))
+const openLabel = (status) =>
+  status === 'DONE' ? '열기' : isInProgress(status) ? '진행 보기' : '까닭 보기'
+
+/** 상태 탭을 누르면 바로 거른다 (1쪽부터) */
+function onStatus(value) {
+  applyFilters({ keyword: keywordInput.value, status: value === 'ALL' ? '' : value })
+}
 
 function levelLabel(level) {
   return LEVELS.find((l) => l.value === level)?.label ?? level
@@ -124,7 +138,7 @@ function applyFilters({ keyword, status }) {
 // UC-9 U10: 검색어는 입력을 멈추면 0.3초 뒤 (상태는 지금 고른 값 그대로)
 const { searchNow } = useDebouncedSearch(
   keywordInput,
-  () => applyFilters({ keyword: keywordInput.value, status: statusInput.value }),
+  () => applyFilters({ keyword: keywordInput.value, status: filters.value.status }),
   { current: () => filters.value.keyword },
 )
 
@@ -142,7 +156,6 @@ watch(
   () => {
     if (route.name !== 'analyses') return
     keywordInput.value = filters.value.keyword
-    statusInput.value = filters.value.status
     load(filters.value.page)
   },
   { immediate: true },
@@ -150,142 +163,147 @@ watch(
 </script>
 
 <template>
-  <section class="flex flex-col gap-6 py-8">
-    <div class="flex flex-wrap items-center justify-between gap-4">
-      <h1>내 프로젝트</h1>
-      <div class="flex flex-wrap items-center gap-2">
-        <BaseButton :to="{ name: 'analysis-new' }">분석 요청</BaseButton>
-      </div>
+  <section class="flex flex-col gap-5 pt-6 pb-8 sm:gap-6 sm:pt-7">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h1 class="m-0 flex-1 text-xl font-black sm:text-2xl">내 프로젝트</h1>
+      <BaseButton :to="{ name: 'analysis-new' }" class="sm:order-3">
+        <Plus class="size-5" stroke-width="3" aria-hidden="true" />분석 요청
+      </BaseButton>
+      <SectionTabs section="projects" class="w-full min-w-0 pt-0! sm:order-2 sm:w-auto" />
     </div>
 
     <form
-      class="flex flex-wrap items-end gap-2"
+      v-if="total > 0 || filtered || loading || loadError"
+      class="flex flex-wrap items-center gap-3"
       role="search"
       aria-label="내 분석 검색"
       data-section="analysis-filters"
       @submit.prevent="searchNow"
     >
-      <label class="flex min-w-48 flex-1 flex-col gap-1 text-sm font-semibold">
-        검색어
-        <input
-          v-model="keywordInput"
-          name="keyword"
-          type="search"
-          :maxlength="KEYWORD_MAX"
-          placeholder="제목·메모·프로젝트 이름"
-          class="rounded-sm border border-border bg-surface px-3 py-2 font-normal text-text"
-        />
-      </label>
-      <label class="flex flex-col gap-1 text-sm font-semibold">
-        상태
-        <select
-          v-model="statusInput"
-          name="status"
-          class="rounded-sm border border-border bg-surface px-3 py-2 font-normal text-text"
-          @change="applyFilters({ keyword: keywordInput, status: statusInput })"
-        >
-          <option v-for="option in STATUS_OPTIONS" :key="option.value" :value="option.value">
-            {{ option.label }}
-          </option>
-        </select>
-      </label>
-      <BaseButton type="submit" variant="secondary" data-action="search">검색</BaseButton>
+      <SearchPill
+        v-model="keywordInput"
+        label="검색어"
+        name="keyword"
+        :maxlength="KEYWORD_MAX"
+        placeholder="분석 이름·메모 찾기"
+      />
+      <FilterTabs
+        :model-value="filters.status || 'ALL'"
+        :items="STATUS_OPTIONS"
+        label="상태 고르기"
+        @update:model-value="onStatus"
+      />
     </form>
 
-    <p v-if="loading" class="text-text-muted">불러오는 중…</p>
-    <RowList v-else-if="loadError" :error="loadError" @retry="load(requestedPage)" />
+    <p v-if="loading" class="m-0 rounded-md bg-surface p-7 text-text-muted" role="status">
+      불러오는 중…
+    </p>
+    <RowList v-else-if="loadError" framed :error="loadError" @retry="load(requestedPage)" />
 
-    <EmptyState
+    <div
       v-else-if="items.length === 0 && filtered"
-      message="조건에 맞는 분석이 없어요."
+      class="flex flex-wrap items-center justify-between gap-4 rounded-md bg-surface p-5 sm:p-7"
       data-section="no-match"
     >
-      <template #action>
-        <BaseButton variant="secondary" data-action="clear-filters" @click="clearFilters">
-          조건 지우기
-        </BaseButton>
-      </template>
-    </EmptyState>
+      <p class="m-0">조건에 맞는 분석이 없어요.</p>
+      <BaseButton variant="secondary" data-action="clear-filters" @click="clearFilters">
+        조건 지우기
+      </BaseButton>
+    </div>
 
-    <EmptyState
+    <div
       v-else-if="items.length === 0"
-      message="아직 분석이 없어요. AI로 만든 프로젝트를 올려 코드를 이해해 보세요."
+      class="flex min-h-80 flex-col items-center justify-center gap-4 py-10 text-center"
+      data-section="first"
     >
-      <template #action>
-        <BaseButton :to="{ name: 'analysis-new' }" data-action="first-request">
-          첫 분석 요청하기
-        </BaseButton>
-      </template>
-    </EmptyState>
+      <h2 class="m-0 text-xl font-black">아직 분석이 없어요</h2>
+      <p class="m-0">저장소 주소나 ZIP 하나로 시작해요.</p>
+      <BaseButton :to="{ name: 'analysis-new' }" data-action="first-request">
+        첫 분석 요청하기
+      </BaseButton>
+      <RouterLink
+        :to="{ name: 'samples' }"
+        class="flex min-h-11 items-center font-semibold text-text"
+        >올릴 코드가 없으면 샘플 보기</RouterLink
+      >
+    </div>
 
     <template v-else>
-      <ul ref="listEl" class="m-0 flex list-none flex-col gap-3 ps-0">
-        <li v-for="analysis in items" :key="analysis.id">
+      <ul ref="listEl" data-list="analyses" class="m-0 flex list-none flex-col gap-4 p-0">
+        <li
+          v-for="analysis in items"
+          :key="analysis.id"
+          class="flex flex-col gap-4 rounded-md bg-surface p-5 sm:p-7"
+        >
           <RouterLink
             :to="{ name: 'analysis-overview', params: { id: analysis.id } }"
-            class="grid grid-cols-1 items-center gap-x-6 gap-y-1.5 rounded-md border border-border bg-surface px-5 py-4 text-text no-underline transition-colors hover:border-evidence focus-visible:outline-2 focus-visible:outline-primary sm:grid-cols-[minmax(0,1fr)_auto] dark:bg-surface-raised"
+            class="group flex flex-wrap items-center gap-x-4 gap-y-3 rounded-sm text-text no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
             :data-analysis-id="analysis.id"
           >
-            <span class="flex flex-wrap items-center gap-2.5">
-              <strong class="title text-lg wrap-anywhere">
-                {{ analysis.title ?? analysis.projectName ?? '제목 없는 분석' }}
-              </strong>
-              <BaseBadge v-if="analysis.isPublic" tone="primary" data-badge="public"
-                >공개</BaseBadge
-              >
-            </span>
-            <span
-              v-if="memoFirstLine(analysis.memo)"
-              class="max-w-full justify-self-start truncate rounded-sm bg-surface-2 px-2.5 py-1 text-sm text-text"
-              data-section="memo"
-            >
-              {{ memoFirstLine(analysis.memo) }}
-            </span>
-            <span class="text-sm text-text-muted">
-              {{ levelLabel(analysis.level) }} · {{ formatDate(analysis.createdAt) }}
-            </span>
-            <span
-              class="flex flex-col items-start gap-2 sm:col-start-2 sm:row-span-3 sm:row-start-1 sm:items-end"
-            >
-              <BaseBadge :tone="statusTone(analysis.status)" data-status="badge">{{
-                STATUS_LABELS[analysis.status] ?? analysis.status
-              }}</BaseBadge>
-              <span
-                v-if="isInProgress(analysis.status)"
-                class="relative block h-2 w-full overflow-hidden rounded-full bg-surface-2 sm:w-[220px]"
-                role="progressbar"
-                aria-label="분석 진행률"
-                aria-valuemin="0"
-                aria-valuemax="100"
-                :aria-valuenow="analysis.progress"
-              >
-                <span
-                  class="absolute inset-y-0 left-0 block overflow-hidden rounded-full bg-evidence transition-[width] duration-400 ease-in-out motion-reduce:transition-none"
-                  :style="{ width: `${analysis.progress ?? 0}%` }"
+            <span class="flex min-w-0 flex-[1_1_220px] flex-col gap-0.5">
+              <span class="flex flex-wrap items-center gap-2.5">
+                <strong
+                  class="title text-lg leading-tight font-black tracking-[-0.03em] wrap-anywhere sm:text-[1.5rem]"
                 >
-                  <svg
-                    v-if="!reduced && analysis.id === glowId"
-                    class="absolute inset-0 size-full"
-                    viewBox="0 0 100 8"
-                    preserveAspectRatio="none"
-                    aria-hidden="true"
-                    focusable="false"
-                  >
-                    <g data-role="progress-glow" :style="glowStyle">
-                      <rect
-                        x="-14"
-                        y="-4"
-                        width="28"
-                        height="8"
-                        class="fill-path-glow"
-                        opacity="0.7"
-                      />
-                    </g>
-                  </svg>
-                </span>
+                  {{ analysis.title ?? analysis.projectName ?? '제목 없는 분석' }}
+                </strong>
+                <BaseBadge v-if="analysis.isPublic" tone="info" data-badge="public">공개</BaseBadge>
+              </span>
+              <span class="text-sm text-text-muted">
+                <template v-if="analysis.versionNumber">v{{ analysis.versionNumber }} · </template
+                >{{ levelLabel(analysis.level) }} · {{ formatDate(analysis.createdAt) }}
+              </span>
+              <span
+                v-if="memoFirstLine(analysis.memo)"
+                class="mt-1 max-w-full truncate text-sm"
+                data-section="memo"
+                >{{ memoFirstLine(analysis.memo) }}</span
+              >
+            </span>
+            <span
+              v-if="isInProgress(analysis.status)"
+              class="relative block h-3 min-w-36 flex-[1_1_180px] overflow-hidden rounded-full bg-border"
+              role="progressbar"
+              aria-label="분석 진행률"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              :aria-valuenow="analysis.progress"
+            >
+              <span
+                class="absolute inset-y-0 left-0 block overflow-hidden rounded-full bg-way transition-[width] duration-400 ease-in-out motion-reduce:transition-none"
+                :style="{ width: `${analysis.progress ?? 0}%` }"
+              >
+                <svg
+                  v-if="!reduced && analysis.id === glowId"
+                  class="absolute inset-0 size-full"
+                  viewBox="0 0 100 8"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <g data-role="progress-glow" :style="glowStyle">
+                    <rect
+                      x="-14"
+                      y="-4"
+                      width="28"
+                      height="8"
+                      class="fill-path-glow"
+                      opacity="0.7"
+                    />
+                  </g>
+                </svg>
               </span>
             </span>
+            <BaseBadge :tone="badgeTone(analysis.status)" data-status="badge">{{
+              STATUS_LABELS[analysis.status] ?? analysis.status
+            }}</BaseBadge>
+            <span
+              class="inline-flex min-h-11 items-center rounded-full bg-field px-5 font-bold group-hover:bg-primary-soft"
+              aria-hidden="true"
+              >{{ openLabel(analysis.status) }}</span
+            >
           </RouterLink>
+          <FlowRoutes v-if="analysis.id === topId" :analysis-id="analysis.id" />
         </li>
       </ul>
 

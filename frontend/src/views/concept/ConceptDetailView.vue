@@ -1,8 +1,8 @@
 <script setup>
 // SC-10 개념 카드 상세 (F-10 AC9~AC13, F-11 리뷰 절 AC13~AC18, F-12 찜 버튼 AC12~AC14, F-17 AC18 글쓰기 버튼). 공개 화면. 로그인하면 응답의 appearances(내 코드 등장 위치)가 채워진다.
 // WP-13a: 제목 옆 학습 상태 배지(AC4), 본문 뒤 확인 문항 절(AC14), 회원만 내 메모 절(AC9).
-// NU-1f AC-F1 (시안 Q-Learn 개념 상세): 머리(제목·통계·요약·학습 흐름 길) 아래 본문 2열. 1024 이상에서 왼쪽은 학습
-// (수준별 설명·예제·확인 문항·메모·내 말로 설명·내 문항·리뷰), 오른쪽 aside "이 카드와 나"는 복습·등장 위치·NCS·관련·출처.
+// UX-17 시안 CardDetail: 머리(제목·찜·학습 흐름 길) 아래 두 단. 왼쪽은 읽기(수준별 설명·그림·예제), 오른쪽은 해 보기
+// (복습·내 코드 위치·확인 문항·실무·면접)와 더 보기(NCS·관련·출처). 그 아래 두 칸은 내 기록(메모·내 말로 설명·내 문항·리뷰).
 // 대표 연출은 ConceptFlowLine 하나다 (AC-G5). 장면 4 선택자(h1, 복습 상자 data-*)는 그대로다 (AC-F5).
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -17,13 +17,11 @@ import MyQuestionsPanel from '@/components/concept/MyQuestionsPanel.vue'
 import LearningStatusBadge from '@/components/concept/LearningStatusBadge.vue'
 import ConceptFlowLine from '@/components/concept/ConceptFlowLine.vue'
 import SelfExplainPanel from '@/components/concept/SelfExplainPanel.vue'
-import ConceptCard from '@/components/concept/ConceptCard.vue'
 import ConceptLevelTabs from '@/components/concept/ConceptLevelTabs.vue'
 import ConceptNcsUnits from '@/components/concept/ConceptNcsUnits.vue'
 import ConceptReviews from '@/components/concept/ConceptReviews.vue'
 import MarkdownBody from '@/components/concept/MarkdownBody.vue'
 import WishButton from '@/components/concept/WishButton.vue'
-import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import ReviewPlanAddButton from '@/components/reviewplan/ReviewPlanAddButton.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -78,8 +76,11 @@ const referenceIsLink = computed(() => /^https?:\/\//i.test(concept.value?.refer
 const latest = useLatestRequest()
 
 // 절 공통 모양 (CD-1a: scoped 스타일 대신 Tailwind 클래스). NU-1f: 시안 .q-card.q-sec 카드
-const SECTION =
-  'min-w-0 rounded-md border border-border bg-surface p-5 shadow-1 sm:px-6 dark:bg-surface-raised'
+const SECTION = 'min-w-0 rounded-md bg-surface p-5 sm:p-7'
+// 두 단 공통. 자식 패널의 기본 위 여백(mt-*)은 열 간격(gap)으로 바꾼다
+const COLUMNS =
+  'grid min-w-0 items-start gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]'
+const COLUMN = 'flex min-w-0 flex-col gap-4 sm:gap-5 [&>*]:mt-0'
 const SECTION_TITLE = 'mt-0 mb-3 text-lg font-bold'
 
 async function load(id) {
@@ -165,10 +166,11 @@ onScopeDispose(() => disposeEsc?.())
 </script>
 
 <template>
-  <article class="min-w-0 py-8">
+  <article class="flex min-w-0 flex-col gap-4 pt-4 pb-8 sm:gap-5 sm:pt-5">
     <!-- 앱 안에서 왔으면 직전 화면으로 돌아가는 버튼(검색 조건·스크롤 복원, F-10 AC12 목록 쿼리 포함),
          직접 열었으면 목록 첫 화면 링크 (UX-6: 새 탭으로 열기·주소 복사가 된다) -->
     <BackLink
+      class="-mb-3"
       data-action="back-to-list"
       :to="cameFromApp ? null : '/concepts'"
       @click="router.back()"
@@ -176,10 +178,13 @@ onScopeDispose(() => disposeEsc?.())
       {{ cameFromApp ? '돌아가기' : '개념 카드 목록' }}
     </BackLink>
 
-    <p v-if="loading" class="mt-6 text-text-muted">불러오는 중…</p>
+    <p v-if="loading" class="m-0 text-text-muted">불러오는 중…</p>
 
-    <div v-else-if="notFound" class="mt-6 grid justify-items-start gap-3">
-      <p>개념 카드를 찾을 수 없어요.</p>
+    <div
+      v-else-if="notFound"
+      class="flex flex-col items-start gap-4 rounded-md bg-surface p-5 sm:p-7"
+    >
+      <p class="m-0 text-lg font-bold">개념 카드를 찾을 수 없어요.</p>
       <BaseButton
         variant="secondary"
         data-action="not-found-to-list"
@@ -189,48 +194,72 @@ onScopeDispose(() => disposeEsc?.())
       </BaseButton>
     </div>
 
-    <p v-else-if="loadError" class="mt-6 text-danger" role="alert">{{ loadError }}</p>
+    <div v-else-if="loadError" class="flex flex-col items-start gap-3">
+      <p class="m-0 text-danger" role="alert">{{ loadError }}</p>
+      <BaseButton
+        variant="secondary"
+        size="sm"
+        data-action="retry-concept"
+        @click="load(Number(route.params.id))"
+      >
+        다시 시도
+      </BaseButton>
+    </div>
 
     <template v-else-if="concept">
-      <header class="mt-2 grid gap-2.5">
-        <h1
-          class="m-0 text-xl font-black tracking-tight break-keep [overflow-wrap:break-word] sm:text-2xl"
-        >
-          {{ concept.name }}
-        </h1>
-        <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
-          <LearningStatusBadge :status="concept.learningStatus ?? null" />
-          <span v-if="concept.myLearning?.learnedAt" class="text-text-muted" data-field="learned-at"
-            >{{ planDateLabel(concept.myLearning.learnedAt) }} 학습함</span
-          >
-          <WishButton
-            :concept-id="concept.id"
-            :wished="concept.wished"
-            :wish-count="concept.wishCount"
-            @change="onWishChange"
-          />
-          <span v-if="rated" class="text-warning" data-field="rating" :aria-label="`평점 ${rating}`"
-            >★ {{ rating }}</span
-          >
-          <span v-else class="text-text-muted" data-field="rating">아직 평가 없음</span>
-          <span v-if="reviewCount !== null" class="text-text-muted" data-role="review-count"
-            >· 리뷰 {{ reviewCount }}</span
-          >
-          <BaseBadge>{{ categoryLabel(concept.category) }}</BaseBadge>
-          <BaseBadge>{{ difficultyLabel }}</BaseBadge>
+      <header class="flex min-w-0 flex-col gap-3">
+        <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
+          <div class="min-w-0 flex-[1_1_18rem]">
+            <h1 class="m-0 text-xl font-black break-keep sm:text-2xl [overflow-wrap:break-word]">
+              {{ concept.name }}
+            </h1>
+            <p class="m-0 mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-text-muted">
+              <span>{{ categoryLabel(concept.category) }} · {{ difficultyLabel }}</span>
+              <span
+                v-if="rated"
+                class="text-warning"
+                data-field="rating"
+                :aria-label="`평점 ${rating}`"
+                >★ {{ rating }}</span
+              >
+              <span v-else data-field="rating">아직 평가 없음</span>
+              <span v-if="reviewCount !== null" data-role="review-count"
+                >· 리뷰 {{ reviewCount }}</span
+              >
+              <LearningStatusBadge :status="concept.learningStatus ?? null" />
+              <span v-if="concept.myLearning?.learnedAt" data-field="learned-at"
+                >{{ planDateLabel(concept.myLearning.learnedAt) }} 학습함</span
+              >
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <WishButton
+              :concept-id="concept.id"
+              :wished="concept.wished"
+              :wish-count="concept.wishCount"
+              @change="onWishChange"
+            />
+            <BaseButton variant="secondary" data-action="write-post" @click="writePost">
+              이 카드로 글쓰기
+            </BaseButton>
+          </div>
         </div>
         <template v-if="topSummary">
-          <p class="m-0 max-w-[46em] [overflow-wrap:anywhere]" data-field="level-summary">
+          <p class="m-0 max-w-[46em] text-lg [overflow-wrap:anywhere]" data-field="level-summary">
             <InlineMarkdown :source="topSummary" />
           </p>
-          <details v-if="concept.summary" class="max-w-[46em] text-sm" data-fold="definition">
-            <summary class="cursor-pointer text-text-muted">정확한 정의</summary>
-            <p class="mt-1 mb-0 text-text-muted [overflow-wrap:anywhere]">
+          <details v-if="concept.summary" class="max-w-[46em]" data-fold="definition">
+            <summary
+              class="inline-flex min-h-11 cursor-pointer items-center text-sm font-semibold text-text-muted hover:text-text"
+            >
+              정확한 정의
+            </summary>
+            <p class="motion-drop m-0 rounded-md bg-surface-2 p-5 [overflow-wrap:anywhere]">
               <InlineMarkdown :source="concept.summary" />
             </p>
           </details>
         </template>
-        <p v-else class="m-0 max-w-[46em] text-text-muted [overflow-wrap:anywhere]">
+        <p v-else class="m-0 max-w-[46em] text-lg [overflow-wrap:anywhere]">
           <InlineMarkdown :source="concept.summary" />
         </p>
         <!-- UC-8 L4 · NU-1f: 선수 → 이 개념 → 다음 길 (오늘 복습 카드는 PrerequisiteLine 그대로) -->
@@ -241,18 +270,16 @@ onScopeDispose(() => disposeEsc?.())
         />
       </header>
 
-      <div
-        class="mt-6 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_min(400px,38%)] lg:gap-7"
-        data-role="detail-columns"
-      >
-        <!-- 왼쪽: 학습. 자식 패널의 기본 위 여백(mt-*)은 열 간격(gap)으로 바꾼다 -->
-        <div class="flex min-w-0 flex-col gap-5 [&>*]:mt-0" data-column="learn">
+      <div :class="COLUMNS" data-role="detail-columns">
+        <!-- 읽기 -->
+        <div :class="COLUMN" data-column="learn">
           <section v-if="hasLevels" :class="SECTION" data-section="body">
             <h2 :class="SECTION_TITLE">수준별 설명</h2>
             <ConceptLevelTabs
               :levels="concept.levels"
               :viewer-level="concept.viewerLevel ?? null"
               :body="concept.body ?? null"
+              :shown-summary="topSummary"
             />
           </section>
           <section v-else-if="concept.body" :class="SECTION" data-section="body">
@@ -270,35 +297,34 @@ onScopeDispose(() => disposeEsc?.())
             <h2 :class="SECTION_TITLE">예제 코드</h2>
             <CodeBlock :code="concept.exampleCode" />
           </section>
+        </div>
 
-          <!-- 본문 뒤 확인 문항 (WP-13a AC14). 카드가 바뀌면 처음 상태로 다시 부른다 -->
-          <ConceptCheckQuiz
-            :key="`check-${concept.id}`"
-            :class="SECTION"
-            :concept-id="concept.id"
-            :summary="checkAnswerText"
-          />
-          <!-- UX-7 AC77: 설명 → 그림 → 확인 문항 → 복습에 담기 → 내 코드 → 실무·면접 → 메모·리뷰 -->
+        <!-- 해 보기 -->
+        <aside :class="COLUMN" aria-label="이 카드와 나">
           <section :class="SECTION" data-section="review-plan">
             <h2 :class="SECTION_TITLE">복습</h2>
             <ReviewPlanAddButton
               :concept-id="concept.id"
               :my-learning="concept.myLearning ?? null"
             />
-            <BaseButton
-              variant="secondary"
-              class="mt-4"
-              data-action="write-post"
-              @click="writePost"
-            >
-              이 카드로 글쓰기
-            </BaseButton>
           </section>
 
-          <section v-if="concept.appearances?.length" :class="SECTION" data-section="appearances">
+          <section
+            v-if="concept.appearances?.length"
+            class="min-w-0 rounded-md bg-way-soft p-5 sm:p-7"
+            data-section="appearances"
+          >
             <h2 :class="SECTION_TITLE">내 코드에서 등장한 위치</h2>
             <ConceptAppearances :items="concept.appearances" />
           </section>
+
+          <!-- 확인 문항 (WP-13a AC14). 카드가 바뀌면 처음 상태로 다시 부른다 -->
+          <ConceptCheckQuiz
+            :key="`check-${concept.id}`"
+            :class="SECTION"
+            :concept-id="concept.id"
+            :summary="checkAnswerText"
+          />
 
           <!-- UX-7 AC73: 실무에서는 · 면접에서 이렇게 물어요 -->
           <section v-if="concept.practiceNote" :class="SECTION" data-section="practice">
@@ -309,34 +335,7 @@ onScopeDispose(() => disposeEsc?.())
             <h2 :class="SECTION_TITLE">면접에서 이렇게 물어요</h2>
             <MarkdownBody :source="concept.interviewNote" />
           </section>
-
-          <ConceptNoteSection
-            v-if="auth.isLoggedIn"
-            :key="`note-${concept.id}`"
-            :class="SECTION"
-            :concept-id="concept.id"
-          />
-          <SelfExplainPanel
-            v-if="auth.isLoggedIn"
-            :key="`self-explain-${concept.id}`"
-            :class="SECTION"
-            :concept-id="concept.id"
-          />
-          <MyQuestionsPanel
-            v-if="auth.isLoggedIn"
-            :key="`my-questions-${concept.id}`"
-            :class="SECTION"
-            :concept-id="concept.id"
-          />
-
-          <section :class="SECTION" data-section="reviews">
-            <h2 :class="SECTION_TITLE">리뷰</h2>
-            <ConceptReviews :concept-id="concept.id" @rating-change="onRatingChange" />
-          </section>
-        </div>
-
-        <!-- 오른쪽: 이 카드와 나 -->
-        <aside class="flex min-w-0 flex-col gap-5" aria-label="이 카드와 나">
+          <!-- 더 보기 -->
           <section v-if="concept.ncsUnits?.length" :class="SECTION" data-section="ncs">
             <h2 :class="SECTION_TITLE">NCS 능력단위</h2>
             <ConceptNcsUnits :units="concept.ncsUnits" />
@@ -346,7 +345,17 @@ onScopeDispose(() => disposeEsc?.())
             <h2 :class="SECTION_TITLE">관련 카드</h2>
             <ul class="m-0 flex list-none flex-col gap-2.5 p-0">
               <li v-for="card in concept.related" :key="card.id">
-                <ConceptCard :concept="card" />
+                <RouterLink
+                  :to="`/concepts/${card.id}`"
+                  class="flex min-h-13 items-center gap-3 rounded-full bg-field px-5 py-2 font-bold text-text no-underline hover:bg-primary-soft"
+                  :data-concept-id="card.id"
+                  ><span class="min-w-0 flex-1 wrap-anywhere" data-field="name">{{
+                    card.name
+                  }}</span
+                  ><span class="shrink-0 text-sm font-normal text-text-muted">{{
+                    categoryLabel(card.category)
+                  }}</span></RouterLink
+                >
               </li>
             </ul>
           </section>
@@ -369,6 +378,37 @@ onScopeDispose(() => disposeEsc?.())
             </p>
           </section>
         </aside>
+      </div>
+
+      <!-- 내 기록 -->
+      <div
+        class="grid min-w-0 items-start gap-4 sm:gap-5 lg:grid-cols-2 [&>*]:mt-0"
+        data-role="more-columns"
+        data-column="mine"
+      >
+        <ConceptNoteSection
+          v-if="auth.isLoggedIn"
+          :key="`note-${concept.id}`"
+          :class="SECTION"
+          :concept-id="concept.id"
+        />
+        <SelfExplainPanel
+          v-if="auth.isLoggedIn"
+          :key="`self-explain-${concept.id}`"
+          :class="SECTION"
+          :concept-id="concept.id"
+        />
+        <MyQuestionsPanel
+          v-if="auth.isLoggedIn"
+          :key="`my-questions-${concept.id}`"
+          :class="SECTION"
+          :concept-id="concept.id"
+        />
+
+        <section :class="SECTION" data-section="reviews">
+          <h2 :class="SECTION_TITLE">리뷰</h2>
+          <ConceptReviews :concept-id="concept.id" @rating-change="onRatingChange" />
+        </section>
       </div>
     </template>
   </article>

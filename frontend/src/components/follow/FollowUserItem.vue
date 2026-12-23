@@ -15,7 +15,7 @@ const levelLabel = computed(() => LEVELS.find((l) => l.value === props.user.leve
 
 <template>
   <li
-    class="flex items-center gap-3.5 border-b border-border px-1 py-3"
+    class="flex items-center gap-3.5 border-b-2 border-border px-2 py-3"
     :data-follow-user="user.id"
   >
     <RouterLink
@@ -23,16 +23,16 @@ const levelLabel = computed(() => LEVELS.find((l) => l.value === props.user.leve
       class="group flex min-w-0 flex-1 items-center gap-3.5 text-text no-underline"
     >
       <span
-        class="inline-flex size-10 flex-none items-center justify-center rounded-full border border-border bg-surface-2 font-num font-bold"
+        class="inline-flex size-10 flex-none items-center justify-center rounded-full bg-primary-soft font-bold text-primary"
         aria-hidden="true"
         data-role="avatar"
         >{{ initial }}</span
       >
-      <b class="truncate group-hover:underline">{{ user.nickname }}</b>
+      <b class="truncate text-lg group-hover:underline">{{ user.nickname }}</b>
     </RouterLink>
     <span
       v-if="levelLabel"
-      class="inline-flex h-7 flex-none items-center rounded-full border border-border px-2.5 text-xs leading-none font-bold"
+      class="flex-none text-sm font-semibold text-text-muted"
       data-role="level"
       >{{ levelLabel }}</span
     >

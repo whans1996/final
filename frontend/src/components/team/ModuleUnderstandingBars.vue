@@ -56,7 +56,7 @@ function barStyle(rate, index) {
         <span class="text-sm text-text-muted">{{ count(m) }}문항</span>
         <span
           v-if="m.layer === weakest"
-          class="rounded-full border border-danger px-2 text-xs text-danger"
+          class="rounded-full bg-danger-soft px-3 py-0.5 text-xs font-semibold text-danger"
           data-role="weakest"
           >{{ weakestLabel }}</span
         >
@@ -70,7 +70,7 @@ function barStyle(rate, index) {
         </RouterLink>
       </div>
       <div v-if="m.correctRate !== null" class="flex items-center gap-2">
-        <div class="h-3.5 flex-1 overflow-hidden rounded-full border border-border bg-surface-2">
+        <div class="h-3.5 flex-1 overflow-hidden rounded-full bg-field">
           <div
             class="relative h-full overflow-hidden rounded-full bg-primary"
             :class="

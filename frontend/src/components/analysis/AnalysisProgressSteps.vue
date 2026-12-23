@@ -33,7 +33,7 @@ const DOT = {
   done: 'border-2 border-evidence bg-evidence text-on-solid',
   current: 'border-[3px] border-evidence bg-surface text-evidence ring-6 ring-primary-soft',
   failed: 'border-2 border-danger bg-surface text-danger',
-  pending: 'border-2 border-dashed border-border-input bg-surface text-text-muted',
+  pending: 'border-2 border-dashed border-border-input bg-field text-text-muted',
 }
 const TEXT = {
   done: 'text-text',

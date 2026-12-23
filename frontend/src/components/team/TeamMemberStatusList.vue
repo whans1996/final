@@ -52,7 +52,7 @@ function ownershipSentence(member) {
 </script>
 
 <template>
-  <RowList :empty="members.length === 0" class="border-t border-border">
+  <RowList :empty="members.length === 0" class="[&>li:last-child]:border-b-0">
     <RowItem v-for="member in members" :key="member.userId" :data-member-row="member.userId">
       <component
         :is="hasDetail(member) ? 'details' : 'div'"
@@ -66,6 +66,11 @@ function ownershipSentence(member) {
           data-role="member-line"
         >
           <span class="flex shrink-0 items-center gap-2">
+            <span
+              class="grid size-10 shrink-0 place-items-center rounded-full bg-primary-soft font-bold text-primary"
+              aria-hidden="true"
+              >{{ member.nickname.slice(0, 1) }}</span
+            >
             <span class="font-semibold wrap-anywhere">{{ member.nickname }}</span>
             <BaseBadge v-if="member.me" tone="primary" data-role="me">나</BaseBadge>
             <span class="text-sm text-text-muted">{{ roleLabel(member.role) }}</span>
@@ -93,7 +98,7 @@ function ownershipSentence(member) {
           >
           <span
             v-if="hasDetail(member)"
-            class="ms-auto inline-flex min-h-11 shrink-0 items-center gap-1 text-sm font-semibold underline sm:min-h-0"
+            class="ms-auto inline-flex min-h-11 shrink-0 items-center gap-1 text-sm font-semibold"
           >
             자세히
             <span aria-hidden="true" class="font-mono group-open:hidden">▸</span>
@@ -102,7 +107,7 @@ function ownershipSentence(member) {
         </component>
         <div
           v-if="hasDetail(member)"
-          class="flex flex-col gap-1 pt-2"
+          class="motion-drop flex flex-col gap-1 pt-2"
           data-role="member-detail-body"
         >
           <template v-if="!restricted(member)">
@@ -140,7 +145,7 @@ function ownershipSentence(member) {
           <button
             v-if="!restricted(member)"
             type="button"
-            class="min-h-11 self-start text-sm text-text underline sm:min-h-0"
+            class="mt-1 min-h-11 cursor-pointer self-start rounded-full border-0 bg-field px-4.5 text-sm font-semibold text-text hover:bg-primary-soft"
             data-action="open-member"
             @click="emit('open', { userId: member.userId, nickname: member.nickname })"
           >

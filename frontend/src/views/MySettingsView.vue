@@ -45,10 +45,9 @@ const canLeave = computed(() => !!leave.password && leave.confirmed && !leaving.
 const TEAM_NOTICE = '팀장인 팀은 가장 먼저 가입한 팀원에게 넘어가고, 혼자인 팀은 삭제돼요.'
 
 // 시안 설정 카드 (각 절 부품과 같은 모양)
-const CARD =
-  'flex scroll-mt-20 flex-col gap-[18px] rounded-md border bg-surface px-5 py-6 shadow-1 sm:px-8 sm:py-7'
+const CARD = 'flex min-w-0 scroll-mt-20 flex-col gap-4 rounded-md bg-surface p-5 sm:p-7'
 const INPUT =
-  'w-full rounded-sm border border-border-input bg-surface px-3 py-2 text-base text-text aria-invalid:border-danger disabled:bg-surface-2 disabled:text-text-muted'
+  'rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 w-full text-base text-text aria-invalid:ring-2 aria-invalid:ring-danger disabled:bg-surface-2 disabled:text-text-muted'
 
 // 목차 (NU-1h AC-H3). 알림 절 id는 알림 종 드롭다운 링크(#notifications, WP-13b AC16)와 같다
 const TOC = [
@@ -249,21 +248,19 @@ async function onWithdraw() {
 </script>
 
 <template>
-  <!-- 제목은 메뉴·탭 제목과 같은 <h1>설정</h1> 그대로 두고(UC-9 AC9 원문 검사), 시안 크기는 감싼 곳에서 준다 -->
-  <section class="py-8 [&>h1]:m-0 [&>h1]:text-2xl">
-    <h1>설정</h1>
-    <p class="mt-2 max-w-[44em] text-base text-text-muted">
-      계정 정보, 학습 수준·목표, 알림을 바꿔요.
-    </p>
+  <!-- 제목은 메뉴·탭 제목과 같은 h1설정</h1> 그대로 두고(UC-9 AC9 원문 검사), 시안 크기는 감싼 곳에서 준다 -->
+  <section class="flex min-w-0 flex-col pt-6 pb-8 sm:pt-7">
+    <h1 class="m-0 text-xl font-black sm:text-2xl">설정</h1>
+    <p class="m-0 mt-1 text-text-muted">계정 정보, 학습 수준·목표, 알림을 바꿔요.</p>
     <p v-if="loading" class="mt-6 text-text-muted">불러오는 중…</p>
     <div v-else-if="loadError" class="mt-6 flex flex-col items-start gap-2">
       <p class="m-0 text-danger" role="alert">{{ loadError }}</p>
-      <BaseButton variant="secondary" size="sm" data-action="retry-load" @click="loadMe">
+      <BaseButton variant="secondary" data-action="retry-load" @click="loadMe">
         다시 시도
       </BaseButton>
     </div>
 
-    <div v-else class="mt-8 lg:grid lg:grid-cols-[240px_minmax(0,700px)] lg:gap-14">
+    <div v-else class="mt-5 lg:grid lg:grid-cols-[180px_minmax(0,1fr)] lg:gap-8">
       <!-- NU-1h AC-H3 목차: 길(선) 위를 점이 미끄러져 지금 절을 가리킨다. 1024 미만은 숨긴다 -->
       <nav
         class="sticky top-20 hidden self-start ps-6 lg:block"
@@ -276,13 +273,13 @@ async function onWithdraw() {
           aria-hidden="true"
         />
         <span
-          class="absolute top-[22px] left-[7px] w-[3px] rounded-full bg-evidence"
+          class="absolute top-[22px] left-[7px] w-[3px] rounded-full bg-primary"
           :style="{ height: `${currentIndex * TOC_STEP}px`, transition: tocMotion }"
           aria-hidden="true"
           data-role="toc-fill"
         />
         <span
-          class="absolute top-4 left-0.5 size-[13px] rounded-full bg-evidence ring-[5px] ring-primary-soft"
+          class="absolute top-4 left-0.5 size-[13px] rounded-full bg-primary ring-[5px] ring-primary-soft"
           :style="{
             transform: `translateY(${currentIndex * TOC_STEP}px)`,
             transition: tocMotion,
@@ -309,39 +306,42 @@ async function onWithdraw() {
         >
       </nav>
 
-      <div class="flex min-w-0 flex-col gap-5">
+      <div class="grid min-w-0 items-start gap-4 sm:gap-5 min-[1240px]:grid-cols-2! [&>*]:min-w-0">
         <form
           id="settings-profile"
-          :class="[CARD, 'border-border']"
+          :class="CARD"
+          class="min-[1240px]:col-span-2"
           data-form="profile"
           novalidate
           @submit.prevent="saveAll"
         >
-          <h2 class="m-0 text-lg">정보 수정</h2>
+          <h2 class="m-0 text-lg font-bold">정보 수정</h2>
           <p v-if="formError" class="m-0 text-danger" role="alert">{{ formError }}</p>
 
-          <FormField v-slot="{ id }" label="이메일" data-field="email">
-            <input :id="id" :value="email" name="email" type="email" disabled :class="INPUT" />
-          </FormField>
+          <div class="grid items-start gap-4 sm:grid-cols-2">
+            <FormField v-slot="{ id }" label="이메일" data-field="email">
+              <input :id="id" :value="email" name="email" type="email" disabled :class="INPUT" />
+            </FormField>
 
-          <FormField
-            v-slot="{ id, describedBy, invalid }"
-            label="닉네임"
-            :error="fieldErrors.nickname"
-            hint="2~20자, 한글·영문·숫자·_"
-            data-field="nickname"
-          >
-            <input
-              :id="id"
-              v-model="form.nickname"
-              name="nickname"
-              type="text"
-              autocomplete="nickname"
-              :aria-describedby="describedBy"
-              :aria-invalid="invalid"
-              :class="INPUT"
-            />
-          </FormField>
+            <FormField
+              v-slot="{ id, describedBy, invalid }"
+              label="닉네임"
+              :error="fieldErrors.nickname"
+              hint="2~20자, 한글·영문·숫자·_"
+              data-field="nickname"
+            >
+              <input
+                :id="id"
+                v-model="form.nickname"
+                name="nickname"
+                type="text"
+                autocomplete="nickname"
+                :aria-describedby="describedBy"
+                :aria-invalid="invalid"
+                :class="INPUT"
+              />
+            </FormField>
+          </div>
 
           <FormField
             v-slot="{ id, describedBy, invalid }"
@@ -354,7 +354,7 @@ async function onWithdraw() {
               :id="id"
               v-model="form.bio"
               name="bio"
-              rows="4"
+              rows="2"
               :aria-describedby="describedBy"
               :aria-invalid="invalid"
               :class="[INPUT, 'resize-y']"
@@ -373,7 +373,7 @@ async function onWithdraw() {
               <label
                 v-for="item in LEVELS"
                 :key="item.value"
-                class="grid cursor-pointer grid-cols-[20px_1fr] items-start gap-x-3 gap-y-1 rounded-sm border-[1.5px] border-border-input bg-surface px-4 py-3.5 hover:border-evidence has-checked:border-evidence has-checked:ring-4 has-checked:ring-primary-soft"
+                class="grid cursor-pointer grid-cols-[20px_1fr] content-start items-start gap-x-3 gap-y-1 rounded-[22px] bg-field px-5 py-4 transition-colors hover:bg-primary-soft has-checked:ring-3 has-checked:ring-primary has-checked:ring-inset has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
               >
                 <input
                   v-model="form.level"
@@ -393,10 +393,11 @@ async function onWithdraw() {
         </form>
 
         <!-- UX-7 AC81·AC82: 희망 직무는 채용 직무명 + 목표 회사·채용 공고 (NCS 직무는 서버가 뒤에서 매핑) -->
-        <CareerGoalForm id="settings-job" ref="jobForm" embedded />
+        <CareerGoalForm id="settings-job" ref="jobForm" class="min-[1240px]:col-span-2" embedded />
         <LearningGoalSection
           id="settings-goal"
           ref="goalForm"
+          class="min-[1240px]:col-span-2"
           embedded
           :daily-goal="learningGoal.dailyGoal"
           :target-date="learningGoal.targetDate"
@@ -410,7 +411,7 @@ async function onWithdraw() {
 
         <!-- AU-1 AC62: 정보 수정·희망 직무·학습 목표를 한 번에 저장하는 버튼 하나 (화면 아래에 붙어 따라온다) -->
         <div
-          class="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-md border border-border bg-surface px-5 py-3 shadow-2"
+          class="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-md bg-surface-2 px-5 py-3 shadow-2 after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-bg after:content-[''] max-lg:bottom-20 min-[1240px]:col-span-2"
           data-role="settings-save-bar"
         >
           <BaseButton
@@ -441,12 +442,13 @@ async function onWithdraw() {
 
         <form
           id="settings-withdraw"
-          :class="[CARD, 'border-danger']"
+          :class="CARD"
+          class="min-[1240px]:col-span-2"
           data-form="withdraw"
           novalidate
           @submit.prevent="askWithdraw"
         >
-          <h2 class="m-0 text-lg text-danger">회원 탈퇴</h2>
+          <h2 class="m-0 text-lg font-bold text-danger">회원 탈퇴</h2>
           <p class="m-0 text-base" data-role="withdraw-notice">
             탈퇴하면 이메일·닉네임·소개가 지워지고 모든 기기에서 로그아웃돼요. 내 분석(업로드한
             코드와 결과)은 모두 삭제돼요. {{ TEAM_NOTICE }} 작성한 글과 댓글은 "탈퇴한 사용자"로

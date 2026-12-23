@@ -79,8 +79,8 @@ async function toggle() {
   <span class="contents">
     <button
       type="button"
-      class="min-h-8 min-w-8 cursor-pointer rounded-sm border bg-surface px-2 disabled:cursor-default disabled:opacity-70"
-      :class="on ? 'border-danger text-danger' : 'border-border text-text-muted'"
+      class="inline-flex min-h-13 min-w-13 cursor-pointer items-center justify-center rounded-full border-0 px-5 font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-default disabled:opacity-70"
+      :class="on ? 'bg-danger-soft text-danger' : 'bg-field text-text hover:bg-primary-soft'"
       :data-on="on ? 'true' : 'false'"
       :disabled="pending"
       :aria-pressed="on ? 'true' : 'false'"

@@ -18,6 +18,8 @@ const props = defineProps({
   viewerLevel: { type: String, default: null },
   /** 카드 공통 본문 (수준 본문이 없을 때 대신 보인다) */
   body: { type: String, default: null },
+  /** 화면 머리에 이미 보이는 한 줄. 같은 문장이면 탭 안에서 되풀이하지 않는다 */
+  shownSummary: { type: String, default: '' },
 })
 
 const levelLabel = (value) => LEVELS.find((l) => l.value === value)?.label ?? value
@@ -70,24 +72,23 @@ const fallbackNotice = computed(() => {
     <TabsRoot v-model="selected" class="flex flex-col gap-4">
       <TabsList
         aria-label="설명 수준"
-        class="relative grid rounded-md border border-border bg-surface-2 p-1.5"
+        class="relative grid rounded-full bg-field p-1"
         :style="listStyle"
       >
         <span
           v-if="selectedIndex >= 0"
           aria-hidden="true"
           data-role="level-indicator"
-          class="pointer-events-none absolute top-1.5 bottom-1.5 left-1.5 rounded-sm border border-primary bg-surface shadow-1 transition-transform duration-[var(--vn-dur-ui)] ease-[var(--vn-ease)] motion-reduce:transition-none"
+          class="pointer-events-none absolute top-1 bottom-1 left-1 rounded-full bg-ink transition-transform duration-[var(--vn-dur-ui)] ease-[var(--vn-ease)] motion-reduce:transition-none"
           :style="indicatorStyle"
-          ><span class="absolute inset-x-0 bottom-0 h-[3px] rounded-b-sm bg-primary"
-        /></span>
+        />
         <TabsTrigger
           v-for="item in items"
           :key="item.value"
           :value="item.value"
-          class="relative flex min-h-14 cursor-pointer items-center rounded-sm px-3.5 py-2 text-left text-base text-text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-primary data-[state=active]:font-bold data-[state=active]:text-text"
+          class="relative flex min-h-12 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent px-2 text-center font-semibold text-text sm:px-3.5 focus-visible:outline-2 focus-visible:outline-primary data-[state=active]:text-bg"
         >
-          <span class="inline-flex flex-wrap items-center gap-2">
+          <span class="inline-flex flex-wrap items-center justify-center gap-x-2">
             {{ item.label }}
             <BaseBadge v-if="isMyLevel(item.value)" tone="primary" data-role="my-level"
               >내 수준</BaseBadge
@@ -103,9 +104,11 @@ const fallbackNotice = computed(() => {
       >
         <div class="flex flex-col gap-3">
           <p
-            v-if="contents[item.value].summary"
+            v-if="
+              contents[item.value].summary && contents[item.value].summary.trim() !== shownSummary
+            "
             data-role="level-summary"
-            class="m-0 self-start rounded-sm bg-highlight px-1 font-semibold text-on-highlight [overflow-wrap:anywhere]"
+            class="m-0 text-lg font-bold [overflow-wrap:anywhere]"
           >
             <InlineMarkdown :source="contents[item.value].summary" />
           </p>

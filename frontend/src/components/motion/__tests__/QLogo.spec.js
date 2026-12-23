@@ -2,58 +2,55 @@ import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import QLogo from '../QLogo.vue'
 
-const strokeOf = (wrapper) => Number(wrapper.get('path').attributes('stroke-width'))
+const strokes = (wrapper) =>
+  wrapper.findAll('path').map((p) => [p.attributes('data-part'), p.classes()[0]])
 
-describe('QLogo (NU-1b AC-B4)', () => {
-  it('NU1b AC-B4 한 획(currentColor, 기본 text-evidence)과 떼어 둔 끝점을 그린다', () => {
-    const wrapper = mount(QLogo, { props: { size: 64 } })
+describe('QLogo (NU-1b AC-B4, UX-17 두 색)', () => {
+  it('UX-17 파란 "?"와 주황 길, 끝점을 그린다', () => {
+    const wrapper = mount(QLogo, { props: { size: 66 } })
     const svg = wrapper.get('svg')
-    expect(svg.attributes('height')).toBe('64')
-    expect(Number(svg.attributes('width'))).toBeCloseTo((64 * 4) / 3)
-    expect(svg.classes()).toContain('text-evidence')
-
-    const paths = wrapper.findAll('path')
-    expect(paths).toHaveLength(1)
-    expect(paths[0].attributes('stroke')).toBe('currentColor')
-    expect(paths[0].attributes('fill')).toBe('none')
-    const dot = wrapper.get('circle')
-    expect(dot.attributes('fill')).toBe('currentColor')
-    // 끝점은 길 끝에서 떨어져 있다 (64px 길 끝은 시안과 같은 130 언저리)
-    const end = Number(paths[0].attributes('d').match(/L([\d.]+) 110$/)[1])
-    expect(Math.abs(end - 130)).toBeLessThan(1)
-    expect(Number(dot.attributes('cx')) - Number(dot.attributes('r'))).toBeGreaterThan(
-      end + strokeOf(wrapper) / 2,
-    )
+    expect(svg.attributes('viewBox')).toBe('8 -8 156 132')
+    expect(svg.attributes('height')).toBe('66')
+    expect(svg.attributes('width')).toBe('78')
+    expect(svg.attributes('fill')).toBe('none')
+    expect(strokes(wrapper)).toEqual([
+      ['why', 'stroke-evidence'],
+      ['way', 'stroke-way'],
+    ])
+    expect(wrapper.get('circle').classes()).toContain('fill-way')
   })
 
-  it('NU1b AC-B4 16·24·32·64 모두에서 끝점이 획 끝(둥근 끝 포함)과 떨어져 있다', () => {
+  it('UX-17 끝점은 길 끝(둥근 끝 포함)에서 떨어져 있다', () => {
     for (const size of [16, 24, 32, 64]) {
       const wrapper = mount(QLogo, { props: { size } })
       const end = Number(
         wrapper
-          .get('path')
+          .get('[data-part="way"]')
           .attributes('d')
-          .match(/L([\d.]+) 110$/)[1],
+          .match(/H([\d.]+)$/)[1],
       )
       const dot = wrapper.get('circle')
-      const gap =
-        Number(dot.attributes('cx')) - Number(dot.attributes('r')) - (end + strokeOf(wrapper) / 2)
-      expect(gap, `size ${size}`).toBeGreaterThan(strokeOf(wrapper) * 0.25)
+      const half = Number(wrapper.get('svg').attributes('stroke-width')) / 2
+      expect(
+        Number(dot.attributes('cx')) - Number(dot.attributes('r')) - (end + half),
+        `size ${size}`,
+      ).toBeGreaterThan(0)
     }
   })
 
-  it('NU1b AC-B4 색은 colorClass로 바꾼다 (기본 text-evidence를 붙이지 않는다)', () => {
-    const svg = mount(QLogo, { props: { size: 24, colorClass: 'text-on-solid' } }).get('svg')
-    expect(svg.classes()).toContain('text-on-solid')
-    expect(svg.classes()).not.toContain('text-evidence')
+  it('NU1b AC-B4 colorClass를 주면 한 색으로 그린다', () => {
+    const wrapper = mount(QLogo, { props: { size: 24, colorClass: 'text-on-solid' } })
+    expect(wrapper.get('svg').classes()).toContain('text-on-solid')
+    expect(strokes(wrapper).map(([, c]) => c)).toEqual(['stroke-current', 'stroke-current'])
+    expect(wrapper.get('circle').classes()).toContain('fill-current')
   })
 
-  it('NU1b AC-B4 획 굵기는 높이의 1/10, 32px 이하 1/7.5, 16px 1/6.7이다', () => {
-    const height = 120 // viewBox 높이
-    expect(strokeOf(mount(QLogo, { props: { size: 64 } }))).toBeCloseTo(height / 10)
-    expect(strokeOf(mount(QLogo, { props: { size: 32 } }))).toBeCloseTo(height / 7.5)
-    expect(strokeOf(mount(QLogo, { props: { size: 24 } }))).toBeCloseTo(height / 7.5)
-    expect(strokeOf(mount(QLogo, { props: { size: 16 } }))).toBeCloseTo(height / 6.7)
+  it('UX-17 굵기는 20이고 16px 이하는 23이다', () => {
+    const strokeOf = (size) =>
+      mount(QLogo, { props: { size } }).get('svg').attributes('stroke-width')
+    expect(strokeOf(64)).toBe('20')
+    expect(strokeOf(24)).toBe('20')
+    expect(strokeOf(16)).toBe('23')
   })
 
   it('NU1b AC-B4 그라데이션·그림자·윤곽선이 없다', () => {

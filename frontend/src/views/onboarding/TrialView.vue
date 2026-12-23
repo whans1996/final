@@ -1,12 +1,16 @@
 <script setup>
 // FR-1b AC15~AC17 샘플 흐름 체험 (/try): 공개 샘플 분석의 흐름 단원 하나를 4단계로 따라간다. LLM 호출·저장 없음.
-// 읽기(흐름 단계) → 확인(샘플 퀴즈, 화면에서 채점) → 내 말로 → 면접. 내 말로·면접·"가입하고 이어 하기"·"내 코드 넣기"는
+// 읽기(흐름 단계) → 확인(샘플 퀴즈, 화면에서 채점) → 내 말로 → 면접. 내 말로·면접은 분석 주인만 할 수 있어(UX-8 AC33) 샘플에서는
+// 가입해도 할 수 없다: 그 단계는 내 코드로 하는 일이라고 알린다. 이 두 단계·"가입하고 이어 하기"·"내 코드 넣기"는
 // 비회원이면 가입 화면으로 가고, 가입하면 같은 체험 자리(?analysis=&unit=&stage=)로 돌아온다 (redirect).
 import { computed, ref, watch } from 'vue'
-import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
+import EmptyState from '@/components/common/EmptyState.vue'
+import FlowRail from '@/components/analysis/flow/FlowRail.vue'
 import FlowReadStep from '@/components/analysis/flow/FlowReadStep.vue'
 import SampleQuiz from '@/components/analysis/SampleQuiz.vue'
+import { toRailSteps } from '@/components/analysis/flow/railSteps'
 import { fetchFlowUnit, fetchFlowUnits } from '@/api/analyses'
 import { fetchSamples } from '@/api/samples'
 import { useLatestRequest } from '@/composables/useLatestRequest'
@@ -95,6 +99,22 @@ function here(stageKey = stage.value) {
   })
   return `/try?${q}`
 }
+// 물음표 길: 단원 화면과 같은 길. 체험이라 "왜?"를 연 기록은 이 화면에서만 기억한다
+const opened = ref(new Set())
+watch(
+  () => unit.value?.id,
+  () => (opened.value = new Set()),
+)
+const openWhy = (order) => (opened.value = new Set([...opened.value, order]))
+const steps = computed(() => unit.value?.steps ?? [])
+const railIndex = computed(() => (stage.value === 'read' ? readIndex.value : steps.value.length))
+const railSteps = computed(() =>
+  toRailSteps(steps.value, { index: railIndex.value, opened: opened.value }),
+)
+function goRail(i) {
+  readIndex.value = i
+  if (stage.value !== 'read') goStage('read')
+}
 const signupTo = (stageKey) => ({ name: 'signup', query: { redirect: here(stageKey) } })
 
 function goStage(key) {
@@ -106,25 +126,53 @@ function goStage(key) {
 
 <template>
   <section
-    class="mx-auto flex w-full max-w-4xl min-w-0 flex-col gap-4 px-4 py-6"
+    class="flex min-h-[calc(100dvh-5rem)] w-full min-w-0 flex-col gap-3 pt-5"
+    :class="auth.isLoggedIn ? '' : '[--bar-bottom:0px]'"
     data-view="trial"
     aria-labelledby="trial-title"
   >
-    <header class="flex flex-col gap-1">
-      <p class="m-0 text-sm text-text-muted">샘플 흐름 따라가 보기 · 저장되지 않아요</p>
-      <h1 id="trial-title" class="m-0 text-2xl font-bold">
-        {{ unit?.title ?? '샘플 흐름' }}
-      </h1>
-      <p v-if="unit?.oneLine" class="m-0 text-text-muted">{{ unit.oneLine }}</p>
+    <header class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div class="min-w-0">
+        <p class="m-0 text-sm text-text-muted">샘플 흐름 따라가 보기</p>
+        <h1
+          id="trial-title"
+          class="m-0 text-xl leading-tight font-black tracking-[-0.045em] wrap-anywhere"
+        >
+          {{ unit?.title ?? '샘플 흐름' }}
+        </h1>
+        <p v-if="unit?.oneLine" class="m-0 text-sm wrap-anywhere text-text-muted">
+          {{ unit.oneLine }}
+        </p>
+      </div>
+      <nav v-if="state === 'ready'" aria-label="흐름 4단계" class="max-w-full self-start">
+        <ol class="m-0 flex list-none gap-0.5 rounded-full bg-field p-1">
+          <li v-for="s in STAGES" :key="s.key">
+            <button
+              type="button"
+              class="flex min-h-11 cursor-pointer items-center rounded-full border-0 bg-transparent px-3.5 text-sm font-semibold whitespace-nowrap text-text hover:bg-surface-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary aria-[current=step]:bg-ink aria-[current=step]:text-bg sm:px-5 sm:text-base"
+              :aria-current="stage === s.key ? 'step' : undefined"
+              :data-trial-stage="s.key"
+              @click="goStage(s.key)"
+            >
+              {{ s.label }}
+            </button>
+          </li>
+        </ol>
+      </nav>
     </header>
 
     <p v-if="state === 'loading'" class="m-0 text-text-muted" data-state="trial-loading">
       샘플을 불러오는 중…
     </p>
-    <p v-else-if="state === 'empty'" class="m-0" data-state="trial-empty">
-      지금 따라갈 샘플 흐름이 없어요.
-      <RouterLink :to="{ name: 'samples' }">샘플 분석 둘러보기</RouterLink>
-    </p>
+    <EmptyState
+      v-else-if="state === 'empty'"
+      message="지금 따라갈 샘플 흐름이 없어요."
+      data-state="trial-empty"
+    >
+      <template #action>
+        <BaseButton :to="{ name: 'samples' }">샘플 분석 둘러보기</BaseButton>
+      </template>
+    </EmptyState>
     <div v-else-if="state === 'error'" class="flex flex-col items-start gap-2">
       <p class="m-0 text-danger" role="alert" data-state="trial-error">
         샘플을 불러오지 못했어요. 잠시 뒤 다시 시도해 주세요.
@@ -135,66 +183,61 @@ function goStage(key) {
     </div>
 
     <template v-else>
-      <nav aria-label="흐름 4단계">
-        <ol class="m-0 flex list-none flex-wrap gap-2 p-0">
-          <li v-for="(s, i) in STAGES" :key="s.key">
-            <button
-              type="button"
-              class="cursor-pointer rounded-sm border border-border bg-surface px-3 py-1.5 text-sm aria-[current=step]:border-primary aria-[current=step]:font-bold"
-              :aria-current="stage === s.key ? 'step' : undefined"
-              :data-trial-stage="s.key"
-              @click="goStage(s.key)"
-            >
-              {{ i + 1 }}. {{ s.label }}
-            </button>
-          </li>
-        </ol>
-      </nav>
+      <FlowRail :steps="railSteps" :index="railIndex" :drop="stage === 'read'" @go="goRail" />
 
-      <div
-        class="min-w-0 rounded-md border border-border bg-surface p-4 sm:p-6 dark:bg-surface-raised"
-        :data-stage-panel="stage"
-      >
+      <div class="flex min-w-0 flex-1 flex-col" :data-stage-panel="stage">
         <FlowReadStep
           v-if="stage === 'read'"
           v-model:index="readIndex"
           :analysis-id="analysisId"
           :steps="unit.steps"
           :can-mark-read="true"
+          :opened="opened"
+          @why="openWhy"
           @done="goStage('check')"
         />
         <div v-if="quizOpened" v-show="stage === 'check'" data-trial-check>
           <SampleQuiz :key="analysisId" :analysis-id="analysisId" :guest="!auth.isLoggedIn" />
-          <BaseButton
-            class="mt-3"
-            variant="secondary"
-            data-action="trial-next"
-            @click="goStage('explain')"
-          >
-            다음: 내 말로
-          </BaseButton>
+          <div class="flex justify-end py-4">
+            <BaseButton
+              class="min-h-14 px-8 text-lg"
+              data-action="trial-next"
+              @click="goStage('explain')"
+            >
+              내 말로 설명하기
+            </BaseButton>
+          </div>
         </div>
         <div
           v-if="stage === 'explain' || stage === 'interview'"
-          class="flex flex-col gap-3"
+          class="flex flex-1 flex-col items-center justify-center gap-4 py-16 text-center"
           :data-trial-gate="stage"
         >
-          <p class="m-0">
+          <h2 class="m-0 text-xl leading-tight font-black tracking-[-0.045em] sm:text-2xl">
+            {{ stage === 'explain' ? '내 말로 설명하기는' : '면접 질문 답하기는' }} 내 코드로 해요
+          </h2>
+          <p class="m-0 max-w-[34em] text-lg break-keep">
+            샘플은 읽기와 확인까지예요.
             {{
               stage === 'explain'
-                ? '방금 읽은 흐름을 내 말로 설명하면 AI가 빠진 단계를 짚어 줘요.'
-                : '이 흐름으로 만든 면접 질문에 답하고 근거 코드와 맞춰 봐요.'
+                ? '내 프로젝트를 분석하면 흐름을 내 말로 설명하고, AI가 빠진 단계를 짚어 줘요.'
+                : '내 프로젝트를 분석하면 그 흐름으로 만든 면접 질문에 답하고 근거 코드와 맞춰 봐요.'
             }}
           </p>
           <BaseButton
             v-if="!auth.isLoggedIn"
-            class="self-start"
+            class="min-h-14 px-8 text-lg"
             :to="signupTo(stage)"
             :data-action="stage === 'explain' ? 'trial-explain' : 'trial-interview'"
           >
-            가입하고 {{ stage === 'explain' ? '내 말로 설명하기' : '면접 질문 답하기' }}
+            가입하고 내 코드로 해 보기
           </BaseButton>
-          <BaseButton v-else class="self-start" to="/analyses/new" data-action="trial-my-code">
+          <BaseButton
+            v-else
+            class="min-h-14 px-8 text-lg"
+            to="/analyses/new"
+            data-action="trial-my-code"
+          >
             내 코드로 해 보기
           </BaseButton>
         </div>
@@ -202,15 +245,15 @@ function goStage(key) {
 
       <aside
         v-if="!auth.isLoggedIn"
-        class="flex flex-wrap items-center gap-2 rounded-md border border-border p-3"
+        class="mt-2 mb-6 flex flex-wrap items-center gap-2 rounded-md bg-surface-2 px-5 py-3"
         aria-label="체험 다음"
       >
-        <span class="text-sm text-text-muted">체험은 저장되지 않아요.</span>
-        <BaseButton size="sm" variant="secondary" :to="signupTo(stage)" data-action="trial-save">
+        <span class="me-auto text-sm text-text-muted">체험은 저장되지 않아요.</span>
+        <BaseButton variant="secondary" :to="signupTo(stage)" data-action="trial-save">
           가입하고 이어 하기
         </BaseButton>
         <BaseButton
-          size="sm"
+          variant="ghost"
           :to="{ name: 'signup', query: { redirect: '/analyses/new' } }"
           data-action="trial-my-code"
         >

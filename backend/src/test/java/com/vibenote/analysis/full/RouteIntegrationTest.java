@@ -347,4 +347,30 @@ class RouteIntegrationTest extends IntegrationTestBase {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("ANALYSIS_404"));
     }
+
+    /** 강사 리뷰 9번: 분석을 지우면 남은 단계의 LLM을 부르지 않는다. */
+    @Test
+    void 리뷰9_DIGEST_중에_분석을_지우면_MODULE과_ROUTE_호출이_없다(
+            @Autowired com.vibenote.analysis.AnalysisService analysisService) {
+        long me = user("rv9");
+        long id = todoApp(me, false);
+        java.util.concurrent.atomic.AtomicBoolean deleted =
+                new java.util.concurrent.atomic.AtomicBoolean();
+        doAnswer(
+                        inv -> {
+                            if (deleted.compareAndSet(false, true)) {
+                                analysisService.delete(me, id);
+                            }
+                            return inv.callRealMethod();
+                        })
+                .when(llmClient)
+                .complete(argThat(r -> r != null && r.stage() == LlmStage.DIGEST));
+
+        runNow(id);
+
+        assertThat(deleted).isTrue();
+        assertThat(requests(LlmStage.MODULE)).isEmpty();
+        assertThat(requests(LlmStage.ROUTE)).isEmpty();
+        assertThat(mapper.findRoutes(id)).isEmpty();
+    }
 }

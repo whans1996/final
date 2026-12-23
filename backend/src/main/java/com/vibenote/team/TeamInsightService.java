@@ -65,7 +65,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 public class TeamInsightService {
 
-    /** 작성자를 불러오는 핵심 파일 상한 (AC92, 키 없는 GitHub 한도 60회/시의 절반). */
+    /** 작성자를 불러오는 핵심 파일 상한 (AC92, 토큰이 없을 때의 GitHub 한도 60회/시의 절반). */
     static final int MAX_CORE_FILES = 30;
 
     static final int MAX_AUTHORS_PER_FILE = 10;

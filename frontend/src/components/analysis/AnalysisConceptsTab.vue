@@ -22,6 +22,7 @@ import FilePath from '@/components/analysis/FilePath.vue'
 import JobBadge from '@/components/job/JobBadge.vue'
 import LearningPathSection from '@/components/analysis/LearningPathSection.vue'
 import { linesQuery } from '@/utils/flowEvidence'
+import InlineCode from '@/components/common/InlineCode.vue'
 
 const props = defineProps({
   analysisId: { type: Number, required: true },
@@ -193,7 +194,7 @@ async function link(concept) {
       <!-- AU-1 AC37: 고르면 목록 위에 담기 버튼 -->
       <div
         v-if="canAddReview && selectedInList.length"
-        class="sticky top-16 z-10 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-border bg-surface px-4 py-2 shadow-1"
+        class="sticky top-16 z-10 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md bg-surface px-4 py-2 ring-1 ring-rail"
         data-role="bulk-review-bar"
       >
         <BaseButton :loading="bulkSaving" data-action="bulk-review" @click="addSelected">
@@ -242,7 +243,7 @@ async function link(concept) {
               <button
                 v-if="owner"
                 type="button"
-                class="cursor-pointer text-xs text-text-muted underline hover:text-text disabled:cursor-not-allowed disabled:opacity-50"
+                class="min-h-11 cursor-pointer text-sm text-text-muted underline hover:text-text disabled:cursor-not-allowed disabled:opacity-50"
                 :disabled="busyId !== null"
                 data-action="hide-concept"
                 @click="setHidden(item.concept.id, true)"
@@ -265,7 +266,7 @@ async function link(concept) {
               >
             </button>
             <p v-if="item.contextNote" class="text-sm wrap-anywhere" data-role="note">
-              {{ item.contextNote }}
+              <InlineCode :text="item.contextNote" />
             </p>
           </li>
         </ul>

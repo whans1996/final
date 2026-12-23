@@ -48,7 +48,7 @@ onMounted(load)
       </div>
       <RouterLink
         to="/concepts"
-        class="inline-flex items-center gap-1 text-sm font-semibold"
+        class="inline-flex min-h-11 items-center gap-1 text-sm font-semibold"
         data-action="all-concepts"
       >
         전체 보기

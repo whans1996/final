@@ -68,98 +68,117 @@ function applyParticipation({ participantCount, participation }) {
 </script>
 
 <template>
-  <!-- NU-1h AC-H1 (시안 Q-Social 챌린지 상세): 뒤로 링크, 큰 목표 칩 + 상태·제목, 사실 카드(기간·목표·참여 | 설명), 내 진행 길.
+  <!-- UX-17 시안 Challenge(상세): 큰 주황 판에 제목·기간·목표·진행 길·버튼, 아래 흰 판에 세는 기준과 설명.
        연출은 진행 길 그리기 하나 (ChallengeProgressPath) -->
-  <section class="mx-auto flex max-w-[1040px] flex-col gap-4 py-8">
+  <section class="flex min-w-0 flex-col gap-4 pt-4 pb-8 sm:pt-5">
     <!-- UC-5 U15: 목록으로 돌아가는 길, 오류면 다시 시도, 없으면 목록 링크 -->
-    <BackLink :to="{ name: 'challenge-list' }" data-action="back-to-challenges">챌린지</BackLink>
-    <p v-if="loading" class="text-text-muted">불러오는 중…</p>
+    <BackLink class="-mb-3" :to="{ name: 'challenge-list' }" data-action="back-to-challenges"
+      >챌린지</BackLink
+    >
+    <p v-if="loading" class="m-0 text-text-muted">불러오는 중…</p>
     <div
       v-else-if="notFound"
       class="flex flex-col items-start gap-2"
       data-message="challenge-not-found"
     >
       <p class="m-0 text-text-muted">챌린지를 찾을 수 없어요.</p>
-      <BaseButton variant="secondary" size="sm" :to="{ name: 'challenge-list' }">
+      <BaseButton variant="secondary" :to="{ name: 'challenge-list' }">
         챌린지 목록 보기
       </BaseButton>
     </div>
     <div v-else-if="loadError" class="flex flex-col items-start gap-2">
       <p class="m-0 text-danger" role="alert">{{ loadError }}</p>
-      <BaseButton
-        variant="secondary"
-        size="sm"
-        data-action="retry-challenge"
-        @click="load(challengeId)"
-      >
+      <BaseButton variant="secondary" data-action="retry-challenge" @click="load(challengeId)">
         다시 시도
       </BaseButton>
     </div>
 
     <template v-else-if="challenge">
-      <img
-        v-if="challenge.imageUrl"
-        class="block aspect-video w-full max-w-[720px] rounded-md object-cover"
-        :src="challenge.imageUrl"
-        alt=""
-      />
-
-      <header class="mt-1 mb-2 flex flex-wrap items-center gap-5">
-        <span
-          v-if="!challenge.imageUrl"
-          class="inline-flex h-16 items-center gap-2 rounded-sm bg-primary-soft ps-3.5 pe-4.5 text-primary"
-          :data-thumb="challenge.goalType"
-        >
-          <component :is="goalTypeIcon(challenge.goalType)" class="size-7" aria-hidden="true" />
-          <small class="text-base font-bold">{{ goalTypeLabel(challenge.goalType) }}</small>
-        </span>
-        <div class="flex min-w-0 flex-col items-start">
-          <span
-            class="inline-flex h-7 items-center rounded-full border border-border px-2.5 text-xs leading-none font-bold whitespace-nowrap"
-            data-field="status"
-            >{{ statusLabel(challenge.status) }}</span
-          >
-          <h1 class="m-0 mt-1.5 text-2xl font-black tracking-[-0.02em] wrap-anywhere">
-            {{ challenge.title }}
-          </h1>
+      <div
+        class="flex min-w-0 flex-col gap-6 rounded-md p-5 sm:p-10"
+        :class="challenge.status === 'ENDED' ? 'bg-surface text-text' : 'bg-way text-on-way'"
+        data-section="challenge"
+      >
+        <div class="flex min-w-0 gap-6 max-lg:flex-col-reverse lg:items-start">
+          <header class="flex min-w-0 flex-1 flex-col items-start gap-3">
+            <span class="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <span
+                class="inline-flex min-h-8 items-center rounded-full px-3.5 text-sm font-semibold whitespace-nowrap"
+                :class="
+                  challenge.status === 'ENDED' ? 'bg-ink text-bg' : 'bg-night text-night-text'
+                "
+                data-field="status"
+                >{{ statusLabel(challenge.status) }}</span
+              >
+              <b v-if="dDay" class="font-num text-lg font-bold" data-field="dday">{{ dDay }}</b>
+              <span
+                v-if="!challenge.imageUrl"
+                class="inline-flex items-center gap-1.5 font-semibold"
+                :data-thumb="challenge.goalType"
+              >
+                <component
+                  :is="goalTypeIcon(challenge.goalType)"
+                  class="size-5"
+                  aria-hidden="true"
+                />
+                {{ goalTypeLabel(challenge.goalType) }}
+              </span>
+            </span>
+            <h1 class="m-0 text-2xl leading-[1.15] font-black wrap-anywhere lg:text-3xl">
+              {{ challenge.title }}
+            </h1>
+            <dl class="m-0 flex flex-wrap gap-x-7 gap-y-2 text-lg">
+              <div>
+                <dt class="sr-only">기간</dt>
+                <dd class="m-0" data-field="period">
+                  {{ periodLabel(challenge.startDate, challenge.endDate) }}
+                </dd>
+              </div>
+              <div>
+                <dt class="sr-only">목표</dt>
+                <dd class="m-0 font-bold" data-field="goal">
+                  {{ goalLabel(challenge.goalType, challenge.goalValue) }}
+                </dd>
+              </div>
+              <div>
+                <dt class="sr-only">참여</dt>
+                <dd class="m-0" data-field="participants">
+                  참여자 {{ challenge.participantCount }}명
+                </dd>
+              </div>
+            </dl>
+          </header>
+          <img
+            v-if="challenge.imageUrl"
+            class="block aspect-video w-full flex-none rounded-[22px] object-cover lg:w-80"
+            :src="challenge.imageUrl"
+            alt=""
+          />
         </div>
-      </header>
+
+        <ChallengeJoinPanel :challenge="challenge" @change="applyParticipation" />
+      </div>
 
       <div
-        class="grid gap-8 rounded-md border border-border bg-surface px-6 py-5 shadow-1 lg:grid-cols-[1fr_380px]"
+        v-if="challenge.description || goalCriterion(challenge.goalType)"
+        class="flex flex-col gap-3 rounded-md bg-surface p-5 sm:p-7"
       >
-        <dl class="m-0 grid grid-cols-[72px_1fr] gap-x-5 gap-y-2.5 sm:grid-cols-[120px_1fr]">
-          <dt class="text-sm font-bold text-text-muted">기간</dt>
-          <dd class="m-0 flex flex-wrap gap-2">
-            <span data-field="period">{{
-              periodLabel(challenge.startDate, challenge.endDate)
-            }}</span>
-            <b v-if="dDay" class="font-num font-bold text-primary" data-field="dday">{{ dDay }}</b>
-          </dd>
-          <dt class="text-sm font-bold text-text-muted">목표</dt>
-          <dd class="m-0">
-            <span data-field="goal">{{ goalLabel(challenge.goalType, challenge.goalValue) }}</span>
-            <p
-              v-if="goalCriterion(challenge.goalType)"
-              class="m-0 text-sm text-text-muted"
-              data-field="goal-criterion"
-            >
-              {{ goalCriterion(challenge.goalType) }}
-            </p>
-          </dd>
-          <dt class="text-sm font-bold text-text-muted">참여</dt>
-          <dd class="m-0" data-field="participants">참여자 {{ challenge.participantCount }}명</dd>
-        </dl>
+        <h2 class="m-0 text-lg font-bold">이렇게 세어요</h2>
+        <p
+          v-if="goalCriterion(challenge.goalType)"
+          class="m-0 max-w-[60em]"
+          data-field="goal-criterion"
+        >
+          {{ goalCriterion(challenge.goalType) }}
+        </p>
         <!-- pre-wrap이라 템플릿 줄바꿈이 보이지 않게 v-text로 넣는다 -->
         <p
           v-if="challenge.description"
-          class="m-0 border-border leading-[1.8] whitespace-pre-wrap wrap-anywhere border-t pt-4 lg:border-t-0 lg:border-l lg:pt-0 lg:ps-6"
+          class="m-0 max-w-[60em] leading-[1.75] whitespace-pre-wrap wrap-anywhere"
           data-field="description"
           v-text="challenge.description"
         />
       </div>
-
-      <ChallengeJoinPanel :challenge="challenge" @change="applyParticipation" />
     </template>
   </section>
 </template>

@@ -93,8 +93,9 @@ describe('CodeViewer (F-06 6절, I-1a AC15)', () => {
     })
     await flushPromises()
     const first = wrapper.get('[data-line="12"]')
-    expect(first.classes()).toContain('border-l-[3px]')
-    expect(wrapper.get('[data-line="11"]').classes()).not.toContain('border-l-[3px]')
+    const BAR = 'shadow-[inset_3px_0_0_var(--vn-night-text)]'
+    expect(first.classes()).toContain(BAR)
+    expect(wrapper.get('[data-line="11"]').classes()).not.toContain(BAR)
     expect(document.activeElement).toBe(first.element)
     wrapper.unmount()
   })
@@ -177,8 +178,7 @@ describe('CodeViewer 앞머리 접기 (AU-1 AC31)', () => {
     expect(inHeader.find('[data-action="unfold-header"]').exists()).toBe(false)
     const plain = mount(CodeViewer, { props: { content: JAVA } })
     expect(plain.find('[data-action="unfold-header"]').exists()).toBe(false)
-    expect(plain.find('code').classes()).toEqual(
-      expect.arrayContaining(['inline-block', 'min-w-full']),
-    )
+    // UX-17: 긴 줄은 상자 안에서 줄을 바꾼다
+    expect(plain.find('pre').classes()).toContain('whitespace-pre-wrap')
   })
 })

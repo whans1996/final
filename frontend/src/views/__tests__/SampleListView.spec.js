@@ -51,7 +51,7 @@ describe('SampleListView', () => {
     expect(route.meta.requiresAuth).toBeFalsy()
     expect(route.meta.title).toBe('샘플 체험')
     expect(route.meta.nav).toMatchObject({ show: 'all', guestGroup: 'home' })
-    expect(route.meta).toMatchObject({ navSection: 'projects', sectionTabs: 'projects' })
+    expect(route.meta).toMatchObject({ navSection: 'projects', wide: true })
   })
 
   it('AC16 샘플을 행으로 보이고 누르면 /analyses/{id}?sample=1로 간다, 비회원 끝 버튼은 가입', async () => {
