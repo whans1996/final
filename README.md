@@ -2,9 +2,15 @@
 
 > **AI가 만든 내 프로젝트, 면접에서 설명할 수 있게** — AI로 개인·팀 프로젝트를 만드는 개발자 지망생과 주니어가, AI가 쓴 코드를 **내 수준에 맞는 설명·개념 카드·퀴즈**로 진짜 내 지식으로 만들고, **(팀이라면 팀원과 함께) 내 프로젝트를 근거를 들어 설명할 수 있게** 되는 코드 이해 학습 플랫폼
 
-SSAFY Final Project (Java Track, 자율 주제) · 2026-11-17 ~ 2026-12-24
+| | |
+|---|---|
+| 팀 | **WayCode** · SSAFY 서울 15반 · 김동환(팀장), 김준섭(팀원) |
+| 과정 | SSAFY Final Project (Java Track, 자율 주제) · 2026-11-17 ~ 2026-12-24 |
+| 서비스 주소 | https://waycode-app.duckdns.org (가입 없이 [체험하기](https://waycode-app.duckdns.org/try)) |
 
-<!-- 제출 시 채움: 팀 이름, 지역·반, 팀원 이름과 역할, 시연 영상·배포 주소 -->
+[서비스 소개](#서비스-소개) · [아키텍처](#아키텍처) · [실행 방법](#실행-방법) · [산출물](#산출물) · [팀원별 느낀점](#팀원별-느낀점)
+
+![왜이코드 첫 화면](docs/산출물/screens/ux-17/UX-17-landing-desktop.png)
 
 ## 서비스 소개
 
@@ -13,6 +19,60 @@ SSAFY Final Project (Java Track, 자율 주제) · 2026-11-17 ~ 2026-12-24
 | AI가 만든 코드가 동작해도 구조·흐름·설계 의도를 모른다 | 저장소 URL이나 ZIP을 올리면 **수준(입문·주니어·숙련)에 맞춘** 개요, 파일별 설명, API 실행 흐름을 보여 준다 |
 | 설명을 들어도 일회성으로 끝난다 | 코드에서 추출한 **개념 카드**가 쌓이고, 내 코드로 만든 **퀴즈·복습 계획·맞춤 추천·학습 챌린지**로 이어진다 |
 | 혼자 이해하기 어렵다 | **커뮤니티**(Q&A·학습 후기·자유)에 분석·카드를 첨부해 질문하고, **팔로우·피드**로 함께 공부한다 |
+
+프로젝트 하나를 분석하면 네 개의 방을 차례로 지나며 "모르는 코드"를 "설명할 수 있는 코드"로 바꾼다.
+
+| 1. 한눈에: 무엇을 만든 프로젝트인가 | 2. 지도: 파일이 어떻게 이어지는가 |
+|---|---|
+| ![한눈에 화면](docs/산출물/screens/ux-17/UX-17-glance-desktop.png) | ![지도 화면](docs/산출물/screens/ux-17/UX-17-map-feature-desktop.png) |
+| **3. 배우기: 요청 하나를 화면부터 DB까지 따라 읽기** | **4. 말하기: 내 답을 내 코드와 대조하기** |
+| ![배우기 화면](docs/산출물/screens/ux-17/UX-17-learn-desktop.png) | ![말하기 화면](docs/산출물/screens/ux-17/UX-17-interview-desktop.png) |
+
+전체 화면은 [화면 설계서](docs/산출물/06-화면설계서.md)에 있다.
+
+## 아키텍처
+
+```mermaid
+flowchart LR
+  User([사용자]) -->|HTTPS| Caddy
+
+  subgraph VM["GCP VM · Docker Compose"]
+    Caddy["Caddy<br/>HTTPS · 화면 파일 제공"]
+    subgraph BE["Spring Boot 4"]
+      API["REST API<br/>Spring Security + JWT"] --> Service[Service]
+      Service --> Mapper["MyBatis Mapper"]
+      Service --> Pipe["분석 파이프라인<br/>비동기 작업"]
+      Pipe --> LLM[LlmClient]
+      Service --> LLM
+      Pipe --> Mapper
+    end
+    DB[("MySQL 8")]
+    Caddy -->|/api| API
+    Mapper --> DB
+  end
+
+  Pipe -->|저장소 ZIP 받기| Git["GitHub · GitLab"]
+  LLM -->|기본| OpenAI[OpenAI API]
+  LLM -. 실패하면 .-> GMS[SSAFY GMS]
+  Service -->|코드 질문 임베딩| Gemini[Gemini API]
+```
+
+| 부분 | 하는 일 |
+|---|---|
+| 화면 (Vue 3) | 빌드한 파일을 Caddy가 제공한다. 서버와는 REST API로만 주고받고, 오래 걸리는 분석은 진행 상태를 주기적으로 조회한다 |
+| 서버 (Spring Boot 4) | 기능별 패키지(`analysis`·`quiz`·`reviewplan`·`interview`·`concept`·`team` 등) 안에 Controller → Service → Mapper로 나눴다 |
+| 분석 파이프라인 | 코드 받기 → 거르기(비밀값·빌드 결과 제거) → 주요 파일 고르기 → 수준별 설명 → 개념 뽑기 → 퀴즈 순서로 돌고, 단계마다 상태를 DB에 남긴다 |
+| AI 호출 (`LlmClient`) | 공급자를 바꿔 끼울 수 있게 한 곳으로 모았다. 답은 JSON 스키마로 받고, AI가 댄 `파일:줄` 근거는 서버가 코드와 다시 맞춰 본다 |
+| 데이터 (MySQL 8) | 구조 변경은 Flyway 파일로만 한다. 전체 구조는 [ERD](docs/산출물/03-ERD.md) |
+
+```
+backend/    Spring Boot 서버 (com.vibenote, 처음 이름 VibeNote가 패키지 이름에 남아 있다)
+frontend/   Vue 3 화면
+data/       개념 카드 원고, 시연 데이터, 데이터셋 목록
+deploy/     배포용 Docker Compose · Caddy · 백업/복구 스크립트
+docs/       산출물, 기획서, 기능별 명세(specs), 결정 기록
+scripts/    검증 · 시연 자동 실행 · 문서 생성 도구
+```
 
 ## 기술 스택
 
@@ -48,12 +108,11 @@ SSAFY Final Project (Java Track, 자율 주제) · 2026-11-17 ~ 2026-12-24
 ## 실행 방법
 
 ### 소스 받기
-개발과 배포의 기준은 `develop`이다. `main`에는 제출 때 한 번 합치므로, 그 전까지 `main`에는 실행할 소스가 없다.
+최종 소스는 `main`에 있다. 개발하는 동안에는 `develop`에 모았다가 제출할 때 `main`에 합쳤다.
 
 ```bash
 git clone https://github.com/whans1996/final.git
 cd final
-git switch develop
 ```
 
 ### 사전 준비
@@ -92,6 +151,20 @@ npm run dev   # http://localhost:5173 (/api는 8080으로 프록시)
 | 서브에이전트 | verifier, reviewer, contract-checker, ui-verifier, prompt-evaluator |
 
 자세한 내용과 사례: [외부 API 및 생성형 AI 활용 3절](docs/산출물/08-외부API-생성형AI-활용.md)
+
+## 팀원별 느낀점
+
+### 김동환 (팀장) · AI 분석, 학습 흐름, 팀 기능, 개발 환경
+
+> 가장 어려웠던 것은 AI를 제대로 활용하는 일이었습니다.
+>
+> 그 과정을 지나며 관심이 "어떻게 구현할까"에서 "무엇을, 왜 만들까"로 옮겨 갔습니다. 아이디어를 얼마나 깊이 떠올리는지, 그것을 어떤 기획으로 다듬고 어떻게 구현해 하나의 서비스로 내놓는지, 그 전체 흐름을 이해하게 된 것이 이번 프로젝트에서 얻은 가장 큰 배움입니다.
+>
+> 그래서 아쉬움도 기획에 남습니다. 기획을 먼저 충분히 공부하고 시작했다면 더 좋았을 것입니다. 다음에는 코드보다 기획을 먼저 단단히 세우고 출발하려 합니다.
+
+### 김준섭 (팀원) · 개념 카드, 커뮤니티, 디자인 공통, AI 평가
+
+<!-- 김준섭: 어려웠던 것, 배운 것, 아쉬운 것 -->
 
 ## 라이선스
 

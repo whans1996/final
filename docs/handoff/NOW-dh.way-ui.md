@@ -2,26 +2,26 @@
 
 > 레인 `way-ui`(worktree `.claude/worktrees/way-ui`) 세션 전용. 같은 사람의 메인 작업 트리 세션은 `docs/handoff/NOW-dh.md`, 다른 레인은 `NOW-<key>.<레인>.md`를 쓴다 (#372). 덮어쓰는 파일이다. 30줄 이내.
 > 머리 줄은 `node scripts/stamp.mjs`가 쓴다. 이 레인 브랜치가 develop에 머지되면 다음 브랜치에서 `node scripts/lane.mjs prune`으로 지운다. 상대 파일은 읽기만 한다.
-갱신: 2026-12-23 14:32 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/UX-17-way-ui
+갱신: 2026-12-23 14:57 · 작업자: whans1996 · PC: dh-home · 브랜치: feature/REL-1-readme
 
 ## 현재 기능
 
-**UX-17** · 새 UI "물음표를 펴면 길이 된다" 앱 전체 적용 + **WP-3** 초대 코드 없이 가입 + 강사 코드 리뷰 26건·자체 점검 반영 · 브랜치 `feature/UX-17-way-ui` · 레인 `way-ui` · spec `docs/specs/UX-17-way-ui.md`
+**REL-1** 재배포 `deploy-1223` + 제출 문서 마무리 (README 아키텍처·팀·느낀점) · 브랜치 `feature/REL-1-readme` · 레인 `way-ui`
 
 ## 진행
-- 발표 화면은 이쪽으로 정해졌다(김준섭 UX-16 PR은 머지하지 않음, 결정로그 12-23)
-- 코드·문서·그림 모두 커밋됨(8bb7d3c2). 서버 전체 테스트(줄 95.6%)·시연 6장면 통과. push 전 전체 검사(서버·화면·도구) 통과, **PR #628** 열림
-- 처음 보는 평가자 채점 79 → 81 → 82점. 두 번째 지적까지 고쳤고 그 뒤로는 재지 않았다
-- 실행 중: BE 8081(DB `vibenote_way_ui_real`), FE 5184(빌드본 `vite preview`)
+- UX-17 PR #628 머지됨(12-23 14:41). 이미지 `deploy-1223` 만들어 서버에 받아 둠
+- 배포 직전 백업 `db-20261223-054425.sql.gz`: 서버 `~/vibenote-backups`와 dh-home `~/vibenote-backups-1223`에 있음. 되돌릴 태그는 `deploy-1221b`
+- 백업 복사본으로 V78~V94와 반복 시드를 연습해 오류 없음(약 10초)
+- README: 팀 정보·아키텍처·화면·김동환 느낀점 채움. 보고서 팀 정보·배포 주소 채움
 
 ## 바로 다음 할 일
-1. PR #628: Codex COMPLETE(재리뷰 4회, dfba5fa), 완료 표시 커밋함. `gh pr checks 628`이 모두 초록이면 사람이 GitHub에서 머지한다
-2. 발표 초안은 김준섭이 만들어 둠(NOW-js.md 링크). 숫자를 `docs/점검/2026-12-22-발표수치.md`와 맞춘다
-3. 머지 뒤 재배포(`deploy/README.md` 9절). V91~V94는 테이블을 다시 쓰므로 서비스를 멈추고 적용한다. 발표장은 `AUTH_SIGNUP_LIMIT` 30 이상, `DEMO_TEAM_REPOS`로 팀 화면 채우기
+1. 사람이 서버 `/home/whans/final`에서 `deploy/.env`의 `IMAGE_TAG=deploy-1223`으로 바꾸고 `docker compose -f deploy/compose.yml up -d` (서버 계정은 `whans`: `gcloud compute ssh whans@waycode …`)
+2. `deploy/preflight.sh` ⚠️ 0, 시연 6장면을 배포 주소에서 확인. 분석 8의 퀴즈 1번 숨기기
+3. README PR 머지 → develop을 `main`에 합치는 PR (다른 팀이 `main`을 본다)
+4. 리허설 → 시연 영상 → README·보고서에 영상 주소
 
 ## 막힌 점 / 결정 필요
-- 사람 몫: 발표 자료(PPT), 보고서·README의 팀 정보, 시연 영상, 평가용 저장소 3개 제출 포함(김준섭), 제출 zip·GitLab
-- 배포 공개 분석 8의 퀴즈 1번은 정답이 둘로 읽힌다 → 문항 관리에서 숨기기
+- 김준섭 느낀점(README의 주석 자리), 발표 자료(김준섭), 시연 영상, 제출 zip·GitLab push는 사람 몫
 
 ## 주의
 - 실제 휴대폰·실제 사용자·사람 목소리로는 시험하지 않았다
