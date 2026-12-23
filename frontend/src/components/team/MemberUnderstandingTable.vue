@@ -5,6 +5,7 @@
 import { RouterLink } from 'vue-router'
 import { layerLabel } from '@/utils/layers'
 import { restrictedLabel } from '@/components/team/teamLabels'
+import BuddyFace from '@/components/way/BuddyFace.vue'
 
 defineProps({
   modules: { type: Array, required: true },
@@ -44,7 +45,13 @@ function cell(member, layer) {
           :data-member-row="member.userId"
         >
           <th scope="row" class="px-3 py-2 text-left font-bold">
-            <RouterLink :to="`/users/${member.userId}`">{{ member.nickname }}</RouterLink>
+            <span class="flex items-center gap-2.5"
+              ><BuddyFace :name="member.nickname" :size="40" /><RouterLink
+                :to="`/users/${member.userId}`"
+                class="text-text no-underline hover:underline"
+                >{{ member.nickname }}</RouterLink
+              ></span
+            >
           </th>
           <td
             v-if="restrictedLabel(member, meId)"

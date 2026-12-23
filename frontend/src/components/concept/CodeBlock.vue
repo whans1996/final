@@ -31,12 +31,12 @@ onBeforeUnmount(() => clearTimeout(timer))
 </script>
 
 <template>
-  <div class="min-w-0 overflow-hidden rounded-[22px] bg-night text-night-text">
+  <div class="min-w-0 overflow-hidden rounded-sm bg-night text-night-text">
     <div class="flex items-center justify-end gap-2 px-3 pt-3 text-sm">
       <span v-if="failed" class="font-semibold" role="alert">복사하지 못했어요.</span>
       <button
         type="button"
-        class="min-h-11 rounded-full border-0 bg-night-2 px-5 py-2 cursor-pointer font-semibold text-night-text transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary hover:bg-night-line"
+        class="min-h-11 rounded-sm border-0 bg-night-2 px-4 py-2 cursor-pointer font-semibold text-night-text transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary hover:bg-night-line"
         data-action="copy-code"
         @click="copy"
       >

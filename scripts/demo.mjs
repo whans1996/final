@@ -6,16 +6,17 @@
 //   사전 조건: BE를 local,demo 프로필(mock LLM, demo 전용 DB)로, FE dev 서버를 띄운다 (docs/환경설정.md "E2E 스모크")
 //   종료 코드: 0 통과 · 1 장면 실패 (기록 .harness/e2e/<시각>/) · 2 실행 전 문제 (서버·playwright 없음, 인자 오류, 시연 계정 없음)
 // 시연: DEMO_EMAIL=… DEMO_PASSWORD=… node scripts/demo.mjs --demo --url <GitHub 저장소> --fallback <사전 분석 ID> [--finale <ID>] [--record] [--auto]
-// 자동 시연 (DM-1): … --demo --auto --human (바탕화면 시연 아이콘 = scripts/demo-launch.cmd). 장면 계획 scripts/lib/demo/plan.mjs, PageUp 멈춤·PageDown 넘김·Esc 중지
+// 자동 시연 (DM-1): … --demo --auto --human (바탕화면 시연 아이콘 = scripts/demo-launch.cmd). 장면 계획 scripts/lib/demo/plan-loop.mjs(--plan classic이면 plan.mjs), PageUp 멈춤·PageDown 넘김·Esc 중지
 //   화면을 보이며 장면마다 브라우저 PageDown(또는 터미널 Enter)을 기다린다 (docs/specs/WP-14-demo-mode.md). 기록 .harness/demo/<시각>/
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { ROOT } from './lib/common.mjs';
 import { USAGE, demoAccount, parseDemoArgs } from './lib/demo/args.mjs';
 import { bindControls, bindEnter, bindPageDown, createAdvanceGate, createControls } from './lib/demo/gate.mjs';
 import { cursorInit } from './lib/demo/human.mjs';
-import { humanScenes, timingSummary } from './lib/demo/plan.mjs';
+import { HUMAN_PLAN, humanScenes, timingSummary } from './lib/demo/plan.mjs';
+import { LOOP_PLAN } from './lib/demo/plan-loop.mjs';
 import { runScenes } from './lib/demo/runner.mjs';
 import { ALLOWED_PROBLEMS, prepare, scenesFor } from './lib/demo/scenes.mjs';
 import { lanePorts } from './lib/lanes.mjs';
@@ -74,7 +75,7 @@ const outDir = join(ROOT, '.harness', demo ? 'demo' : 'e2e', stamp);
 mkdirSync(outDir, { recursive: true });
 
 // 시연(AC5)은 화면을 보이며 최대화하고 동작을 늦춘다. 검사(--ci)는 headless
-const browser = await chromium.launch(demo ? { headless: false, slowMo: opts.slowMo, args: ['--start-maximized'] } : { headless: true });
+const browser = await chromium.launch(demo ? { headless: false, slowMo: opts.slowMo, args: ['--start-maximized'], ignoreDefaultArgs: ['--enable-automation'] } : { headless: true });
 const gate = createAdvanceGate({ auto: opts.auto });
 // 창을 닫거나 브라우저가 죽으면 PageDown을 누를 곳이 없다 → 기다림을 풀어 끝낸다
 browser.on('disconnected', () => gate.close());
@@ -86,7 +87,7 @@ try {
   const common = { reducedMotion: 'no-preference', locale: 'ko-KR' };
   context = await browser.newContext(
     demo
-      ? { ...common, viewport: null, ...(opts.record ? { recordVideo: { dir: outDir, size: { width: 1920, height: 1080 } } } : {}) }
+      ? { ...common, viewport: null, ...(opts.human ? { permissions: ['microphone'] } : {}), ...(opts.record ? { recordVideo: { dir: outDir, size: { width: 1920, height: 1080 } } } : {}) }
       : { ...common, viewport: { width: 1280, height: 860 } },
   );
   const controls = opts.human ? createControls() : null;
@@ -101,12 +102,13 @@ try {
   page.setDefaultTimeout(30_000);
   const ctx = { base: opts.base, api: opts.api, outDir, log: console.log };
   if (demo) Object.assign(ctx, { account, url: opts.url, fallback: opts.fallback, finale: opts.finale, waitSec: opts.waitSec });
-  if (opts.human) Object.assign(ctx, { controls, timing: [], cursorPos: { x: 200, y: 200 }, progressSec: opts.progressSec });
-  const all = opts.human ? humanScenes() : scenesFor(opts.mode, { waitSec: opts.waitSec });
+  if (opts.human) Object.assign(ctx, { controls, timing: [], cursorPos: { x: 200, y: 200 }, progressSec: opts.progressSec, answer: opts.answer });
+  const all = opts.human ? humanScenes(opts.plan === 'classic' ? HUMAN_PLAN : LOOP_PLAN) : scenesFor(opts.mode, { waitSec: opts.waitSec });
   const scenes = opts.scene ? all.filter((s) => s.no === opts.scene) : all;
   const range = `장면 1~${all.length}`;
   console.log(`🎬 ${demo ? '시연' : 'E2E 스모크'} ${scenes.length === all.length ? range : `장면 ${opts.scene}`} · FE ${opts.base} · BE ${opts.api}`);
-  if (demo)
+  if (opts.human) console.log(`   대본 ${opts.plan === 'classic' ? 'UX-17 6장면' : '학습 루프 8장면 (현장 분석 요청 없음)'} · 준비한 분석 #${opts.fallback}`);
+  else if (demo)
     console.log(
       `   장면 2: ${opts.url} · ${opts.waitSec}초 안에 안 끝나면 사전 분석 #${opts.fallback}${opts.finale ? ` · 마무리 #${opts.finale}` : ''}${opts.auto ? ' · 자동 넘김' : ' · PageDown(또는 Enter)으로 장면 시작'}`,
     );
@@ -163,6 +165,14 @@ try {
   await context?.close().catch(() => {}); // 녹화는 context를 닫아야 파일이 완성된다
   await browser.close();
 }
-if (demo && opts.record) console.log(`🎞  녹화: ${outDir.replace(/\\/g, '/')} (webm)`);
+if (demo && opts.record) {
+  console.log(`🎞  녹화: ${outDir.replace(/\\/g, '/')} (webm)`);
+  // 끝까지 통과한 자동 시연 녹화는 발표 자료 옆에 예비 영상으로 둔다 (발표 자료 DEMO 장에서 V). 커밋하지 않는다
+  const [video] = readdirSync(outDir).filter((f) => f.endsWith('.webm'));
+  if (ok && opts.human && !opts.scene && video) {
+    copyFileSync(join(outDir, video), join(ROOT, 'docs', '산출물', '발표', '시연-예비영상.webm'));
+    console.log('   예비 영상으로 저장: docs/산출물/발표/시연-예비영상.webm (발표 자료 DEMO 장에서 V)');
+  }
+}
 console.log(ok ? '\n결과: 통과' : `\n결과: 실패 · 기록 ${outDir.replace(/\\/g, '/')}`);
 process.exit(ok ? 0 : 1);

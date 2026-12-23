@@ -12,13 +12,23 @@ const props = defineProps({
 
 const emit = defineEmits(['select'])
 
+/** UX-18: 줄 바탕으로도 가른다 (무엇인지는 오른쪽 글자가 말한다) */
+const TONES = {
+  CONFIRMED: 'bg-success-soft',
+  PARTIAL: 'bg-way-soft/50',
+  NOT_FOUND: 'bg-danger-soft',
+  NOT_CODE: 'bg-code-bg',
+}
 const def = computed(() => labelDef(props.sentence.label))
 </script>
 
 <template>
   <li
-    class="overflow-hidden rounded-sm transition-colors"
-    :class="selected ? 'bg-primary-soft' : 'hover:bg-field'"
+    class="overflow-hidden rounded-sm border-2 transition-colors"
+    :class="[
+      TONES[sentence.label] ?? 'bg-code-bg',
+      selected ? 'border-text' : 'border-transparent',
+    ]"
     :aria-current="selected ? 'true' : undefined"
     :data-sentence="sentence.no"
   >
@@ -42,7 +52,7 @@ const def = computed(() => labelDef(props.sentence.label))
         </span>
         <span
           v-if="sentence.text == null"
-          class="text-xs text-text-muted"
+          class="text-sm text-text-muted"
           data-message="no-original"
           >원문 저장 안 함</span
         >

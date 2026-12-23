@@ -24,7 +24,7 @@ async function mountTabs(active) {
   return wrapper
 }
 
-describe('ShellTabs (UX-17 헤더 알약 탭)', () => {
+describe('ShellTabs (UX-18 헤더 아래 탭 줄)', () => {
   it('이름 붙은 nav에 items 순서대로 링크를 그리고 attrs를 넘긴다', async () => {
     const wrapper = await mountTabs(0)
     expect(wrapper.get('nav').attributes('aria-label')).toBe('복습 화면')
@@ -33,7 +33,8 @@ describe('ShellTabs (UX-17 헤더 알약 탭)', () => {
       ['오답 노트', '/review?tab=wrong'],
     ])
     expect(wrapper.findAll('a')[1].attributes('data-room')).toBe('WRONG')
-    for (const a of wrapper.findAll('a')) expect(a.classes()).toContain('min-h-11')
+    for (const a of wrapper.findAll('a'))
+      expect(a.classes()).toEqual(expect.arrayContaining(['min-h-12', 'lane-mark']))
   })
 
   it('지금 탭(active)만 aria-current="page"이고, -1이면 없다', async () => {

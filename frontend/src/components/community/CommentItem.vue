@@ -4,9 +4,9 @@
 // 내용은 텍스트 보간 + pre-wrap으로 글자 그대로 보여 준다 (v-html 금지, spec 5절).
 // WP-13b AC12: 답글은 한 단계 들여쓰고 "@닉네임"을 앞에 붙인다. 자리표시(deleted)는 "삭제된 댓글입니다"만, 버튼 없이.
 // 회원(replyable)에게 "답글" 버튼 → reply. 알림 링크 #comment-{id}가 찾을 수 있게 li에 id를 단다 (강조는 부모가 highlighted로).
-// NU-1h AC-H1 (시안 Q-Social 글 상세): 머리 글자 동그라미 + 본문. 연출(이 화면 하나): 알림에서 연 댓글(highlighted)은
-// 왼쪽 길 색 막대를 두고 본문에 형광펜을 한 번 칠한다(TextHighlighter). 강조가 풀려도 칠한 형광펜은 남는다. 동작 줄이기면 칠해진 채로 보인다.
-import { computed, ref, watch } from 'vue'
+// UX-18 AC18 (시안 post): 캐릭터 얼굴 + 말풍선 (내 댓글은 주황 바탕). 연출(이 화면 하나): 알림에서 연 댓글(highlighted)은
+// 파란 테두리를 두고 본문에 형광펜을 한 번 칠한다(TextHighlighter). 강조가 풀려도 칠한 형광펜은 남는다. 동작 줄이기면 칠해진 채로 보인다.
+import { ref, watch } from 'vue'
 import TextHighlighter from '@/components/motion/TextHighlighter.vue'
 import { RouterLink } from 'vue-router'
 import { deleteComment, updateComment } from '@/api/posts'
@@ -16,6 +16,7 @@ import CommentForm from '@/components/community/CommentForm.vue'
 import ReportDialog from '@/components/community/ReportDialog.vue'
 import { authorName, formatDateTime } from '@/components/community/boardTypes'
 import { askConfirm } from '@/composables/useConfirmDialog'
+import BuddyFace from '@/components/way/BuddyFace.vue'
 
 const props = defineProps({
   comment: { type: Object, required: true },
@@ -38,7 +39,6 @@ watch(
   (on) => on && (marked.value = true),
   { immediate: true },
 )
-const initial = computed(() => (authorName(props.comment) || '?').slice(0, 1).toUpperCase())
 
 const draft = ref('')
 const saving = ref(false)
@@ -112,10 +112,10 @@ async function onDelete() {
 <template>
   <li
     :id="`comment-${comment.id}`"
-    class="flex scroll-mt-20 gap-3 rounded-[22px] bg-surface px-4 py-3.5"
+    class="flex scroll-mt-20 gap-3 rounded-sm py-2"
     :class="[
-      comment.parentId ? 'ms-6 ps-6 sm:ms-10' : '',
-      highlighted ? 'ring-3 ring-primary ring-inset' : '',
+      comment.parentId ? 'ps-6 sm:ps-14' : '',
+      highlighted ? 'ring-3 ring-primary ring-offset-4 ring-offset-bg' : '',
     ]"
     :data-comment-id="comment.id"
     :data-reply="comment.parentId ? 'true' : undefined"
@@ -125,11 +125,7 @@ async function onDelete() {
       삭제된 댓글이에요
     </p>
     <template v-else>
-      <span
-        class="grid size-9 flex-none place-items-center rounded-full bg-primary-soft text-sm font-bold text-primary"
-        aria-hidden="true"
-        >{{ initial }}</span
-      >
+      <BuddyFace class="mt-1 shrink-0" :name="authorName(comment)" :size="44" />
       <div class="min-w-0 flex-1">
         <div class="mb-1 flex flex-wrap items-baseline gap-2 text-sm">
           <RouterLink
@@ -217,7 +213,8 @@ async function onDelete() {
         />
         <p
           v-else
-          class="m-0 max-w-[70ch] leading-[1.7] whitespace-pre-wrap"
+          class="m-0 w-fit max-w-full rounded-md rounded-tl-[5px] px-4 py-3 leading-[1.7] wrap-anywhere whitespace-pre-wrap"
+          :class="mine ? 'bg-way-soft' : 'bg-surface-2'"
           data-role="comment-content"
         >
           <span

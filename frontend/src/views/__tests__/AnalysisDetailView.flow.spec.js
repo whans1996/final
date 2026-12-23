@@ -135,14 +135,15 @@ describe('한눈에 방 대표 흐름 (FR-1a AC1)', () => {
     const stack = wrapper.get('[data-field="stack"]')
     expect(stack.text()).toMatch(/Spring Boot 4.*MySQL/)
     expect(stack.find('[data-fact="code"]').exists()).toBe(true)
-    // 앞의 AI 설명 하나는 한 문장 몫이고, 스택 뒤에는 코드 표시만 붙는다
+    // UX-18: 한 문장의 AI 설명 표시는 문장 바로 아래에 있고, 스택에는 코드 표시만 붙는다
     expect(
       stack
         .findAll('[data-fact]')
         .map((f) => f.attributes('data-fact'))
         .at(-1),
     ).toBe('code')
-    expect(stack.findAll('[data-fact="ai"]')).toHaveLength(1)
+    expect(stack.findAll('[data-fact="ai"]')).toHaveLength(0)
+    expect(wrapper.findAll('[data-section="project-id"] [data-fact="ai"]')).toHaveLength(1)
     wrapper.unmount()
   })
 

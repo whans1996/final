@@ -150,7 +150,6 @@ async function grade(value) {
 <template>
   <div v-if="!auth.isLoggedIn" class="flex flex-col items-start gap-2">
     <BaseButton
-      variant="secondary"
       :to="{ path: '/login', query: { redirect: route.fullPath } }"
       data-action="login-to-review"
     >
@@ -200,7 +199,7 @@ async function grade(value) {
           :min="today"
           :max="maxDate"
           aria-label="새 복습 날짜"
-          class="h-11 rounded-full border-[1.5px] border-border-input bg-field px-3 text-text"
+          class="h-11 rounded-sm border-2 border-border-input bg-bg px-3 text-text"
           data-role="plan-date"
         />
         <BaseButton
@@ -224,7 +223,7 @@ async function grade(value) {
       </template>
     </div>
     <div v-else-if="!nextDate" class="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <BaseButton variant="secondary" :disabled="adding" data-action="add-review-plan" @click="add">
+      <BaseButton :disabled="adding" data-action="add-review-plan" @click="add">
         복습에 추가
       </BaseButton>
       <p v-if="addedDate" class="m-0 text-sm" data-message="review-plan-added">

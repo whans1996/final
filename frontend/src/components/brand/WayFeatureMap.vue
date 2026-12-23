@@ -1,19 +1,12 @@
 <script setup>
-// UX-10 첫 입장 기능 지도: 왜이코드로 하는 일을 노선 하나로 (UX-17 시안 S-First). 정거장 5개(순서대로) + 길 옆 도구 4개.
-// 첫 로그인 홈과 도움말 "처음 시작하기"가 같은 부품을 쓴다. 넓으면 가로 노선, 좁으면 세로 노선이다.
+// UX-10 첫 입장 기능 지도: 왜이코드로 하는 일을 길 하나로 (UX-18 시안 helpstart). 정류장 5개(순서대로) + 길 옆 도구 4개.
+// 길은 WayRoad라 넓으면 가로, 좁으면 세로다. 정류장 이름이 그 화면으로 가는 링크다.
 // FR-1b (FR-1-ui 10절): 비회원의 "따라 읽기" 역은 샘플 흐름 체험(/try)의 시작점이고,
+import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
-import {
-  BookOpen,
-  MessageCircle,
-  Mic,
-  PenLine,
-  ListChecks,
-  Map,
-  RotateCcw,
-  ScanSearch,
-  Footprints,
-} from 'lucide-vue-next'
+import { BookOpen, MessageCircle, Map, RotateCcw } from 'lucide-vue-next'
+import WayRoad from '@/components/way/WayRoad.vue'
+import WaySign from '@/components/way/WaySign.vue'
 
 const props = defineProps({
   /** 비회원이면 모든 역이 샘플 체험으로 간다 ("따라 읽기"는 샘플 흐름 체험 /try, 나머지는 샘플 목록) */
@@ -26,35 +19,30 @@ const props = defineProps({
 const STATIONS = [
   {
     key: 'analyze',
-    icon: ScanSearch,
     label: '분석',
     desc: '저장소를 넣으면 핵심 흐름을 찾아요',
     to: '/analyses/new',
   },
   {
     key: 'read',
-    icon: Footprints,
     label: '따라 읽기',
     desc: '화면에서 DB까지 파일:줄로',
     to: '/analyses',
   },
   {
     key: 'check',
-    icon: ListChecks,
     label: '확인 문제',
     desc: '틀리면 그 단계로 돌아가요',
     to: '/analyses',
   },
   {
     key: 'explain',
-    icon: PenLine,
     label: '내 말로 설명',
     desc: '빠진 곳을 빨간 펜으로',
     to: '/analyses',
   },
   {
     key: 'interview',
-    icon: Mic,
     label: '면접 답하기',
     desc: '코드 근거로 답하고 피드백',
     to: '/interview',
@@ -77,58 +65,43 @@ const linkTo = (to, key) => {
   if (!props.guest) return (props.empty && WITHOUT_ANALYSIS[key]) || to
   return key === 'read' ? '/try' : '/samples'
 }
+// 아직 답하지 않은 길이라 표지판은 모두 "?"다. 읽어 줄 상태는 없다
+const stops = computed(() =>
+  STATIONS.map((s) => ({
+    key: s.key,
+    label: s.label,
+    note: s.desc,
+    to: linkTo(s.to, s.key),
+    state: '',
+  })),
+)
 </script>
 
 <template>
-  <section
-    class="rounded-md bg-surface p-5 sm:p-8"
-    aria-labelledby="way-feature-map-title"
-    data-role="way-feature-map"
-  >
-    <h2 id="way-feature-map-title" class="m-0 text-xl leading-tight font-black tracking-[-0.03em]">
+  <section aria-labelledby="way-feature-map-title" data-role="way-feature-map">
+    <h2 id="way-feature-map-title" class="m-0 text-lg leading-tight font-bold">
       {{ title }}
     </h2>
 
-    <ol class="m-0 mt-6 flex list-none flex-col ps-0 lg:grid lg:grid-cols-5" aria-label="길 순서">
-      <li
-        v-for="(s, i) in STATIONS"
-        :key="s.key"
-        class="relative pb-5 last:pb-0 lg:pb-0"
-        :class="
-          i < STATIONS.length - 1
-            ? 'before:absolute before:top-7 before:bottom-0 before:left-[25px] before:w-1.5 before:bg-rail lg:before:top-[25px] lg:before:right-0 lg:before:bottom-auto lg:before:left-7 lg:before:h-1.5 lg:before:w-full'
-            : ''
-        "
-      >
-        <RouterLink
-          :to="linkTo(s.to, s.key)"
-          class="group relative flex items-center gap-4 rounded-md text-text no-underline focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-primary lg:flex-col lg:items-start lg:gap-3 lg:pe-4"
-          :data-station="s.key"
-        >
-          <span
-            class="relative grid size-14 shrink-0 place-items-center rounded-full border-4 bg-surface transition-colors duration-200 group-hover:border-primary group-hover:bg-primary group-hover:text-on-solid"
-            :class="i ? 'border-rail' : 'border-ink'"
-            aria-hidden="true"
-            ><component :is="s.icon" class="size-6"
-          /></span>
-          <span class="flex min-w-0 flex-col gap-0.5">
-            <b class="text-base font-bold">{{ s.label }}</b>
-            <span class="text-sm break-keep text-text-muted">{{ s.desc }}</span>
-          </span>
-        </RouterLink>
-      </li>
-    </ol>
+    <WayRoad class="mt-4" :stops="stops" :at="0" :done="0" label="길 순서" />
 
-    <div class="mt-6 flex flex-wrap items-center gap-2">
-      <span class="me-1 w-full text-sm text-text-muted sm:w-auto">길 옆 도구</span>
+    <ul
+      class="m-0 mt-4 flex list-none flex-wrap items-center justify-center gap-x-7 gap-y-2 ps-0 text-base font-bold"
+    >
+      <li class="flex items-center gap-3"><WaySign :size="40" />아직 답하지 않은 왜?</li>
+      <li class="flex items-center gap-3"><WaySign known :size="40" />설명할 수 있게 된 곳</li>
+    </ul>
+
+    <div class="mt-7 flex flex-wrap items-center gap-3">
+      <span class="w-full text-base font-bold sm:me-1 sm:w-auto">길 옆 도구</span>
       <RouterLink
         v-for="t in TOOLS"
         :key="t.key"
         :to="linkTo(t.to, t.key)"
-        class="inline-flex min-h-11 items-center gap-2 rounded-full bg-field px-4 text-sm font-semibold text-text no-underline transition-colors hover:bg-primary-soft focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        class="press inline-flex min-h-12 items-center gap-2 rounded-sm bg-surface px-4 text-base font-bold text-text no-underline [--edge:var(--vn-edge)] [--line:var(--vn-edge)] hover:bg-code-bg focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary"
         :data-tool="t.key"
       >
-        <component :is="t.icon" class="size-4.5" aria-hidden="true" />{{ t.label }}
+        <component :is="t.icon" class="size-5" aria-hidden="true" />{{ t.label }}
       </RouterLink>
     </div>
   </section>

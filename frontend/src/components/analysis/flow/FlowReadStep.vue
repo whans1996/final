@@ -1,7 +1,7 @@
 <script setup>
-// UX-8 AC29 흐름 읽기 단계: 단계를 하나씩 보인다. 위의 길(FlowRail)은 부모가 그린다. UX-17 시안 S-Why: 왼쪽 잉크 코드 상자(`파일:줄`, 근거 줄 강조),
-// 오른쪽 한 줄 문장과 "왜?". "왜?"는 먼저 스스로 떠올려 보게 눌러서 연다(why). 이전·다음, 마지막 단계에서 "다 읽었어요"(done)를 부모가 PUT …/read로 남긴다.
-// AC34: 근거가 약한 단계(grounded=false)는 "추정" 배지. AC39: 1024 미만(lg 전)에서는 설명이 위, 코드가 아래로 쌓인다 (640~1024는 두 칸이 좁아 코드가 잘린다).
+// UX-8 AC29 흐름 읽기 단계: 단계를 하나씩 보인다. 위의 진행 길·표지판은 부모가 그린다. UX-18 시안 read: 한 줄 문장을 크게, 그 아래
+// 코드 상자(`파일:줄`, 근거 줄 강조)와 근거 줄에 꽂힌 "왜?"(FlowWhyPin). "왜?"는 먼저 스스로 떠올려 보게 눌러서 연다(why). 이전·다음, 마지막 단계에서 "다 읽었어요"(done)를 부모가 PUT …/read로 남긴다.
+// AC34: 근거가 약한 단계(grounded=false)는 "추정" 배지.
 // 지금 단계는 부모가 주소(?step=, 1부터)에 둔다 (index, v-model).
 import { computed, nextTick, ref, watch } from 'vue'
 import { ArrowLeft, ArrowRight } from 'lucide-vue-next'
@@ -14,7 +14,8 @@ import InlineCode from '@/components/common/InlineCode.vue'
 import CodeViewer from '@/components/analysis/CodeViewer.vue'
 import TableNote from '@/components/analysis/TableNote.vue'
 import FlowBar from './FlowBar.vue'
-import FlowCodePointer from './FlowCodePointer.vue'
+import FlowWhyPin from './FlowWhyPin.vue'
+import { layerOf } from './railSteps'
 import FactBadge from '@/components/analysis/room/FactBadge.vue'
 import { useHotkeys } from '@/composables/useHotkeys'
 import { fileLinesLabel } from '@/utils/codeLink'
@@ -32,6 +33,7 @@ const index = defineModel('index', { type: Number, default: 0 })
 const emit = defineEmits(['done', 'select-file', 'why'])
 
 const step = computed(() => props.steps[index.value] ?? null)
+const layerName = computed(() => layerOf(step.value?.table ? 'entity' : step.value?.layer)[1])
 const isLast = computed(() => index.value >= props.steps.length - 1)
 const whyOpen = computed(() => props.opened.has(step.value?.order))
 
@@ -102,79 +104,53 @@ useHotkeys(
 
 <template>
   <div class="flex min-w-0 flex-1 flex-col" data-section="flow-read">
-    <p v-if="steps.length === 0" class="m-0 text-text-muted" data-message="no-steps">
+    <p
+      v-if="steps.length === 0"
+      class="m-0 mx-auto w-full max-w-[45rem] text-text-muted"
+      data-message="no-steps"
+    >
       이 흐름의 단계를 아직 만들지 못했어요.
     </p>
     <template v-else>
       <article
         v-if="step"
-        class="grid min-w-0 flex-1 gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-8"
+        class="mx-auto flex w-full max-w-[45rem] min-w-0 flex-col gap-4 pb-6 sm:gap-5"
         :data-read-step="step.order"
       >
-        <!-- 넓은 화면은 코드가 왼쪽, 좁으면 무슨 일인지(문장) 먼저 읽고 코드를 본다 -->
-        <div class="flex min-w-0 flex-col gap-4 lg:order-2 lg:pt-2" aria-live="polite">
-          <div v-if="step.sentence" class="flex flex-col items-start gap-2.5">
-            <h3
-              class="m-0 text-xl leading-snug font-bold tracking-tight break-keep wrap-anywhere lg:text-2xl lg:leading-snug"
-              data-field="sentence"
+        <div class="flex min-w-0 flex-col items-start gap-2.5" aria-live="polite">
+          <p class="m-0 flex flex-wrap items-center gap-2 text-xs font-bold">
+            <span class="rounded-sm bg-way-soft px-3 py-1" data-field="step-layer"
+              >{{ index + 1 }}단계<template v-if="layerName"> · {{ layerName }}</template></span
             >
-              <InlineCode :text="step.sentence" />
-              <!-- 단계 문장은 AI가 쓴 설명이다 (grounded는 문장 속 이름이 코드에 있는지만 본다, PR #592 Codex) -->
-              <FactBadge kind="ai" class="ms-1 align-middle font-normal tracking-normal" />
-            </h3>
             <BaseBadge v-if="step.grounded === false" tone="neutral" data-badge="guess"
               >추정</BaseBadge
             >
-          </div>
-          <BaseBadge
-            v-else-if="step.grounded === false"
-            tone="neutral"
-            class="self-start"
-            data-badge="guess"
-            >추정</BaseBadge
+            <!-- 단계 문장은 AI가 쓴 설명이다 (grounded는 문장 속 이름이 코드에 있는지만 본다, PR #592 Codex) -->
+            <FactBadge
+              v-if="step.sentence"
+              kind="ai"
+              class="font-normal"
+              data-field="sentence-fact"
+            />
+          </p>
+          <h3
+            v-if="step.sentence"
+            class="m-0 leading-snug font-black tracking-tight break-keep wrap-anywhere"
+            :class="step.sentence.length <= 44 ? 'text-xl sm:text-2xl' : 'text-lg sm:text-xl'"
+            data-field="sentence"
           >
-          <template v-if="step.why">
-            <button
-              v-if="!whyOpen"
-              type="button"
-              class="min-h-12 cursor-pointer self-start rounded-full bg-primary px-6 text-base font-bold text-on-solid hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              aria-expanded="false"
-              data-action="open-why"
-              @click="emit('why', step.order)"
-            >
-              왜?
-            </button>
-            <div v-else class="relative motion-drop ps-9" data-field="why">
-              <!-- 왜?의 파란 갈림길 (장식) -->
-              <span
-                class="absolute top-2.5 bottom-0 left-2 w-1.5 rounded-full bg-primary"
-                aria-hidden="true"
-              />
-              <span
-                class="absolute top-0.5 left-0 size-5.5 rounded-full border-[5px] border-primary bg-surface"
-                aria-hidden="true"
-              />
-              <p class="m-0 text-base leading-relaxed break-keep wrap-anywhere lg:text-lg">
-                <span class="font-bold text-primary">왜?</span> <InlineCode :text="step.why" />
-                <FactBadge kind="ai" class="ms-1 align-middle" />
-              </p>
-            </div>
-          </template>
-          <TableNote v-if="step.table" :table="step.table" />
+            <InlineCode :text="step.sentence" />
+          </h3>
         </div>
 
-        <div
-          class="relative flex min-w-0 flex-col overflow-hidden rounded-md bg-night text-night-text lg:order-1 lg:h-[clamp(17rem,calc(100dvh-25.5rem),46rem)]"
-        >
-          <!-- 지금 역에서 내려온 길이 근거 줄에서 끝난다 (장식) -->
-          <FlowCodePointer :viewer="viewer" :highlight="highlight" />
+        <div class="relative flex min-w-0 flex-col overflow-hidden rounded-md bg-night">
           <p
-            class="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 px-4 pt-3 pb-1 lg:ps-14"
+            class="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 px-4 pt-3 pb-1"
             data-field="step-where"
           >
             <button
               type="button"
-              class="min-h-8 cursor-pointer rounded-sm font-mono text-sm wrap-anywhere text-night-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-night-text"
+              class="min-h-9 cursor-pointer rounded-sm font-mono text-xs font-bold wrap-anywhere text-night-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-night-text"
               :title="step.path"
               data-action="step-file"
               @click="
@@ -190,10 +166,8 @@ useHotkeys(
             <!-- 파일·줄 위치와 아래 코드는 내 코드 그대로다 -->
             <FactBadge kind="code" class="ms-auto align-middle" on-night />
           </p>
-          <p v-if="fileError" class="m-0 px-4 py-6 text-sm lg:ps-14" role="alert">
-            {{ fileError }}
-          </p>
-          <p v-else-if="content == null" class="m-0 px-4 py-6 text-sm text-night-muted lg:ps-14">
+          <p v-if="fileError" class="m-0 px-4 py-6 text-sm" role="alert">{{ fileError }}</p>
+          <p v-else-if="content == null" class="m-0 px-4 py-6 text-sm text-night-muted">
             코드를 불러오는 중…
           </p>
           <CodeViewer
@@ -207,10 +181,43 @@ useHotkeys(
             :scroll-ready="false"
             trace
             fill
-            class="max-lg:max-h-[55dvh] lg:ms-12"
+            class="transition-[max-height] duration-300"
+            :class="
+              whyOpen || !step.why
+                ? 'max-h-[clamp(11rem,calc(100dvh-37rem),40rem)]'
+                : 'max-h-[clamp(13rem,calc(100dvh-28rem),46rem)]'
+            "
             data-role="step-code"
           />
+          <!-- 모르는 줄에서 여는 "왜?". 먼저 스스로 떠올려 보게 눌러서 연다 -->
+          <FlowWhyPin
+            v-if="step.why && !whyOpen"
+            :viewer="content == null ? null : viewer"
+            :highlight="highlight"
+          >
+            <button
+              type="button"
+              class="press min-h-12 cursor-pointer rounded-[15px_15px_15px_4px] bg-primary px-5 text-base font-black text-on-solid [--edge:var(--sign-why-dark)] hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              aria-expanded="false"
+              data-action="open-why"
+              @click="emit('why', step.order)"
+            >
+              왜?
+            </button>
+          </FlowWhyPin>
         </div>
+
+        <div
+          v-if="step.why && whyOpen"
+          class="way-pop rounded-[4px_18px_18px_18px] border-2 border-primary bg-primary-soft px-5 py-4"
+          data-field="why"
+        >
+          <p class="m-0 text-base leading-relaxed break-keep wrap-anywhere">
+            <span class="font-black text-primary">왜?</span> <InlineCode :text="step.why" />
+            <FactBadge kind="ai" class="ms-1 align-middle" />
+          </p>
+        </div>
+        <TableNote v-if="step.table" :table="step.table" />
       </article>
       <FlowBar>
         <template #back>
@@ -218,7 +225,7 @@ useHotkeys(
           <button
             v-if="index > 0"
             type="button"
-            class="grid size-12 cursor-pointer place-items-center rounded-full bg-surface text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            class="grid size-11 cursor-pointer place-items-center rounded-sm text-text-muted hover:bg-field hover:text-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
             aria-label="이전 단계"
             data-action="read-prev"
             @click="go(index - 1)"

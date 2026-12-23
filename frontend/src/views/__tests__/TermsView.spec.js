@@ -1,17 +1,10 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import TermsView from '@/views/TermsView.vue'
 import * as authApi from '@/api/auth'
 import { TERMS_SECTIONS, TERMS_VERSION } from '@/content/terms'
-import {
-  REDUCED,
-  mockIntersectionObserver,
-  mockMatchMedia,
-  restoreBrowserMocks,
-} from '@/components/motion/__tests__/motionEnv'
 import { mountAt } from './viewTestUtils'
 
 vi.mock('@/api/auth')
@@ -96,30 +89,44 @@ describe('WP-3 AC10 사용자에게 보이는 문자열', () => {
   })
 })
 
-describe('TermsView 물음길 모양 (NU-1h AC-H2)', () => {
+describe('TermsView 모양 (UX-18 시안 terms)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
     authApi.fetchSignupOptions.mockResolvedValue({ termsVersion: TERMS_VERSION })
   })
-  afterEach(restoreBrowserMocks)
 
-  it('NU1h AC-H2 목차 7개가 절로 이어지고, 4절 그림이 보내는 것 → 받는 곳 5줄(마지막은 보내지 않음, #544 모든 파일 해설 줄)이다', async () => {
-    const { wrapper } = await mountAt(TermsView, '/terms#terms-transfer')
+  it('UX18 AC4 접힌 절 제목 7개가 목차이고, 주소의 #절은 펼쳐져 있으며 모두 펼칠 수 있다', async () => {
+    const { wrapper, router } = await mountAt(TermsView, '/terms#terms-transfer')
+    const open = () =>
+      wrapper
+        .findAll('details[data-terms-section]')
+        .filter((d) => d.element.open)
+        .map((d) => d.attributes('data-terms-section'))
 
-    const toc = wrapper.findAll('[data-role="terms-toc"] a')
-    expect(toc.map((a) => a.attributes('href'))).toEqual(
-      TERMS_SECTIONS.map((s) => `/terms#terms-${s.id}`),
+    expect(wrapper.findAll('summary h2').map((h) => h.text())).toEqual(
+      TERMS_SECTIONS.map((s) => s.title),
     )
-    expect(toc.map((a) => a.text())).toEqual(TERMS_SECTIONS.map((s) => s.title))
-    // 지금 위치는 주소의 #절
-    expect(toc[3].attributes('aria-current')).toBe('location')
-    expect(toc.filter((a) => a.attributes('aria-current'))).toHaveLength(1)
     TERMS_SECTIONS.forEach((s) =>
       expect(wrapper.find(`[data-terms-section="${s.id}"]`).attributes('id')).toBe(`terms-${s.id}`),
     )
+    expect(open()).toEqual(['transfer'])
+    await router.push('/terms#terms-withdraw')
+    expect(open()).toEqual(['transfer', 'withdraw'])
 
-    const figure = wrapper.find('[data-terms-section="transfer"] [data-role="transfer-flow"]')
-    expect(figure.find('figcaption').text()).toBe('한눈에 보기: 무엇이 어디로 가나요')
+    const all = wrapper.get('[data-action="terms-all"]')
+    expect(all.text()).toBe('모두 펼치기')
+    await all.trigger('click')
+    expect(open()).toHaveLength(7)
+    expect(all.text()).toBe('모두 접기')
+    await all.trigger('click')
+    expect(open()).toEqual([])
+  })
+
+  it('UX18 AC4 맨 위 "무엇이 어디로 가나요"가 보내는 것 → 받는 곳 5줄(마지막은 보내지 않음, #544 모든 파일 해설 줄)이다', async () => {
+    const { wrapper } = await mountAt(TermsView, '/terms')
+
+    const figure = wrapper.get('[data-role="transfer-flow"]')
+    expect(figure.find('figcaption').text()).toBe('무엇이 어디로 가나요')
     const rows = figure.findAll('[data-role="flow-row"]')
     expect(rows).toHaveLength(5)
     expect(rows[0].text()).toContain('OpenAI')
@@ -161,39 +168,5 @@ describe('TermsView 물음길 모양 (NU-1h AC-H2)', () => {
     expect(transfer).not.toContain('끄면 선정한 주요 파일만 보냅니다')
     expect(transfer).toContain('.env 파일·키 파일(.pem 등)·숨은 폴더는 읽지 않습니다')
     expect(transfer).not.toContain('.env 파일과 키처럼 보이는 문자열을 지웁니다')
-  })
-
-  it('NU1h AC-H2 연출: 그림이 들어오면 선이 차례로(0.25초 간격) 한 번 채워지고 빛 점이 한 번 지나간다', async () => {
-    mockMatchMedia({})
-    const observers = mockIntersectionObserver()
-    const { wrapper } = await mountAt(TermsView, '/terms')
-    await nextTick()
-
-    const lines = () => wrapper.findAll('[data-role="flow-line"]')
-    expect(lines()).toHaveLength(4)
-    lines().forEach((l) => expect(l.attributes('style')).toContain('scaleX(0)'))
-
-    observers.forEach((o) => o.emit(true))
-    await nextTick()
-    const styles = lines().map((l) => l.attributes('style'))
-    styles.forEach((style) => {
-      expect(style).toContain('vn-rail-fill')
-      expect(style).not.toContain('infinite')
-    })
-    expect(styles[0]).toContain('300ms')
-    expect(styles[1]).toContain('550ms')
-    expect(wrapper.findAll('[data-role="flow-dot"]')).toHaveLength(4)
-  })
-
-  it('NU1h AC-H2 동작 줄이기면 선이 다 채워진 채로 보이고 빛 점이 없다', async () => {
-    mockMatchMedia(REDUCED)
-    const { wrapper } = await mountAt(TermsView, '/terms')
-    await nextTick()
-
-    wrapper.findAll('[data-role="flow-line"]').forEach((l) => {
-      expect(l.attributes('style') ?? '').not.toContain('vn-rail-fill')
-      expect(l.attributes('style') ?? '').not.toContain('scaleX(0)')
-    })
-    expect(wrapper.find('[data-role="flow-dot"]').exists()).toBe(false)
   })
 })

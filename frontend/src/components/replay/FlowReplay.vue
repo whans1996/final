@@ -9,8 +9,8 @@ export const AUTO_PLAY_MS = 4000
 // 범위 첫 줄을 코드 상자 가운데로 옮긴다. 위치는 utils/symbolRange가 찾고, 못 찾으면 파일 전체와 안내를 보여 준다.
 // 파일은 패널이 열린 동안 fileId별로 한 번만 부르고, 늦게 온 앞 단계 응답은 버린다 (useLatestRequest).
 // 동작 줄이기(reduce)면 자동 재생이 없고 형광펜·스크롤도 즉시다.
-// NU-1e AC-E4: 큰 화면(1024 이상)은 층 쌓기(LayerStack, aria-hidden)를 보이고 같은 index로 판·타일을 옮긴다. 읽기는 칩·단계 설명이 맡는다.
-// 재생 칸이 넓을 때(컨테이너 56rem 이상)만 판을 왼쪽에 나란히 두고, 좁으면(실행 흐름 탭 목록 옆 1280 등) 설명 위에 쌓아 설명 열이 좁아지지 않게 한다.
+// UX-18: 재생 칸이 넓으면(컨테이너 42rem 이상) 큰 길(WayRoad)에서 캐릭터가 같은 index의 층으로 걸어간다 (층 쌓기 판을 대신한다).
+// 길은 그림이라 aria-hidden이고 읽기·이동은 칩·단계 설명이 맡는다. 좁으면 길을 숨기고 칩만 둔다.
 import { computed, inject, onBeforeUnmount, onMounted, reactive, ref, unref, watch } from 'vue'
 import { ChevronLeft, ChevronRight, List, Pause, Play } from 'lucide-vue-next'
 import { fetchAnalysisFile } from '@/api/analyses'
@@ -25,7 +25,7 @@ import { layerLabel } from '@/utils/layers'
 import BaseButton from '@/components/common/BaseButton.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
 import ShikiCode from '@/components/replay/ShikiCode.vue'
-import LayerStack from '@/components/replay/LayerStack.vue'
+import WayRoad from '@/components/way/WayRoad.vue'
 import FlowSequence from '@/components/replay/FlowSequence.vue'
 import InlineCode from '@/components/common/InlineCode.vue'
 
@@ -45,6 +45,9 @@ const latest = useLatestRequest()
 const steps = computed(() => props.flow.steps ?? [])
 const index = ref(0)
 const step = computed(() => steps.value[index.value] ?? steps.value[0] ?? null)
+const stops = computed(() =>
+  steps.value.map((s) => ({ key: s.no, label: s.layer ? layerLabel(s.layer) : `${s.no}단계` })),
+)
 const isFirst = computed(() => index.value <= 0)
 const isLast = computed(() => index.value >= steps.value.length - 1)
 
@@ -181,6 +184,15 @@ if (tabActive != null) {
     tabindex="-1"
     @keydown="onKey"
   >
+    <div
+      v-if="steps.length > 1"
+      class="hidden overflow-x-clip pt-2 @2xl:block"
+      aria-hidden="true"
+      data-role="replay-road"
+    >
+      <WayRoad :stops="stops" :at="index" :buddy="104" />
+    </div>
+
     <div class="flex flex-wrap items-center gap-2">
       <p class="m-0 min-w-16 font-num text-lg font-bold" data-replay-progress aria-live="polite">
         {{ index + 1 }} / {{ steps.length }}
@@ -197,7 +209,6 @@ if (tabActive != null) {
           <ChevronLeft class="size-4" aria-hidden="true" />이전
         </BaseButton>
         <BaseButton
-          variant="secondary"
           size="sm"
           data-action="replay-next"
           aria-label="다음 단계"
@@ -230,18 +241,15 @@ if (tabActive != null) {
       </div>
     </div>
 
-    <!-- UX-7 AC45·AC46: 레인 순서도 (단계를 누르면 그 단계로) -->
-    <FlowSequence v-if="steps.length > 1" :steps="steps" :index="index" @go="go" />
-
     <ol class="m-0 flex list-none flex-wrap gap-2 ps-0" aria-label="단계">
       <li v-for="(item, i) in steps" :key="item.no">
         <button
           type="button"
-          class="inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          class="inline-flex min-h-10 items-center gap-1.5 rounded-sm border-2 px-3.5 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           :class="
             i === index
-              ? 'border-primary bg-primary text-on-solid'
-              : 'border-border bg-surface text-text hover:border-primary'
+              ? 'border-primary bg-primary-soft text-primary'
+              : 'border-border bg-bg text-text hover:bg-code-bg'
           "
           data-step-chip
           :aria-current="i === index ? 'step' : undefined"
@@ -254,15 +262,11 @@ if (tabActive != null) {
       </li>
     </ol>
 
-    <div
-      class="grid min-w-0 gap-7 @4xl:grid-cols-[minmax(0,420px)_minmax(0,1fr)] @4xl:items-start"
-      data-role="replay-body"
-    >
-      <LayerStack class="hidden lg:block" :steps="steps" :index="index" />
+    <div class="min-w-0" data-role="replay-body">
       <div class="flex min-w-0 flex-col gap-3">
         <div v-if="step" class="flex min-w-0 flex-col gap-1">
           <p class="m-0 flex flex-wrap items-baseline gap-2">
-            <strong>{{ step.title }}</strong>
+            <strong class="text-xl">{{ step.title }}</strong>
             <code v-if="step.symbol" class="text-sm [overflow-wrap:anywhere]">{{
               step.symbol
             }}</code>
@@ -312,5 +316,7 @@ if (tabActive != null) {
         </template>
       </div>
     </div>
+    <!-- UX-7 AC45·AC46: 레인 순서도 (단계를 누르면 그 단계로) -->
+    <FlowSequence v-if="steps.length > 1" :steps="steps" :index="index" @go="go" />
   </section>
 </template>

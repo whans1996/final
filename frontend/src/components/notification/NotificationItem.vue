@@ -5,6 +5,7 @@
 // 연출(알림 화면 하나): swept가 참이 되면("모두 읽음"으로 읽힌 행) 빛이 행을 왼→오로 한 번 쓸고 지나간다.
 // 동작 줄이기면 쓸지 않고 읽음 모양으로 바로 바뀐다. Web Animations가 없는 환경(jsdom)도 건너뛴다.
 import { computed, ref, watch } from 'vue'
+import BuddyFace from '@/components/way/BuddyFace.vue'
 import { useReducedMotion } from '@/composables/useReducedMotion'
 import { formatRelativeTime } from '@/utils/relativeTime'
 import { formatDateTime } from '@/utils/dateFormat'
@@ -55,17 +56,25 @@ watch(
     data-testid="notification-item"
     :data-read="notification.read ? 'true' : 'false'"
     :data-swept="swept ? 'true' : undefined"
-    class="relative flex min-h-17 w-full cursor-pointer items-center gap-4 overflow-hidden rounded-[22px] border-0 bg-transparent px-3 py-2.5 text-left text-text transition-colors hover:bg-field focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+    class="relative flex min-h-17 w-full cursor-pointer items-center gap-3.5 overflow-hidden rounded-sm border-0 bg-transparent px-1 py-3 text-left text-text transition-colors hover:bg-primary-soft sm:px-2 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
     @click="emit('select', notification)"
   >
+    <!-- UX-18 AC18: 사람이 보낸 알림은 그 사람 얼굴, 아니면 종류 아이콘 -->
+    <BuddyFace
+      v-if="notification.actor"
+      :name="notification.actor.nickname"
+      :size="44"
+      data-role="actor-face"
+    />
     <span
+      v-else
       class="inline-grid size-11 shrink-0 place-items-center rounded-full"
       :class="notification.read ? 'bg-surface-2 text-text-muted' : 'bg-primary-soft text-primary'"
     >
       <component :is="icon" class="size-5" aria-hidden="true" />
     </span>
     <span class="flex min-w-0 flex-1 flex-col">
-      <span class="block text-lg break-words" :class="notification.read ? '' : 'font-bold'"
+      <span class="block break-words" :class="notification.read ? '' : 'font-bold'"
         ><strong v-if="notification.actor" class="font-bold">{{
           notification.actor.nickname
         }}</strong
@@ -93,12 +102,15 @@ watch(
     data-testid="notification-item"
     :data-read="notification.read ? 'true' : 'false'"
     :class="[
-      'flex w-full cursor-pointer items-start gap-3 rounded-[18px] border-0 px-3 py-2.5 text-left text-sm hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary',
+      'flex w-full cursor-pointer items-start gap-3 rounded-sm border-0 px-3 py-2.5 text-left text-sm hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary',
       notification.read ? 'text-text-muted' : 'bg-primary-soft/50 text-text',
     ]"
     @click="emit('select', notification)"
   >
-    <component :is="icon" class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+    <BuddyFace v-if="notification.actor" :name="notification.actor.nickname" :size="32" />
+    <span v-else class="grid size-8 shrink-0 place-items-center">
+      <component :is="icon" class="size-5" aria-hidden="true" />
+    </span>
     <span class="min-w-0 flex-1">
       <span class="block break-words"
         ><strong v-if="notification.actor" class="font-semibold">{{
@@ -113,7 +125,7 @@ watch(
     <span
       v-if="!notification.read"
       data-testid="unread-dot"
-      class="mt-1.5 size-2 shrink-0 rounded-full bg-primary"
+      class="mt-1.5 size-2 shrink-0 rounded-full bg-way"
     >
       <span class="sr-only">안 읽음</span>
     </span>

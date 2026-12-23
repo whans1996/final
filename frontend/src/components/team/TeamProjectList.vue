@@ -109,20 +109,13 @@ defineExpose({ load })
 </script>
 
 <template>
-  <section
-    class="flex min-w-0 flex-col gap-3 rounded-md bg-surface p-5 sm:p-7"
-    data-section="team-projects"
-  >
+  <section class="flex min-w-0 flex-col gap-3" data-section="team-projects">
     <h2 class="m-0 text-lg font-bold" data-role="project-count">
       팀 프로젝트 {{ projects.length }}/{{ MAX_TEAM_PROJECTS }}
     </h2>
 
     <AsyncState :loading="loading" :error="loadError" @retry="load">
-      <p
-        v-if="projects.length === 0"
-        class="m-0 rounded-[22px] bg-field px-5 py-4 text-text-muted"
-        data-role="empty"
-      >
+      <p v-if="projects.length === 0" class="m-0 text-text-muted" data-role="empty">
         {{
           isOwner
             ? '팀이 함께 만드는 저장소를 등록해 보세요.'
@@ -192,7 +185,7 @@ defineExpose({ load })
           placeholder="https://github.com/owner/repo"
           maxlength="500"
           autocomplete="off"
-          class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 min-w-0 flex-1 text-text aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-danger focus-visible:outline-2 focus-visible:outline-primary"
+          class="rounded-sm border-2 border-border-input bg-bg px-4 py-2 min-h-13 min-w-0 flex-1 text-text aria-[invalid=true]:border-danger focus-visible:outline-2 focus-visible:outline-primary"
           :disabled="full"
           :aria-invalid="createError ? 'true' : undefined"
           :aria-describedby="createError ? 'team-project-url-error' : undefined"

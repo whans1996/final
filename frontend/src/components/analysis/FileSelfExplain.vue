@@ -194,10 +194,7 @@ watch(
 </script>
 
 <template>
-  <section
-    class="flex flex-col gap-3 rounded-md border border-border bg-surface p-4"
-    data-section="self-explain"
-  >
+  <section class="flex flex-col gap-3 rounded-md bg-surface-2 p-4" data-section="self-explain">
     <h4 class="m-0 text-sm font-semibold">먼저 내 말로 설명해 보기</h4>
     <p class="m-0 text-sm text-text-muted">
       AI 설명을 보기 전에 이 파일이 하는 일을 내 말로 써 보세요. 코드 줄을 근거로 넣으면 그 줄도
@@ -215,7 +212,7 @@ watch(
         data-field="self-explain-text"
       />
       <p
-        class="m-0 text-xs"
+        class="m-0 text-sm"
         :class="length > MAX ? 'text-danger' : 'text-text-muted'"
         data-field="length"
       >
@@ -225,7 +222,7 @@ watch(
         <span
           v-for="(c, i) in chips"
           :key="`${c.startLine}-${c.endLine}`"
-          class="inline-flex items-center gap-1 rounded-full bg-primary-soft px-2 text-xs text-primary"
+          class="inline-flex items-center gap-1 rounded-[8px] bg-primary-soft px-2 text-sm text-primary"
           data-chip="cited"
         >
           {{ lines(c) }}
@@ -251,26 +248,26 @@ watch(
           칠한 줄 근거로 넣기
         </BaseButton>
         <!-- AU-1 AC32: 줄 범위 칸에 보이는 라벨. UX-2: 칸 높이는 옆 sm 버튼과 같게(640 미만 44px·이상 32px, 글자 높이만이면 알약처럼 보였다), 4자리 줄 번호가 들어가게 w-20 -->
-        <label class="flex items-center gap-1 text-xs text-text-muted">
+        <label class="flex items-center gap-1 text-sm text-text-muted">
           시작 줄
           <input
             v-model.number="startInput"
             type="number"
             min="1"
             :max="lineCount"
-            class="min-h-11 w-20 rounded-full border border-border-input bg-field px-3.5 text-sm text-text sm:h-8 sm:min-h-0"
+            class="min-h-11 w-20 rounded-sm border-2 border-border-input bg-bg px-3 text-sm text-text sm:h-8 sm:min-h-0"
             aria-label="근거 시작 줄"
             data-field="cite-start"
           />
         </label>
-        <label class="flex items-center gap-1 text-xs text-text-muted">
+        <label class="flex items-center gap-1 text-sm text-text-muted">
           끝 줄
           <input
             v-model.number="endInput"
             type="number"
             min="1"
             :max="lineCount"
-            class="min-h-11 w-20 rounded-full border border-border-input bg-field px-3.5 text-sm text-text sm:h-8 sm:min-h-0"
+            class="min-h-11 w-20 rounded-sm border-2 border-border-input bg-bg px-3 text-sm text-text sm:h-8 sm:min-h-0"
             aria-label="근거 끝 줄"
             data-field="cite-end"
           />
@@ -287,7 +284,7 @@ watch(
           근거로 넣기
         </BaseButton>
       </div>
-      <p v-if="chipError" class="m-0 text-xs text-danger" role="alert" data-error="chip">
+      <p v-if="chipError" class="m-0 text-sm text-danger" role="alert" data-error="chip">
         {{ chipError }}
       </p>
       <BaseButton

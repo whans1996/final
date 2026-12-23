@@ -90,7 +90,7 @@ function place() {
 const boxStyle = computed(() =>
   pos.value ? { top: `${pos.value.top}px`, left: `${pos.value.left}px` } : undefined,
 )
-// 꼬리: 잉크 테두리 두 변만 그린 네모를 45도 돌려 말풍선 변에 걸친다
+// 꼬리: 파란 테두리 두 변만 그린 네모를 45도 돌려 말풍선 변에 걸친다
 const TAIL_SIDE = {
   bottom: '-top-[9px] border-t-2 border-l-2',
   top: '-bottom-[9px] border-r-2 border-b-2',
@@ -158,7 +158,7 @@ onBeforeUnmount(() => {
       aria-modal="false"
       :aria-labelledby="titleId"
       :aria-describedby="textId"
-      class="coach-bubble fixed z-50 flex flex-col gap-2.5 border-2 border-ink bg-surface p-5 text-text dark:bg-surface-raised"
+      class="coach-bubble fixed z-50 flex flex-col gap-2.5 border-2 border-primary bg-surface p-5 text-text dark:bg-surface-raised"
       :class="[
         sheet
           ? 'inset-x-0 bottom-0 rounded-t-md pb-[max(1rem,env(safe-area-inset-bottom))]'
@@ -173,7 +173,7 @@ onBeforeUnmount(() => {
     >
       <span
         v-if="pos"
-        class="absolute size-4 rotate-45 border-ink bg-surface dark:bg-surface-raised"
+        class="absolute size-4 rotate-45 border-primary bg-surface dark:bg-surface-raised"
         :class="TAIL_SIDE[pos.side]"
         :style="tailStyle"
         data-part="coach-tail"
@@ -216,7 +216,7 @@ onBeforeUnmount(() => {
         <button
           v-if="!last || !guide"
           type="button"
-          class="ml-auto min-h-11 cursor-pointer border-0 bg-transparent px-1 text-base text-text-muted underline sm:min-h-9"
+          class="ml-auto min-h-11 cursor-pointer rounded-sm border-0 bg-transparent px-2 text-base font-bold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary"
           data-action="coach-stop"
           @click="emit('stop')"
         >

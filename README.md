@@ -10,7 +10,7 @@
 
 [서비스 소개](#서비스-소개) · [아키텍처](#아키텍처) · [실행 방법](#실행-방법) · [산출물](#산출물) · [팀원별 느낀점](#팀원별-느낀점)
 
-![왜이코드 첫 화면](docs/산출물/screens/ux-17/UX-17-landing-desktop.png)
+![왜이코드 첫 화면](docs/산출물/screens/ux-18/UX-18-landing-desktop.png)
 
 ## 서비스 소개
 
@@ -24,11 +24,11 @@
 
 | 1. 한눈에: 무엇을 만든 프로젝트인가 | 2. 지도: 파일이 어떻게 이어지는가 |
 |---|---|
-| ![한눈에 화면](docs/산출물/screens/ux-17/UX-17-glance-desktop.png) | ![지도 화면](docs/산출물/screens/ux-17/UX-17-map-feature-desktop.png) |
+| ![한눈에 화면](docs/산출물/screens/ux-18/UX-18-glance-desktop.png) | ![지도 화면](docs/산출물/screens/ux-18/UX-18-map-desktop.png) |
 | **3. 배우기: 요청 하나를 화면부터 DB까지 따라 읽기** | **4. 말하기: 내 답을 내 코드와 대조하기** |
-| ![배우기 화면](docs/산출물/screens/ux-17/UX-17-learn-desktop.png) | ![말하기 화면](docs/산출물/screens/ux-17/UX-17-interview-desktop.png) |
+| ![배우기 화면](docs/산출물/screens/ux-18/UX-18-learn-desktop.png) | ![말하기 화면](docs/산출물/screens/final-SC-31-project-interview-desktop.png) |
 
-전체 화면은 [화면 설계서](docs/산출물/06-화면설계서.md)에 있다.
+전체 화면은 [화면 설계서](docs/산출물/06-화면설계서.md)에 있다. 그림은 개발 PC에서 가짜 AI 응답으로 찍어 이름에 "(mock)"이 보인다.
 
 ## 아키텍처
 
@@ -100,7 +100,7 @@ scripts/    검증 · 시연 자동 실행 · 문서 생성 도구
 | | 활용 데이터 셋 | [docs/산출물/09-데이터셋.md](docs/산출물/09-데이터셋.md) |
 | | REST API 명세 (Swagger) | [docs/산출물/07-REST-API-명세.md](docs/산출물/07-REST-API-명세.md) (openapi.json에서 생성, `node scripts/export-api-doc.mjs`) |
 | 결과 정리 자료 | 최종 보고서 | [docs/산출물/10-최종보고서.md](docs/산출물/10-최종보고서.md) |
-| | 발표 자료 (PPT/PDF/HTML) | [발표 화면 (HTML)](docs/산출물/발표/왜이코드-발표.html) · [PPT](docs/산출물/발표/왜이코드-발표.pptx) · [PDF](docs/산출물/발표/왜이코드-발표.pdf) (PPT는 장마다 발표자 메모가 있고, 예비 4장과 가운데 Q&A는 숨김. HTML은 내려받아 브라우저로 연다. →로 넘김, F 전체 화면, Q 질의응답, 1~4 예비) |
+| | 발표 자료 (PPT/PDF/HTML) | [발표 화면 (HTML)](docs/산출물/발표/왜이코드-발표.html) · [PPT](docs/산출물/발표/왜이코드-발표.pptx) · [PDF](docs/산출물/발표/왜이코드-발표.pdf) (HTML은 내려받아 브라우저로 연다: →·클릭·화면 단추로 넘기고 F 전체 화면, Q 질의응답, 1~4 예비, H 조작 안내. PPT는 장마다 발표자 메모가 있고 글을 고칠 수 있으며, 예비 4장과 가운데 Q&A는 숨김. 글 원본은 [`발표/src/slides.mjs`](docs/산출물/발표/src/slides.mjs)) |
 | | 외부 API 및 생성형 AI 활용 | [docs/산출물/08-외부API-생성형AI-활용.md](docs/산출물/08-외부API-생성형AI-활용.md) |
 
 기획 전체(기능 명세, 아키텍처, 일정, 역할 분담)는 [docs/기획서.md](docs/기획서.md)에, 결정 기록은 [docs/결정로그.md](docs/결정로그.md)에 있다.

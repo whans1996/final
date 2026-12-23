@@ -10,7 +10,7 @@ defineProps({
 
 <template>
   <section
-    class="flex flex-col gap-4 rounded-md bg-surface-2 p-5 sm:p-7"
+    class="flex flex-col gap-4 border-t-2 border-border pt-6"
     data-section="job-match"
     aria-labelledby="job-match-title"
   >

@@ -1,14 +1,13 @@
 <script setup>
 // 팔로우 중 소식 목록 (F-04 AC11, NU-3 AC11, UX-17 시안 Feed). 피드 화면이 두 배치(두 판·탭)에서 함께 쓴다.
-// 연출(이 화면 하나): 목록이 화면에 들어오면 시간 줄을 위에서 아래로 한 번 그린다 (vn-draw). 동작 줄이기면 다 그린 채로 보인다.
-import { computed, ref, watch } from 'vue'
-import { useInView } from '@/composables/useInView'
-import { useReducedMotion } from '@/composables/useReducedMotion'
+// UX-18 AC18 (시안 feed): 시간 줄 대신 날짜(오늘·어제·12월 20일)로 묶는다. 연출은 없다.
+import { computed } from 'vue'
+import { addDays, todayInSeoul } from '@/utils/seoulDate'
 import BaseButton from '@/components/common/BaseButton.vue'
 import RowList from '@/components/common/RowList.vue'
 import FeedItem from '@/components/feed/FeedItem.vue'
 
-defineProps({
+const props = defineProps({
   items: { type: Array, required: true },
   now: { type: Date, required: true },
   loading: { type: Boolean, default: false },
@@ -23,50 +22,37 @@ defineProps({
 })
 defineEmits(['retry', 'more'])
 
-// 화면보다 긴 목록이라 threshold 0
-const timeline = ref(null)
-const { inView } = useInView(timeline, { threshold: 0 })
-const reduced = useReducedMotion()
-const drawn = ref(false)
-watch(inView, (value) => value && (drawn.value = true), { immediate: true })
-const lineStyle = computed(() => {
-  if (reduced.value) return { strokeDasharray: 1, strokeDashoffset: 0 }
-  if (!drawn.value) return { strokeDasharray: 1, strokeDashoffset: 1 }
-  return {
-    strokeDasharray: 1,
-    strokeDashoffset: 0,
-    animation: 'vn-draw 1400ms var(--vn-ease) both',
+/** 오늘·어제·그 밖의 날짜로 묶는다 (서울 날짜, 목록은 새것이 먼저) */
+const groups = computed(() => {
+  const today = todayInSeoul(props.now)
+  const out = []
+  for (const item of props.items) {
+    const day = todayInSeoul(new Date(item.createdAt))
+    if (out.at(-1)?.day !== day) out.push({ day, label: dayLabel(day, today), items: [] })
+    out.at(-1).items.push(item)
   }
+  return out
 })
+function dayLabel(day, today) {
+  if (day === today) return '오늘'
+  if (day === addDays(today, -1)) return '어제'
+  return `${Number(day.slice(5, 7))}월 ${Number(day.slice(8, 10))}일`
+}
 </script>
 
 <template>
   <div>
-    <div v-if="items.length" ref="timeline" class="relative">
-      <!-- 머리 글자 가운데(22px)를 잇는 시간 줄. 장식이라 aria-hidden -->
-      <svg
-        class="absolute top-[34px] left-[21px] h-[calc(100%-68px)] w-0.5 overflow-visible"
-        viewBox="0 0 2 100"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-        focusable="false"
-      >
-        <line
-          data-role="timeline"
-          x1="1"
-          y1="0"
-          x2="1"
-          y2="100"
-          pathLength="1"
-          class="stroke-rail"
-          stroke-width="2"
-          :style="lineStyle"
-        />
-      </svg>
-      <ul class="m-0 list-none p-0 [&>li:first-child_[data-role=line]]:border-t-0">
-        <FeedItem v-for="item in items" :key="item.id" :item="item" :now="now" />
+    <section
+      v-for="(group, i) in groups"
+      :key="group.day"
+      :class="i > 0 ? 'mt-6' : ''"
+      :data-day="group.day"
+    >
+      <h3 class="m-0 text-base font-bold text-text-muted">{{ group.label }}</h3>
+      <ul class="m-0 list-none p-0 [&>li:last-child]:border-b-0">
+        <FeedItem v-for="item in group.items" :key="item.id" :item="item" :now="now" />
       </ul>
-    </div>
+    </section>
 
     <p v-if="loading" class="m-0 text-text-muted">불러오는 중…</p>
     <RowList v-else-if="error" :error="error" @retry="$emit('retry')" />

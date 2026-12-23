@@ -5,7 +5,7 @@
 // 실패 사유는 실패한 최근 분석만 상태 API로 묻는다. 이 둘이 실패하면 상태 줄만 숨긴다.
 import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { ArrowRight, Plus } from 'lucide-vue-next'
+import { ChevronRight, Plus } from 'lucide-vue-next'
 import { fetchProjects } from '@/api/projects'
 import { fetchAnalyses, fetchAnalysisStatus, rerunAnalysis } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
@@ -20,6 +20,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import SectionTabs from '@/components/common/SectionTabs.vue'
 import PageNav from '@/components/common/PageNav.vue'
 import { SOURCE_LABELS, levelLabel } from '@/components/project/projectLabels'
+import WayBuddy from '@/components/way/WayBuddy.vue'
 import ProjectAnalysisStatus from '@/components/project/ProjectAnalysisStatus.vue'
 
 const PAGE_SIZE = 20
@@ -161,7 +162,7 @@ onMounted(() => load(1))
 <template>
   <section class="flex flex-col gap-5 pt-6 pb-8 sm:gap-6 sm:pt-7">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <h1 class="m-0 flex-1 text-xl font-black sm:text-2xl">저장소별 버전</h1>
+      <h1 class="m-0 flex-1 text-xl font-black sm:text-[2rem]">저장소별 버전</h1>
       <BaseButton :to="{ name: 'analysis-new' }" class="sm:order-3">
         <Plus class="size-5" stroke-width="3" aria-hidden="true" />분석 요청
       </BaseButton>
@@ -173,6 +174,7 @@ onMounted(() => load(1))
         v-if="items.length === 0"
         class="flex min-h-80 flex-col items-center justify-center gap-4 py-10 text-center"
       >
+        <WayBuddy :size="150" pose="tilt" mood="curious" class="mb-3" />
         <h2 class="m-0 text-xl font-black">아직 분석한 프로젝트가 없어요</h2>
         <p class="m-0">저장소 주소나 ZIP 하나로 시작해요.</p>
         <BaseButton :to="{ name: 'analysis-new' }" data-action="first-request">
@@ -185,7 +187,7 @@ onMounted(() => load(1))
           <li
             v-for="project in items"
             :key="project.id"
-            class="grid gap-x-10 gap-y-5 rounded-md bg-surface p-5 sm:p-7"
+            class="grid gap-x-10 gap-y-5 rounded-md bg-surface p-5 sm:px-6"
             :class="{ 'lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]': byProject[project.id] }"
             :data-project-card="project.id"
           >
@@ -195,10 +197,9 @@ onMounted(() => load(1))
               :data-project-id="project.id"
             >
               <span class="flex min-w-0 flex-[1_1_220px] flex-col gap-1">
-                <strong
-                  class="text-lg leading-tight font-black tracking-[-0.03em] wrap-anywhere sm:text-[1.5rem]"
-                  >{{ project.name }}</strong
-                >
+                <strong class="text-lg leading-tight font-black tracking-[-0.03em] wrap-anywhere">{{
+                  project.name
+                }}</strong>
                 <span class="text-sm text-text-muted" data-section="latest-version">
                   <span data-source>{{
                     SOURCE_LABELS[project.sourceType] ?? project.sourceType
@@ -240,9 +241,9 @@ onMounted(() => load(1))
                 </BaseBadge>
               </span>
               <span
-                class="inline-flex min-h-11 items-center gap-2 rounded-full bg-field px-5 font-bold group-hover:bg-primary-soft"
+                class="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-primary group-hover:underline"
                 aria-hidden="true"
-                >버전 보기<ArrowRight class="size-4.5" stroke-width="3"
+                >버전 보기<ChevronRight class="size-4.5"
               /></span>
             </RouterLink>
             <!-- UX-7 AC64: 최근 분석 진행·실패 사유·다시 시도, 이전 분석은 접기 -->

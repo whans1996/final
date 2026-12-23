@@ -86,6 +86,10 @@ describe('UserProfileView (F-03 AC9)', () => {
     ])
     expect(line.findAll('dd').map((d) => d.text())).toEqual(['3', '12', '75%'])
     expect(wrapper.find('[data-stat="analysisCount"]').classes()).not.toContain('after:bg-primary')
+    // UX18 AC18 길 위에 그 사람 캐릭터가 선다 (장식)
+    const road = wrapper.find('[data-role="profile-road"]')
+    expect(road.attributes('aria-hidden')).toBe('true')
+    expect(road.find('[data-way="buddy"]').exists()).toBe(true)
   })
 
   it('AC9 퀴즈 기록이 없으면 정답률을 "-"로 보여 준다', async () => {

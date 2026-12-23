@@ -42,7 +42,7 @@ const GONE = '이미 없는 코드예요'
 const HEAD = 'px-5 py-3 text-left text-sm font-semibold whitespace-nowrap text-text-muted'
 const CELL = 'border-t border-border px-5 py-3'
 const INPUT =
-  'rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 w-full text-base text-text aria-invalid:ring-2 aria-invalid:ring-danger'
+  'rounded-sm border-2 border-border-input bg-bg px-4 py-2 min-h-13 w-full text-base text-text aria-invalid:border-danger'
 
 const invites = ref([])
 const loading = ref(true)
@@ -170,7 +170,7 @@ onMounted(load)
 <template>
   <div class="flex flex-col gap-6">
     <header class="flex flex-col gap-2">
-      <h1 class="m-0 text-xl font-black sm:text-2xl">가입 초대</h1>
+      <h1 class="m-0 text-xl font-extrabold sm:text-[2rem]">가입 초대</h1>
       <p class="m-0 max-w-[52em] text-text-muted">
         지금은 누구나 가입할 수 있어요. 초대 코드는 서버에서 초대제를 켰을 때만 필요해요. 코드
         원문은 만들 때 한 번만 보이고 서버에는 남지 않아요. 관리자 승격은 서버에서
@@ -265,7 +265,7 @@ onMounted(load)
 
       <div
         v-if="created"
-        class="flex flex-col gap-4 motion-drop rounded-[22px] bg-primary-soft p-5 sm:flex-row sm:items-center"
+        class="flex flex-col gap-4 motion-drop rounded-sm bg-primary-soft p-5 sm:flex-row sm:items-center"
         data-role="new-invite-code"
         role="region"
         aria-label="새 초대 코드"

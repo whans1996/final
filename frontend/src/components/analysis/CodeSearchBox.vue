@@ -75,7 +75,7 @@ async function search(analysisId) {
           type="search"
           :maxlength="Q_MAX"
           placeholder="경로나 코드 글자 (예: Transactional)"
-          class="min-h-12 rounded-full border border-border-input bg-field px-5 font-normal text-text"
+          class="min-h-12 rounded-sm border-2 border-border-input bg-bg px-4 font-normal text-text"
         />
       </label>
       <BaseButton
@@ -124,7 +124,7 @@ async function search(analysisId) {
             </span>
             <code
               v-if="hit.preview"
-              class="max-w-full truncate font-mono text-xs whitespace-pre text-text-muted"
+              class="max-w-full truncate font-mono text-sm whitespace-pre text-text-muted"
               >{{ hit.preview }}</code
             >
           </button>

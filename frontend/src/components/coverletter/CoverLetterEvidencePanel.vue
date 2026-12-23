@@ -53,7 +53,7 @@ defineProps({
         v-for="concept in sentence.concepts"
         :key="concept.id"
         :to="{ name: 'concept-detail', params: { id: concept.id } }"
-        class="inline-flex min-h-11 items-center rounded-full bg-primary-soft px-4 text-sm font-semibold text-primary no-underline transition-colors hover:bg-primary hover:text-on-solid focus-visible:outline-2 focus-visible:outline-primary"
+        class="inline-flex min-h-11 items-center rounded-sm border-2 border-border px-4 text-[15px] font-semibold text-text no-underline hover:border-primary hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
         :data-concept="concept.id"
         >{{ concept.name }}</RouterLink
       >

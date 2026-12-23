@@ -28,7 +28,7 @@ function conceptLink(concept) {
 
 <template>
   <li
-    class="flex flex-col gap-x-6 gap-y-3 border-t-2 border-border py-4 lg:flex-row lg:items-center"
+    class="flex flex-col gap-x-6 gap-y-2 border-t-2 border-border py-4"
     :data-news="item.id"
     :data-related="item.related"
   >
@@ -47,7 +47,7 @@ function conceptLink(concept) {
         :href="item.url"
         target="_blank"
         rel="noopener noreferrer"
-        class="inline-flex items-baseline gap-1 self-start text-lg font-bold text-text no-underline wrap-anywhere hover:underline"
+        class="inline-flex items-baseline gap-1 self-start font-bold text-text no-underline wrap-anywhere hover:underline"
         data-action="open-news"
       >
         {{ item.title }}
@@ -60,14 +60,14 @@ function conceptLink(concept) {
     </div>
     <ul
       v-if="item.concepts?.length"
-      class="m-0 flex list-none flex-wrap gap-2 p-0 lg:max-w-80 lg:justify-end"
+      class="m-0 flex list-none flex-wrap gap-2 p-0"
       aria-label="이 글과 이어지는 개념 카드"
     >
       <li v-for="concept in item.concepts" :key="concept.id">
         <RouterLink
           :to="conceptLink(concept)"
-          class="inline-flex items-center gap-1 min-h-11 rounded-full px-4 py-1 text-sm font-semibold text-text no-underline hover:bg-primary-soft"
-          :class="concept.mine ? 'bg-way-soft' : 'bg-field'"
+          class="inline-flex items-center gap-1 min-h-11 rounded-sm px-4 py-1 text-sm font-semibold text-text no-underline hover:bg-primary-soft"
+          :class="concept.mine ? 'bg-way-soft' : 'bg-surface-2'"
           :data-concept-chip="concept.id"
           :data-mine="concept.mine"
           >{{ concept.name

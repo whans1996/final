@@ -65,16 +65,12 @@ onMounted(load)
         수준별로 만든 설명 묶음과 "틀렸어요" 신고를 봐요. 수준 안 맞음 비율은 "수준이 안 맞아요"
         신고가 하나라도 있는 묶음의 비율이에요.
       </p>
-      <div
-        class="flex w-max max-w-full gap-0.5 overflow-x-auto rounded-full bg-field p-1"
-        role="group"
-        aria-label="기간"
-      >
+      <div class="flex flex-wrap gap-2" role="group" aria-label="기간">
         <button
           v-for="period in PERIODS"
           :key="period"
           type="button"
-          class="min-h-11 cursor-pointer rounded-full border-0 bg-transparent px-5 text-sm font-semibold text-text transition-colors hover:bg-primary-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary aria-pressed:bg-ink aria-pressed:text-bg"
+          class="min-h-11 cursor-pointer rounded-full border-2 border-card-line bg-bg px-4.5 text-sm font-semibold text-text transition-colors hover:border-rail focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary"
           :aria-pressed="period === days ? 'true' : 'false'"
           :data-days="period"
           @click="choose(period)"

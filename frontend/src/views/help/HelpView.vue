@@ -4,15 +4,16 @@
 // 수준 utils/authValidation LEVELS(설정에서 바꿈, 분석 화면 LevelSwitcher), 복습 날짜 ReviewPlanService(오답·면접 피드백은
 // 다음 날부터 빈 날, 찜은 다음 날, 직접은 1년 안), 공개 범위 V1 is_public 기본 false·WP-1 AC4(비회원은 공개·완료 분석만, 비밀 링크·팀 공유는 is_public과 따로).
 // 새 API는 없다 (기획서 7.8절 37)
-// 모양은 물음길 Q-Account 보드 (NU-1h AC-H2): 질문마다 테두리 상자, 질문 버튼(h3 안) + 아래 펼침(role=region).
-// 펼침은 Reka Collapsible을 직접 쓴다 (공용 BaseDisclosure는 글자 버튼 모양이라 보드의 상자 버튼과 다르다).
+// UX-18 시안 help: 캐릭터 말풍선 + 도움말 찾기 + 구분선으로 나눈 질문 줄(h3 안 버튼, 아래 펼침 role=region).
+// 펼침은 Reka Collapsible을 직접 쓴다 (공용 BaseDisclosure는 글자 버튼 모양이다).
 // 연출(화면에 하나, 누를 때 한 번): 펼친 답 왼쪽에 위에서 아래로 그려지는 선. 닫으면 내용이 사라지므로 다시 펼치면 다시 그린다.
 // 동작 줄이기면 선이 다 그려진 채로 보인다.
-import { computed, reactive } from 'vue'
+import { computed, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { CollapsibleContent, CollapsibleRoot, CollapsibleTrigger } from 'reka-ui'
-import { ChevronDown, Keyboard, MessageCircle } from 'lucide-vue-next'
+import { ChevronDown, Keyboard, MessageCircle, Search } from 'lucide-vue-next'
 import BaseButton from '@/components/common/BaseButton.vue'
+import WayBuddy from '@/components/way/WayBuddy.vue'
 import { openHotkeyHelp } from '@/composables/useShellDialogs'
 import { useReducedMotion } from '@/composables/useReducedMotion'
 import { useAuthStore } from '@/stores/auth'
@@ -43,12 +44,29 @@ function leaveFeedback() {
 const TRANSFER_ITEMS = TERMS_SECTIONS.find((section) => section.id === 'transfer').items
 
 const FAQS = [
-  { key: 'stacks', question: '어떤 코드를 분석하나요?' },
-  { key: 'time', question: '분석은 얼마나 걸리나요?' },
-  { key: 'code', question: '내 코드는 어디로 가나요?' },
-  { key: 'level', question: '수준은 무엇이 다른가요?' },
-  { key: 'review', question: '복습 날짜는 어떻게 정해지나요?' },
-  { key: 'public', question: '공개 분석은 누가 보나요?' },
+  // words: 답이 화면에 따로 적힌 질문을 찾을 때 쓰는 말
+  {
+    key: 'stacks',
+    question: '어떤 코드를 분석하나요?',
+    words: '지원 언어 자바 스프링 뷰 저장소 깃허브 GitHub GitLab ZIP 파일 크기 비공개',
+  },
+  { key: 'time', question: '분석은 얼마나 걸리나요?', words: '시간 몇 분 단계 진행' },
+  {
+    key: 'code',
+    question: '내 코드는 어디로 가나요?',
+    words: '개인정보 외부 전송 OpenAI Gemini 삭제 보관 비밀',
+  },
+  { key: 'level', question: '수준은 무엇이 다른가요?', words: '입문 주니어 숙련 설정 설명' },
+  {
+    key: 'review',
+    question: '복습 날짜는 어떻게 정해지나요?',
+    words: '퀴즈 오답 틀린 문제 찜 카드 계획 내일',
+  },
+  {
+    key: 'public',
+    question: '공개 분석은 누가 보나요?',
+    words: '비공개 팀 공유 비밀 링크 피드 비회원',
+  },
   // AU-1 AC62: 새 기능 5문항 + 브라우저 알림 켜는 법 (진행 화면 "켜는 방법" 링크가 #faq-notify로 온다)
   {
     key: 'full',
@@ -92,6 +110,16 @@ const open = reactive(Object.fromEntries(FAQS.map((faq) => [faq.key, false])))
 const hashKey = /^#faq-(.+)-b$/.exec(useRoute()?.hash ?? '')?.[1]
 if (hashKey && hashKey in open) open[hashKey] = true
 
+// UX-18 도움말 찾기: 질문과 답에 넣은 말이 모두 든 질문만 남긴다 (화면 안에서만, 새 요청 없음)
+const keyword = ref('')
+const found = computed(() => {
+  const words = keyword.value.toLowerCase().split(/\s+/).filter(Boolean)
+  return FAQS.filter((faq) => {
+    const text = `${faq.question} ${faq.answer ?? ''} ${faq.words ?? ''}`.toLowerCase()
+    return words.every((word) => text.includes(word))
+  })
+})
+
 // 연출: 펼칠 때마다 답 왼쪽 선을 한 번 그린다 (pathLength 1)
 const reduced = useReducedMotion()
 const answerLineStyle = computed(() =>
@@ -107,25 +135,63 @@ const answerLineStyle = computed(() =>
 const ANSWER = 'm-0 text-base leading-relaxed'
 const BULLETS = 'm-0 flex list-none flex-col gap-2 ps-0'
 const BULLET =
-  "relative ps-5.5 before:absolute before:top-[0.72em] before:left-1 before:size-[7px] before:rounded-full before:bg-primary before:content-['']"
-const CODE = 'rounded-sm bg-surface-2 px-1.5 py-px font-mono text-sm'
+  "relative ps-5.5 before:absolute before:top-[0.72em] before:left-1 before:size-[7px] before:rounded-full before:bg-way before:content-['']"
+const CODE = 'rounded-[6px] bg-surface-2 px-1.5 py-px font-mono text-sm'
 </script>
 
 <template>
-  <section class="flex flex-col pt-6 pb-8 sm:pt-7">
-    <HelpHead title="무엇이 궁금한가요?" />
+  <section class="mx-auto flex w-full max-w-[52rem] flex-col gap-6 pt-6 pb-10 sm:pt-8">
+    <HelpHead title="무엇이 궁금해요?" />
 
-    <div class="mt-6 flex flex-col gap-5">
-      <section aria-labelledby="help-faq" class="rounded-md bg-surface px-2 py-3 sm:px-4">
+    <div class="flex items-end gap-3">
+      <WayBuddy :size="112" pose="tilt" :mood="found.length ? 'curious' : 'worry'" />
+      <p
+        class="m-0 mb-8 rounded-[18px_18px_18px_5px] bg-primary px-4 py-2.5 text-base leading-snug font-bold break-keep text-on-solid"
+        role="status"
+        data-role="help-say"
+      >
+        {{
+          !keyword.trim()
+            ? '궁금한 말을 넣으면 답을 찾아 줄게요'
+            : found.length
+              ? `${found.length}개를 찾았어요`
+              : '그 말은 아직 없어요. 다른 말로 찾아볼까요?'
+        }}
+      </p>
+    </div>
+
+    <label class="flex flex-col gap-2 text-base font-bold">
+      도움말 찾기
+      <span class="relative block font-normal">
+        <input
+          v-model="keyword"
+          type="search"
+          placeholder="예: 내 코드는 어디로 가나요?"
+          class="min-h-14 w-full rounded-sm border-2 border-border-input bg-bg ps-4.5 pe-12 text-base text-text placeholder:text-text-muted focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-primary"
+          data-field="help-search"
+        />
+        <Search
+          class="pointer-events-none absolute top-1/2 right-4 size-5 -translate-y-1/2"
+          aria-hidden="true"
+        />
+      </span>
+    </label>
+
+    <div class="flex flex-col gap-8">
+      <section aria-labelledby="help-faq">
         <h2 id="help-faq" class="sr-only">자주 묻는 질문</h2>
-        <!-- 넓으면 두 줄로 나눠 한눈에: 위에서 아래로 읽고 옆 줄로 넘어간다 -->
-        <ul class="m-0 list-none ps-0 lg:columns-2 lg:gap-8">
-          <li v-for="faq in FAQS" :key="faq.key" :data-faq="faq.key" class="break-inside-avoid">
+        <ul class="m-0 list-none ps-0">
+          <li
+            v-for="faq in found"
+            :key="faq.key"
+            :data-faq="faq.key"
+            class="border-b-2 border-border"
+          >
             <CollapsibleRoot v-model:open="open[faq.key]">
               <h3 class="m-0 text-base">
                 <CollapsibleTrigger
                   :id="`faq-${faq.key}-b`"
-                  class="flex min-h-15 w-full items-center justify-between gap-3 rounded-md px-4 text-start text-base font-bold text-text hover:bg-field focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  class="flex min-h-16 w-full cursor-pointer items-center justify-between gap-3 rounded-sm border-0 bg-transparent px-0 text-start text-base font-bold text-text focus-visible:outline-3 focus-visible:-outline-offset-2 focus-visible:outline-primary"
                 >
                   {{ faq.question }}
                   <ChevronDown
@@ -141,7 +207,7 @@ const CODE = 'rounded-sm bg-surface-2 px-1.5 py-px font-mono text-sm'
               <CollapsibleContent
                 role="region"
                 :aria-labelledby="`faq-${faq.key}-b`"
-                class="relative flex flex-col gap-2.5 pt-0.5 pe-4 pb-5 ps-9"
+                class="relative flex flex-col gap-2.5 pt-0.5 pb-6 ps-6"
               >
                 <!-- 장식: 펼친 답을 따라 그려지는 선 -->
                 <svg
@@ -150,7 +216,7 @@ const CODE = 'rounded-sm bg-surface-2 px-1.5 py-px font-mono text-sm'
                   focusable="false"
                   viewBox="0 0 3 100"
                   preserveAspectRatio="none"
-                  class="absolute top-1 left-4 h-[calc(100%-26px)] w-[3px] overflow-visible text-evidence"
+                  class="absolute top-1 left-1 h-[calc(100%-30px)] w-[3px] overflow-visible text-way"
                 >
                   <path
                     d="M1.5 0V100"
@@ -238,7 +304,7 @@ const CODE = 'rounded-sm bg-surface-2 px-1.5 py-px font-mono text-sm'
 
       <section
         aria-labelledby="help-more"
-        class="flex flex-col gap-4 rounded-md bg-surface-2 p-5 sm:p-8 lg:flex-row lg:items-center lg:justify-between"
+        class="flex flex-col gap-4 rounded-md bg-surface-2 p-5 sm:p-6"
       >
         <div class="min-w-0">
           <h2 id="help-more" class="m-0 text-lg font-bold">찾는 답이 없나요?</h2>
@@ -248,7 +314,7 @@ const CODE = 'rounded-sm bg-surface-2 px-1.5 py-px font-mono text-sm'
             남아요. 비밀번호나 키는 적지 마세요.
           </p>
         </div>
-        <div class="flex shrink-0 flex-wrap gap-3">
+        <div class="flex flex-wrap gap-3">
           <BaseButton
             variant="secondary"
             class="min-h-12"

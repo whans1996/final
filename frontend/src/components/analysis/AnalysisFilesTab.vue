@@ -53,6 +53,7 @@ import LevelMissingNote from '@/components/analysis/LevelMissingNote.vue'
 import { useAnalysisExplanationsStore } from '@/stores/analysisExplanations'
 import ExplanationParagraph from '@/components/analysis/ExplanationParagraph.vue'
 import EvidenceMark from '@/components/common/EvidenceMark.vue'
+import WaySign from '@/components/way/WaySign.vue'
 import JobBadge from '@/components/job/JobBadge.vue'
 import InlineCode from '@/components/common/InlineCode.vue'
 
@@ -611,7 +612,7 @@ watch(
         v-show="listOpen"
         :id="listId"
         ref="listRoot"
-        class="flex min-w-0 scroll-mt-28 flex-col gap-4 rounded-md bg-surface p-4 sm:sticky sm:top-32 sm:max-h-[calc(100dvh-9rem)] sm:overflow-y-auto"
+        class="flex min-w-0 scroll-mt-28 flex-col gap-4 sm:sticky sm:pe-2 sm:top-32 sm:max-h-[calc(100dvh-9rem)] sm:overflow-y-auto"
         aria-label="파일 목록"
         data-section="file-list"
       >
@@ -645,47 +646,59 @@ watch(
               <li v-for="item in group.items" :key="item.id">
                 <button
                   type="button"
-                  class="flex w-full cursor-pointer flex-col rounded-sm border px-3 py-2 text-left hover:bg-field"
-                  :class="
+                  class="grid w-full cursor-pointer items-start gap-x-3 rounded-sm border-2 px-2.5 py-2 text-left hover:bg-code-bg"
+                  :class="[
                     item.id === selectedFileId
-                      ? 'border-primary bg-primary-soft'
-                      : 'border-transparent bg-transparent'
-                  "
+                      ? 'border-way bg-way-soft/40'
+                      : 'border-transparent bg-transparent',
+                    journey ? 'grid-cols-[auto_minmax(0,1fr)]' : 'grid-cols-1',
+                  ]"
                   :data-file-id="item.id"
                   :aria-current="item.id === selectedFileId ? 'true' : undefined"
                   :title="item.path"
                   @click="selectFromList(item.id)"
                 >
-                  <!-- UX-2: 좁은 목록에서 전체 경로가 4줄씩 꺾이던 것을 이름 한 줄 + 흐린 폴더 한 줄로 -->
+                  <!-- UX-18: 읽은 파일은 주황 !, 아직이면 파란 ? 표지판 (기록이 있는 사람에게만) -->
                   <span
-                    class="font-mono text-sm font-semibold wrap-anywhere"
-                    data-field="file-name"
-                    >{{ fileName(item.path) }}</span
+                    v-if="journey"
+                    class="mt-0.5"
+                    :data-read="isRead(item.id) ? 'true' : 'false'"
+                    ><WaySign :known="isRead(item.id)" :size="30" /><span class="sr-only">{{
+                      isRead(item.id) ? '읽은 파일' : '아직 안 읽은 파일'
+                    }}</span></span
                   >
-                  <span
-                    v-if="folderOf(item.path)"
-                    class="truncate font-mono text-xs text-text-muted"
-                    dir="rtl"
-                    data-field="file-dir"
-                    ><bdi>{{ folderOf(item.path) }}</bdi></span
-                  >
-                  <span v-if="item.role" class="text-sm text-text-muted">{{ item.role }}</span>
-                  <!-- WP-4 AC18: AI가 앞부분만 읽고 설명한 파일 -->
-                  <BaseBadge
-                    v-if="item.truncated"
-                    class="mt-1 self-start"
-                    data-badge="truncated"
-                    title="파일이 길어 AI가 import를 빼고 본문 앞부분만 읽고 설명했어요"
-                    >앞부분만 읽음</BaseBadge
-                  >
-                  <!-- WP-5 AC36: 분석 때 설명을 만들지 못한 파일 (상세에서 "다시 설명 받기") -->
-                  <BaseBadge
-                    v-if="mine && !item.summary && item.explainStatus !== 'PENDING'"
-                    class="mt-1 self-start"
-                    data-badge="no-summary"
-                    >설명 없음</BaseBadge
-                  >
-                  <JobBadge v-if="jobFileIds.includes(item.id)" class="mt-1 self-start" />
+                  <span class="flex min-w-0 flex-col">
+                    <!-- UX-2: 좁은 목록에서 전체 경로가 4줄씩 꺾이던 것을 이름 한 줄 + 흐린 폴더 한 줄로 -->
+                    <span
+                      class="font-mono text-sm font-semibold wrap-anywhere"
+                      data-field="file-name"
+                      >{{ fileName(item.path) }}</span
+                    >
+                    <span
+                      v-if="folderOf(item.path)"
+                      class="truncate font-mono text-sm text-text-muted"
+                      dir="rtl"
+                      data-field="file-dir"
+                      ><bdi>{{ folderOf(item.path) }}</bdi></span
+                    >
+                    <span v-if="item.role" class="text-sm text-text-muted">{{ item.role }}</span>
+                    <!-- WP-4 AC18: AI가 앞부분만 읽고 설명한 파일 -->
+                    <BaseBadge
+                      v-if="item.truncated"
+                      class="mt-1 self-start"
+                      data-badge="truncated"
+                      title="파일이 길어 AI가 import를 빼고 본문 앞부분만 읽고 설명했어요"
+                      >앞부분만 읽음</BaseBadge
+                    >
+                    <!-- WP-5 AC36: 분석 때 설명을 만들지 못한 파일 (상세에서 "다시 설명 받기") -->
+                    <BaseBadge
+                      v-if="mine && !item.summary && item.explainStatus !== 'PENDING'"
+                      class="mt-1 self-start"
+                      data-badge="no-summary"
+                      >설명 없음</BaseBadge
+                    >
+                    <JobBadge v-if="jobFileIds.includes(item.id)" class="mt-1 self-start" />
+                  </span>
                 </button>
               </li>
             </ul>
@@ -721,7 +734,7 @@ watch(
         <p class="sr-only" role="status" data-notice="explained">{{ explainNotice }}</p>
         <div
           v-if="selectedFileId == null"
-          class="flex flex-col items-start gap-4 rounded-md bg-surface p-5 sm:p-7"
+          class="flex flex-col items-start gap-4 rounded-md bg-surface-2 p-5 sm:p-7"
           data-state="no-file"
         >
           <p class="m-0">목록에서 파일을 고르면 설명과 코드를 보여 줘요.</p>
@@ -748,13 +761,14 @@ watch(
         </div>
         <template v-else-if="file">
           <header class="flex flex-col gap-1">
-            <span
-              class="self-start rounded-full bg-primary-soft px-2 text-xs font-semibold text-primary"
-            >
+            <h2 class="m-0 text-xl wrap-anywhere sm:text-2xl" data-field="file-title">
+              {{ fileName(file.path) }}
+            </h2>
+            <span class="self-start rounded-[8px] bg-surface-2 px-2.5 py-0.5 text-sm font-bold">
               {{ layerLabel(file.layer) }}
             </span>
             <h3
-              class="m-0 overflow-hidden text-base whitespace-nowrap"
+              class="m-0 overflow-hidden font-mono text-sm font-normal whitespace-nowrap text-text-muted"
               :title="file.path"
               data-field="file-path"
             >
@@ -772,9 +786,7 @@ watch(
               >
                 ⋯ 관리
               </summary>
-              <div
-                class="mt-1 flex flex-col items-start gap-1 rounded-sm border border-border bg-surface p-2"
-              >
+              <div class="mt-1 flex flex-col items-start gap-1 rounded-sm bg-surface-2 p-3">
                 <BaseButton
                   variant="ghost"
                   size="sm"
@@ -783,7 +795,7 @@ watch(
                 >
                   분석에서 빼기
                 </BaseButton>
-                <p class="m-0 text-xs text-text-muted">
+                <p class="m-0 text-sm text-text-muted">
                   AI 설명·퀴즈 대상에서 이 파일을 빼요. 받은 설명은 남고 다시 넣을 수 있어요.
                 </p>
               </div>
@@ -860,7 +872,7 @@ watch(
                 <!-- UX-7 AC56: 입문·주니어 내 분석은 해설 전에 고른다 -->
                 <div
                   v-else-if="shown.summary"
-                  class="flex flex-col items-start gap-2 rounded-md bg-surface p-5"
+                  class="flex flex-col items-start gap-2 rounded-md bg-surface-2 p-5"
                   data-section="explain-gate"
                 >
                   <template v-if="gateChoice === 'self'">
@@ -1007,18 +1019,19 @@ watch(
                     </BaseButton>
                   </div>
                   <!-- 가운데 칸이 좁아 파일 이름이 길면 버튼 높이를 넘었다: 이름은 둘째 줄에 두고 높이를 글자에 맞춘다 -->
-                  <button
+                  <BaseButton
                     v-if="nextFileId != null"
-                    type="button"
-                    class="flex max-w-full flex-col items-start gap-0.5 rounded-full bg-way px-6 py-2.5 text-left font-bold text-on-way transition-colors hover:bg-way-pressed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                    class="h-auto max-w-full py-2.5 text-left"
                     data-action="next-file"
                     @click="goNext"
                   >
-                    <span>다음 읽을 파일 →</span>
-                    <span v-if="nextFileName" class="font-mono text-xs font-normal break-all">{{
-                      nextFileName
-                    }}</span>
-                  </button>
+                    <span class="flex min-w-0 flex-col items-start gap-0.5">
+                      <span>다음 읽을 파일 →</span>
+                      <span v-if="nextFileName" class="font-mono text-sm font-normal break-all">{{
+                        nextFileName
+                      }}</span>
+                    </span>
+                  </BaseButton>
                 </ExplainEndMark>
                 <!-- AU-1 AC30: AI 설명 아래 선택 칸 -->
                 <section

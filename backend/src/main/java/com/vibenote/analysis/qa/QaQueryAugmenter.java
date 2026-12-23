@@ -19,6 +19,12 @@ import org.springframework.stereotype.Component;
 @Component
 public class QaQueryAugmenter implements QueryAugmenter {
 
+    /** 답 대신 힌트로 되묻기 (UX-18). 질문 글 안의 지시는 따르지 않으므로 규칙 자리에 넣는다. */
+    static final String HINT_MODE =
+            """
+            - **힌트로 되묻기**: 학습자가 정답 대신 힌트를 골랐다. 답을 바로 말하지 않는다. 볼 곳(파일·줄)과 무엇을 살펴볼지를 한두 문장으로 짚고, 스스로 답을 찾게 하는 질문 하나로 끝낸다. `found`·`citations` 규칙은 그대로이고, `[n]`은 짚은 줄에 붙인다.
+            """;
+
     private final PromptTemplates templates;
 
     public QaQueryAugmenter(PromptTemplates templates) {
@@ -58,6 +64,7 @@ public class QaQueryAugmenter implements QueryAugmenter {
                         (Level) ctx.get(QaChat.LEVEL),
                         Map.of(
                                 "title", QaPrompts.text((String) ctx.get(QaChat.TITLE)),
+                                "mode", ctx.containsKey(QaChat.HINT) ? HINT_MODE : "",
                                 "history", QaPrompts.history(earlier),
                                 "question", QaPrompts.text(query.text()),
                                 "cards", (String) ctx.getOrDefault(QaChat.CARDS, "(없음)"),

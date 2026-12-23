@@ -16,12 +16,12 @@ const correct = () => picked.value === props.question.answerIndex
 <template>
   <div class="min-w-0" :data-try-question="question.id">
     <p class="m-0 font-semibold wrap-anywhere">{{ question.question }}</p>
-    <div class="mt-2 flex flex-wrap gap-2">
+    <div class="mt-2 flex flex-col gap-2.5">
       <button
         v-for="(choice, c) in question.choices"
         :key="c"
         type="button"
-        class="min-h-11 cursor-pointer rounded-sm border-0 bg-bg px-4 py-2 text-start text-sm text-text transition-colors wrap-anywhere enabled:hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-default"
+        class="press [--line:var(--vn-edge)] min-h-12 cursor-pointer rounded-sm bg-bg px-4 py-2.5 text-start text-base text-text wrap-anywhere enabled:hover:bg-code-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-default"
         :class="{ 'font-semibold': picked === c }"
         :disabled="picked !== null"
         :aria-pressed="picked === c"
@@ -32,7 +32,7 @@ const correct = () => picked.value === props.question.answerIndex
       </button>
     </div>
     <div role="status">
-      <p v-if="picked !== null" class="m-0 mt-2 text-sm" data-message="try-result">
+      <p v-if="picked !== null" class="m-0 mt-3 text-base" data-message="try-result">
         <template v-if="correct()"><StateIcon state="done" /> 맞혔어요</template>
         <template v-else
           ><StateIcon state="wrong" /> 틀렸어요 · 정답:

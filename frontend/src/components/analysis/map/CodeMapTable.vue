@@ -138,7 +138,7 @@ const CELL = 'border-b border-border px-3 py-2 text-left align-top'
             type="search"
             name="file-filter"
             placeholder="예: Controller, todos.js"
-            class="h-11 w-full min-w-0 rounded-full border-[1.5px] border-border-input bg-field px-3 text-sm text-text sm:w-72"
+            class="h-11 w-full min-w-0 rounded-sm border-2 border-border-input bg-bg px-3 text-sm text-text sm:w-72"
           />
         </div>
         <p class="m-0 text-sm text-text-muted" role="status" data-role="table-count">

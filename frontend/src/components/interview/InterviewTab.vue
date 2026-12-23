@@ -37,6 +37,8 @@ import FilePath from '@/components/analysis/FilePath.vue'
 import { readInterviewDraft } from '@/components/interview/interviewDraft'
 import InterviewQuestionCard from '@/components/interview/InterviewQuestionCard.vue'
 import RehearsalMode from '@/components/interview/RehearsalMode.vue'
+import WayBar from '@/components/way/WayBar.vue'
+import WayBuddy from '@/components/way/WayBuddy.vue'
 
 const POLL_INTERVAL_MS = 3000
 const MAX_PENDING_POLLS = 120
@@ -194,6 +196,14 @@ const stopStart = watch(
     if (!ready) return
     const index = ordered.value.findIndex((q) => q.id === props.startQuestionId)
     if (index > 0) currentIndex.value = index
+    // UX-18: 고른 질문으로 바로 왔으면 질문과 답 칸이 첫 화면에 함께 보이게 올린다
+    if (index >= 0 && !props.startRehearsal) {
+      nextTick(() => {
+        const title = document.getElementById(`interview-title-${props.startQuestionId}`)
+        title?.focus({ preventScroll: true })
+        title?.scrollIntoView?.({ block: 'start' })
+      })
+    }
     if (props.startRehearsal && canRehearse.value) rehearsing.value = true
     stopStart()
   },
@@ -323,7 +333,7 @@ onMounted(reload)
 </script>
 
 <template>
-  <div class="flex min-w-0 flex-col gap-5" data-section="interview">
+  <div class="mx-auto flex w-full max-w-[45rem] min-w-0 flex-col gap-5" data-section="interview">
     <div
       v-if="requestError"
       class="flex flex-col items-start gap-3 rounded-md bg-danger-soft p-5"
@@ -357,7 +367,7 @@ onMounted(reload)
 
         <div
           v-if="interview.status === 'NONE'"
-          class="flex flex-col items-start gap-5 rounded-md bg-surface p-5 sm:p-7"
+          class="flex flex-col items-start gap-5"
           data-state="none"
         >
           <p class="text-text-muted">
@@ -371,10 +381,11 @@ onMounted(reload)
 
         <div
           v-else-if="interview.status === 'PENDING'"
-          class="flex flex-col items-start gap-4 rounded-md bg-surface p-5 sm:p-7"
+          class="flex flex-col items-start gap-4"
           data-state="pending"
         >
-          <p role="status" class="text-lg font-bold">면접 질문을 만드는 중이에요…</p>
+          <WayBuddy :size="124" prop="scarf" pose="tilt" mood="think" />
+          <p role="status" class="m-0 text-xl font-bold">면접 질문을 만드는 중이에요…</p>
           <ol class="flex list-none flex-wrap gap-x-6 gap-y-2 ps-0" data-role="pending-steps">
             <li
               v-for="(step, i) in PENDING_STEPS"
@@ -402,7 +413,7 @@ onMounted(reload)
 
         <div
           v-else-if="interview.status === 'FAILED'"
-          class="flex flex-col items-start gap-5 rounded-md bg-surface p-5 sm:p-7"
+          class="flex flex-col items-start gap-5"
           data-state="failed"
         >
           <p class="text-danger">{{ interview.errorMessage }}</p>
@@ -440,7 +451,7 @@ onMounted(reload)
             <span
               v-for="path in interview.ownedPaths"
               :key="path"
-              class="inline max-w-full rounded-sm bg-surface px-3 py-1 font-mono text-xs text-text box-decoration-clone"
+              class="inline max-w-full rounded-[10px] bg-code-bg px-3 py-1 font-mono text-sm text-text box-decoration-clone"
               data-owned-path
               ><FilePath :path="path"
             /></span>
@@ -453,7 +464,15 @@ onMounted(reload)
           >
             팀 프로젝트에서 담당 폴더를 고른 뒤 다시 만들면 '내가 안 만든 부분' 질문도 만들어요.
           </p>
-          <div class="flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
+          <div v-if="!viewAll && !rehearsing && ordered.length > 1" class="flex pt-3">
+            <WayBar
+              :value="currentIndex + 0.5"
+              :max="ordered.length"
+              label="면접 질문 진행"
+              :value-text="`${ordered.length}개 가운데 ${currentIndex + 1}번째`"
+            />
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-x-5 gap-y-1">
             <div class="contents sm:flex sm:flex-wrap sm:items-baseline sm:gap-x-4">
               <p
                 v-if="!viewAll && !rehearsing"
@@ -470,11 +489,11 @@ onMounted(reload)
             </div>
             <div
               v-if="!rehearsing"
-              class="flex flex-wrap items-center gap-2"
+              class="-me-3 flex flex-wrap items-center"
               data-section="question-nav"
             >
               <BaseButton
-                variant="secondary"
+                variant="ghost"
                 size="sm"
                 :aria-pressed="viewAll ? 'true' : 'false'"
                 data-action="toggle-all-questions"
@@ -483,7 +502,7 @@ onMounted(reload)
                 {{ viewAll ? '한 문제씩 보기' : '전체 질문 보기' }}
               </BaseButton>
               <BaseButton
-                variant="secondary"
+                variant="ghost"
                 size="sm"
                 :disabled="!canRehearse"
                 :title="
@@ -519,7 +538,7 @@ onMounted(reload)
               class="flex flex-col gap-3"
               :data-category="group.category"
             >
-              <h3 v-show="viewAll" class="text-lg">{{ group.label }}</h3>
+              <h3 v-show="viewAll" class="mt-4 mb-0 text-lg font-bold">{{ group.label }}</h3>
               <div v-for="q in group.items" v-show="shown(q)" :key="q.id" :data-slot="q.id">
                 <InterviewQuestionCard
                   :question="q"
@@ -543,7 +562,7 @@ onMounted(reload)
             >
               <BaseButton
                 v-if="currentIndex > 0"
-                variant="secondary"
+                variant="ghost"
                 data-action="prev-question"
                 @click="moveQuestion(-1)"
               >

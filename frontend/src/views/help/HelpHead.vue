@@ -1,5 +1,5 @@
 <script setup>
-// 도움말 네 화면의 머리 (UX-17 시안 Help): 큰 제목 + 오른쪽 알약 탭. 어느 문서에서든 한 번에 옮겨 간다.
+// 도움말 네 화면의 머리 (UX-18): 큰 제목 + 아래 탭 줄. 어느 문서에서든 한 번에 옮겨 간다.
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import ShellTabs from '@/components/shell/ShellTabs.vue'
@@ -20,9 +20,9 @@ const active = computed(() => TABS.findIndex((t) => t.to === route?.path))
 </script>
 
 <template>
-  <header class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+  <header class="flex flex-col gap-4">
     <div class="flex min-w-0 flex-col gap-1.5">
-      <h1 class="m-0 text-xl leading-tight font-black tracking-[-0.045em] sm:text-2xl">
+      <h1 class="m-0 text-xl leading-tight font-black tracking-[-0.03em] break-keep">
         {{ title }}
       </h1>
       <p v-if="lead" class="m-0 text-base break-keep text-text-muted">{{ lead }}</p>
@@ -31,7 +31,7 @@ const active = computed(() => TABS.findIndex((t) => t.to === route?.path))
       :items="TABS"
       :active="active"
       label="도움말 문서"
-      class="mx-0! max-w-full self-start lg:shrink-0 lg:self-center"
+      class="border-b-2 border-border"
       data-role="help-docs"
     />
   </header>

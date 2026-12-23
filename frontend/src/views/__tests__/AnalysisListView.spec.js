@@ -165,20 +165,20 @@ describe('AnalysisListView (F-05a AC16)', () => {
   })
 
   // UX-8 AC41: 내 프로젝트 묶음에 내 프로젝트(/analyses)와 분석 요청(/analyses/new)이 따로 있어, 분석 요청 화면에서는 분석 요청이 지금 위치다
-  it('AC16 AC41 로그인 메뉴(레일·헤더 탭, UX-17)에 내 프로젝트·분석 요청 링크가 있고 분석 요청 화면에서는 분석 요청이 강조된다', async () => {
+  it('AC16 AC41 로그인 메뉴(위쪽 메뉴·탭 줄, UX-18)에 내 프로젝트·분석 요청 링크가 있고 분석 요청 화면에서는 분석 요청이 강조된다', async () => {
     // /(랜딩)는 셸 없는 화면이라(LP-1 AC1) 회원 셸이 있는 화면에서 본다
     const { wrapper } = await mountAt(App, '/analyses/new', { beforeNavigate: login })
     apps.push(wrapper)
     await flushPromises()
 
-    expect(wrapper.get('aside a[data-nav-group="project"]').attributes('href')).toBe('/analyses')
-    const tabs = wrapper.findAll('header nav[data-shell-tabs] a')
+    expect(
+      wrapper.get('header a[data-nav-group="home"][aria-current="page"]').attributes('href'),
+    ).toBe('/dashboard')
+    const tabs = wrapper.findAll('nav[data-shell-tabs] a')
     expect(tabs.map((a) => a.attributes('href'))).toEqual(
       expect.arrayContaining(['/analyses', '/analyses/new']),
     )
-    expect(wrapper.get('header nav[data-shell-tabs] a[aria-current="page"]').text()).toBe(
-      '분석 요청',
-    )
+    expect(wrapper.get('nav[data-shell-tabs] a[aria-current="page"]').text()).toBe('분석 요청')
   })
 
   it('AC16 비로그인 헤더에는 분석 링크가 없다', async () => {

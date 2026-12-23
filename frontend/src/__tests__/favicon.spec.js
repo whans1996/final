@@ -2,11 +2,13 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-// NU-1c AC-C1·UX-17: 파비콘은 두 색 물음길 로고(파란 "?" + 주황 길·점)다. 경로·viewBox는 헤더 로고(QLogo.vue)에서
-// 읽어 비교한다 (두 곳이 갈라지지 않게)
+// NU-1c AC-C1·UX-18: 파비콘은 눈이 있는 주황 물음표 + 파란 점이다. 경로·점은 헤더 로고(QLogo.vue)에서 읽어 비교한다
+// (두 곳이 갈라지지 않게). 색은 way.css의 --buddy-* 값이다
 const qlogo = readFileSync(resolve('src/components/motion/QLogo.vue'), 'utf8') // vitest root = frontend
-const pathOf = (part) => qlogo.match(new RegExp(`data-part="${part}"\\s+d="([^"]+)"`))[1]
-const VIEW_BOX = qlogo.match(/viewBox="([^"]+)"/)[1]
+const WHY = qlogo.match(/data-part="why"\s+d="([^"]+)"/)[1]
+const [, CX, CY, R] = qlogo.match(/data-part="dot"\s+cx="([^"]+)"\s+cy="([^"]+)"\s+r="([^"]+)"/)
+const way = readFileSync(resolve('src/assets/way.css'), 'utf8')
+const color = (name) => way.match(new RegExp(`--buddy-${name}: (#\\w+)`))[1]
 const html = readFileSync(resolve('index.html'), 'utf8')
 
 /** ICO 머리(6바이트) + 항목(16바이트씩) → [{ w, h }] (0은 256) */
@@ -21,17 +23,14 @@ function icoSizes(buf) {
 }
 
 describe('파비콘 (NU-1c AC-C1)', () => {
-  it('NU1c AC-C1 favicon.svg는 두 색 로고이고, 다크 탭에서도 보이게 파란색을 바꾼다', () => {
+  it('NU1c AC-C1 UX18 AC4 favicon.svg는 헤더 로고와 같은 물음표·점·눈이다', () => {
     const svg = readFileSync(resolve('public/favicon.svg'), 'utf8')
 
-    expect(svg).toContain(`viewBox="${VIEW_BOX}"`)
-    expect(svg).toContain(`class="why" d="${pathOf('why')}"`)
-    expect(svg).toContain(`class="way" d="${pathOf('way')}"`)
-    expect(svg).toContain('stroke-width="20"')
-    expect(svg).toContain('<circle cx="148" cy="110" r="12"/>')
-    expect(svg).toContain('#1F46F0')
-    expect(svg).toContain('#FF5C1A')
-    expect(svg).toMatch(/prefers-color-scheme:\s*dark/)
+    expect(svg).toContain(`d="${WHY}"`)
+    expect(svg).toContain(`stroke="${color('main')}"`)
+    expect(svg).toContain(`<circle cx="${CX}" cy="${CY}" r="${R}" fill="${color('dot')}"/>`)
+    // 흰자 둘
+    expect(svg.match(/fill="#fff"/g)).toHaveLength(2)
   })
 
   it('NU1c AC-C1 favicon.ico는 32·16 두 크기를 담는다', () => {

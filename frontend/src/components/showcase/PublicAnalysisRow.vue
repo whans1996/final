@@ -8,6 +8,7 @@ import { RouterLink } from 'vue-router'
 import { ArrowRight } from 'lucide-vue-next'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BuddyFace from '@/components/way/BuddyFace.vue'
 import { LEVELS } from '@/utils/authValidation'
 
 const props = defineProps({
@@ -15,11 +16,9 @@ const props = defineProps({
   item: { type: Object, required: true },
   showOwner: { type: Boolean, default: true },
   copyable: { type: Boolean, default: false },
-  /** 흰 카드로 그린다 (UX-17 시안 Public, 공개 분석 화면). 아니면 줄로 나눈 행 */
+  /** 칸으로 그린다 (UX-18 시안 showcase, 공개 분석 화면). 아니면 줄로 나눈 행 */
   card: { type: Boolean, default: false },
 })
-
-const initial = computed(() => ([...(props.item.owner?.nickname ?? '')][0] ?? '?').toUpperCase())
 
 const copyState = ref('') // '' | 'copied' | 'failed'
 const url = computed(() => `${window.location.origin}/analyses/${props.item.id}`)
@@ -43,17 +42,13 @@ async function copy() {
   <li
     :class="
       card
-        ? 'flex min-w-0 flex-col gap-3 rounded-md bg-surface p-5 sm:p-7'
+        ? 'flex min-w-0 flex-col gap-3 rounded-md bg-surface p-5'
         : 'border-b-2 border-border py-3 last:border-b-0'
     "
     :data-analysis-id="item.id"
   >
     <div v-if="card && showOwner" class="flex items-center gap-3">
-      <span
-        class="grid size-11 shrink-0 place-items-center rounded-full bg-primary-soft font-bold text-primary"
-        aria-hidden="true"
-        >{{ initial }}</span
-      >
+      <BuddyFace :name="item.owner?.nickname ?? '?'" :size="44" />
       <span class="min-w-0 flex-1">
         <RouterLink
           :to="`/users/${item.owner.id}`"
@@ -71,7 +66,7 @@ async function copy() {
         <RouterLink
           :to="`/analyses/${item.id}`"
           class="font-bold text-text no-underline [overflow-wrap:anywhere] hover:underline"
-          :class="card ? 'text-xl font-black' : 'text-lg'"
+          :class="card ? 'text-lg' : ''"
           data-field="title"
         >
           {{ item.title }}
@@ -107,7 +102,7 @@ async function copy() {
       <input
         :value="url"
         readonly
-        class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 w-full text-text"
+        class="rounded-sm border-2 border-border-input bg-bg px-4 py-2 min-h-13 w-full text-text"
         @focus="$event.target.select()"
       />
     </label>

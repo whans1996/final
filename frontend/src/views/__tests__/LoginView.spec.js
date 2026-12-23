@@ -116,15 +116,15 @@ describe('LoginView (F-02 AC8)', () => {
 
 describe('LoginView 모양 (NU-1h AC-H2, UX-17 시안 Login)', () => {
   afterEach(restoreBrowserMocks)
-  it('NU1h AC-H2 셸 없는 2단(bare)이고 화면이 본문으로 건너뛰기와 main#main을 단다', async () => {
+  it('NU1h AC-H2 셸 없는 한 단(bare)이고 화면이 본문으로 건너뛰기와 main#main을 단다', async () => {
     expect(routes.find((r) => r.name === 'login').meta.layout).toBe('bare')
     const { wrapper } = await mountAt(LoginView, '/login')
 
     expect(wrapper.find('a[href="#main"]').text()).toBe('본문으로 건너뛰기')
     expect(wrapper.find('main#main').exists()).toBe(true)
-    // UX-17: 왼쪽은 코드 한 줄 → "왜?" → 답 예 하나
-    expect(wrapper.get('[data-role="auth-aside"]').text()).toContain('왜 equals가 아니라')
-    expect(wrapper.get('h1').text()).toBe('이어서 배워요')
+    // UX-18 시안 login: 캐릭터는 장식이고 제목·칸만 읽힌다
+    expect(wrapper.get('[data-way="buddy"]').attributes('aria-hidden')).toBe('true')
+    expect(wrapper.get('h1').text()).toBe('이어서걸어 볼까요?')
     const footer = wrapper.find('[data-role="auth-footer"]')
     expect(footer.findAll('a').map((a) => a.attributes('href'))).toEqual([
       '/terms',

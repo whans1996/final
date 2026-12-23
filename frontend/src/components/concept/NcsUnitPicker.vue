@@ -84,9 +84,9 @@ function toggle(code) {
 }
 
 const TAB =
-  'min-h-11 cursor-pointer rounded-full border-0 px-4 py-1 text-sm font-semibold whitespace-nowrap'
+  'min-h-11 cursor-pointer rounded-sm border-2 px-4 py-1 text-[15px] font-semibold whitespace-nowrap'
 const CHIP =
-  'inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border-0 px-4 py-1 text-sm font-semibold'
+  'inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-sm border-2 px-4 py-1 text-[15px] font-semibold'
 </script>
 
 <template>
@@ -97,14 +97,14 @@ const CHIP =
     :data-role="collapsible ? 'ncs-picker' : undefined"
     :aria-labelledby="collapsible ? undefined : 'ncs-picker-title'"
     :class="[
-      'rounded-md bg-surface',
-      collapsible ? 'px-5 [&[open]]:basis-full [&[open]]:pb-5' : 'mt-4 p-4',
+      'rounded-sm',
+      collapsible ? 'border-2 border-border px-5 [&[open]]:basis-full [&[open]]:pb-5' : 'mt-4',
     ]"
     @toggle="collapsible && (open = $event.target.open)"
   >
     <summary
       v-if="collapsible"
-      class="-mx-5 flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-md px-5 text-base font-semibold hover:bg-primary-soft text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden"
+      class="-mx-5 flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-sm px-5 text-base font-semibold hover:bg-code-bg text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden"
     >
       <span aria-hidden="true" class="font-mono text-text-muted">{{ open ? '▾' : '▸' }}</span>
       {{ title }}
@@ -127,8 +127,8 @@ const CHIP =
           :class="[
             TAB,
             subClass === activeSubClass
-              ? 'bg-ink text-bg'
-              : 'bg-transparent text-text hover:bg-primary-soft',
+              ? 'border-primary bg-primary-soft text-primary'
+              : 'border-transparent bg-transparent text-text hover:bg-code-bg',
           ]"
           @click="activeSubClass = subClass"
         >
@@ -148,16 +148,16 @@ const CHIP =
             :class="[
               CHIP,
               unit.code === modelValue
-                ? 'bg-ink text-bg [&_span]:text-bg'
-                : 'bg-field text-text hover:bg-primary-soft',
+                ? 'border-primary bg-primary-soft text-primary'
+                : 'border-border bg-bg text-text hover:bg-code-bg',
             ]"
             @click="toggle(unit.code)"
           >
             {{ ncsUnitName(unit, visibleUnits) }}
-            <span v-if="isNonCodeUnit(unit)" class="text-xs text-text-muted" data-role="non-code">
+            <span v-if="isNonCodeUnit(unit)" class="text-sm text-text-muted" data-role="non-code">
               코드 밖
             </span>
-            <span class="text-xs text-text-muted">{{ unit.conceptCount }}</span>
+            <span class="text-sm text-text-muted">{{ unit.conceptCount }}</span>
           </button>
         </li>
       </ul>
@@ -175,13 +175,13 @@ const CHIP =
               :title="`${ncsUnitTitle(unit)} · 연결된 카드 없음`"
               :class="[
                 CHIP,
-                'bg-field font-normal! text-text-muted hover:bg-primary-soft hover:text-text',
+                'border-border bg-bg font-normal! text-text-muted hover:bg-code-bg hover:text-text',
               ]"
               @click="toggle(unit.code)"
             >
               {{ ncsUnitName(unit, visibleUnits) }}
-              <span v-if="isNonCodeUnit(unit)" class="text-xs" data-role="non-code"> 코드 밖 </span>
-              <span class="text-xs">0</span>
+              <span v-if="isNonCodeUnit(unit)" class="text-sm" data-role="non-code"> 코드 밖 </span>
+              <span class="text-sm">0</span>
             </button>
           </li>
         </ul>

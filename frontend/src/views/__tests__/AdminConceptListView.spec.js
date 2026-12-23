@@ -405,11 +405,11 @@ describe('AdminConceptListView 상태 탭 (UX-17)', () => {
     adminApi.fetchAdminConcepts.mockResolvedValue(page([concept()]))
   })
 
-  it('기본 탭은 "검수 대기"이고 고른 탭은 알약으로만 보인다 (밑줄 길 없음), 탭을 누르면 옮겨 간다', async () => {
+  it('기본 탭은 "검수 대기"이고 고른 탭은 주황 차선으로 보인다 (UX-18), 탭을 누르면 옮겨 간다', async () => {
     const { wrapper } = await mountList()
     const selected = () => wrapper.get('[role="tab"][aria-selected="true"]')
     expect(selected().attributes('data-status-tab')).toBe('DRAFT')
-    expect(selected().classes()).toContain('aria-selected:bg-ink')
+    expect(selected().classes()).toContain('lane-mark')
     expect(wrapper.find('[data-role="status-tab-path"]').exists()).toBe(false)
 
     await wrapper.find('[data-status-tab="HIDDEN"]').trigger('click')

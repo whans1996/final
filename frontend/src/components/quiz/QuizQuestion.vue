@@ -17,12 +17,14 @@
 // RedPen은 글 밖으로 circle 14%·22%, slash 6%·10% 나가므로, 그만큼 줄인 빈 칸을 감싸 72px이 되게 한다.
 // AU-1 AC33: 풀이 모드에서 문항에 근거 인용(question.evidence.quote)이 있으면 선지 위에 "이 코드 보기" 펼침(근거 줄 미리 보기)을 둔다.
 // "확신해요"에는 뜻 툴팁이 있다.
+// UX-18 AC14: solo면 한 화면에 문항 하나를 갈림길(QuizFork)로 그린다. 해설·근거·복습·신고는 아래에서 올라오는 QuizFeedback이 맡는다.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import CodeBlock from '@/components/common/CodeBlock.vue'
 import BaseDisclosure from '@/components/common/BaseDisclosure.vue'
 import { fileLinesLabel } from '@/utils/codeLink'
 import EvidenceLink from '@/components/quiz/EvidenceLink.vue'
+import QuizFork from '@/components/quiz/QuizFork.vue'
 import ConceptCard from '@/components/concept/ConceptCard.vue'
 import RedPen from '@/components/motion/RedPen.vue'
 import QuizQuestionReport from '@/components/quiz/QuizQuestionReport.vue'
@@ -48,6 +50,8 @@ const props = defineProps({
   analysisId: { type: Number, default: null },
   /** 근거가 없을 때 쓸 개념 등장 위치 { fileId, filePath, startLine, endLine } (NU-3 AC4) */
   conceptLocation: { type: Object, default: null },
+  /** 한 화면에 이 문항 하나만 (갈림길 답). 채점 풀이는 부모가 QuizFeedback으로 보인다 */
+  solo: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['update:modelValue', 'update:confident'])
@@ -112,17 +116,25 @@ const shown = computed(() =>
 
 function choiceClass(index) {
   const { answerIndex, selectedIndex, correct } = props.result
-  if (index === answerIndex) return 'border-way bg-way-soft font-semibold'
-  if (index === selectedIndex && !correct) return 'border-primary bg-field font-semibold'
-  return 'border-transparent bg-field'
+  if (index === answerIndex) return 'border-success bg-success-soft font-semibold'
+  if (index === selectedIndex && !correct) return 'border-danger bg-danger-soft font-semibold'
+  return 'border-border bg-bg'
 }
 /** 왼쪽 칸에 둘 두 줄 이상 코드: 문항 코드, 또는 근거 인용. 한 줄짜리와 채점 뒤 코드는 질문 바로 아래에 둔다 (UX-17) */
 const sideCode = computed(
-  () => !props.result && (blankCode.value ?? preEvidence.value?.quote ?? '').trim().includes('\n'),
+  () =>
+    !props.solo &&
+    !props.result &&
+    (blankCode.value ?? preEvidence.value?.quote ?? '').trim().includes('\n'),
+)
+/** 한 문항씩이면 여러 줄 근거 코드를 질문 바로 아래에 펼쳐 둔다 */
+const soloCode = computed(
+  () => props.solo && !props.result && (preEvidence.value?.quote ?? '').trim().includes('\n'),
 )
 /** 왼쪽 칸이면 근거 인용을 펼친 채로 둔다. 좁은 화면은 질문이 먼저 보이게 접어 둔다 */
 const codeOpen = ref(
-  sideCode.value && (window.matchMedia?.('(min-width: 1024px)')?.matches ?? true),
+  (sideCode.value || soloCode.value) &&
+    (window.matchMedia?.('(min-width: 1024px)')?.matches ?? true),
 )
 const isMyWrong = (index) => index === props.result.selectedIndex && !props.result.correct
 
@@ -152,7 +164,7 @@ const penBox = computed(() =>
   <li class="@container relative min-w-0" :data-question="question.id">
     <div
       class="grid min-w-0 grid-cols-1 items-start gap-x-8 gap-y-5"
-      :class="sideCode ? '@4xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]' : 'w-full max-w-[56rem]'"
+      :class="sideCode ? '@4xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]' : 'w-full max-w-[45rem]'"
     >
       <div v-if="sideCode" class="min-w-0" data-role="side-code">
         <CodeBlock wrap v-if="blankCode" :code="blankCode" data-part="code" />
@@ -174,9 +186,10 @@ const penBox = computed(() =>
         <!-- 번호 동그라미. 채점 뒤 번호 왼쪽 위에서 시작하는 칸에 ○(맞음)·／(틀림)를 그린다 (AC30).
              읽기는 옆 "n." · 정답/오답 글이 맡는다 -->
         <div class="flex min-w-0 items-start gap-3.5" :class="result ? 'gap-5' : ''">
-          <span class="relative size-10 shrink-0" aria-hidden="true">
+          <span v-if="!solo" class="relative size-10 shrink-0" aria-hidden="true">
             <span
-              class="grid size-10 place-items-center rounded-full bg-ink font-num font-bold text-bg"
+              class="grid size-10 place-items-center rounded-full border-2 font-num text-sm font-bold"
+              :class="result ? 'border-transparent' : 'border-border-input'"
               data-role="number"
               >{{ question.no }}</span
             >
@@ -200,9 +213,9 @@ const penBox = computed(() =>
           </span>
           <div class="flex min-w-0 flex-1 flex-col gap-1 pt-0.5">
             <span class="sr-only">{{ question.no }}.</span>
-            <p v-if="result || isPredict" class="m-0 flex items-center gap-2 font-bold">
+            <p v-if="(result && !solo) || isPredict" class="m-0 flex items-center gap-2 font-bold">
               <span
-                v-if="result"
+                v-if="result && !solo"
                 class="text-lg font-black"
                 :class="result.correct ? 'text-ok' : 'text-pen'"
                 data-role="grade-text"
@@ -218,8 +231,8 @@ const penBox = computed(() =>
               >
             </p>
             <p
-              class="m-0 text-xl font-extrabold whitespace-pre-wrap wrap-anywhere"
-              :class="question.question.length <= 24 ? 'sm:text-2xl sm:font-black' : ''"
+              class="m-0 font-extrabold break-keep whitespace-pre-wrap wrap-anywhere"
+              :class="solo ? 'text-lg font-black sm:text-xl' : 'text-lg'"
               data-part="question"
             >
               <InlineCode :text="question.question" />
@@ -240,14 +253,24 @@ const penBox = computed(() =>
 
         <fieldset v-if="!result" class="m-0 flex min-w-0 flex-col gap-2.5 border-0 p-0">
           <legend class="sr-only">{{ question.no }}번 선택지</legend>
+          <QuizFork
+            v-if="solo"
+            :name="`q-${question.id}`"
+            :choices="shown"
+            :model-value="modelValue"
+            :raw="question.type === 'CODE_BLANK'"
+            :ox="isOx"
+            @update:model-value="emit('update:modelValue', $event)"
+          />
           <div
+            v-else
             :class="isOx ? 'grid grid-cols-2 gap-2.5' : 'flex min-w-0 flex-col gap-2.5'"
             :data-ox="isOx ? '' : undefined"
           >
             <label
               v-for="choice in shown"
               :key="choice.index"
-              class="flex min-h-15 min-w-0 cursor-pointer items-center gap-3.5 rounded-sm border-3 border-transparent bg-field px-5 py-3 font-semibold break-words transition-colors hover:bg-primary-soft has-checked:border-primary has-checked:bg-primary-soft has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
+              class="flex min-h-15 min-w-0 cursor-pointer items-center press gap-3.5 rounded-sm bg-bg px-5 py-3 text-sm font-semibold break-words [--edge:var(--vn-edge)] [--line:var(--vn-edge)] hover:bg-field has-checked:bg-primary-soft has-checked:[--edge:var(--vn-primary)] has-checked:[--line:var(--vn-primary)] has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
               :data-choice="choice.index"
             >
               <input
@@ -285,13 +308,21 @@ const penBox = computed(() =>
           </div>
         </fieldset>
 
+        <QuizFork
+          v-else-if="solo"
+          :name="`q-${question.id}`"
+          :choices="shown"
+          :result="result"
+          :raw="question.type === 'CODE_BLANK'"
+          :ox="isOx"
+        />
         <template v-else>
-          <!-- UX-17: 정답은 연주황 칸, 내가 고른 틀린 답은 파란 테두리 (오답 노트와 같다). 무엇인지는 글자가 말한다 -->
+          <!-- UX-18: 정답은 초록 칸, 내가 고른 틀린 답은 빨간 칸. 무엇인지는 글자가 말한다 -->
           <ol class="m-0 flex min-w-0 list-none flex-col gap-2.5 p-0">
             <li
               v-for="choice in shown"
               :key="choice.index"
-              class="flex min-h-14 min-w-0 items-center gap-3 rounded-sm border-3 px-5 py-2.5 break-words"
+              class="flex min-h-14 min-w-0 items-center gap-3 rounded-sm border-2 px-5 py-2.5 text-sm break-words"
               :class="choiceClass(choice.index)"
               :data-choice="choice.index"
               :data-answer="choice.index === result.answerIndex ? '' : undefined"
@@ -311,13 +342,13 @@ const penBox = computed(() =>
                 <span v-if="choice.index === result.answerIndex">정답</span>
                 <span
                   v-if="choice.index === result.selectedIndex"
-                  :class="result.correct ? '' : 'text-primary'"
+                  :class="result.correct ? '' : 'text-danger'"
                   >내 답</span
                 >
               </span>
             </li>
           </ol>
-          <div class="motion-drop flex min-w-0 flex-col gap-2 rounded-sm bg-field px-5 py-4">
+          <div class="motion-drop flex min-w-0 flex-col gap-2 rounded-sm bg-surface-2 px-5 py-4">
             <p class="m-0 wrap-anywhere" data-part="explanation">
               <InlineCode :text="result.explanation" />
             </p>

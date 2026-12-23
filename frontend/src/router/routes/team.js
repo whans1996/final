@@ -9,7 +9,7 @@ export default [
       title: '팀',
       requiresAuth: true,
       // UX-8 AC41: 내 프로젝트 묶음 (내 프로젝트·분석 요청 다음)
-      nav: { label: '팀', order: 22, show: 'user', group: 'project', icon: 'Users' },
+      nav: { label: '팀', order: 49, show: 'user', group: 'explore', icon: 'Users' },
     },
   },
   {

@@ -77,7 +77,7 @@ const emit = defineEmits(['delete'])
           v-for="challenge in items"
           :key="challenge.id"
           :data-challenge-id="challenge.id"
-          class="mb-3 block rounded-md bg-surface p-5 sm:mb-0 sm:table-row sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0"
+          class="mb-3 block rounded-md bg-surface p-5 sm:mb-0 sm:table-row sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:shadow-none"
         >
           <td class="block pb-2 sm:table-cell sm:border-t sm:border-border sm:px-3 sm:py-3">
             <img
@@ -89,7 +89,7 @@ const emit = defineEmits(['delete'])
             />
             <span
               v-else
-              class="flex h-14 w-full items-center justify-center rounded-[14px] bg-primary-soft text-primary sm:h-10 sm:w-16"
+              class="flex h-14 w-full items-center justify-center rounded-sm bg-primary-soft text-primary sm:h-10 sm:w-16"
               :data-thumb="challenge.goalType"
               aria-hidden="true"
               ><component :is="goalTypeIcon(challenge.goalType)" class="size-5"
@@ -145,7 +145,7 @@ const emit = defineEmits(['delete'])
             <!-- secondary 변형의 테두리·글자색과 겹치지 않게 위험 테두리 버튼은 직접 그린다 -->
             <button
               type="button"
-              class="min-h-11 rounded-full border-0 bg-danger-soft px-5 py-2 inline-flex cursor-pointer items-center justify-center text-sm font-semibold text-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:ms-2"
+              class="min-h-11 press rounded-sm border-0 bg-danger-soft px-5 [--edge:var(--vn-edge)] py-2 inline-flex cursor-pointer items-center justify-center text-sm font-semibold text-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:ms-2"
               data-action="delete"
               @click="emit('delete', challenge)"
             >

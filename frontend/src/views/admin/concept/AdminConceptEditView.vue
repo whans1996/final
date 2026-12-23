@@ -199,7 +199,7 @@ async function remove() {
 <template>
   <section class="flex flex-col gap-4">
     <BackLink :to="{ name: 'admin-concepts' }">목록</BackLink>
-    <h1 class="m-0 text-xl font-black sm:text-2xl">
+    <h1 class="m-0 text-xl font-extrabold sm:text-[2rem]">
       {{ isNew ? '새 개념 카드' : '개념 카드 편집' }}
     </h1>
 
@@ -239,7 +239,7 @@ async function remove() {
 
       <div
         v-if="concept?.source === 'AI'"
-        class="rounded-[22px] bg-warning-soft px-5 py-3 text-warning"
+        class="rounded-sm bg-warning-soft px-5 py-3 text-warning"
         role="note"
       >
         <p class="m-0">{{ AI_NOTICE }}</p>
@@ -247,7 +247,7 @@ async function remove() {
       </div>
       <div
         v-else-if="concept?.source === 'SEED'"
-        class="rounded-[22px] bg-info-soft px-5 py-3 text-info"
+        class="rounded-sm bg-info-soft px-5 py-3 text-info"
         role="note"
       >
         <p class="m-0">{{ SEED_NOTICE }}</p>

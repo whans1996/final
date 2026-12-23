@@ -75,10 +75,7 @@ watch(
 </script>
 
 <template>
-  <section
-    class="flex min-w-0 flex-col gap-3 rounded-md bg-surface p-5 sm:p-7"
-    data-section="challenges"
-  >
+  <section class="flex min-w-0 flex-col gap-3" data-section="challenges">
     <h2 class="m-0 text-lg font-bold">참여 챌린지 {{ total ?? '' }}</h2>
 
     <MyChallengeList v-if="current.length" :items="current" />
@@ -102,7 +99,7 @@ watch(
     <button
       v-if="hasMore && !loading"
       type="button"
-      class="min-h-11 cursor-pointer self-start rounded-full border-0 bg-field px-5 py-2 font-semibold text-text hover:bg-primary-soft"
+      class="min-h-11 cursor-pointer self-start press rounded-sm border-0 bg-surface px-5 [--edge:var(--vn-edge)] [--line:var(--vn-edge)] py-2 font-semibold text-text hover:bg-primary-soft"
       data-action="more-challenges"
       @click="load(page + 1)"
     >

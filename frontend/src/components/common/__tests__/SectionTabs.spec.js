@@ -45,19 +45,20 @@ describe('SectionTabs (NU-3 AC8)', () => {
     expect(current(wrapper)).toEqual(['저장소별 버전'])
   })
 
-  it('AC8 커뮤니티 묶음 탭 줄은 "글·공개 분석·소식·챌린지"이고 지금 화면만 aria-current다', async () => {
+  it('AC8 커뮤니티 묶음 탭 줄은 "소식·팀·커뮤니티·공개 분석·챌린지·개발 뉴스"이고 지금 화면만 aria-current다', async () => {
     const { wrapper } = await mountTabs('community', '/challenges')
 
     expect(tabs(wrapper)).toEqual([
-      ['글', '/community'],
-      ['공개 분석', '/showcase'],
       ['소식', '/feed'],
+      ['팀', '/teams'],
+      ['커뮤니티', '/community'],
+      ['공개 분석', '/showcase'],
       ['챌린지', '/challenges'],
       ['개발 뉴스', '/news'],
     ])
     expect(current(wrapper)).toEqual(['챌린지'])
     expect(wrapper.get('a[aria-current="page"]').classes()).toEqual(
-      expect.arrayContaining(['aria-[current=page]:bg-ink', 'aria-[current=page]:text-bg']),
+      expect.arrayContaining(['lane-mark', 'aria-[current=page]:text-text']),
     )
   })
 

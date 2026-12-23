@@ -127,13 +127,13 @@ const percent = (part, total) => (total > 0 ? Math.round((Math.min(part, total) 
       <li
         v-for="p in projects"
         :key="p.projectId"
-        class="flex flex-col gap-3 border-t-2 border-border py-5 first:border-t-0 last:pb-0 lg:flex-row lg:items-center lg:gap-8"
+        class="flex flex-col gap-3 border-t-2 border-border py-4 first:border-t-0 last:pb-0 lg:flex-row lg:items-center lg:gap-8"
         :data-project-row="p.projectId"
       >
         <div
           class="flex min-w-0 flex-row flex-wrap items-center gap-x-3 gap-y-1 lg:w-72 lg:shrink-0 lg:flex-col lg:items-start"
         >
-          <strong class="text-lg leading-snug wrap-anywhere">{{ p.projectName }}</strong>
+          <strong class="text-base leading-snug wrap-anywhere">{{ p.projectName }}</strong>
           <RouterLink
             v-if="p.analysisId"
             :to="`/analyses/${p.analysisId}`"
@@ -163,12 +163,12 @@ const percent = (part, total) => (total > 0 ? Math.round((Math.min(part, total) 
             class="relative h-2.5 w-full max-w-96 overflow-hidden rounded-full bg-border"
           >
             <span
-              class="absolute inset-y-0 left-0 bg-rail"
+              class="absolute inset-y-0 left-0 bg-way-soft"
               data-role="answered-fill"
               :style="{ width: `${percent(p.answeredCount, p.questionCount)}%` }"
             />
             <span
-              class="absolute inset-y-0 left-0 bg-ink"
+              class="absolute inset-y-0 left-0 bg-way"
               data-role="good-fill"
               :style="{ width: `${percent(p.goodCount, p.questionCount)}%` }"
             />
@@ -200,14 +200,14 @@ const percent = (part, total) => (total > 0 ? Math.round((Math.min(part, total) 
         <RouterLink
           v-if="p.analysisStatus === 'DONE' && p.questionCount > 0"
           :to="`/projects/${p.projectId}/interview`"
-          class="inline-flex min-h-12 shrink-0 items-center self-start rounded-full bg-field px-5 text-sm font-semibold text-text no-underline transition-colors hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:self-center"
+          class="inline-flex min-h-12 shrink-0 items-center self-start rounded-sm text-sm font-bold no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:self-center"
           data-action="practice-interview"
           >면접 연습 →</RouterLink
         >
         <RouterLink
           v-else-if="p.analysisStatus === 'DONE'"
           :to="`/projects/${p.projectId}/interview`"
-          class="inline-flex min-h-12 shrink-0 items-center self-start rounded-full bg-field px-5 text-sm font-semibold text-text no-underline transition-colors hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:self-center"
+          class="inline-flex min-h-12 shrink-0 items-center self-start rounded-sm text-sm font-bold no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary lg:self-center"
           data-action="make-questions"
           >면접 준비 →</RouterLink
         >

@@ -2,7 +2,7 @@
 // SC-17 활동 피드 (F-04 AC11). 로그인 필요. 팔로우한 사람의 활동을 20개씩 "더 보기"로 붙인다 (이미 보인 활동 id는 거름).
 // 빈 피드면 내 팔로잉 수(AC4)로 "팔로우한 사람이 없음"과 "새 활동 없음"을 나눈다.
 // UX-17 시안 Feed: 제목 + 리드 한 줄. 넓은 화면(1024px 이상)은 소식과 사람 찾기를 두 판으로 나란히 보이고, 좁으면 탭으로 나눈다.
-// 목록 모양과 시간 줄 연출은 FeedList가 맡는다.
+// 목록 모양과 날짜 묶음은 FeedList가 맡는다. UX-18 AC18: 판 없이 흰 바탕에 두고 두 칸 사이에 세로 줄 하나만 둔다.
 // NU-3 AC11: 탭 2개 "팔로우 중 소식"(기본)·"사람 찾기"(?tab=people, PeopleView를 embedded로 품고 검색어 ?q=도 그대로).
 // 탭 쿼리 동기화는 ProjectInterviewView와 같고 바꾸면 기록에 남긴다(push). 소식은 그 탭을 열 때마다 부른다.
 // 소식이 비면 빈 상태에 "사람 찾기" 탭으로 가는 버튼을 둔다. 옛 주소 /people은 라우터가 이 탭으로 보낸다 (AC10).
@@ -102,27 +102,25 @@ const feedProps = computed(() => ({
 <template>
   <section class="flex min-w-0 flex-col gap-4 pt-6 pb-8 sm:gap-5 sm:pt-7">
     <div>
-      <h1 class="m-0 text-xl font-black sm:text-2xl">함께 배우는 사람들</h1>
+      <h1 class="m-0 text-xl font-extrabold sm:text-[2rem]">함께 배우는 사람들</h1>
       <p class="m-0 mt-1 text-text-muted">내가 팔로우한 사람들이 무엇을 배우고 있는지 보여요.</p>
     </div>
 
     <div
       v-if="wide"
-      class="grid min-w-0 grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-start gap-5"
+      class="grid min-w-0 grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-stretch gap-10"
       data-layout="wide"
     >
-      <section class="min-w-0 rounded-md bg-surface p-7" aria-labelledby="feed-following">
+      <section class="min-w-0" aria-labelledby="feed-following">
         <h2 id="feed-following" class="m-0 mb-3 text-lg font-bold">팔로우 중 소식</h2>
         <FeedList v-bind="feedProps" @retry="retry" @more="list.more()" />
       </section>
-      <PeopleView embedded @follow-change="onFollowChange" />
+      <PeopleView embedded class="border-l-2 border-border ps-10" @follow-change="onFollowChange" />
     </div>
 
     <BaseTabs v-else v-model="tab" :items="TABS" label="소식 보기">
       <template #following>
-        <div class="rounded-md bg-surface p-5 sm:p-7">
-          <FeedList v-bind="feedProps" @retry="retry" @more="list.more()" />
-        </div>
+        <FeedList v-bind="feedProps" @retry="retry" @more="list.more()" />
       </template>
       <template #people>
         <PeopleView embedded />

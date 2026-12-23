@@ -254,7 +254,7 @@ function askLink(module) {
 
 <template>
   <section
-    class="flex flex-col gap-4 rounded-md bg-surface p-5 sm:p-7"
+    class="flex flex-col gap-4"
     data-component="team-authors"
     aria-labelledby="team-authors-title"
   >
@@ -278,7 +278,7 @@ function askLink(module) {
                 type="text"
                 maxlength="39"
                 autocomplete="off"
-                class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 min-w-0 flex-[1_1_12rem] text-text sm:max-w-80"
+                class="rounded-sm border-2 border-border-input bg-bg px-4 py-2 min-h-13 min-w-0 flex-[1_1_12rem] text-text sm:max-w-80"
                 :aria-invalid="loginError ? 'true' : undefined"
                 :aria-describedby="
                   loginError ? 'team-github-login-error' : 'team-github-login-hint'
@@ -356,11 +356,7 @@ function askLink(module) {
           {{ syncError }}
         </p>
 
-        <p
-          v-if="authors.files.length === 0"
-          class="m-0 rounded-[22px] bg-field px-5 py-4 text-text-muted"
-          data-role="no-core-files"
-        >
+        <p v-if="authors.files.length === 0" class="m-0 text-text-muted" data-role="no-core-files">
           흐름 단원이 있는 분석을 연결하면 핵심 파일이 보여요.
         </p>
 
@@ -381,7 +377,7 @@ function askLink(module) {
           <li
             v-for="module in gaps"
             :key="module.module"
-            class="flex flex-col gap-2 rounded-[22px] bg-surface-2 px-5 py-4"
+            class="flex flex-col gap-2 rounded-sm bg-surface px-5 pt-4 pb-5"
             :data-gap="module.module"
           >
             <p class="m-0 font-mono text-sm wrap-anywhere" :title="module.module">

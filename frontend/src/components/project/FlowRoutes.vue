@@ -1,10 +1,12 @@
 <script setup>
+// UX-18: 줄 앞의 표지판이 상태를 함께 보인다 (설명할 수 있으면 !, 아니면 ?).
 // UX-17 "흐름 길" 표 (시안 `.rt`, Projects·Project 보드): 흐름마다 한 줄. 왼쪽 이름, 가운데 지나는 파일의 길, 오른쪽 지금 상태.
-// 길 색: 잉크 = 설명할 수 있는 흐름, 주황 = 지금 이어 갈 흐름 하나, 회색 = 아직. 상태는 늘 글자로도 쓴다.
+// 길 색: 진한 회색 = 설명할 수 있는 흐름 (어두운 화면에서도 아직 안 간 길과 갈린다), 주황 = 지금 이어 갈 흐름 하나, 회색 = 아직. 상태는 늘 글자로도 쓴다.
 // 흐름 목록에는 지나는 파일이 없어 보이는 줄(limit)만 하나씩 더 부른다. 못 불러오면 길 없이 이름만, 흐름이 없으면 아무것도 그리지 않는다
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { fetchFlowUnit, fetchFlowUnits } from '@/api/analyses'
+import WaySign from '@/components/way/WaySign.vue'
 import { continueLabel, flowTitle } from '@/components/analysis/flow/flowStages'
 import { roomLink } from '@/utils/codeLink'
 import { layerLabel } from '@/utils/layers'
@@ -76,7 +78,7 @@ watch(
 
 const nowId = computed(() => nowOf(units.value)?.id ?? null)
 const TONE = {
-  done: { line: 'bg-ink', dot: 'border-ink' },
+  done: { line: 'bg-text-muted', dot: 'border-text-muted' },
   now: { line: 'bg-way', dot: 'border-way' },
   todo: { line: 'bg-rail', dot: 'border-rail' },
 }
@@ -98,7 +100,8 @@ const header = computed(() => {
   const lists = rows.value.map((r) => r.nodes.map((n) => n.layer).join('|'))
   return lists.length && lists[0] && lists.every((l) => l === lists[0]) ? rows.value[0].nodes : null
 })
-const GRID = 'min-[760px]:grid-cols-[minmax(150px,1fr)_minmax(0,2.4fr)_8.5rem] min-[760px]:gap-x-5'
+const GRID =
+  'min-[760px]:grid-cols-[minmax(190px,1.2fr)_minmax(0,2.4fr)_8.5rem] min-[760px]:gap-x-5'
 </script>
 
 <template>
@@ -119,7 +122,7 @@ const GRID = 'min-[760px]:grid-cols-[minmax(150px,1fr)_minmax(0,2.4fr)_8.5rem] m
       <li
         v-for="row in rows"
         :key="row.unit.id"
-        class="border-t border-border"
+        class="border-t-2 border-border"
         :class="{ 'max-[759px]:border-t-0': row === rows[0] && !header }"
       >
         <RouterLink
@@ -129,14 +132,17 @@ const GRID = 'min-[760px]:grid-cols-[minmax(150px,1fr)_minmax(0,2.4fr)_8.5rem] m
           :data-flow-route="row.unit.id"
           :data-state="row.state"
         >
-          <span class="flex min-w-0 flex-col">
-            <strong
-              class="line-clamp-2 text-lg leading-snug font-bold tracking-[-0.02em] group-hover:underline group-hover:underline-offset-4"
-              >{{ row.title }}</strong
-            >
-            <span v-if="row.unit.oneLine" class="line-clamp-1 text-sm text-text-muted">{{
-              row.unit.oneLine
-            }}</span>
+          <span class="flex min-w-0 items-center gap-3">
+            <WaySign :known="row.unit.progress?.explained === true" :size="36" />
+            <span class="flex min-w-0 flex-col">
+              <strong
+                class="line-clamp-2 text-base leading-snug font-bold tracking-[-0.02em] group-hover:underline group-hover:underline-offset-4"
+                >{{ row.title }}</strong
+              >
+              <span v-if="row.unit.oneLine" class="line-clamp-1 text-sm text-text-muted">{{
+                row.unit.oneLine
+              }}</span>
+            </span>
           </span>
           <span
             v-if="row.nodes.length"

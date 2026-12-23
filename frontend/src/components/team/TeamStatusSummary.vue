@@ -51,11 +51,7 @@ const noActivity = computed(() => {
 </script>
 
 <template>
-  <section
-    class="flex flex-col gap-3 rounded-md bg-surface p-5 sm:p-7"
-    data-role="team-summary"
-    aria-label="팀 요약"
-  >
+  <section class="flex flex-col gap-3 py-2" data-role="team-summary" aria-label="팀 요약">
     <p v-if="noActivity" class="m-0 text-text-muted" data-role="no-activity">
       이번 기간 기록이 없어요
     </p>
@@ -66,12 +62,10 @@ const noActivity = computed(() => {
         class="flex min-w-0 flex-col-reverse items-center justify-end gap-1 text-center"
         :data-stat="card.key"
       >
-        <dt class="text-text">{{ card.label }}</dt>
+        <dt class="text-sm text-text-muted">{{ card.label }}</dt>
         <dd class="m-0 flex flex-wrap items-baseline justify-center gap-x-1.5">
           <span
-            ><strong class="text-[2.5rem] leading-none font-black sm:text-[3.25rem]">{{
-              card.value
-            }}</strong
+            ><strong class="text-[2rem] leading-none font-extrabold">{{ card.value }}</strong
             ><span class="font-bold">{{ card.unit }}</span></span
           >
           <template v-if="card.note">

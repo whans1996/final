@@ -122,11 +122,11 @@ const changePage = (page) => go({ page })
 </script>
 
 <template>
-  <!-- UX-17 시안 Challenge: 제목과 상태 알약이 한 줄, 아래로 가로 띠 카드. 연출은 카드(포인터·포커스 → 막대 빛) -->
+  <!-- UX-18 AC18 (시안 challenges): 제목과 상태가 한 줄, 아래로 길 막대가 있는 칸. 연출은 카드(포인터·포커스 → 막대 빛) -->
   <section class="flex min-w-0 flex-col gap-4 pt-6 pb-8 sm:gap-5 sm:pt-7">
     <div class="flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
       <header class="min-w-0 flex-[1_1_20rem]">
-        <h1 class="m-0 text-xl font-black sm:text-2xl">챌린지</h1>
+        <h1 class="m-0 text-xl font-extrabold sm:text-[2rem]">챌린지</h1>
         <p class="m-0 mt-1 text-text-muted">
           기간 안에 목표를 채우면 달성 배지가 붙어요. 무엇이 세지는지는 챌린지마다 적혀 있어요.
         </p>
@@ -142,17 +142,13 @@ const changePage = (page) => go({ page })
     </div>
 
     <p v-if="loading" class="m-0 text-text-muted">불러오는 중…</p>
-    <div
-      v-else-if="loadError"
-      class="flex flex-wrap items-center gap-3 rounded-md bg-surface p-5 text-danger sm:p-7"
-      role="alert"
-    >
+    <div v-else-if="loadError" class="flex flex-wrap items-center gap-3 text-danger" role="alert">
       <p class="m-0">{{ loadError }}</p>
       <BaseButton variant="secondary" data-action="retry" @click="load()">다시 시도</BaseButton>
     </div>
     <div
       v-else-if="items.length === 0"
-      class="flex flex-col items-start gap-3 rounded-md bg-surface p-5 sm:p-7"
+      class="flex flex-col items-start gap-3 py-2"
       data-section="empty"
     >
       <p class="m-0 text-lg font-bold">{{ current.empty }}</p>

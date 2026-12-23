@@ -6,9 +6,9 @@ import { TAGLINE } from '@/utils/tagline'
 </script>
 
 <template>
-  <footer class="border-t border-border bg-surface">
+  <footer class="border-t-2 border-border">
     <div
-      class="mx-auto flex max-w-[1280px] flex-col gap-2 px-4 pt-8 pb-6 text-sm text-text-muted sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-8"
+      class="mx-auto flex max-w-[74rem] flex-col gap-2 px-5 pt-8 pb-6 text-sm text-text-muted sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-8"
     >
       <p class="m-0"><BrandName inline class="me-2" />{{ TAGLINE }}</p>
       <nav

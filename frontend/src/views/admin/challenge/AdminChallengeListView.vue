@@ -168,20 +168,16 @@ async function confirmDelete() {
 <template>
   <section class="flex flex-col gap-4 sm:gap-5">
     <div class="flex flex-wrap items-center justify-between gap-4">
-      <h1 class="m-0 text-xl font-black sm:text-2xl">챌린지</h1>
+      <h1 class="m-0 text-xl font-extrabold sm:text-[2rem]">챌린지</h1>
       <BaseButton :to="{ name: 'admin-challenge-new' }" data-action="new">새 챌린지</BaseButton>
     </div>
 
-    <p
-      v-if="notice"
-      class="m-0 rounded-[22px] bg-success-soft px-5 py-3 text-success"
-      role="status"
-    >
+    <p v-if="notice" class="m-0 rounded-sm bg-success-soft px-5 py-3 text-success" role="status">
       {{ notice }}
     </p>
     <p
       v-if="actionError"
-      class="m-0 rounded-[22px] bg-danger-soft px-5 py-3 text-danger"
+      class="m-0 rounded-sm bg-danger-soft px-5 py-3 text-danger"
       role="alert"
       data-testid="action-error"
     >

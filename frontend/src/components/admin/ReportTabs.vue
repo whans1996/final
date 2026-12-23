@@ -14,21 +14,19 @@ const TABS = [
 
 <template>
   <div class="flex flex-col gap-1">
-    <h1 class="m-0 text-xl font-black sm:text-2xl">신고 처리</h1>
+    <h1 class="m-0 text-xl font-extrabold sm:text-[2rem]">신고 처리</h1>
     <p class="m-0 max-w-[52em] text-text-muted">
       신고 세 가지를 한 화면에서 탭으로 봐요. 탭마다 주소는 그대로예요.
     </p>
     <nav class="mt-3" aria-label="신고 종류" data-role="report-tabs">
-      <ul
-        class="m-0 flex w-max max-w-full list-none gap-0.5 overflow-x-auto rounded-full bg-field p-1"
-      >
+      <ul class="m-0 flex list-none flex-wrap gap-2 p-0">
         <li v-for="tab in TABS" :key="tab.name" class="shrink-0">
           <RouterLink v-slot="{ href, navigate, isExactActive }" :to="{ name: tab.name }" custom>
             <a
               :href="href"
               :aria-current="isExactActive ? 'page' : undefined"
               :data-report-tab="tab.name"
-              class="inline-flex min-h-11 items-center rounded-full px-5 text-sm font-semibold whitespace-nowrap text-text no-underline transition-colors hover:bg-primary-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary aria-[current=page]:bg-ink aria-[current=page]:text-bg"
+              class="inline-flex min-h-11 items-center rounded-full border-2 border-card-line bg-bg px-4.5 text-sm font-semibold whitespace-nowrap text-text no-underline transition-colors hover:border-rail focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-[current=page]:border-primary aria-[current=page]:bg-primary-soft aria-[current=page]:text-primary"
               @click="navigate"
             >
               {{ tab.label }}

@@ -1162,17 +1162,16 @@ describe('AnalysisRequestView 물음길 (NU-1e AC-E6)', () => {
     expect(junior.querySelector('b').textContent).toBe('주니어')
     expect(junior.querySelector('small').textContent.trim()).not.toBe('')
     // 고른 카드는 checked로 모양이 바뀐다 (has-[:checked])
-    expect(junior.className).toContain('has-[:checked]:border-evidence')
+    expect(junior.className).toContain('has-[:checked]:bg-way-soft')
   })
 
-  it('NU1e AC-E6 오른쪽 열에 "요청 전에 확인" 목록과 "분석할 수 있는 코드"를 두고, 버튼은 그 목록을 가리킨다 (NU-3 AC25: 좁으면 목록이 버튼 바로 위)', async () => {
+  it('NU1e AC-E6 "요청 전에 확인" 목록과 "분석할 수 있는 코드"를 두고, 버튼은 그 목록을 가리킨다 (NU-3 AC25: 좁으면 목록이 버튼 바로 위)', async () => {
     const { wrapper } = await mountRequest()
 
     const aside = wrapper.get('aside[aria-labelledby="request-check-heading"]')
     expect(aside.get('h2').text()).toBe('요청 전에 확인')
     expect(aside.find('#missing-list[data-section="missing"]').exists()).toBe(true)
-    // UX-17 시안 Analyze: 왼쪽 고르기, 오른쪽 짙은 판에서 동의·빠진 것·요청까지 끝낸다. 좁으면 이 순서로 쌓인다
-    expect(wrapper.get('form').classes()).toContain('lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]')
+    // UX-18: 고르기 → 확인·동의·빠진 것·요청 → 안내 순서로 한 줄이다
     expect(aside.find('input[name="consent"]').exists()).toBe(true)
     expect(aside.element.contains(submitButton(wrapper).element)).toBe(true)
     const order = wrapper

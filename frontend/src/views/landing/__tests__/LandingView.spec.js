@@ -85,15 +85,15 @@ describe('LandingView 구조 (LP-1 AC1)', () => {
 })
 
 describe('LandingView 히어로 (LP-1 AC3, UX-17 시안 Landing)', () => {
-  it('UX-17 이름이 제목이고 한 줄 문구(UX-8 AC46)·가입 링크·샘플 두 길이 있다', async () => {
+  it('UX18 AC19 "왜?" 물음이 제목이고 한 줄 문구(UX-8 AC46)·가입 링크·샘플 두 길이 있다', async () => {
     const w = await mountView()
 
-    expect(w.get('h1').text()).toBe('왜 이 코드?')
+    expect(w.get('h1').text()).toBe('AI가 쓴 코드,왜 이 코드일까?')
     expect(w.get('[data-role="tagline"]').text()).toBe(
       'AI가 만든 내 프로젝트, 면접에서 설명할 수 있게',
     )
     const start = w.get('[data-action="hero-signup"]')
-    expect(start.text()).toBe('내 코드 길 찾으러 가기')
+    expect(start.text()).toBe('내 코드로 해 보기')
     expect(start.attributes('href')).toBe(SIGNUP_TO)
     expect(SIGNUP_TO).toBe('/signup?redirect=/analyses/new')
     expect(w.get('[data-action="show-sample"]').text()).toBe('샘플 흐름 따라가 보기')
@@ -127,7 +127,7 @@ describe('LandingView 네 역·마무리 (LP-1 AC12, UX-17)', () => {
   it('UX-17 길은 역 4개(지도·왜?·확인·면접)를 지나고 역마다 눌러 볼 수 있는 것이 하나 이상 있다', async () => {
     const w = await mountView()
 
-    const stops = w.findAll('[data-role="way-hero"] [data-stop]')
+    const stops = w.findAll('[data-role="way-stops"] [data-stop]')
     expect(stops.map((s) => s.get('h2').text())).toEqual(['지도', '왜?', '확인', '면접'])
     for (const stop of stops) expect(stop.find('button').exists()).toBe(true)
   })
@@ -143,11 +143,11 @@ describe('LandingView 네 역·마무리 (LP-1 AC12, UX-17)', () => {
     expect(toggle.attributes('aria-expanded')).toBe('true')
   })
 
-  it('AC12 마무리는 "첫 길 따라가기"(가입 링크)다', async () => {
+  it('AC12 마무리는 "무료로 시작하기"(가입 링크)다', async () => {
     const w = await mountView()
 
     const closing = w.get('[data-action="closing-signup"]')
-    expect(closing.text()).toBe('첫 길 따라가기')
+    expect(closing.text()).toBe('무료로 시작하기')
     expect(closing.attributes('href')).toBe(SIGNUP_TO)
   })
 })
@@ -174,12 +174,13 @@ describe('LandingView 히어로 투어·지원 스택·연출 정리 (WP-12b)', 
     expect(w.find('[data-reveal-item]').exists()).toBe(false)
   })
 
-  it('UX-17 절 순서: 이름 → 네 역 → 샘플 흐름(#sample) → 샘플 분석 → 카드 → 마무리', async () => {
+  it('UX-17 절 순서: 물음 → 네 역 → 샘플 흐름(#sample) → 샘플 분석 → 카드 → 마무리', async () => {
     const w = await mountView()
 
     const titles = w.findAll('main h1, main h2').map((h) => h.text())
     expect(titles).toEqual([
-      '왜 이 코드?',
+      'AI가 쓴 코드,왜 이 코드일까?',
+      '비밀번호를 equals로 비교하면 안 되는 까닭은?',
       '지도',
       '왜?',
       '확인',
@@ -187,7 +188,7 @@ describe('LandingView 히어로 투어·지원 스택·연출 정리 (WP-12b)', 
       '샘플 흐름을 한 줄씩 따라가 보세요',
       '샘플 분석 결과를 직접 눌러 보세요',
       '카드',
-      '오늘 내 저장소에서 첫 길을 따라가 보세요',
+      '오늘 첫 왜?에 답해 볼까요',
     ])
   })
 

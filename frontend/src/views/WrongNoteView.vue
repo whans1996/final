@@ -89,7 +89,7 @@ onMounted(load)
         >오답 노트</component
       >
       <!-- UX-17 (시안 Wrong): 몇 문항인지 크게 -->
-      <p v-if="note && note.totalCount > 0" class="m-0 text-2xl font-black">
+      <p v-if="note && note.totalCount > 0" class="m-0 text-xl font-black">
         틀린 문항 <span class="font-num" data-message="total">{{ note.totalCount }}개</span>
       </p>
     </div>
@@ -130,7 +130,7 @@ onMounted(load)
             <RouterLink
               v-if="group.concept"
               :to="`/concepts/${group.concept.id}`"
-              class="inline-flex min-h-11 items-center rounded-full bg-primary-soft px-4 py-1 text-sm wrap-anywhere text-primary no-underline transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              class="inline-flex min-h-11 items-center rounded-sm text-lg font-bold wrap-anywhere text-primary no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
               data-part="concept"
               >{{ group.concept.name }}</RouterLink
             >

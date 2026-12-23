@@ -14,6 +14,7 @@ import InlineMarkdown from '@/components/concept/InlineMarkdown'
 import { Heart, NotebookPen } from 'lucide-vue-next'
 import { getActivePinia } from 'pinia'
 import { useAuthStore } from '@/stores/auth'
+import { splitLead } from '@/components/concept/lead'
 import { summaryForLevel } from '@/utils/conceptSummary'
 
 const props = defineProps({
@@ -31,7 +32,8 @@ const difficultyLabel = computed(
 // UX-7 AC16: 입문 회원(비회원 기본 포함)에게는 입문 요약(summaryBeginner)이 있으면 그것을 보인다
 // pinia 없이 단독으로 그리는 곳(미리보기·일부 테스트)은 기본 요약
 const auth = getActivePinia() ? useAuthStore() : null
-const summaryText = computed(() => summaryForLevel(props.concept, auth?.level))
+// UX-18: 목록에서는 첫 문장만 (나머지는 카드에서 읽는다)
+const summaryText = computed(() => splitLead(summaryForLevel(props.concept, auth?.level)).lead)
 const rating = computed(() => Number(props.concept.avgRating ?? 0).toFixed(1))
 // UC-9 U18: 평가가 없으면(평균 없음·0) "★ 0.0" 대신 "아직 평가 없음", 찜 0이면 ♥를 숨긴다
 const rated = computed(() => Number(props.concept.avgRating ?? 0) > 0)
@@ -40,7 +42,7 @@ const rated = computed(() => Number(props.concept.avgRating ?? 0) > 0)
 <template>
   <RouterLink
     :to="`/concepts/${concept.id}`"
-    class="group relative flex h-full min-h-36 flex-col gap-1.5 overflow-hidden rounded-md bg-surface p-5 text-text no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none transition-shadow hover:ring-2 hover:ring-rail"
+    class="group relative flex h-full min-h-36 flex-col gap-1.5 overflow-hidden rounded-md bg-surface p-5 text-text no-underline hover:bg-code-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
     :data-concept-id="concept.id"
   >
     <span class="flex flex-wrap items-center gap-1.5" data-role="card-top">
@@ -63,7 +65,7 @@ const rated = computed(() => Number(props.concept.avgRating ?? 0) > 0)
       data-field="name"
       >{{ concept.name }}</strong
     >
-    <p class="m-0 line-clamp-2 text-sm text-text-muted" data-field="summary">
+    <p class="m-0 line-clamp-3 text-base text-text-muted" data-field="summary">
       <InlineMarkdown :source="summaryText" />
     </p>
     <span class="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm">

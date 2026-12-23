@@ -75,7 +75,7 @@ const resultText = computed(() => (result.value ? ncsPlanResultText(result.value
           type="date"
           :min="minDate"
           :max="maxDate"
-          class="h-9 rounded-sm border border-border bg-surface px-2 text-text"
+          class="min-h-11 rounded-sm border-2 border-border-input bg-bg px-3 text-text"
           data-role="ncs-plan-date"
         />
       </label>

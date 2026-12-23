@@ -9646,6 +9646,7 @@ NCS 능력단위 요약
 | `endLine` | integer(int32) · null 가능 | 선택 | 고른 줄 끝 (포함) | `60` |
 | `fileId` | integer(int64) · null 가능 | 선택 | 지도에서 고른 파일 ID | `4120` |
 | `flowUnitId` | integer(int64) · null 가능 | 선택 | 배우기 방 지금 흐름 단원 ID | `12` |
+| `hint` | boolean · null 가능 | 선택 | 답 대신 힌트로 되묻기 (UX-18). true면 정답을 바로 말하지 않는다 | - |
 | `nodeId` | string · null 가능 | 선택 | 지도 노드 (모듈·층·API) | `module:order` |
 | `quizQuestionId` | integer(int64) · null 가능 | 선택 | 배우기 방에서 풀고 있는 문항 ID | `301` |
 | `room` | string: OVERVIEW · MAP · LEARN · TALK · null 가능 | 선택 | 지금 방 | - |

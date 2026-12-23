@@ -42,31 +42,38 @@ async function choose(next) {
 </script>
 
 <template>
-  <section class="flex flex-col gap-2 rounded-md bg-surface p-5 sm:p-7" data-section="share-level">
-    <fieldset class="m-0 flex flex-col gap-2 border-0 p-0" :disabled="saving">
-      <legend class="mb-1 p-0 text-lg font-bold">내 공개 범위</legend>
-      <p class="m-0 text-sm text-text-muted">
-        팀에 늘 보이는 것: 닉네임·학습 수준·담당 폴더. 아래는 퀴즈 결과를 어디까지 보일지예요.
+  <section
+    class="flex min-w-0 flex-col gap-3 rounded-md bg-surface p-5 sm:p-6"
+    data-section="share-level"
+  >
+    <fieldset class="m-0 flex min-w-0 flex-col gap-3 border-0 p-0" :disabled="saving">
+      <legend class="mb-3 p-0 text-lg font-bold">내 공개 범위</legend>
+      <!-- UX-18: 세 칸 가운데 하나를 고르고, 고른 것의 뜻만 아래에 보인다 (나머지 뜻은 낭독기용) -->
+      <div class="flex rounded-sm border-2 border-card-line">
+        <label
+          v-for="option in SHARE_LEVELS"
+          :key="option.value"
+          class="flex min-h-12 flex-1 cursor-pointer items-center justify-center rounded-[14px] px-2 text-center text-sm font-bold whitespace-nowrap has-checked:bg-primary-soft has-checked:text-primary has-checked:ring-2 has-checked:ring-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
+          :data-share-level="option.value"
+        >
+          <input
+            type="radio"
+            class="sr-only"
+            :name="name"
+            :value="option.value"
+            :checked="current === option.value"
+            @change="choose(option.value)"
+          />
+          {{ option.label }}
+          <span class="sr-only" data-role="desc">{{ option.desc }}</span>
+        </label>
+      </div>
+      <p class="m-0" aria-hidden="true">
+        {{ SHARE_LEVELS.find((o) => o.value === current)?.desc }}
       </p>
-      <label
-        v-for="option in SHARE_LEVELS"
-        :key="option.value"
-        class="flex cursor-pointer items-start gap-3 rounded-[22px] bg-field px-5 py-3 transition-colors hover:bg-primary-soft has-checked:bg-primary-soft has-checked:ring-2 has-checked:ring-primary has-checked:ring-inset has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
-        :data-share-level="option.value"
-      >
-        <input
-          type="radio"
-          class="mt-1 size-5 shrink-0 accent-primary"
-          :name="name"
-          :value="option.value"
-          :checked="current === option.value"
-          @change="choose(option.value)"
-        />
-        <span class="flex flex-col">
-          <span class="font-semibold">{{ option.label }}</span>
-          <span class="text-sm text-text-muted" data-role="desc">{{ option.desc }}</span>
-        </span>
-      </label>
+      <p class="m-0 text-sm text-text-muted">
+        닉네임·학습 수준·담당 폴더는 팀에 늘 보여요. 여기서는 퀴즈 결과를 어디까지 보일지 골라요.
+      </p>
     </fieldset>
     <p class="m-0 text-sm text-success empty:hidden" role="status" data-role="share-level-status">
       {{ status }}

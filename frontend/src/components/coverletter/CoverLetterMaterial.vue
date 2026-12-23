@@ -25,13 +25,13 @@ function materialTitle(no) {
 
 <template>
   <div class="flex flex-col gap-6" data-state="done" data-mode="material">
-    <section class="flex flex-col gap-2 rounded-md bg-surface p-5 sm:p-7" data-section="materials">
+    <section class="flex flex-col gap-2" data-section="materials">
       <h3 class="m-0 text-lg font-bold">코드에서 찾은 쓸 거리</h3>
       <ul class="m-0 flex list-none flex-col p-0">
         <li
           v-for="m in check.materials"
           :key="m.no"
-          class="flex flex-col gap-2 border-b border-border py-4 last:border-b-0 last:pb-0"
+          class="flex flex-col gap-2 border-b border-border py-4 last:border-b-0"
           data-material
         >
           <span class="font-semibold wrap-anywhere">{{ m.no }}. {{ m.title }}</span>
@@ -43,7 +43,7 @@ function materialTitle(no) {
               v-for="concept in m.concepts"
               :key="concept.id"
               :to="{ name: 'concept-detail', params: { id: concept.id } }"
-              class="inline-flex min-h-11 items-center rounded-full bg-primary-soft px-4 text-sm font-semibold text-primary no-underline transition-colors hover:bg-primary hover:text-on-solid focus-visible:outline-2 focus-visible:outline-primary"
+              class="inline-flex min-h-11 items-center rounded-sm border-2 border-border px-4 text-[15px] font-semibold text-text no-underline hover:border-primary hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
               :data-concept="concept.id"
               >{{ concept.name }}</RouterLink
             >
@@ -52,7 +52,7 @@ function materialTitle(no) {
       </ul>
     </section>
 
-    <section class="flex flex-col gap-3 rounded-md bg-surface p-5 sm:p-7" data-section="blanks">
+    <section class="flex flex-col gap-3 border-t-2 border-border pt-6" data-section="blanks">
       <h3 class="m-0 text-lg font-bold">스스로 답해 보기</h3>
       <p class="m-0 text-sm text-text-muted" data-message="not-saved">
         여기 쓴 글은 저장되지 않아요. 자소서를 쓸 때 옮겨 적으세요.
@@ -65,12 +65,12 @@ function materialTitle(no) {
           :id="`blank-${check.id}-${index}`"
           v-model="notes[index]"
           rows="3"
-          class="block w-full resize-y rounded-sm border-0 bg-field px-5 py-4 text-base leading-relaxed focus-visible:outline-3 focus-visible:outline-primary"
+          class="block w-full resize-y rounded-sm border-2 border-border-input bg-bg px-4.5 py-3.5 text-base leading-relaxed focus-visible:outline-3 focus-visible:outline-primary"
         />
       </div>
     </section>
 
-    <section class="flex flex-col gap-2 rounded-md bg-surface p-5 sm:p-7" data-section="star">
+    <section class="flex flex-col gap-2 border-t-2 border-border pt-6" data-section="star">
       <h3 class="m-0 text-lg font-bold">STAR 뼈대</h3>
       <div class="overflow-x-auto">
         <table class="w-full border-collapse text-sm">

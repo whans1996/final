@@ -11,9 +11,9 @@ export default [
       // UX-8 AC41·AC44: 회원은 내 프로젝트 묶음 끝, 비회원은 윗메뉴 샘플 체험 다음
       nav: {
         label: '개념 카드',
-        order: 23,
+        order: 31,
         show: 'all',
-        group: 'project',
+        group: 'review',
         guestGroup: 'home',
         icon: 'BookOpen',
       },

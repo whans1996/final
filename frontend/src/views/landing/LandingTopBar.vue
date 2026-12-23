@@ -19,7 +19,7 @@ const links = computed(() => navGroups(router.options.routes, auth).flatMap((g) 
 </script>
 
 <template>
-  <header class="sticky top-0 z-30 bg-bg/90 backdrop-blur-md">
+  <header class="sticky top-0 z-30 border-b-2 border-border bg-bg">
     <div
       class="mx-auto flex h-18 max-w-none items-center gap-2 px-4 max-[380px]:gap-1 max-[380px]:px-3 sm:gap-5 sm:px-8"
     >

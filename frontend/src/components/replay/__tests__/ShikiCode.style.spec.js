@@ -19,9 +19,9 @@ function compiledCss() {
 }
 
 describe('ShikiCode 스타일 (U-1a AC5)', () => {
-  it('AC5 UX-17 코드 창은 늘 밤 바탕이라 토큰은 테마와 상관없이 --shiki-dark 색을 쓴다', () => {
+  it('AC5 UX18 AC1 코드 토큰은 라이트에서 --shiki-light, 다크에서 --shiki-dark 색을 쓴다', () => {
     const css = compiledCss().replace(/\s+/g, ' ')
-    expect(css).toMatch(/(^|\}|\*\/) ?\.shiki-token\[data-v-test\] \{ color: var\(--shiki-dark\);/)
-    expect(css).not.toContain('--shiki-light')
+    expect(css).toMatch(/(^|\}|\*\/) ?\.shiki-token\[data-v-test\] \{ color: var\(--shiki-light\);/)
+    expect(css).toMatch(/\.dark \.shiki-token \{ color: var\(--shiki-dark\);/)
   })
 })

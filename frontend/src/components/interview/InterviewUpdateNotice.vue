@@ -62,11 +62,11 @@ const visible = computed(
 <template>
   <div
     v-if="visible"
-    class="flex flex-col items-start gap-2 rounded-md bg-info-soft px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
+    class="flex flex-col items-start gap-2 rounded-sm bg-info-soft px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
     role="status"
     data-notice="interview-update"
   >
-    <p class="text-sm">
+    <p class="m-0 text-[15px]">
       v{{ selected.versionNumber }} 분석에는 아직 면접 질문이 없어요. 만들면 이번 버전에서 바뀐
       파일을 묻는 질문이 함께 들어가요.
     </p>

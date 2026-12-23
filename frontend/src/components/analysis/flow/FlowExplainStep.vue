@@ -20,6 +20,7 @@ import CodeNameChips from '@/components/interview/voice/CodeNameChips.vue'
 import { codeNames } from '@/utils/codeNames'
 import FlowBar from './FlowBar.vue'
 import FlowCelebration from './FlowCelebration.vue'
+import WayBuddy from '@/components/way/WayBuddy.vue'
 import FactBadge from '@/components/analysis/room/FactBadge.vue'
 import InlineCode from '@/components/common/InlineCode.vue'
 
@@ -28,8 +29,9 @@ const props = defineProps({
   unitId: { type: Number, required: true },
   /** 이 흐름이 지나는 파일 경로. 받아쓴 코드 이름을 고칠 때 이름으로 보인다 */
   paths: { type: Array, default: () => [] },
+  title: { type: String, default: '' },
 })
-const emit = defineEmits(['next', 'go-step', 'explained'])
+const emit = defineEmits(['next', 'go-step', 'explained', 'back'])
 
 const MIN = 30
 const MAX = 1000
@@ -99,9 +101,15 @@ const showForm = computed(
 
 const formId = computed(() => `flow-explain-form-${props.unitId}`)
 const GROUPS = [
-  { key: 'hit', label: '짚은 것', icon: Check, tone: 'bg-way-soft', of: ['CORRECT', 'PARTIAL'] },
+  {
+    key: 'hit',
+    label: '짚은 것',
+    icon: Check,
+    tone: 'bg-success-soft',
+    of: ['CORRECT', 'PARTIAL'],
+  },
   { key: 'missing', label: '빠진 것', icon: Plus, tone: 'bg-primary-soft', of: ['MISSING'] },
-  { key: 'wrong', label: '틀린 말', icon: X, tone: 'bg-surface', of: ['WRONG'] },
+  { key: 'wrong', label: '틀린 말', icon: X, tone: 'bg-danger-soft', of: ['WRONG'] },
 ]
 const groups = computed(() => {
   const list = (result.value?.items ?? []).map((item, i) => ({
@@ -224,7 +232,7 @@ watch(
 
 <template>
   <div class="flex min-w-0 flex-1 flex-col" data-section="flow-explain">
-    <div class="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-4 pb-4">
+    <div class="mx-auto flex w-full max-w-[45rem] min-w-0 flex-col gap-4 pb-6">
       <p v-if="!loaded" class="m-0 text-text-muted">불러오는 중…</p>
       <template v-else>
         <div v-if="loadError" class="flex flex-wrap items-center gap-3">
@@ -245,19 +253,24 @@ watch(
           data-form="flow-explain"
           @submit.prevent="send"
         >
-          <label
-            class="text-center text-xl leading-snug sm:text-2xl font-bold tracking-tight break-keep"
-            :for="`flow-explain-${unitId}`"
-          >
-            요청이 들어와서 돌아갈 때까지, 내 말로 쓰거나 말해 보세요
-          </label>
+          <!-- 캐릭터가 묻고 내가 설명한다 (시안 explain) -->
+          <div class="flex items-center gap-4 pb-1 sm:gap-6">
+            <WayBuddy :size="168" mood="curious" class="max-sm:hidden" />
+            <WayBuddy :size="96" mood="curious" class="sm:hidden" />
+            <label
+              class="way-pop relative min-w-0 rounded-md rounded-bl-[4px] bg-primary px-5 py-4 text-lg leading-snug font-black break-keep text-on-solid sm:px-6 sm:py-5 sm:text-xl"
+              :for="`flow-explain-${unitId}`"
+            >
+              요청이 들어와서 돌아갈 때까지, 내 말로 쓰거나 말해 보세요
+            </label>
+          </div>
           <textarea
             :id="`flow-explain-${unitId}`"
             ref="textarea"
             v-model="text"
             rows="7"
             :maxlength="MAX + 50"
-            class="rounded-md border border-border-input bg-surface p-5 text-lg leading-relaxed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            class="min-h-40 rounded-sm border-2 border-border-input bg-bg p-4 text-base leading-relaxed focus-visible:outline-2 sm:p-5 focus-visible:outline-offset-2 focus-visible:outline-primary"
             placeholder="예: 버튼을 누르면 화면이 어떤 주소로 무엇을 보내고, 컨트롤러는 무엇을 검사하고, 서비스는 무엇을 확인한 뒤 DB에서 무엇을 읽거나 저장하는지 차례로 써 보세요."
             data-field="flow-explain-text"
           />
@@ -287,7 +300,7 @@ watch(
               첨삭을 만들지 못했어요. 오늘 횟수에는 세지 않아요. 다시 보내 주세요.
             </p>
             <p
-              class="m-0 ms-auto font-num text-sm"
+              class="m-0 ms-auto font-num text-xs"
               :class="length > MAX ? 'text-danger' : 'text-text-muted'"
               data-field="length"
             >
@@ -296,23 +309,21 @@ watch(
           </div>
         </form>
 
-        <p
-          v-if="pending"
-          class="m-0 py-10 text-center text-xl font-bold"
-          role="status"
-          data-state="pending"
-        >
-          첨삭하는 중이에요…
-        </p>
+        <div v-if="pending" class="flex flex-col items-center gap-6 py-8 text-center">
+          <WayBuddy :size="168" mood="think" />
+          <p class="m-0 text-xl font-black" role="status" data-state="pending">
+            첨삭하는 중이에요…
+          </p>
+        </div>
         <section
           v-else-if="result && !rewriting"
-          class="flex flex-col gap-4"
+          class="flex flex-col gap-5"
           aria-label="첨삭 결과"
           data-section="flow-explain-result"
         >
-          <FlowCelebration v-if="celebrating && passed" />
+          <FlowCelebration v-if="celebrating && passed" :title="title" :unit-id="unitId" />
           <p
-            class="m-0 rounded-md bg-surface px-6 py-5 text-lg leading-relaxed wrap-anywhere whitespace-pre-wrap"
+            class="m-0 rounded-md border-2 border-border px-5 py-4 text-base leading-relaxed wrap-anywhere whitespace-pre-wrap sm:px-6 sm:py-5"
             data-field="my-text"
           >
             <template v-for="(s, i) in segments" :key="i">
@@ -332,15 +343,15 @@ watch(
             </template>
           </p>
           <!-- UX-17 시안 S-Proof: 짚은 것·빠진 것·틀린 말을 한 줄에. 누르면 근거 단계로 간다 -->
-          <div class="grid gap-3 sm:grid-cols-3" data-field="tally">
+          <div class="flex flex-col gap-3" data-field="tally">
             <section
               v-for="g in groups"
               :key="g.key"
               class="flex min-w-0 flex-col gap-2 rounded-md px-5 py-4"
-              :class="g.tone"
+              :class="g.items.length ? g.tone : 'bg-surface-2 text-text-muted'"
               :data-group="g.key"
             >
-              <h3 class="m-0 flex items-center gap-2 text-lg font-bold">
+              <h3 class="m-0 flex items-center gap-2 text-base font-black">
                 <component
                   :is="g.icon"
                   class="size-5 shrink-0"
@@ -351,7 +362,7 @@ watch(
               </h3>
               <ul
                 v-if="g.items.length"
-                class="m-0 flex list-none flex-col gap-1 p-0"
+                class="m-0 flex list-none flex-col gap-1 p-0 text-sm"
                 data-section="flow-explain-items"
               >
                 <li v-for="item in g.items" :key="item.key" :data-verdict="item.verdict">
@@ -395,8 +406,18 @@ watch(
       >
         첨삭 받기
       </BaseButton>
-      <template v-else-if="result && !rewriting">
+      <BaseButton
+        v-if="celebrating && passed && result && !rewriting"
+        variant="ghost"
+        class="max-sm:hidden"
+        data-action="explain-back"
+        @click="emit('back')"
+      >
+        배우기로
+      </BaseButton>
+      <template v-if="!showForm && result && !rewriting">
         <BaseButton
+          v-if="!(celebrating && passed)"
           :variant="passed ? 'secondary' : 'primary'"
           data-action="explain-rewrite"
           @click="rewrite"

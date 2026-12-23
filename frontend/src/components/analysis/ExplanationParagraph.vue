@@ -192,7 +192,7 @@ async function chooseReason(reason) {
         v-model="draft"
         rows="4"
         maxlength="2000"
-        class="w-full rounded-sm border border-border bg-surface p-2 text-sm text-text"
+        class="w-full rounded-sm border-2 border-border-input bg-bg px-3 py-2.5 text-sm text-text"
         data-input="paragraph-text"
       />
       <label class="flex flex-col gap-1 text-sm text-text-muted">
@@ -201,7 +201,7 @@ async function chooseReason(reason) {
           v-model="memoDraft"
           type="text"
           maxlength="500"
-          class="rounded-sm border border-border bg-surface p-2 text-sm text-text"
+          class="rounded-sm border-2 border-border-input bg-bg px-3 py-2.5 text-sm text-text"
           data-input="paragraph-memo"
         />
       </label>

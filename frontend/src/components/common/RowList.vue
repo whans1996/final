@@ -33,7 +33,7 @@ const emit = defineEmits(['retry'])
     <p class="m-0 text-danger">{{ error }}</p>
     <button
       type="button"
-      class="min-h-11 rounded-full border-0 bg-field px-4.5 text-sm font-semibold text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-text"
+      class="press min-h-11 cursor-pointer rounded-sm border-0 bg-bg px-5 text-sm font-bold text-text [--edge:var(--vn-card-line)] [--line:var(--vn-card-line)] hover:bg-code-bg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       @click="emit('retry')"
     >
       다시 시도

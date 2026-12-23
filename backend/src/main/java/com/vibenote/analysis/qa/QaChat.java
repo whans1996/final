@@ -34,6 +34,9 @@ final class QaChat {
     /** 배우기 방에서 풀고 있는 문항 ({@link QaQuiz}, FR-1c AC33). 있으면 {@code QA_COACH} 단계로 답한다. */
     static final String COACH = "vibenote.qa.coach";
 
+    /** 답 대신 힌트로 되묻기 (UX-18, {@link QaContext#hint}). 푸는 문항이 있으면 {@link #COACH}가 먼저다. */
+    static final String HINT = "vibenote.qa.hint";
+
     /** {@link QaAnswerAdvisor}가 응답 문맥에 넣는 검증 전 답 ({@link QaAnswer}). 형식 오류가 두 번이면 없다. */
     static final String ANSWER = "vibenote.qa.answer";
 

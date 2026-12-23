@@ -1,16 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 -8 156 132">
-  <!-- 물음길 로고 (NU-1c AC-C1, UX-17 두 색): 파란 "?"(왜?) 끝에서 주황 길(Way)이 점까지. QLogo.vue와 같은 곡선 -->
-  <style>
-    .why { stroke: #1F46F0 }
-    .way { stroke: #FF5C1A }
-    circle { fill: #FF5C1A }
-    @media (prefers-color-scheme: dark) {
-      .why { stroke: #8fa2ff }
-    }
-  </style>
-  <g fill="none" stroke-width="20" stroke-linecap="round" stroke-linejoin="round">
-    <path class="why" d="M24 38C24 18 40 6 60 6C80 6 94 20 94 37C94 54 80 58 70 64C62 69 60 74 60 80"/>
-    <path class="way" d="M60 98Q60 110 72 110H116"/>
-  </g>
-  <circle cx="148" cy="110" r="12"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 0 106 106"><path d="M26 40C26 20 38 13 51 13C67 13 76 23 76 35C76 50 62 54 55 60C50 64 50 68 50 73" fill="none" stroke="#ff6a2b" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/><circle cx="50" cy="94" r="10.5" fill="#2f55f2"/><circle cx="43" cy="15" r="6.8" fill="#fff"/><circle cx="62" cy="15" r="6.8" fill="#fff"/><circle cx="43.800" cy="15" r="4.300" fill="#10262e"/><circle cx="62.800" cy="15" r="4.300" fill="#10262e"/></svg>

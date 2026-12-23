@@ -9,7 +9,7 @@
 // 진행 중 화면·FAILED 관리는 주인만 본다 (F-19 AC13). 내 분석이 DONE이면 진행 중인 분석 챌린지 달성도를 보인다 (#211).
 // 제목 근처에 "프로젝트 이름 · v번호"를 보이고 주인에게만 프로젝트 상세 링크로 준다 (P-1a AC16).
 // 관리·공유(이슈 467)는 ⋯ 안에 접어 두고 Esc로 닫으면 포커스를 버튼으로 돌린다.
-import { computed, nextTick, provide, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { Ellipsis, MessageCircleQuestion } from 'lucide-vue-next'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { provideAnalysisRoom } from '@/composables/useAnalysisRoom'
@@ -56,13 +56,13 @@ const {
   displayLevel,
 } = ctx
 
-// UX-17: 흐름 단원 안에서 방 네 개가 갈 자리 (ResultHeaderBar의 #room-links)
-provide('roomLinksTarget', '#room-links')
 const drawer = useRoomDrawer()
 const roomLayout = ref(null)
 
 const room = computed(() => roomOfRouteName(route.name) ?? 'OVERVIEW')
 const unitId = computed(() => route.params.unitId ?? null)
+// UX-18 AC7: 흐름 단원은 한 화면에 하나만. 머리 줄·관리·알림을 두지 않고 단원이 자기 윗줄(X·진행 길)을 그린다
+const focused = computed(() => unitId.value != null && isDone.value && !detailError.value)
 
 // 방 안에서 다른 방의 탭·옛 쿼리를 가리키면 그 방 주소로 (AC3·AC14)
 watch(
@@ -140,11 +140,17 @@ function selectSampleStep(key) {
 
 <template>
   <section
-    class="mx-auto flex w-full flex-col pt-5"
-    :class="isDone ? 'sm:min-h-[calc(100dvh-6rem)]' : 'max-w-3xl pb-8'"
+    class="mx-auto flex w-full flex-col"
+    :class="
+      focused
+        ? 'min-h-[calc(100dvh-1rem)]'
+        : isDone
+          ? 'pt-5 sm:min-h-[calc(100dvh-8rem)]'
+          : 'max-w-3xl pt-5 pb-8'
+    "
   >
     <div
-      v-if="guest && !notFound"
+      v-if="guest && !notFound && !focused"
       class="mb-4 flex flex-col gap-2 rounded-md bg-primary-soft px-5 py-3 sm:flex-row sm:items-center sm:justify-between"
       data-section="guest-banner"
     >
@@ -166,7 +172,9 @@ function selectSampleStep(key) {
       data-action="back-to-mine"
       >내 프로젝트</BackLink
     >
+    <h1 v-if="focused" class="sr-only">{{ title }}</h1>
     <ResultHeaderBar
+      v-else
       v-model:open="resultDetailsOpen"
       :class="{ 'mt-2': !isDone }"
       :bar="isDone && status != null && !unitId"
@@ -175,17 +183,14 @@ function selectSampleStep(key) {
       :level-label="analysis ? levelLabel(displayLevel ?? analysis.level) : ''"
     >
       <template #title>
-        <h1
-          class="m-0 min-w-0 leading-snug wrap-anywhere"
-          :class="unitId ? 'text-base font-semibold max-sm:sr-only' : 'text-xl'"
-        >
+        <h1 class="m-0 min-w-0 text-lg leading-snug font-black wrap-anywhere">
           {{ isDone ? title : guest ? '공개 분석' : status ? '분석 진행' : '분석' }}
         </h1>
-        <template v-if="projectLabel && (!isDone || !unitId)">
+        <template v-if="projectLabel">
           <RouterLink
             v-if="mine"
             :to="{ name: 'project-detail', params: { id: analysis.project.id } }"
-            class="inline-flex min-h-11 items-center text-sm font-semibold wrap-anywhere text-text-muted underline-offset-4 hover:text-primary hover:underline"
+            class="inline-flex min-h-11 items-center text-sm font-bold wrap-anywhere text-primary underline-offset-4 hover:underline"
             data-section="project"
             >{{ projectLabel }}</RouterLink
           >
@@ -199,18 +204,18 @@ function selectSampleStep(key) {
         <button
           v-if="roomLayout && !unitId && !drawer.open.value"
           type="button"
-          class="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-primary text-sm font-bold text-on-solid hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:w-auto sm:px-4.5"
+          class="press inline-flex size-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-sm bg-surface text-sm font-bold text-text [--line:var(--vn-edge)] hover:bg-field focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:w-auto sm:px-4"
           data-action="open-drawer"
           @click="roomLayout.open"
         >
-          <MessageCircleQuestion class="size-5 shrink-0" aria-hidden="true" />
+          <MessageCircleQuestion class="size-5 shrink-0 text-primary" aria-hidden="true" />
           <span class="max-sm:sr-only">{{ auth.isLoggedIn ? 'AI에게 묻기' : '개념 카드' }}</span>
         </button>
         <button
           v-if="mine && manageDetail"
           ref="manageToggle"
           type="button"
-          class="inline-grid size-11 shrink-0 cursor-pointer place-items-center rounded-full bg-field text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          class="inline-grid size-11 shrink-0 cursor-pointer place-items-center rounded-sm bg-transparent text-text hover:bg-field focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           :aria-expanded="manageOpen ? 'true' : 'false'"
           aria-controls="analysis-manage"
           title="관리·공유"
@@ -252,7 +257,7 @@ function selectSampleStep(key) {
       />
     </ResultHeaderBar>
 
-    <div v-if="mine && manageDetail" @keydown.esc="closeManage">
+    <div v-if="mine && manageDetail && !focused" @keydown.esc="closeManage">
       <div
         v-show="manageOpen"
         id="analysis-manage"
@@ -286,7 +291,7 @@ function selectSampleStep(key) {
     </div>
     <div
       v-if="
-        (analysis && !mine && !unitId) ||
+        (analysis && !mine && !focused) ||
         (showAbout && (analysis?.memo || ((isDone || isFailed) && sourceLink)))
       "
       class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm"
@@ -355,7 +360,11 @@ function selectSampleStep(key) {
         다시 시도
       </BaseButton>
 
-      <div v-if="status && isDone" class="result mt-4 flex min-w-0 flex-1 flex-col gap-4">
+      <div
+        v-if="status && isDone"
+        class="result flex min-w-0 flex-1 flex-col gap-4"
+        :class="{ 'mt-4': !focused }"
+      >
         <!-- 학습 길을 못 받을 때의 다음 행동 (WP-5 AC11, 판단만 받는다) -->
         <AnalysisNextAction
           v-if="analysis && !sampleMode"
@@ -391,11 +400,15 @@ function selectSampleStep(key) {
           </BaseButton>
         </div>
         <template v-else-if="analysis">
-          <p v-if="analysis.focus" class="m-0 text-sm wrap-anywhere" data-section="focus">
+          <p
+            v-if="analysis.focus && !focused"
+            class="m-0 text-sm wrap-anywhere"
+            data-section="focus"
+          >
             <span class="font-semibold">중점:</span> {{ analysis.focus }}
           </p>
           <p
-            v-if="analysis.liteMode"
+            v-if="analysis.liteMode && !focused"
             class="rounded-sm bg-info-soft px-4 py-3 text-sm text-text"
             role="status"
             data-message="lite-mode"
@@ -420,7 +433,7 @@ function selectSampleStep(key) {
           </RoomLayout>
           <!-- 화면을 가리지 않게 방 아래에 둔다 (UX-17: 우리 저장소처럼 큰 저장소에서 모든 방 제목 위에 떠 있었다) -->
           <ExcludedFilesNote
-            v-if="coverage && coverage.dropped > 0"
+            v-if="coverage && coverage.dropped > 0 && !focused"
             :analysis-id="analysis.id"
             :dropped="coverage.dropped"
             :mine="mine"

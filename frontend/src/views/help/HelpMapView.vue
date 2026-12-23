@@ -2,6 +2,8 @@
 // UX-7 AC79 도움말 문서 "코드 지도 읽는 법". 공개 화면이고 API를 부르지 않는다.
 // 층 이름은 지도·파일 탭과 같은 utils/layers.js LAYER_LABELS·LAYER_TECH를 쓴다 (UX-7 AC37).
 // 선 색 뜻은 components/analysis/map/MapLegend.vue 범례와 같은 말로 쓴다 (파랑 HTTP · 초록 매퍼 DB · 회색 import).
+// UX-18: 맨 위는 지도 방 "보는 법"과 같은 그림(CityGuide)이고 탭 이름도 지도 방과 같다.
+import CityGuide from '@/components/analysis/map/CityGuide.vue'
 import HelpHead from './HelpHead.vue'
 import { LAYER_LABELS, LAYER_TECH } from '@/utils/layers'
 
@@ -26,12 +28,13 @@ const layers = Object.keys(LAYER_BODY).map((key) => ({
 const TABS = [
   {
     key: 'features',
-    name: '기능 지도',
-    text: '기능을 고르면 화면에서 DB까지 지나는 파일을 이어서 보여요. 처음이라면 여기부터 보세요.',
+    name: '지도',
+    text: '흐름을 고르면 요청이 지나는 건물(파일 묶음)이 주황색으로 이어져요. 처음이라면 여기부터 보세요.',
   },
   { key: 'structure', name: '파일 연결', text: '파일끼리 서로 부르는 관계를 보여요.' },
   { key: 'files', name: '파일', text: '파일 하나를 골라 설명과 코드를 읽어요.' },
   { key: 'flows', name: '실행 흐름', text: 'API 하나가 처리되는 순서를 한 단계씩 재생해요.' },
+  { key: 'guide', name: '보는 법', text: '위 그림처럼 지도의 표시가 무슨 뜻인지 알려 줘요.' },
 ]
 
 const LINES = [
@@ -45,21 +48,26 @@ const LINES = [
   },
 ]
 
-const SECTION = 'flex flex-col gap-3 rounded-md bg-surface p-5 sm:p-8'
+const SECTION = 'flex flex-col gap-3 border-t-2 border-border py-7'
 const TEXT = 'm-0 text-base leading-relaxed break-keep'
 const BULLETS = 'm-0 flex list-none flex-col gap-2 ps-0'
 </script>
 
 <template>
-  <section class="flex flex-col pt-6 pb-8 sm:pt-7" data-help-doc="map">
+  <section
+    class="mx-auto flex w-full max-w-[60rem] flex-col gap-6 pt-6 pb-10 sm:pt-8"
+    data-help-doc="map"
+  >
     <HelpHead
       title="코드 지도 읽는 법"
-      lead="파일을 하는 일별 층으로 나누고, 서로 부르는 관계를 선으로 그려요."
+      lead="파일은 하는 일로 나눈 구역의 건물이고, 요청이 지나는 차례는 길이에요."
     />
 
-    <div class="mt-6 grid gap-5 lg:grid-cols-2">
-      <section aria-labelledby="map-tabs" :class="[SECTION, 'lg:col-span-2']">
-        <h2 id="map-tabs" class="m-0 text-xl">지도 방의 탭 네 개</h2>
+    <CityGuide :can-tour="false" />
+
+    <div class="mt-2">
+      <section aria-labelledby="map-tabs" :class="SECTION">
+        <h2 id="map-tabs" class="m-0 text-lg font-bold">지도 방의 탭 다섯 개</h2>
         <ul class="m-0 grid list-none gap-x-8 gap-y-3 ps-0 sm:grid-cols-2" data-role="map-tabs">
           <li v-for="tab in TABS" :key="tab.key" :data-tab="tab.key" :class="TEXT">
             <b class="font-semibold">{{ tab.name }}</b><br /><span class="text-text-muted">{{
@@ -69,15 +77,15 @@ const BULLETS = 'm-0 flex list-none flex-col gap-2 ps-0'
         </ul>
       </section>
 
-      <section aria-labelledby="map-layers" :class="[SECTION, 'lg:row-span-2']">
-        <h2 id="map-layers" class="m-0 text-xl">층: 파일이 하는 일</h2>
+      <section aria-labelledby="map-layers" :class="SECTION">
+        <h2 id="map-layers" class="m-0 text-lg font-bold">층: 파일이 하는 일</h2>
         <p :class="TEXT">요청은 보통 왼쪽 층에서 오른쪽 층으로 흘러가요.</p>
         <ol class="m-0 flex list-none flex-col ps-0" data-role="layer-list">
           <li
             v-for="layer in layers"
             :key="layer.key"
             :data-layer="layer.key"
-            class="relative flex flex-col gap-0.5 pb-4 ps-9 before:absolute before:top-2 before:bottom-[-0.5rem] before:left-[7px] before:w-1 before:bg-rail last:pb-0 last:before:hidden after:absolute after:top-1.5 after:left-0 after:size-[18px] after:rounded-full after:border-4 after:border-ink after:bg-surface"
+            class="relative flex flex-col gap-0.5 pb-4 ps-9 before:absolute before:top-2 before:bottom-[-0.5rem] before:left-[7px] before:w-1 before:bg-(--road-next-edge) last:pb-0 last:before:hidden after:absolute after:top-1.5 after:left-0 after:size-[18px] after:rounded-full after:border-4 after:border-(--sign-why) after:bg-bg"
           >
             <span>
               <b class="text-base font-semibold">{{ layer.label }}</b>
@@ -89,7 +97,7 @@ const BULLETS = 'm-0 flex list-none flex-col gap-2 ps-0'
       </section>
 
       <section aria-labelledby="map-lines" :class="SECTION">
-        <h2 id="map-lines" class="m-0 text-xl">"파일 연결"의 선 색</h2>
+        <h2 id="map-lines" class="m-0 text-lg font-bold">"파일 연결"의 선 색</h2>
         <ul :class="BULLETS" data-role="line-list">
           <li
             v-for="line in LINES"
@@ -109,7 +117,7 @@ const BULLETS = 'm-0 flex list-none flex-col gap-2 ps-0'
       </section>
 
       <section aria-labelledby="map-use" :class="SECTION">
-        <h2 id="map-use" class="m-0 text-xl">"파일 연결"에서 할 수 있는 것</h2>
+        <h2 id="map-use" class="m-0 text-lg font-bold">"파일 연결"에서 할 수 있는 것</h2>
         <ul :class="BULLETS">
           <li data-tip="why">
             <b class="font-semibold">선 누르기</b> — "왜 연결됐나"가 열려 어떤 코드 줄 때문에

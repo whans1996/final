@@ -111,7 +111,7 @@ onMounted(load)
         <select
           v-model.number="days"
           data-field="share-days"
-          class="rounded-sm border border-border bg-surface p-1 text-text"
+          class="rounded-sm border-2 border-border-input bg-bg min-h-11 px-3 text-text"
         >
           <option v-for="d in DAYS" :key="d" :value="d">{{ d }}일</option>
         </select>
@@ -132,7 +132,7 @@ onMounted(load)
 
     <div
       v-if="created"
-      class="flex flex-col gap-2 rounded-sm border border-warning bg-warning-soft p-3"
+      class="flex flex-col gap-2 rounded-sm bg-way-soft p-4"
       data-section="created-link"
     >
       <p class="m-0 font-semibold">링크를 만들었어요. 창을 닫으면 다시 볼 수 없어요.</p>
@@ -142,7 +142,7 @@ onMounted(load)
           readonly
           aria-label="비밀 링크 주소"
           data-field="created-link"
-          class="box-border min-w-0 flex-1 rounded-sm border border-border bg-surface p-2 text-text"
+          class="box-border min-w-0 flex-1 rounded-sm border-2 border-border-input bg-bg px-3 py-2.5 text-text"
           @focus="$event.target.select()"
         />
         <BaseButton size="sm" data-action="copy-share-link" @click="copy">
@@ -166,7 +166,7 @@ onMounted(load)
       <li
         v-for="link in links"
         :key="link.id"
-        class="flex flex-wrap items-center gap-2 rounded-sm bg-bg px-2 py-1"
+        class="flex flex-wrap items-center gap-2 border-t-2 border-border py-1.5 first:border-t-0"
         :data-share-link="link.id"
       >
         <BaseBadge :tone="STATUS[link.status].tone" :data-status="link.status">

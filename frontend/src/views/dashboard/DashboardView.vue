@@ -1,6 +1,6 @@
 <script setup>
-// SC-04 대시보드. FR-1g AC85 순서: 주 지표 "설명할 수 있는 흐름 n/5"(ExplainableFlowsCard) → 연속 기록(StreakCard) → 이어서 하기
-// → 오늘의 길(TodayPath, 학습 현황 응답 하나, 첫 여정 5칸 포함) → 내 프로젝트(MyProjectsPanel, 설명 준비도) → 나머지는 접힘.
+// SC-04 내 길(대시보드). UX-18 AC8 순서: 이어서 하기(제목 · 큰 길 · 주황 버튼 하나, ContinueCard) → 이번 주(StreakCard)
+// → 설명할 수 있는 흐름 n/5(ExplainableFlowsCard) → 오늘의 길(TodayPath 세 줄, 첫 여정 5칸 포함) → 내 프로젝트(MyProjectsPanel) → 나머지는 접힘.
 // 기록 더 보기(details, 기본 접힘): 왜이코드 길·목표 직무 준비도·학습 현황·이번 달 달력·AI 사용량·능력단위 이해도·직무 역량 지도·참여 중 챌린지·맞춤 추천.
 // 분석이 하나도 끝나지 않은 새 회원은 0만 있는 주 지표·연속 기록을 그리지 않는다 (NU-3 AC15).
 // ③의 패널은 처음 펼칠 때 마운트해 그때 불러오고(접어도 남긴다), 주소가 #job-map이면 펼친 채로 연다 (JobFocusNote 링크).
@@ -215,7 +215,7 @@ const continueVisible = computed(() => {
   return !!(s && (s.continueQuizzes?.length || s.nextConcept?.concept))
 })
 const myChallenges = computed(() => challenges.data.value?.items ?? [])
-// UX-17: 이어서 하기를 정하는 동안 주황 판 자리를 비워 둔다 (오른쪽 칸이 넓어졌다 줄지 않게)
+// 이어서 하기를 정하는 동안 길 자리를 비워 둔다 (아래 칸이 밀리지 않게)
 const continuePending = computed(
   () => showProgress.value && (projectRows.value === null || journeyLoading.value),
 )
@@ -231,59 +231,23 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
 
 <template>
   <section
-    class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-5 py-6 lg:grid-cols-24 lg:py-9"
+    class="flex flex-col gap-8 py-6 sm:gap-10 sm:py-8"
     :data-coach-ready="learning.data.value ? '' : undefined"
   >
-    <!-- UX-17 (시안 Today): 1024 이상은 24칸 격자. 첫 줄 = 설명할 수 있는 흐름과 길 · 연속 기록 · 새 분석,
-         둘째 줄 = 주황 "이어서 하기"(지금 할 일 하나) · 오늘 복습·목표·다음 개념. 나머지는 그 아래 -->
     <!-- FR-1b AC21 data-coach-ready: 학습 현황을 받아 화면을 다 그렸다는 표시. CoachHost가 이 표시를 보고 따라가는 도움말을 시작한다 -->
-    <h1 class="sr-only">대시보드</h1>
+    <h1 class="sr-only">내 길</h1>
 
     <div
       v-if="chosenRow && projectTabs.length > 1"
-      class="col-span-2 flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 lg:col-span-24"
+      class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 sm:justify-center"
       data-section="switch-project"
     >
-      <h2 class="m-0 text-base font-bold">공부할 프로젝트</h2>
+      <h2 class="m-0 text-sm font-bold text-text-muted">공부할 프로젝트</h2>
       <FilterTabs v-model="projectTab" :items="projectTabs" label="공부할 프로젝트" />
     </div>
 
-    <!-- FR-1g AC78~AC80 주 지표 -->
-    <section
-      v-if="showProgress"
-      class="min-w-0 col-span-2 lg:col-span-15"
-      data-section="explainable-flows"
-    >
-      <ExplainableFlowsCard :summary="learning.data.value" :user-id="userId" />
-    </section>
-
-    <!-- FR-1g AC82 연속 기록 -->
-    <section
-      v-if="showProgress"
-      class="min-w-0 self-center lg:col-span-4 lg:ps-2"
-      data-section="streak"
-    >
-      <StreakCard :summary="learning.data.value" />
-    </section>
-
-    <!-- UX-7 AC4: 분석이 있어도 새 분석을 바로 시작할 수 있게 (새 회원은 오늘의 길 주 버튼 하나) -->
-    <div v-if="showProgress" class="flex justify-end self-center lg:col-span-5">
-      <BaseButton
-        variant="secondary"
-        class="min-h-14 px-5! whitespace-nowrap lg:min-h-16 lg:px-7!"
-        to="/analyses/new"
-        data-action="dashboard-new-analysis"
-      >
-        <Plus class="size-5 shrink-0" aria-hidden="true" />새 프로젝트 분석
-      </BaseButton>
-    </div>
-
     <!-- UX-17 AC35: 프로젝트가 둘 이상이면 먼저 고른다 -->
-    <section
-      v-if="mustChoose"
-      class="col-span-2 min-w-0 self-stretch rounded-md bg-surface p-6 ring-3 ring-way sm:p-8 lg:col-span-13"
-      data-section="choose-project"
-    >
+    <section v-if="mustChoose" class="min-w-0" data-section="choose-project">
       <ProjectChooser
         :projects="studyRows"
         :reason="askReason"
@@ -292,12 +256,8 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
       />
     </section>
 
-    <!-- UX-7 AC1: 이어서 하기 = 지금 할 일 하나 -->
-    <section
-      v-else-if="continueVisible"
-      class="min-w-0 self-stretch rounded-md bg-way p-6 text-on-way sm:p-8 col-span-2 lg:col-span-13"
-      data-section="continue-card"
-    >
+    <!-- UX-7 AC1: 이어서 하기 = 지금 할 일 하나. UX-18 AC8: 지금 흐름이 큰 길로 보인다 -->
+    <section v-else-if="continueVisible" class="min-w-0" data-section="continue-card">
       <ContinueCard
         :summary="summary"
         :journey="recentJourney"
@@ -308,22 +268,23 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
     </section>
     <div
       v-else-if="continuePending"
-      class="min-h-80 self-stretch rounded-md bg-way-soft col-span-2 lg:col-span-13"
+      class="min-h-120"
       data-role="continue-placeholder"
       aria-hidden="true"
     />
 
-    <!-- ① 오늘의 길 (시연 6장면이 이 선택자를 기다린다). 새 회원이면 판 없이 첫 여정 길을 크게 -->
-    <section
-      class="min-w-0 self-stretch"
-      :class="[
-        noAnalyses ? 'py-2' : 'rounded-md bg-surface p-6 sm:p-8',
-        mustChoose || continueVisible || continuePending
-          ? 'col-span-2 lg:col-span-11'
-          : 'col-span-2 lg:col-span-24',
-      ]"
-      data-section="today-panel"
-    >
+    <!-- 이번 주 · 설명할 수 있는 흐름 (FR-1g AC78~AC82) -->
+    <div v-if="showProgress" class="grid min-w-0 gap-4 sm:gap-6 lg:grid-cols-2">
+      <section class="min-w-0 rounded-md bg-surface p-5 sm:p-6" data-section="streak">
+        <StreakCard :summary="learning.data.value" />
+      </section>
+      <section class="min-w-0 rounded-md bg-surface p-5 sm:p-6" data-section="explainable-flows">
+        <ExplainableFlowsCard :summary="learning.data.value" :user-id="userId" />
+      </section>
+    </div>
+
+    <!-- ① 오늘의 길 (시연 6장면이 이 선택자를 기다린다). 새 회원이면 첫 여정이 큰 길로 보인다 -->
+    <section class="min-w-0" data-section="today-panel">
       <TodayPath
         :summary="summary"
         :loading="learning.loading.value"
@@ -333,23 +294,35 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
       />
     </section>
 
+    <!-- UX-7 AC4: 분석이 있어도 새 분석을 바로 시작할 수 있게 (새 회원은 오늘의 길 주 버튼 하나) -->
+    <div v-if="showProgress" class="flex justify-center">
+      <BaseButton
+        variant="secondary"
+        to="/analyses/new"
+        class="max-sm:w-full"
+        data-action="dashboard-new-analysis"
+      >
+        <Plus class="size-5 shrink-0" aria-hidden="true" />새 코드 분석하기
+      </BaseButton>
+    </div>
+
     <!-- FR-1b AC18·AC19: 3질문에 답하지 않았고 목표도 없으면 3질문(/welcome)으로 가는 시작 안내 (건너뛸 수 있다) -->
-    <StartGuideCard class="col-span-2 lg:col-span-24" />
+    <StartGuideCard />
 
     <!-- ② 내 프로젝트 (설명 준비도, 스스로 불러옴) -->
-    <BaseCard as="section" :class="[PANEL, 'col-span-2 lg:col-span-24']" data-section="my-projects">
+    <section :class="PANEL" data-section="my-projects">
       <MyProjectsPanel @loaded="onProjectsLoaded" />
-    </BaseCard>
+    </section>
 
     <!-- ③ 기록 더 보기: 기본 접힘, 펼칠 때 마운트 -->
     <details
-      class="group min-w-0 rounded-md bg-surface col-span-2 lg:col-span-24"
+      class="group min-w-0 border-t-2 border-border"
       data-section="more-records"
       :open="moreOpen"
       @toggle="onToggle"
     >
       <summary
-        class="flex min-h-16 cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-0.5 rounded-md px-5 py-3 font-semibold hover:bg-primary-soft focus-visible:outline-3 focus-visible:outline-primary sm:px-7 [&::-webkit-details-marker]:hidden"
+        class="flex min-h-16 cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-0.5 rounded-sm py-3 font-bold hover:bg-code-bg focus-visible:outline-3 focus-visible:outline-primary sm:px-2 [&::-webkit-details-marker]:hidden"
       >
         <!-- UX-5: 좁은 화면에서 "기록 더 보기"가 두 줄로 꺾여 옆 설명과 엉켰다 → 제목은 한 줄로 두고 설명은 자리가 없으면 아래 줄로 -->
         <span
@@ -368,10 +341,7 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
         >
       </summary>
 
-      <div
-        v-if="moreMounted"
-        class="motion-drop flex flex-col gap-5 rounded-b-md bg-surface-2 p-4 sm:p-7"
-      >
+      <div v-if="moreMounted" class="motion-drop flex flex-col gap-5 pt-4">
         <!-- UX-9 왜이코드 길: 최근 분석의 다섯 정거장 노선과 "지금 여기" (FR-1g AC85로 접힘 안으로) -->
         <WayRoute :journey="recentJourney" :title="recent?.title ?? ''" />
 
@@ -457,9 +427,10 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
           </BaseCard>
         </div>
 
-        <BaseCard as="section" :class="PANEL" data-section="recommendations">
+        <!-- 추천 카드가 저마다 칸이라 바깥 칸은 두지 않는다 -->
+        <section class="mt-3 min-w-0" data-section="recommendations">
           <RecommendationList title="맞춤 추천" :size="5" />
-        </BaseCard>
+        </section>
       </div>
     </details>
   </section>

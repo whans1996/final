@@ -537,14 +537,14 @@ describe('PostWriteView 코드 블록·미리보기 (WP-13b AC14)', () => {
 describe('PostWriteView 시안 모양 (NU-1h AC-H1)', () => {
   beforeEach(() => vi.resetAllMocks())
 
-  it('NU1h AC-H1 뒤로 링크·카드 폼·게시판 고르기 칸 3개(고른 칸 잉크)·코드 블록 넣기, 연출 없이 조용하다', async () => {
+  it('NU1h AC-H1 뒤로 링크·카드 폼·게시판 고르기 칸 3개(고른 칸 파란 테)·코드 블록 넣기, 연출 없이 조용하다', async () => {
     const { wrapper } = await mountWrite()
     expect(wrapper.find('[data-action="back-to-community"]').attributes('href')).toBe('/community')
     const options = wrapper
       .findAll('fieldset label')
       .filter((l) => l.find('[name="boardType"]').exists())
     expect(options).toHaveLength(3)
-    expect(options[0].classes()).toContain('has-checked:bg-ink')
+    expect(options[0].classes()).toContain('has-checked:border-primary')
     expect(wrapper.find('[data-action="insert-code-block"]').text()).toBe('코드 블록 넣기')
     expect(wrapper.findAll('[style*="animation:"]')).toHaveLength(0)
   })

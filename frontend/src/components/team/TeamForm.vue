@@ -18,10 +18,7 @@ const props = defineProps({
 const emit = defineEmits(['submit', 'cancel'])
 
 const INPUT_CLASS =
-  'rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 w-full text-text aria-invalid:ring-2 aria-invalid:ring-danger focus-visible:outline-2 focus-visible:outline-primary'
-
-// 주황 바탕 대신 잉크 바탕 (누를 수 있을 때만)
-const INK_BUTTON = 'enabled:bg-ink! enabled:text-bg! enabled:hover:bg-ink/85!'
+  'rounded-sm border-2 border-border-input bg-bg px-4 py-2 min-h-13 w-full text-text aria-invalid:border-danger focus-visible:outline-2 focus-visible:outline-primary'
 
 const form = reactive({
   name: props.initial?.name ?? '',
@@ -95,10 +92,10 @@ function onSubmit() {
       >
         취소
       </BaseButton>
-      <!-- 주황은 화면의 팀 카드가 쓴다. 여기는 잉크 -->
       <BaseButton
         type="submit"
-        :class="[INK_BUTTON, cancelable ? '' : 'w-full']"
+        :variant="cancelable ? 'primary' : 'secondary'"
+        :class="cancelable ? '' : 'w-full'"
         :disabled="!canSubmit"
         >{{ submitLabel }}</BaseButton
       >

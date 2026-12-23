@@ -14,7 +14,8 @@ const props = defineProps({
   analysisId: { type: Number, required: true },
 })
 
-const emit = defineEmits(['select-file'])
+// loaded: 개념 목록의 표지판(배움·아직)이 같은 단계 상태를 쓴다 (UX-18)
+const emit = defineEmits(['select-file', 'loaded'])
 
 /** 처음 보이는 단계 수 */
 // UX-7 AC14: 입문자가 한눈에 볼 만큼 앞 5단계만 펼친다
@@ -25,6 +26,7 @@ const path = ref(null)
 onMounted(async () => {
   try {
     path.value = (await fetchLearningPath(props.analysisId)) ?? null
+    emit('loaded', path.value?.steps ?? [])
   } catch {
     path.value = null // 경로는 보조 정보라 실패해도 개념 목록만 보인다
   }
@@ -49,37 +51,32 @@ function isNext(step) {
 <template>
   <section v-if="steps.length" class="flex flex-col gap-2" data-section="learning-path">
     <header class="flex flex-wrap items-baseline gap-x-3">
-      <h3 class="m-0 text-base font-bold">학습 경로</h3>
+      <h3 class="m-0 text-lg font-bold">학습 경로</h3>
       <p class="m-0 text-sm text-text-muted" data-role="path-progress">
         {{ steps.length }}단계 중 {{ learnedCount }}개 학습함
       </p>
     </header>
     <p class="m-0 text-sm text-text-muted">선수 개념부터 순서대로 보면 이 코드가 쉬워져요.</p>
 
-    <ol class="m-0 flex list-none flex-col gap-2 p-0">
+    <ol class="m-0 flex list-none flex-col p-0">
       <li
         v-for="step in shown"
         :key="step.concept.id"
-        class="flex flex-col gap-0.5 rounded-md bg-surface px-4 py-2"
+        class="flex flex-wrap items-center gap-x-3 border-t-2 border-border py-1.5 first:border-t-0"
         data-path-step
         :data-next="isNext(step) || undefined"
         :aria-current="isNext(step) ? 'step' : undefined"
       >
-        <div class="flex flex-wrap items-center gap-x-2">
-          <span class="font-mono text-sm text-text-muted">{{ step.order }}</span>
-          <RouterLink
-            :to="`/concepts/${step.concept.id}`"
-            class="inline-flex min-h-11 items-center font-semibold wrap-anywhere"
-            :class="isNext(step) ? 'rounded-full bg-way-soft px-3 text-text' : 'text-text'"
-            data-role="path-concept"
-          >
-            {{ step.concept.name }}
-          </RouterLink>
-          <span class="text-sm text-text-muted" data-role="path-status">{{
-            STATUS[step.status] ?? '아직'
-          }}</span>
-        </div>
-        <p class="m-0 flex flex-wrap gap-x-2 text-sm text-text-muted">
+        <span class="w-6 font-num text-sm font-bold text-text-muted">{{ step.order }}</span>
+        <RouterLink
+          :to="`/concepts/${step.concept.id}`"
+          class="inline-flex min-h-11 items-center font-bold text-text no-underline wrap-anywhere hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          :class="isNext(step) ? 'rounded-sm bg-way-soft px-3' : ''"
+          data-role="path-concept"
+        >
+          {{ step.concept.name }}
+        </RouterLink>
+        <p class="m-0 flex min-w-0 flex-1 basis-24 flex-wrap gap-x-2 text-xs text-text-muted">
           <span data-role="path-origin">{{
             step.origin === 'CODE' ? '내 코드' : '선수 개념'
           }}</span>
@@ -98,11 +95,14 @@ function isNext(step) {
         <RouterLink
           v-if="isNext(step)"
           :to="`/concepts/${step.concept.id}`"
-          class="inline-flex min-h-11 items-center self-start text-sm font-semibold"
+          class="inline-flex min-h-11 items-center text-sm font-bold no-underline hover:underline"
           data-action="path-start"
         >
           이 개념부터 보기
         </RouterLink>
+        <span class="text-sm text-text-muted" data-role="path-status">{{
+          STATUS[step.status] ?? '아직'
+        }}</span>
       </li>
     </ol>
     <BaseButton

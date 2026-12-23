@@ -247,16 +247,18 @@ async function onSubmit() {
 </script>
 
 <template>
-  <!-- UX-17 시안 Write: 게시판 알약 아래 왼쪽은 제목·본문, 오른쪽 판에서 첨부하고 등록한다 -->
-  <section class="flex min-w-0 flex-col gap-4 pt-4 pb-8 sm:gap-5 sm:pt-5">
+  <!-- UX-18 AC18 (시안 write): 한 줄로 쓴다. 게시판 → 제목 → 본문 → 첨부 → 등록 -->
+  <section
+    class="mx-auto flex w-full max-w-[42.5rem] min-w-0 flex-col gap-4 pt-4 pb-8 sm:gap-5 sm:pt-5"
+  >
     <BackLink class="-mb-3" :to="{ name: 'community' }" data-action="back-to-community"
       >커뮤니티</BackLink
     >
-    <h1 class="m-0 text-xl font-black sm:text-2xl">
+    <h1 class="m-0 text-xl font-extrabold sm:text-[2rem]">
       {{ isEdit ? '글 수정' : (HEADINGS[form.boardType] ?? '글쓰기') }}
     </h1>
 
-    <p v-if="notice" class="m-0 rounded-[22px] bg-primary-soft px-5 py-3" role="status">
+    <p v-if="notice" class="m-0 rounded-sm bg-primary-soft px-5 py-3" role="status">
       {{ notice }}
     </p>
     <p v-if="loading" class="text-text-muted">불러오는 중…</p>
@@ -267,19 +269,14 @@ async function onSubmit() {
       </BaseButton>
     </div>
 
-    <form
-      v-else
-      class="grid min-w-0 items-start gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]"
-      novalidate
-      @submit.prevent="onSubmit"
-    >
+    <form v-else class="flex min-w-0 flex-col gap-6" novalidate @submit.prevent="onSubmit">
       <!-- 라디오 묶음은 입력 하나에 라벨을 다는 FormField와 맞지 않아 fieldset으로 둔다 (CD-1b AC8) -->
-      <fieldset class="m-0 flex flex-wrap items-center gap-1 border-0 p-0 lg:col-span-2">
+      <fieldset class="m-0 flex flex-wrap items-center gap-2 border-0 p-0">
         <legend class="sr-only">게시판</legend>
         <label
           v-for="board in BOARD_TYPES"
           :key="board.value"
-          class="flex min-h-12 cursor-pointer items-center rounded-full bg-field px-5 font-semibold transition-colors hover:bg-primary-soft has-checked:bg-ink has-checked:text-bg has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
+          class="flex min-h-11 cursor-pointer items-center rounded-full border-2 border-card-line bg-bg px-4.5 text-sm font-semibold transition-colors hover:border-rail has-checked:border-primary has-checked:bg-primary-soft has-checked:text-primary has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
         >
           <input
             v-model="form.boardType"
@@ -299,7 +296,7 @@ async function onSubmit() {
         </p>
       </fieldset>
 
-      <div class="flex min-w-0 flex-col gap-5 rounded-md bg-surface p-5 sm:p-7">
+      <div class="flex min-w-0 flex-col gap-5">
         <FormField
           v-slot="{ id, describedBy, invalid }"
           label="제목"
@@ -315,7 +312,7 @@ async function onSubmit() {
             placeholder="제목을 입력하세요"
             :aria-describedby="describedBy"
             :aria-invalid="invalid"
-            class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 box-border w-full text-text placeholder:text-text-muted aria-invalid:ring-2 aria-invalid:ring-danger"
+            class="rounded-sm border-2 border-border-input bg-bg px-4 py-2 min-h-13 box-border w-full text-text placeholder:text-text-muted aria-invalid:border-danger"
           />
         </FormField>
 
@@ -347,7 +344,7 @@ async function onSubmit() {
                   placeholder="이해가 안 되는 코드나 배운 점을 적어 주세요. 코드는 ``` 줄로 감싸면 코드 상자로 보여요"
                   :aria-describedby="describedBy"
                   :aria-invalid="invalid"
-                  class="rounded-[26px] border-0 bg-field px-5 py-4 min-h-45 box-border block w-full resize-y leading-[1.7] text-text placeholder:text-text-muted aria-invalid:ring-2 aria-invalid:ring-danger"
+                  class="rounded-sm border-2 border-border-input bg-bg px-4 py-4 min-h-45 box-border block w-full resize-y leading-[1.7] text-text placeholder:text-text-muted aria-invalid:border-danger"
                 />
               </div>
             </template>
@@ -369,9 +366,7 @@ async function onSubmit() {
         </p>
       </div>
 
-      <div
-        class="flex min-w-0 flex-col gap-4 rounded-md bg-surface-2 p-5 sm:p-7 lg:sticky lg:top-24"
-      >
+      <div class="flex min-w-0 flex-col gap-4">
         <AttachmentPicker v-model="attachment" />
         <p v-if="attachmentError" class="m-0 text-sm text-danger" data-error="attachment">
           {{ attachmentError }}
@@ -382,7 +377,7 @@ async function onSubmit() {
         <div class="mt-auto flex flex-col gap-2 pt-2">
           <BaseButton
             type="submit"
-            class="min-h-16! w-full text-lg!"
+            class="w-full"
             :disabled="!canSubmit"
             :aria-describedby="missingText ? 'post-submit-missing' : undefined"
           >

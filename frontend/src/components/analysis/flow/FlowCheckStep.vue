@@ -1,15 +1,18 @@
 <script setup>
-// UX-8 AC30 흐름 확인 단계: 확인 문항 3개를 한 문항씩(UX-7 QuizOneByOne) 풀고 기존 제출 API로 한 번(partial) 제출한다 (AC14).
+// UX-8 AC30 흐름 확인 단계: 확인 문항 3개를 한 문항씩(UX-7 QuizOneByOne) 풀고, 고를 때마다 기존 제출 API로 바로 채점한다 (UX-18 AC14).
 // 채점 뒤 틀린 문항마다 "N단계 다시 보기"가 그 단계(stepOrder) 읽기 화면으로 간다 (go-step). 모두 맞으면 내 말로 단계로 가는 버튼.
+// UX-18 AC15: 다 맞히면 이 흐름의 파일 순서를 맞춰 보는 놀이(FlowOrderGame)로 갈 수 있다. 기록은 남기지 않는다.
 // 문항이 0개면 "확인 문제 없음"과 바로 다음. 이미 모두 맞힌 흐름이면 결과 한 줄과 다음, "다시 풀기"를 둔다.
 import { computed, ref, watch } from 'vue'
-import { ArrowRight, Check } from 'lucide-vue-next'
+import { ArrowRight, Check, X } from 'lucide-vue-next'
 import BaseButton from '@/components/common/BaseButton.vue'
 import InlineCode from '@/components/common/InlineCode.vue'
 import QuizOneByOne from '@/components/analysis/QuizOneByOne.vue'
 import { isGroundedQuestion } from '@/utils/quizGrounding'
 import { QUIZ_RELOADED } from '@/utils/quizDraft'
 import FlowBar from './FlowBar.vue'
+import FlowOrderGame from './FlowOrderGame.vue'
+import { orderLabels } from './railSteps'
 import FactBadge from '@/components/analysis/room/FactBadge.vue'
 
 const props = defineProps({
@@ -17,8 +20,21 @@ const props = defineProps({
   unitId: { type: Number, required: true },
   /** 흐름 상세 checks { available, quizId, questions } */
   checks: { type: Object, required: true },
+  /** 흐름 단계 (순서 맞추기) */
+  steps: { type: Array, default: () => [] },
+  title: { type: String, default: '' },
 })
-const emit = defineEmits(['next', 'go-step', 'submitted', 'stale'])
+const emit = defineEmits(['next', 'go-step', 'submitted', 'stale', 'progress', 'graded'])
+
+const LINK =
+  'inline-flex min-h-11 cursor-pointer items-center rounded-sm px-2 text-sm font-bold text-primary hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary'
+
+// 단계가 3개는 돼야 순서가 문제가 된다. 이름이 겹치면 어느 칸인지 가를 수 없어 내지 않는다
+const orderNames = computed(() => {
+  const names = orderLabels(props.steps)
+  return names.length >= 3 && new Set(names).size === names.length ? names : []
+})
+const ordering = ref(false)
 
 // FR-1d AC44: 돌아갈 단계(근거 줄)가 없는 AI 문항은 보이지 않는다 (QuizOneByOne은 늘 partial로 낸다)
 const questions = computed(() =>
@@ -29,6 +45,12 @@ const allCorrectBefore = computed(
   () => questions.value.length > 0 && questions.value.every((q) => q.lastResult === 'CORRECT'),
 )
 const solving = ref(!allCorrectBefore.value)
+/** "다시 풀기"로 연 풀이: 앞서 채점까지 끝낸 초안을 잇지 않는다 */
+const allOver = ref(false)
+function solveAgain() {
+  allOver.value = true
+  solving.value = true
+}
 const attempt = ref(null)
 
 const wrong = computed(() => {
@@ -71,23 +93,87 @@ function onSubmitted({ attempt: result }) {
 
 <template>
   <div class="flex min-w-0 flex-1 flex-col" data-section="flow-check">
-    <div class="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-4 pb-4">
-      <template v-if="questions.length === 0">
-        <p class="m-0 text-lg font-semibold" data-message="no-checks">확인 문제 없음</p>
+    <FlowOrderGame v-if="ordering" :labels="orderNames" :title="title" @next="emit('next')">
+      <template #back><slot name="back" /></template>
+    </FlowOrderGame>
+    <QuizOneByOne
+      v-else-if="questions.length > 0 && solving"
+      :key="round"
+      :analysis-id="analysisId"
+      :quiz="quiz"
+      always-partial
+      instant
+      :draft-scope="`flow-${unitId}`"
+      :notice="staleNotice"
+      :fresh="allOver && !staleNotice"
+      :class="{ 'flex-none': attempt }"
+      @submitted="onSubmitted"
+      @graded="emit('graded')"
+      @restart="attempt = null"
+      @stale="onStale"
+      @progress="emit('progress', $event)"
+    >
+      <template #back><slot name="back" /></template>
+      <template #facts>
+        <!-- FR-1d AC45: 문항 글은 AI가 코드 단계를 보고 만든 것, 돌아갈 단계·예측 코드는 코드에서 -->
+        <p
+          class="m-0 flex flex-wrap items-center gap-2 text-xs text-text-muted"
+          data-field="check-facts"
+        >
+          문항 <FactBadge kind="ai" /> 코드와 돌아갈 단계 <FactBadge kind="code" />
+        </p>
       </template>
-      <template v-else-if="!solving">
-        <p class="m-0 text-center text-2xl font-bold tracking-tight" data-message="checks-passed">
+      <template #feedback-links="{ question, result }">
+        <button
+          v-if="!result.correct && question.stepOrder != null"
+          type="button"
+          :class="LINK"
+          :data-action="`go-step-${question.stepOrder}`"
+          @click="emit('go-step', question.stepOrder)"
+        >
+          {{ question.stepOrder }}단계 다시 보기
+        </button>
+      </template>
+      <template #done>
+        <ul
+          v-if="wrong.length"
+          class="m-0 flex w-full list-none flex-col p-0"
+          data-role="check-wrong"
+        >
+          <li
+            v-for="w in wrong"
+            :key="w.id"
+            class="flex min-h-14 flex-wrap items-center gap-x-3 border-t-2 border-border py-1 last:border-b-2"
+          >
+            <X class="size-5 shrink-0 text-danger" aria-hidden="true" stroke-width="3" />
+            <span class="font-semibold">{{ w.no }}번을 틀렸어요.</span>
+            <button
+              v-if="w.stepOrder != null"
+              type="button"
+              :class="[LINK, 'ms-auto']"
+              :data-action="`go-step-${w.stepOrder}`"
+              @click="emit('go-step', w.stepOrder)"
+            >
+              {{ w.stepOrder }}단계 다시 보기
+            </button>
+          </li>
+        </ul>
+      </template>
+    </QuizOneByOne>
+    <div v-else class="mx-auto flex w-full max-w-[45rem] min-w-0 flex-col gap-5 pb-8">
+      <p v-if="questions.length === 0" class="m-0 text-xl font-black" data-message="no-checks">
+        확인 문제 없음
+      </p>
+      <template v-else>
+        <p class="m-0 text-xl font-black" data-message="checks-passed">
           확인 문제 {{ questions.length }}개를 모두 맞혔어요.
         </p>
         <!-- 무엇을 맞혔는지 다시 훑는다 -->
-        <ol
-          class="mx-auto m-0 flex w-full max-w-3xl list-none flex-col gap-2.5 p-0"
-          data-role="checks-solved"
-        >
+        <ol class="m-0 flex w-full list-none flex-col p-0" data-role="checks-solved">
           <li
             v-for="q in questions"
             :key="q.id"
-            class="flex min-w-0 items-start gap-3 rounded-sm bg-surface px-5 py-4"
+            class="flex min-w-0 items-start gap-3 border-t-2 border-border py-3.5 text-sm last:border-b-2"
           >
             <Check
               class="mt-0.5 size-5 shrink-0 text-success"
@@ -100,67 +186,31 @@ function onSubmitted({ attempt: result }) {
           </li>
         </ol>
       </template>
-      <template v-else>
-        <QuizOneByOne
-          :key="round"
-          :analysis-id="analysisId"
-          :quiz="quiz"
-          always-partial
-          :draft-scope="`flow-${unitId}`"
-          :notice="staleNotice"
-          @submitted="onSubmitted"
-          @restart="attempt = null"
-          @stale="onStale"
-        />
-        <ul
-          v-if="wrong.length"
-          class="m-0 flex list-none flex-wrap gap-2 p-0"
-          data-role="check-wrong"
-        >
-          <li
-            v-for="w in wrong"
-            :key="w.id"
-            class="flex flex-wrap items-center gap-3 rounded-md bg-surface px-5 py-3"
-          >
-            <span>{{ w.no }}번을 틀렸어요.</span>
-            <button
-              v-if="w.stepOrder != null"
-              type="button"
-              class="min-h-11 cursor-pointer rounded-full bg-way-soft px-4.5 font-bold text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-              :data-action="`go-step-${w.stepOrder}`"
-              @click="emit('go-step', w.stepOrder)"
-            >
-              {{ w.stepOrder }}단계 다시 보기
-            </button>
-          </li>
-        </ul>
-        <!-- FR-1d AC45: 문항 글은 AI가 코드 단계를 보고 만든 것, 돌아갈 단계·예측 코드는 코드에서 -->
-        <p
-          class="m-0 flex flex-wrap items-center gap-2 text-sm text-text-muted"
-          data-field="check-facts"
-        >
-          문항 <FactBadge kind="ai" /> 코드와 돌아갈 단계 <FactBadge kind="code" />
-        </p>
-      </template>
     </div>
-    <FlowBar>
+    <!-- 푸는 동안의 아래 줄은 QuizOneByOne이 그린다 -->
+    <FlowBar v-if="!ordering && (questions.length === 0 || !solving || attempt)">
       <template #back><slot name="back" /></template>
-      <button
+      <BaseButton
         v-if="questions.length > 0 && !solving"
-        type="button"
-        class="min-h-12 cursor-pointer rounded-full bg-surface px-5 font-bold text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        variant="ghost"
         data-action="check-again"
-        @click="solving = true"
+        @click="solveAgain"
       >
         다시 풀기
-      </button>
-      <BaseButton
-        v-if="questions.length === 0 || !solving || passed"
-        data-action="check-next"
-        @click="emit('next')"
-      >
-        내 말로 설명하기 <ArrowRight class="size-5" aria-hidden="true" />
       </BaseButton>
+      <template v-if="questions.length === 0 || !solving || passed">
+        <BaseButton
+          v-if="orderNames.length > 0"
+          variant="secondary"
+          data-action="check-order"
+          @click="ordering = true"
+        >
+          순서 맞추기
+        </BaseButton>
+        <BaseButton data-action="check-next" @click="emit('next')">
+          내 말로 설명하기 <ArrowRight class="size-5" aria-hidden="true" />
+        </BaseButton>
+      </template>
     </FlowBar>
   </div>
 </template>

@@ -204,7 +204,7 @@ async function remove(item) {
           <span class="text-text-muted">유형</span>
           <select
             :value="form.type"
-            class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 text-text"
+            class="rounded-sm border-2 border-border-input bg-bg px-4.5 py-2 min-h-13 text-text"
             data-role="type"
             @change="changeType($event.target.value)"
           >
@@ -218,7 +218,7 @@ async function remove(item) {
             v-model="form.question"
             rows="2"
             maxlength="300"
-            class="rounded-[26px] border-0 bg-field px-5 py-4 text-text"
+            class="rounded-sm border-2 border-border-input bg-bg px-4.5 py-4 text-text"
             :aria-invalid="fieldErrors.question ? 'true' : undefined"
             data-role="question"
           />
@@ -241,7 +241,7 @@ async function remove(item) {
               type="text"
               maxlength="200"
               :aria-label="`선지 ${c + 1}`"
-              class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 min-w-0 flex-1 text-text"
+              class="rounded-sm border-2 border-border-input bg-bg px-4.5 py-2 min-h-13 min-w-0 flex-1 text-text"
               data-role="choice"
             />
           </div>
@@ -261,7 +261,7 @@ async function remove(item) {
             v-model="form.explanation"
             rows="2"
             maxlength="500"
-            class="rounded-[26px] border-0 bg-field px-5 py-4 text-text"
+            class="rounded-sm border-2 border-border-input bg-bg px-4.5 py-4 text-text"
           />
           <span v-if="fieldErrors.explanation" class="text-danger" data-error="explanation">{{
             fieldErrors.explanation

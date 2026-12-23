@@ -7,6 +7,8 @@ import BaseBadge from '@/components/common/BaseBadge.vue'
 const props = defineProps({
   status: { type: String, required: true },
   progress: { type: Number, default: 0 },
+  /** 진행 막대. 큰 길이 막대를 대신하는 화면은 끈다 */
+  bar: { type: Boolean, default: true },
 })
 
 const label = computed(() => STATUS_LABELS[props.status] ?? props.status)
@@ -19,8 +21,8 @@ const tone = computed(() => statusTone(props.status))
     <BaseBadge :tone="tone" class="self-start" data-status="badge">{{ label }}</BaseBadge>
     <!-- 진행률 막대는 맞는 공통 컴포넌트가 없어 토큰 클래스로 그린다 -->
     <div
-      v-if="inProgress"
-      class="h-2 overflow-hidden rounded-full bg-border"
+      v-if="bar && inProgress"
+      class="h-2 overflow-hidden rounded-full bg-(--road-next)"
       role="progressbar"
       aria-label="분석 진행률"
       aria-valuemin="0"
@@ -28,7 +30,7 @@ const tone = computed(() => statusTone(props.status))
       :aria-valuenow="progress"
     >
       <span
-        class="block h-full bg-primary transition-[width] duration-400 ease-in-out"
+        class="block h-full bg-way transition-[width] duration-400 ease-in-out"
         :style="{ width: `${progress}%` }"
       ></span>
     </div>

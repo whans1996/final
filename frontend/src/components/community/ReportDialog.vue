@@ -58,13 +58,17 @@ async function send() {
   >
     <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
       <legend class="mb-1 text-sm font-semibold">신고 사유</legend>
-      <label v-for="item in REPORT_REASONS" :key="item.value" class="flex items-center gap-2">
+      <label
+        v-for="item in REPORT_REASONS"
+        :key="item.value"
+        class="flex min-h-13 cursor-pointer items-center gap-3 rounded-sm border-2 border-card-line px-4 py-2 font-semibold hover:border-rail has-checked:border-primary has-checked:bg-primary-soft has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
+      >
         <input
           v-model="reason"
           type="radio"
           name="report-reason"
           :value="item.value"
-          class="accent-primary"
+          class="m-0 size-5 shrink-0 accent-primary"
         />
         <span>{{ item.label }}</span>
       </label>

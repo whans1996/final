@@ -112,9 +112,9 @@ async function markAll() {
   }
 }
 
-// UX-17: 헤더 둥근 단추 (찾기와 같은 모양)
+// 헤더 단추 (찾기와 같은 모양)
 const iconButton =
-  'relative grid size-11 shrink-0 place-items-center rounded-full bg-field text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+  'relative grid size-11 shrink-0 place-items-center rounded-full border-0 bg-transparent text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
 </script>
 
 <template>
@@ -125,7 +125,7 @@ const iconButton =
         v-if="badge"
         data-testid="notification-badge"
         aria-hidden="true"
-        class="absolute top-0 right-0 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-danger px-1 text-[10px] leading-none font-bold text-on-solid"
+        class="absolute top-0 right-0 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-danger px-1 text-[11px] leading-none font-bold text-on-solid"
       >
         {{ badge }}
       </span>
@@ -137,10 +137,12 @@ const iconButton =
         :collision-padding="8"
         aria-label="알림 목록"
         data-testid="notification-panel"
-        class="z-50 flex max-h-[min(32rem,80vh)] w-[min(22rem,calc(100vw-1rem))] flex-col rounded-md bg-surface shadow-2 dark:bg-surface-raised"
+        class="z-50 flex max-h-[min(32rem,80vh)] w-[min(22rem,calc(100vw-1rem))] flex-col rounded-md bg-surface shadow-2"
       >
-        <div class="flex items-center justify-between gap-2 border-b border-border px-3 py-2">
-          <h2 class="text-sm font-semibold text-text">알림</h2>
+        <div
+          class="flex items-center justify-between gap-2 border-b-2 border-border py-1 ps-4 pe-2"
+        >
+          <h2 class="m-0 text-base font-bold text-text">알림</h2>
           <div class="flex items-center gap-2">
             <span v-if="markAllError" role="alert" class="text-xs text-danger">
               {{ markAllError }}
@@ -148,7 +150,7 @@ const iconButton =
             <button
               type="button"
               data-testid="mark-all-read"
-              class="rounded-sm px-2 py-1 text-xs font-semibold text-primary hover:bg-primary-soft disabled:cursor-not-allowed disabled:text-text-muted disabled:hover:bg-transparent"
+              class="min-h-11 cursor-pointer rounded-sm border-0 bg-transparent px-3 text-sm font-semibold text-primary hover:bg-primary-soft disabled:cursor-not-allowed disabled:text-text-muted disabled:hover:bg-transparent"
               :disabled="!hasUnread || markingAll"
               @click="markAll"
             >
@@ -180,7 +182,7 @@ const iconButton =
               v-if="list.hasMore.value"
               type="button"
               data-testid="notification-more"
-              class="mt-1 w-full rounded-sm py-2 text-sm font-semibold text-primary hover:bg-primary-soft disabled:text-text-muted"
+              class="mt-1 min-h-11 w-full cursor-pointer rounded-sm border-0 bg-transparent py-2 text-sm font-semibold text-primary hover:bg-primary-soft disabled:text-text-muted"
               :disabled="list.loading.value"
               @click="list.more()"
             >
@@ -190,7 +192,7 @@ const iconButton =
         </div>
         <!-- WP-13b AC16: 전체 목록·알림 설정으로 가는 길 -->
         <div
-          class="flex items-center justify-between gap-2 border-t border-border px-3 py-2 text-xs"
+          class="flex items-center justify-between gap-2 border-t-2 border-border px-4 py-3 text-sm"
         >
           <RouterLink
             to="/notifications"

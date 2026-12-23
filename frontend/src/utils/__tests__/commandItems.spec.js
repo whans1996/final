@@ -8,7 +8,7 @@ const routes = [
   },
   {
     path: '/analyses/new',
-    meta: { nav: { label: '분석 요청', order: 10, show: 'user', group: 'project' } },
+    meta: { nav: { label: '분석 요청', order: 10, show: 'user', group: 'home' } },
   },
   {
     path: '/concepts',

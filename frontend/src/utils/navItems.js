@@ -4,13 +4,13 @@
 //         (all은 로그인 여부와 상관없이 모두에게, user는 ADMIN에게도 보인다)
 //         group은 NAV_GROUPS의 key(회원 옆 메뉴·드로어·비회원 윗메뉴), guestGroup은 비회원 윗메뉴에만 넣을 때의 key,
 //         icon은 utils/navIcons.js의 Lucide 이름 (F-29b 옆 메뉴)
-//         UX-8 AC41: 회원 옆 메뉴는 대시보드 아래 네 묶음(내 프로젝트·복습·면접 준비·둘러보기)이다.
+//         UX-18: 회원 메뉴는 네 묶음(내 길·복습·면접·사람들)이다.
 //         새 화면은 group을 달지 말고 meta.navSection으로 묶음 대표 항목에 붙이고, 필요하면 SECTION_TABS에 탭을 더한다
 //         extra: [{ label, order, query, icon? }] = 같은 route의 쿼리 탭을 메뉴 항목으로 하나 더 (UX-8 AC41 "오답 노트"
 //         `/review?tab=wrong`). show·group은 원래 항목을 따르고, 주소의 쿼리가 같을 때만 지금 위치다(activeNavPath)
 //   묶음 대표 강조: meta.navSection = NAV_SECTIONS의 key (그 화면에 있으면 대표 메뉴 항목이 지금 위치로 강조된다, NU-3 AC8)
 //   묶음 탭 줄: meta.sectionTabs = SECTION_TABS의 key (회원 셸이 화면 머리에 SectionTabs를 그린다, NU-3 AC8)
-//   회원 셸(UX-17): 왼쪽 레일은 묶음 다섯 칸(railItems), 묶음 안의 화면은 헤더 가운데 탭(shellTabs)이다
+//   회원 셸(UX-18): 위쪽 메뉴(640 미만은 하단)는 묶음 네 칸(mainMenu), 묶음 안의 화면은 헤더 아래 탭 줄(shellTabs)이다
 //   관리 탭: /admin 자식 route의 meta.adminNav = { label, order, group? } (UX-4: 관리자 화면 머리의 링크 탭 줄.
 //         group이 같은 항목(신고 3종 'reports')은 ADMIN_TAB_GROUPS 이름의 탭 하나로 묶는다)
 
@@ -53,16 +53,15 @@ export function navItems(routes, auth) {
 }
 
 /**
- * 옆 메뉴·드로어 묶음 순서·제목 (WP-12b AC8, UX-8 AC41 12-20 사용자 결정 "면접 설명으로 좁힘"). 맨 위 home은 제목 없이
- * 대시보드 한 줄이다(label '' → 셸이 제목을 그리지 않는다. 비회원은 샘플 체험·개념 카드). 내 프로젝트(내 프로젝트·분석 요청·팀·개념 카드)
- * · 복습(오늘 복습·오답 노트) · 면접 준비(면접 질문·포트폴리오·자소서) · 둘러보기(커뮤니티·공개 분석·소식·챌린지)
+ * 메뉴 묶음 넷 (UX-18): 내 길(내 길·내 프로젝트·분석 요청) · 복습(오늘 복습·개념 카드·오답 노트) · 면접(면접 질문·포트폴리오·자소서)
+ * · 사람들(소식·팀·커뮤니티·공개 분석·챌린지·개발 뉴스). 위쪽 메뉴·휴대폰 하단 메뉴·드로어가 같은 순서를 쓴다.
+ * 비회원은 guestLabel(home은 제목 없음)을 쓴다
  */
 export const NAV_GROUPS = [
-  { key: 'home', label: '' },
-  { key: 'project', label: '내 프로젝트' },
+  { key: 'home', label: '내 길', guestLabel: '' },
   { key: 'review', label: '복습' },
-  { key: 'interview', label: '면접 준비' },
-  { key: 'explore', label: '둘러보기' },
+  { key: 'interview', label: '면접' },
+  { key: 'explore', label: '사람들', guestLabel: '둘러보기' },
 ]
 
 /** 묶음 대표 메뉴 항목 (meta.navSection → 강조할 메뉴의 to, NU-3 AC8) */
@@ -85,11 +84,12 @@ export const SECTION_TABS = {
     ],
   },
   community: {
-    label: '커뮤니티',
+    label: '사람들',
     items: [
-      { label: '글', to: '/community' },
-      { label: '공개 분석', to: '/showcase' },
       { label: '소식', to: '/feed' },
+      { label: '팀', to: '/teams' },
+      { label: '커뮤니티', to: '/community' },
+      { label: '공개 분석', to: '/showcase' },
       { label: '챌린지', to: '/challenges' },
       // FR-1f AC76: 개발 뉴스 (회원만. 비회원 셸은 묶음 탭 줄을 그리지 않는다)
       { label: '개발 뉴스', to: '/news' },
@@ -111,9 +111,9 @@ export function navGroups(routes, auth) {
     .filter((e) => groupOf(e, auth) && visible(e.show, auth))
     .map((e) => ({ ...e, group: groupOf(e, auth) }))
     .sort(byOrder)
-  return NAV_GROUPS.map(({ key, label }) => ({
+  return NAV_GROUPS.map(({ key, label, guestLabel }) => ({
     key,
-    label,
+    label: auth.isLoggedIn ? label : (guestLabel ?? label),
     items: entries
       .filter((e) => e.group === key)
       .map(({ label: itemLabel, to, icon }) => ({ label: itemLabel, to, icon })),
@@ -197,27 +197,21 @@ export function activeNavPath(path, items, section, query = {}) {
   return null
 }
 
-/** 묶음마다 레일에 쓰는 그림 (UX-17). 이름은 utils/navIcons.js */
-const RAIL_ICONS = {
-  home: 'CalendarCheck',
-  project: 'Way',
-  review: 'RotateCcw',
-  interview: 'Mic',
-  explore: 'Compass',
-}
+/** 묶음마다 휴대폰 하단 메뉴에 쓰는 그림 (UX-18). 이름은 utils/navIcons.js */
+const GROUP_ICONS = { home: 'Way', review: 'RotateCcw', interview: 'Mic', explore: 'Users' }
 
-/** 묶음의 화면들. 둘러보기는 메뉴에 없는 개발 뉴스까지 담은 SECTION_TABS를 쓴다 */
+/** 묶음의 화면들. 사람들은 메뉴에 없는 개발 뉴스까지 담은 SECTION_TABS를 쓴다 */
 function groupScreens(group) {
   return group.key === 'explore' ? SECTION_TABS.community.items : group.items
 }
 
-/** 왼쪽 레일 `[{ key, label, to, icon }]` (UX-17): 묶음 하나가 칸 하나, 누르면 그 묶음의 첫 화면 */
-export function railItems(groups) {
+/** 위쪽 메뉴·휴대폰 하단 메뉴 `[{ key, label, to, icon }]` (UX-18): 묶음 하나가 칸 하나, 누르면 그 묶음의 첫 화면 */
+export function mainMenu(groups) {
   return groups.map((g) => ({
     key: g.key,
     label: g.label || g.items[0].label,
-    to: g.items[0].to,
-    icon: RAIL_ICONS[g.key] ?? g.items[0].icon,
+    to: groupScreens(g)[0].to,
+    icon: GROUP_ICONS[g.key] ?? g.items[0].icon,
   }))
 }
 
@@ -233,8 +227,8 @@ export function activeGroup(route, groups) {
 }
 
 /**
- * 헤더 가운데 탭 (UX-17, NU-3 이동 경로·묶음 탭 줄을 합침): 지금 묶음의 화면들과 지금 탭의 순서.
- * 화면이 하나뿐인 묶음(대시보드)과 묶음 밖 화면은 null.
+ * 헤더 아래 탭 줄 (UX-17, NU-3 이동 경로·묶음 탭 줄을 합침): 지금 묶음의 화면들과 지금 탭의 순서.
+ * 화면이 하나뿐인 묶음, 자기 탭이 있거나 첫 화면인 곳(meta.ownTabs: 내 길·복습), 묶음 밖 화면은 null.
  * @returns {{ key: string, label: string, items: { label: string, to: string }[], active: number } | null}
  */
 export function shellTabs(route, groups) {

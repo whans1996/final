@@ -324,9 +324,9 @@ describe('CommentItem 관리자 삭제·신고 (WP-13b AC22·AC23)', () => {
 describe('CommentItem 알림 댓글 형광펜 (NU-1h AC-H1)', () => {
   afterEach(restoreBrowserMocks)
 
-  it('NU1h AC-H1 머리 글자 동그라미 + 본문, 강조가 아니면 형광펜이 없다', () => {
+  it('NU1h AC-H1 UX18 AC18 캐릭터 얼굴 + 본문, 강조가 아니면 형광펜이 없다', () => {
     const wrapper = mountItem()
-    expect(wrapper.find('li > span[aria-hidden="true"]').text()).toBe('스')
+    expect(wrapper.find('li > [data-way="face"]').attributes('aria-hidden')).toBe('true')
     expect(wrapper.find('[data-role="comment-mark"]').exists()).toBe(false)
     expect(wrapper.find('li').attributes('data-highlighted')).toBeUndefined()
   })

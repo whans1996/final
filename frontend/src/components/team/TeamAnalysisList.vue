@@ -112,7 +112,7 @@ async function onUnshare(item) {
 </script>
 
 <template>
-  <section class="flex min-w-0 flex-col gap-3 rounded-md bg-surface p-5 sm:p-7">
+  <section class="flex min-w-0 flex-col gap-3">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h2 class="m-0 text-lg font-bold" data-role="shared-count">
         {{ countLabel }}
@@ -135,11 +135,7 @@ async function onUnshare(item) {
 
     <p v-else-if="items === null" class="text-sm text-text-muted">불러오는 중…</p>
 
-    <p
-      v-else-if="items.length === 0"
-      class="m-0 rounded-[22px] bg-field px-5 py-4 text-text-muted"
-      data-role="empty"
-    >
+    <p v-else-if="items.length === 0" class="m-0 text-text-muted" data-role="empty">
       아직 공유한 분석이 없어요. 내 분석을 공유해 팀원과 함께 퀴즈를 풀어 보세요.
     </p>
 
@@ -198,7 +194,7 @@ async function onUnshare(item) {
               type="button"
               role="switch"
               :aria-checked="item.contentOpen ? 'true' : 'false'"
-              class="min-h-11 rounded-full border-0 bg-field px-5 py-2 inline-flex items-center gap-2 text-sm text-text hover:bg-primary-soft disabled:opacity-40"
+              class="min-h-11 press rounded-sm border-0 bg-surface px-5 [--edge:var(--vn-edge)] [--line:var(--vn-edge)] py-2 inline-flex items-center gap-2 text-sm text-text hover:bg-primary-soft disabled:opacity-40"
               data-action="toggle-content-open"
               :disabled="busy"
               @click="onToggleContent(item)"

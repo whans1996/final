@@ -72,20 +72,20 @@ const dirty = computed(
 defineExpose({ dirty, save: onSave })
 
 const INPUT =
-  'rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 w-full font-num text-base text-text aria-invalid:ring-2 aria-invalid:ring-danger'
+  'rounded-sm border-2 border-border-input bg-bg px-4 py-2 min-h-13 w-full font-num text-base text-text aria-invalid:border-danger'
 </script>
 
 <template>
   <!-- NU-1h AC-H3 시안 Q-Settings-Admin: 설정 카드, 하루 목표량·면접일 2칸, 버튼 줄(저장 + 면접일 지우기) -->
   <form
-    class="flex min-w-0 scroll-mt-20 flex-col gap-4 rounded-md bg-surface p-5 sm:p-7"
+    class="flex min-w-0 scroll-mt-20 flex-col gap-4 border-t-2 border-border pt-7"
     data-form="learning-goal"
     novalidate
     @submit.prevent="onSave"
   >
     <h2 class="m-0 text-lg font-bold">학습 목표</h2>
     <p class="m-0 text-sm text-text-muted">
-      퀴즈 답과 복습 평가를 하루에 몇 개 할지 정해요. 채운 날은 대시보드 달력에 ■로 남아요.
+      퀴즈 답과 복습 평가를 하루에 몇 개 할지 정해요. 채운 날은 내 길의 달력에 ■로 남아요.
     </p>
     <p v-if="formError" class="m-0 text-danger" role="alert">{{ formError }}</p>
 

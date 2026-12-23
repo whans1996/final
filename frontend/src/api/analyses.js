@@ -274,7 +274,7 @@ export function searchAnalysisCode(id, q, { signal } = {}) {
  * 429 QA_429, 502 QA_502(횟수 차감 없음), 503 LLM_001.
  * FR-1c AC28: room(OVERVIEW|MAP|LEARN|TALK)·context(서랍 맥락 FR-1 0.2절)를 함께 보내고, 배우기 방 + context.quizQuestionId면 힌트·되묻기로 답한다 (AC33).
  * 출처 kind는 CODE(파일:줄)·CARD(conceptId·ref)·NCS(ref)·RECORD(ref) (AC29·AC30).
- * @param {{ question: string, conversationId?: number|null, fileId?: number|null, startLine?: number|null, endLine?: number|null, presetKey?: 'entry'|'storage'|'errors'|null, room?: 'OVERVIEW'|'MAP'|'LEARN'|'TALK'|null, context?: { room?: string|null, fileId?: number|null, startLine?: number|null, endLine?: number|null, nodeId?: string|null, flowUnitId?: number|null, stepOrder?: number|null, quizQuestionId?: number|null, conceptId?: number|null }|null }} body
+ * @param {{ question: string, conversationId?: number|null, fileId?: number|null, startLine?: number|null, endLine?: number|null, presetKey?: 'entry'|'storage'|'errors'|null, room?: 'OVERVIEW'|'MAP'|'LEARN'|'TALK'|null, context?: { room?: string|null, fileId?: number|null, startLine?: number|null, endLine?: number|null, nodeId?: string|null, flowUnitId?: number|null, stepOrder?: number|null, quizQuestionId?: number|null, conceptId?: number|null, hint?: boolean|null }|null }} body
  * @returns {Promise<{ id: number, conversationId: number, question: string, answer: string, found: boolean, citations: { fileId: number|null, path: string|null, startLine: number|null, endLine: number|null, kind: 'CODE'|'CARD'|'NCS'|'RECORD', conceptId: number|null, ref: string|null }[], presetKey: string|null, room: string|null, context: object|null, createdAt: string }>}
  */
 export function askQuestion(id, body, { signal } = {}) {

@@ -3,7 +3,7 @@
 // UX-4 (AU-1 AC55): 앱 옆 메뉴(AppSidebar) 옆에 220px 관리 메뉴 판이 하나 더 있고 관리자 홈 카드 6개가 같은 목록을
 // 또 보여 메뉴가 세 겹이었다 → 판과 카드를 빼고 본문 머리에 링크 탭 줄 하나(SectionTabs와 같은 모양)만 둔다.
 // 신고 3종은 "신고 처리" 탭 하나로 묶고(adminNav.group 'reports'), 그 안의 종류 탭은 ReportTabs가 그린다.
-// 지금 탭은 aria-current="page" + 잉크 밑줄 2px + 굵게. 새로 만들기·고치기처럼 탭 아래 화면에서도 그 탭이 지금 위치다.
+// 지금 탭은 aria-current="page" + 주황 차선 (UX-18). 새로 만들기·고치기처럼 탭 아래 화면에서도 그 탭이 지금 위치다.
 // 좁은 폭에서는 가로 스크롤 대신 여러 줄로 감아 지금 탭이 화면 밖에 숨지 않게 한다 (#449).
 import { computed } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
@@ -27,14 +27,14 @@ function isCurrent(tab) {
     <nav aria-label="관리 메뉴" data-role="admin-tabs">
       <ul
         v-if="tabs.length > 0"
-        class="m-0 flex w-fit max-w-full list-none flex-wrap gap-0.5 rounded-md bg-surface p-1"
+        class="m-0 flex max-w-full list-none flex-wrap gap-1 border-b-2 border-border p-0"
       >
         <li v-for="tab in tabs" :key="tab.to.name" class="shrink-0">
           <RouterLink
             :to="tab.to"
             :aria-current="isCurrent(tab) ? 'page' : undefined"
             :data-admin-tab="tab.to.name"
-            class="flex min-h-11 items-center rounded-full px-5 text-sm font-semibold whitespace-nowrap text-text no-underline transition-colors hover:bg-primary-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary aria-[current=page]:bg-ink aria-[current=page]:text-bg"
+            class="lane-mark flex min-h-12 items-center rounded-sm px-3 text-base font-bold whitespace-nowrap text-text-muted no-underline hover:text-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary aria-[current=page]:text-text sm:px-4"
           >
             {{ tab.label }}
           </RouterLink>

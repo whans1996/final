@@ -22,8 +22,8 @@ describe('TeamWeeklyBars (AU-1 AC50)', () => {
       '이번 주 퀴즈 1 · 복습 1',
     ])
     // 가장 많은 주(20)가 꽉 찬 막대
-    expect(rows[2].get('[data-role="quiz-bar"]').attributes('style')).toContain('width: 85%')
-    expect(rows[2].get('[data-role="review-bar"]').attributes('style')).toContain('width: 15%')
+    expect(rows[2].get('[data-role="quiz-bar"]').attributes('style')).toContain('height: 85%')
+    expect(rows[2].get('[data-role="review-bar"]').attributes('style')).toContain('height: 15%')
     expect(rows[0].get('[aria-hidden="true"]').exists()).toBe(true)
   })
 })

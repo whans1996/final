@@ -24,34 +24,34 @@ const theme = varsIn('@theme inline')
 
 // 토큰 이름 → [라이트, 다크] (NU-1 spec 5.2절 표. "NU-1a에서 정함" 값은 대비 검사를 통과하게 정해 표에 적었다)
 const PALETTE = {
-  // UX-17 (12-23) 시안 캔버스 값. 정본은 main.css와 docs/specs/NU-1-new-ui-question-path.md 5.2절
-  primary: ['#1f46f0', '#a9baff'],
-  'primary-pressed': ['#14308f', '#c9d4ff'],
-  'primary-soft': ['#e6ebff', '#1c2c55'],
-  accent: ['#ff5c1a', '#ff7a42'],
-  'path-glow': ['#ff8a57', '#ffb08a'],
-  highlight: ['#ffd9c7', '#4a2a1c'],
+  // UX-18 (12-23) 시안 값. 정본은 main.css (docs/specs/UX-18-way-map-ui.md)
+  primary: ['#1f46f0', '#9db2ff'],
+  'primary-pressed': ['#14308f', '#c2cfff'],
+  'primary-soft': ['#eef2ff', '#1d2f66'],
+  accent: ['#ff6a2b', '#ff7d45'],
+  'path-glow': ['#ffb08a', '#ffb08a'],
+  highlight: ['#ffe8dc', '#47281b'],
   'on-highlight': ['#10262e', '#ffd9c7'],
-  'highlight-line': ['#ffd9c7', 'rgb(255 92 26 / 0.3)'],
-  bg: ['#e4ecea', '#0b1a20'],
-  'card-line': ['#bccbca', '#35525d'],
-  surface: ['#ffffff', '#12262e'],
-  'surface-raised': ['#ffffff', '#19323b'],
-  text: ['#10262e', '#edf2f1'],
-  'text-muted': ['#4c6470', '#a9bcc2'],
-  border: ['#e0e8e7', '#27414b'],
-  'border-input': ['#7f969f', '#5f7b86'],
-  'code-bg': ['#dbe5e3', '#1b343d'],
-  'code-text': ['#10262e', '#edf2f1'],
+  'highlight-line': ['#ffe8dc', '#47281b'],
+  bg: ['#ffffff', '#101d23'],
+  'card-line': ['#dbe3e6', '#314751'],
+  surface: ['#ffffff', '#18292f'],
+  'surface-raised': ['#ffffff', '#1b2d34'],
+  text: ['#10262e', '#eaf1f3'],
+  'text-muted': ['#4c616a', '#a9bac1'],
+  border: ['#e3e9eb', '#263a43'],
+  'border-input': ['#7f929a', '#6d828b'],
+  'code-bg': ['#f3f6f7', '#22363e'],
+  'code-text': ['#10262e', '#eaf1f3'],
   'on-solid': ['#ffffff', '#10262e'],
-  success: ['#17664c', '#7fd8b6'],
-  'success-soft': ['#dcece6', '#123a33'],
-  warning: ['#8a3a00', '#ffb38f'],
-  'warning-soft': ['#ffe8dc', '#432719'],
-  info: ['#14308f', '#b9c6ff'],
-  'info-soft': ['#dce4ff', '#1c2c55'],
-  danger: ['#a32b00', '#ff9d7a'],
-  'danger-soft': ['#ffe3d8', '#47211a'],
+  success: ['#17664c', '#7fd8b0'],
+  'success-soft': ['#dff3e9', '#173d30'],
+  warning: ['#6b4a00', '#ffd98a'],
+  'warning-soft': ['#fff3cf', '#453811'],
+  info: ['#1c3fd0', '#a9bbff'],
+  'info-soft': ['#e3e9ff', '#24377a'],
+  danger: ['#a32b00', '#ff9b78'],
+  'danger-soft': ['#ffe9de', '#4d2115'],
 }
 
 // 같은 뜻의 짝: 새 이름 → 기존 이름 (var() 별칭이라 값이 늘 같다, AC-A2)
@@ -81,7 +81,7 @@ function contrast(a, b) {
 }
 
 describe('디자인 토큰 (F-29a 구조, NU-1a 물음길 값)', () => {
-  it('NU1a AC-A2 라이트·다크 팔레트가 NU-1 spec 5.2절 값과 같다', () => {
+  it('NU1a AC-A2 라이트·다크 팔레트가 정해 둔 값과 같다 (UX18 AC1)', () => {
     for (const [name, [l, d]] of Object.entries(PALETTE)) {
       expect(light[`--vn-${name}`], `라이트 --vn-${name}`).toBe(l)
       expect(dark[`--vn-${name}`], `다크 --vn-${name}`).toBe(d)
@@ -205,10 +205,10 @@ describe('디자인 토큰 (F-29a 구조, NU-1a 물음길 값)', () => {
     expect(css).toContain('@custom-variant dark (&:where(.dark, .dark *));')
   })
 
-  it('UX-17 반경은 sm 16·md 28·full 999, 카드 그림자는 없고 떠 있는 판만 그림자·다크는 선이다', () => {
+  it('UX18 AC1 반경은 sm 16·md 18·full 999, 카드 그림자는 없고 떠 있는 판만 그림자·다크는 선이다', () => {
     expect(theme['--radius-*']).toBe('initial')
     expect(theme['--radius-sm']).toBe('16px')
-    expect(theme['--radius-md']).toBe('28px')
+    expect(theme['--radius-md']).toBe('18px')
     expect(theme['--radius-full']).toBe('999px')
     expect(theme['--shadow-*']).toBe('initial')
     expect(theme['--shadow-1']).toBe('var(--vn-shadow-1)')
@@ -230,7 +230,8 @@ describe('디자인 토큰 (F-29a 구조, NU-1a 물음길 값)', () => {
       expect(contrast(vars['--vn-text'], vars['--vn-way-soft'])).toBeGreaterThanOrEqual(4.5)
     for (const fg of ['night-text', 'night-muted'])
       expect(contrast(light[`--vn-${fg}`], light['--vn-night'])).toBeGreaterThanOrEqual(4.5)
-    expect(css).toMatch(/\.bg-surface,\s*\.bg-surface-raised \{\s*--vn-field: var\(--vn-bg\);/)
+    expect(css).toMatch(/\.bg-surface,\s*\.bg-surface-raised \{\s*--vn-field: var\(--vn-code-bg\);/)
+    expect(css).toMatch(/\.bg-field > \* \{\s*--vn-field: var\(--vn-surface\);/)
   })
 
   it('NU1a AC-A3 글자/바탕 쌍이 라이트·다크 모두 WCAG AA 4.5:1을 넘는다', () => {

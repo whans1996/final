@@ -252,8 +252,8 @@ describe('PostListView 시안 모양 (NU-1h AC-H1)', () => {
     )
     const { wrapper } = await mountList()
     expect(wrapper.find('h1').text()).toBe('커뮤니티')
-    // UX-17: 한 줄에 게시판 알약·찾기·글쓰기. 제목은 화면 읽기용이다 (지금 묶음 탭이 이미 같은 말을 한다)
-    expect(wrapper.find('h1').classes()).toContain('sr-only')
+    // UX-18: 게시판이 제목 아래 탭이 되어 제목을 보인다
+    expect(wrapper.find('h1').classes()).not.toContain('sr-only')
     expect(wrapper.find('input[name="keyword"]').attributes('aria-label')).toBe('게시글 검색어')
     expect(wrapper.find('[data-action="write"]').text()).toBe('글쓰기')
     const row = wrapper.find('[data-post-id]')

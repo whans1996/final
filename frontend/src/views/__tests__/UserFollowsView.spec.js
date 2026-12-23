@@ -55,7 +55,7 @@ describe('UserFollowsView (F-04 AC10)', () => {
     followsApi.fetchFollowings.mockResolvedValue(page([person(9)]))
   })
 
-  it('AC10 제목·탭 수·팔로워 항목(이니셜·닉네임 링크·수준 배지)을 보여 준다', async () => {
+  it('AC10 제목·탭 수·팔로워 항목(캐릭터 얼굴·닉네임 링크·수준 배지)을 보여 준다', async () => {
     const { wrapper } = await open('/users/3/follows?tab=followers')
 
     expect(usersApi.fetchUser).toHaveBeenCalledWith(3)
@@ -66,7 +66,7 @@ describe('UserFollowsView (F-04 AC10)', () => {
     expect(wrapper.find('[data-tab="followers"]').attributes('aria-selected')).toBe('true')
     expect(ids(wrapper)).toEqual([7, 8])
     const first = wrapper.find('[data-follow-user="7"]')
-    expect(first.find('[data-role="avatar"]').text()).toBe('J')
+    expect(first.find('[data-role="avatar"]').attributes('data-way')).toBe('face')
     expect(first.find('a').attributes('href')).toBe('/users/7')
     expect(first.find('a').text()).toContain('java러버')
     expect(first.find('[data-role="level"]').text()).toBe('주니어')

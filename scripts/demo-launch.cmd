@@ -10,7 +10,7 @@ if not defined DEMO_PASSWORD goto noaccount
 set "ARGS_FILE=%USERPROFILE%\.vibenote\demo.args"
 if not exist "%ARGS_FILE%" goto noargs
 set /p DEMO_ARGS=<"%ARGS_FILE%"
-node scripts\demo.mjs --demo --auto --human %DEMO_ARGS%
+node scripts\demo.mjs --demo --auto --human %DEMO_ARGS% %*
 set "RC=%errorlevel%"
 echo.
 echo [시연] 끝났습니다. 아무 키나 누르면 창을 닫습니다.
@@ -18,7 +18,7 @@ pause >nul
 exit /b %RC%
 
 :noaccount
-echo [시연] DEMO_EMAIL 또는 DEMO_PASSWORD 환경변수가 없습니다. 시연 PC의 사용자 환경변수로 먼저 설정하세요.
+echo [시연] DEMO_EMAIL 또는 DEMO_PASSWORD 환경변수가 없습니다. scripts\demo-setup.cmd를 먼저 실행하세요.
 pause
 exit /b 2
 

@@ -1051,4 +1051,27 @@ describe('InterviewAnswerBox 화면 점검 3·4', () => {
     })
     wrapper.unmount()
   })
+
+  it('UX18 AC17 답을 보내면 빈 답 칸을 접고 기다리는 문구와 내 답을 보인다, 실패하면 쓰던 글이 남는다', async () => {
+    vi.mocked(interviewsApi.submitAnswer).mockRejectedValueOnce(apiError(500, { message: '오류' }))
+    const wrapper = await mountBox()
+    const input = wrapper.get('[data-input="answer"]')
+    await input.setValue('컨트롤러가 요청을 받아 서비스에 넘겨요')
+    await wrapper.get('[data-action="send"]').trigger('click')
+    await flushPromises()
+    expect(input.isVisible()).toBe(true)
+    expect(input.element.value).toBe('컨트롤러가 요청을 받아 서비스에 넘겨요')
+    expect(wrapper.emitted('sent')).toBeUndefined()
+
+    vi.mocked(interviewsApi.submitAnswer).mockResolvedValueOnce(
+      pendingAnswer({ answer: '컨트롤러가 요청을 받아 서비스에 넘겨요' }),
+    )
+    await wrapper.get('[data-action="send"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.emitted('sent')).toHaveLength(1)
+    expect(wrapper.emitted('composing').at(-1)).toEqual([false])
+    expect(wrapper.get('[data-latest]').attributes('data-status')).toBe('PENDING')
+    expect(wrapper.get('[data-latest] [role="status"]').text()).toContain('피드백을 만드는 중')
+    expect(wrapper.get('[data-my-answer]').text()).toBe('컨트롤러가 요청을 받아 서비스에 넘겨요')
+  })
 })

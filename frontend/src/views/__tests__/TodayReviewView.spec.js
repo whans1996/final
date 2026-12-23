@@ -8,6 +8,7 @@ import TodayReviewView from '@/views/reviewplan/TodayReviewView.vue'
 import { useAuthStore } from '@/stores/auth'
 import * as reviewPlansApi from '@/api/reviewPlans'
 import * as learningApi from '@/api/learning'
+import * as analysesApi from '@/api/analyses'
 import { apiError, mountAt } from './viewTestUtils'
 import {
   mockMatchMedia,
@@ -17,6 +18,7 @@ import {
 
 vi.mock('@/api/reviewPlans')
 vi.mock('@/api/learning')
+vi.mock('@/api/analyses')
 
 const preview = { AGAIN: '2026-12-08', HARD: '2026-12-14', GOOD: '2026-12-21', EASY: '2027-01-06' }
 
@@ -576,6 +578,38 @@ describe('TodayReviewView 앞면 가리기·내 코드 (NU-3 AC6)', () => {
     expect(prompt.get('[data-part="my-code-ref"]').text()).toBe('JwtProvider.java:24–40')
     expect(prompt.get('[data-part="my-code-ref"]').attributes('title')).toBe(MY_CODE.filePath)
     expect(front().text()).not.toContain('카드1 요약')
+  })
+
+  it('UX18 AC16 앞면에 내 코드 줄을 함께 보이고, 답을 보기 전에는 평가 버튼이 숨어 있다', async () => {
+    const lines = Array.from({ length: 40 }, (_, i) => `    line ${i + 1}`)
+    vi.mocked(analysesApi.fetchAnalysisFile).mockResolvedValue({ content: lines.join('\n') })
+    vi.mocked(reviewPlansApi.fetchTodayReview).mockResolvedValue({
+      today: '2026-12-07',
+      total: 1,
+      items: [item(1, { myCode: MY_CODE })],
+    })
+    await open()
+
+    expect(analysesApi.fetchAnalysisFile).toHaveBeenCalledWith(31, 412)
+    expect(front().get('[data-part="my-code-lines"]').text()).toBe(
+      ['line 24', 'line 25', 'line 26', 'line 27', 'line 28'].join('\n'),
+    )
+    expect(wrapper.get('[data-role="grade-bar"]').isVisible()).toBe(false)
+    await wrapper.get('[data-action="reveal"]').trigger('click')
+    expect(wrapper.get('[data-role="grade-bar"]').isVisible()).toBe(true)
+  })
+
+  it('UX18 AC16 코드를 못 불러오면 코드 줄만 빠지고 질문과 파일 이름은 남는다', async () => {
+    vi.mocked(analysesApi.fetchAnalysisFile).mockRejectedValue(new Error('x'))
+    vi.mocked(reviewPlansApi.fetchTodayReview).mockResolvedValue({
+      today: '2026-12-07',
+      total: 1,
+      items: [item(1, { myCode: MY_CODE })],
+    })
+    await open()
+
+    expect(front().find('[data-part="my-code-lines"]').exists()).toBe(false)
+    expect(front().get('[data-part="my-code-ref"]').text()).toBe('JwtProvider.java:24–40')
   })
 
   it('AC6 myCode가 없으면 앞면은 "이 개념을 내 말로 설명해 보세요"이고 요약은 없다', async () => {

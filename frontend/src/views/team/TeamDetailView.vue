@@ -5,8 +5,8 @@
 // 팀장: 초대 코드 상자(만료 표시, WP-3 AC26), 수정, 팀 삭제, 팀원 내보내기·팀장 넘기기, 팀 떠나기(WP-3 AC16).
 // 팀원: 팀 떠나기. 파괴적 동작은 공통 확인 창(ConfirmDialog)으로 확인한다 (WP-10 AC16, #395).
 // 멤버 아래에 "내 공개 범위"(퀴즈 결과 자세히·합계만·숨김)를 고른다 (WP-1 AC14, TeamShareLevelPicker).
-// 제목 아래 주황 띠에 이번 주 팀 요약과 팀 현황(SC-41) 링크 (WP-10 AC13, UX-17 시안 Team). 요약 요청이 실패하면 안내 문장으로 바뀐다.
-// 왼쪽은 사람과 코드(멤버·초대 코드·팀 프로젝트), 오른쪽은 함께 하는 일(내 공개 범위·팀 목표·공유 분석).
+// 제목 아래 주황 테두리 칸에 팀원 캐릭터·이번 주 팀 요약·팀 현황(SC-41) 링크 (WP-10 AC13, UX-18 시안 team). 요약 요청이 실패하면 안내 문장으로 바뀐다.
+// 그 아래 한 기둥: 멤버·초대 코드, 팀 목표 | 내 공개 범위, 팀 프로젝트, 공유 분석.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowRight } from 'lucide-vue-next'
@@ -31,6 +31,7 @@ import TeamAnalysisList from '@/components/team/TeamAnalysisList.vue'
 import TeamChallengeList from '@/components/team/TeamChallengeList.vue'
 import TeamProjectList from '@/components/team/TeamProjectList.vue'
 import TeamShareLevelPicker from '@/components/team/TeamShareLevelPicker.vue'
+import TeamBuddies from '@/components/team/TeamBuddies.vue'
 import BackLink from '@/components/common/BackLink.vue'
 
 const route = useRoute()
@@ -264,7 +265,9 @@ async function onSave(body) {
 </script>
 
 <template>
-  <article class="flex min-w-0 flex-col gap-4 pt-4 pb-8 sm:gap-5 sm:pt-5">
+  <article
+    class="mx-auto flex w-full max-w-[56rem] min-w-0 flex-col gap-4 pt-4 pb-8 sm:gap-6 sm:pt-5"
+  >
     <BackLink class="-mb-3" to="/teams" data-action="back-to-list">내 팀</BackLink>
 
     <div v-if="notFound" class="flex flex-wrap items-center gap-3">
@@ -297,7 +300,7 @@ async function onSave(body) {
       />
       <header v-else class="flex flex-wrap items-center gap-x-5 gap-y-3">
         <div class="min-w-0 flex-[1_1_16rem]">
-          <h1 class="m-0 text-xl font-black wrap-anywhere sm:text-2xl">{{ team.name }}</h1>
+          <h1 class="m-0 text-xl font-extrabold wrap-anywhere sm:text-[2rem]">{{ team.name }}</h1>
           <p
             v-if="team.description"
             class="mt-1 mb-0 whitespace-pre-wrap wrap-anywhere"
@@ -317,67 +320,61 @@ async function onSave(body) {
         </BaseButton>
       </header>
 
-      <!-- 지금 할 일 하나: 이번 주 팀이 어디까지 왔는지 보고 현황으로 -->
+      <!-- 지금 할 일 하나: 이번 주 팀이 어디까지 왔는지 보고 현황으로 (UX-18 시안: 주황 테두리 칸에 팀원 캐릭터) -->
       <section
-        class="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-md bg-way p-5 text-on-way sm:px-7"
+        class="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-md border-2 border-b-[5px] border-way bg-bg p-5 sm:px-6"
         aria-label="이번 주 팀"
         :data-role="summaryLine ? 'week-summary' : undefined"
       >
+        <TeamBuddies :names="team.members.map((m) => m.nickname)" :size="84" :max="3" />
         <p class="m-0 min-w-0 flex-[1_1_15rem] text-lg font-bold">
           {{ summaryLine || '팀이 어느 폴더까지 설명할 수 있는지 봐요' }}
         </p>
-        <RouterLink
-          :to="`/teams/${team.id}/status`"
-          class="inline-flex min-h-13 items-center gap-2 rounded-full bg-night px-6 font-bold text-night-text no-underline hover:bg-night-2 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-primary"
-          data-action="open-status"
-        >
-          팀 현황 보기<ArrowRight class="size-5" stroke-width="3" aria-hidden="true" />
-        </RouterLink>
+        <BaseButton class="max-sm:w-full" :to="`/teams/${team.id}/status`" data-action="open-status"
+          >팀 현황 보기<ArrowRight class="size-5" stroke-width="3" aria-hidden="true"
+        /></BaseButton>
       </section>
 
-      <div class="grid gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:items-start">
-        <div class="flex min-w-0 flex-col gap-4 sm:gap-5">
-          <section class="flex min-w-0 flex-col gap-2 rounded-md bg-surface p-5 sm:p-7">
-            <h2 class="m-0 text-lg font-bold" data-role="member-count">
-              멤버 {{ team.memberCount }}/{{ team.maxMembers }}
-            </h2>
-            <TeamMemberList
-              :members="team.members"
-              :can-manage="isOwner"
-              :busy="busy"
-              @remove="onRemove"
-              @transfer="onTransfer"
-            />
-            <InviteCodeBox
-              v-if="isOwner && team.inviteCode"
-              class="mt-2"
-              :code="team.inviteCode"
-              :expires-at="team.inviteCodeExpiresAt ?? null"
-              :busy="busy"
-              @regenerate="onRegenerate"
-            />
-          </section>
+      <div class="flex min-w-0 flex-col gap-8">
+        <section class="flex min-w-0 flex-col gap-2">
+          <h2 class="m-0 text-lg font-bold" data-role="member-count">
+            멤버 {{ team.memberCount }}/{{ team.maxMembers }}
+          </h2>
+          <TeamMemberList
+            :members="team.members"
+            :can-manage="isOwner"
+            :busy="busy"
+            @remove="onRemove"
+            @transfer="onTransfer"
+          />
+          <InviteCodeBox
+            v-if="isOwner && team.inviteCode"
+            class="mt-2"
+            :code="team.inviteCode"
+            :expires-at="team.inviteCodeExpiresAt ?? null"
+            :busy="busy"
+            @regenerate="onRegenerate"
+          />
+        </section>
 
-          <TeamProjectList :team-id="team.id" :is-owner="isOwner" />
-        </div>
-
-        <div class="flex min-w-0 flex-col gap-4 sm:gap-5">
+        <div class="grid min-w-0 gap-4 sm:gap-5 lg:grid-cols-2 lg:items-start">
+          <TeamChallengeList ref="challengeList" :team-id="team.id" :is-owner="isOwner" />
           <TeamShareLevelPicker
             :key="team.id"
             :team-id="team.id"
             :level="team.myShareLevel ?? 'SUMMARY'"
             @saved="team = { ...team, myShareLevel: $event }"
           />
-
-          <TeamChallengeList ref="challengeList" :team-id="team.id" :is-owner="isOwner" />
-
-          <TeamAnalysisList
-            ref="analysisList"
-            :team-id="team.id"
-            :member-count="team.memberCount"
-            @unshared="challengeList?.load()"
-          />
         </div>
+
+        <TeamProjectList :team-id="team.id" :is-owner="isOwner" />
+
+        <TeamAnalysisList
+          ref="analysisList"
+          :team-id="team.id"
+          :member-count="team.memberCount"
+          @unshared="challengeList?.load()"
+        />
       </div>
 
       <div class="flex flex-wrap justify-end gap-2">

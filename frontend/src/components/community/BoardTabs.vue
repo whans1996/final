@@ -25,22 +25,18 @@ function pick(value) {
 <template>
   <div class="flex min-w-0 flex-col gap-4 sm:gap-5">
     <div class="flex flex-wrap items-center gap-3">
-      <div
-        role="group"
-        aria-label="게시판"
-        class="flex w-max max-w-full gap-0.5 overflow-x-auto rounded-full bg-field p-1 [scrollbar-width:none]"
-      >
+      <div role="group" aria-label="게시판" class="flex flex-wrap gap-2">
         <button
           v-for="chip in chips"
           :key="chip.board"
           type="button"
           :data-board="chip.board"
           :aria-pressed="modelValue === chip.value ? 'true' : 'false'"
-          class="min-h-11 shrink-0 cursor-pointer rounded-full border-0 px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:px-5"
+          class="min-h-11 shrink-0 cursor-pointer rounded-full border-2 px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:px-5"
           :class="
             modelValue === chip.value
-              ? 'bg-ink text-bg'
-              : 'bg-transparent text-text hover:bg-primary-soft'
+              ? 'border-primary bg-primary-soft text-primary'
+              : 'border-card-line bg-bg text-text hover:border-rail'
           "
           @click="pick(chip.value)"
         >

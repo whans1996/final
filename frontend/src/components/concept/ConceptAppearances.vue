@@ -4,6 +4,7 @@
 // NU-1f AC-F1 (시안 Q-Learn .q-apps): 한 줄씩 선으로 나누고, 링크 아래에 grade 표시(■ 코드로 확인 / □ AI 해석)를 둔다.
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
+import { ArrowRight } from 'lucide-vue-next'
 import { EVIDENCE_KINDS } from '@/components/common/EvidenceMark.vue'
 import { fileLinesTarget } from '@/utils/codeLink'
 import InlineCode from '@/components/common/InlineCode.vue'
@@ -61,41 +62,39 @@ function lines(item) {
 </script>
 
 <template>
-  <ul class="m-0 flex list-none flex-col p-0">
-    <li
-      v-for="(item, i) in uniqueItems"
-      :key="itemKey(item, i)"
-      class="flex flex-col gap-1 border-t-2 border-text/10 py-3 first:border-t-0 first:pt-0 last:pb-0"
-    >
-      <!-- UX-1 (AU-1 AC53): 파일 이름(굵게)·줄 범위가 링크이고, 분석·경로와 설명은 그 아래 따로 둔다 -->
+  <ul class="m-0 flex list-none flex-col gap-5 p-0">
+    <li v-for="(item, i) in uniqueItems" :key="itemKey(item, i)" class="flex flex-col gap-2">
+      <!-- UX-18: 도로 표지판. 누르면 내 코드의 그 줄로 간다. 파일 이름(굵게)·줄 범위가 링크다 (UX-1, AU-1 AC53) -->
       <RouterLink
         :to="target(item)"
-        class="inline-flex min-h-11 flex-wrap items-center gap-x-2 text-text hover:underline [overflow-wrap:anywhere]"
+        class="flex min-h-16 items-center gap-4 rounded-sm border-3 border-bg bg-primary px-4 py-3 text-on-solid no-underline ring-3 ring-primary hover:bg-primary-pressed focus-visible:outline-3 focus-visible:outline-offset-5 focus-visible:outline-primary"
         :title="item.filePath || item.analysisTitle"
       >
-        <b class="font-mono font-bold" data-field="file">{{ fileName(item) }}</b>{{ ' '
-        }}<span v-if="lines(item)" class="font-num text-text-muted" data-field="lines">{{
-          lines(item)
-        }}</span>
+        <ArrowRight class="size-7 shrink-0" stroke-width="3" aria-hidden="true" />
+        <span class="flex min-w-0 flex-col">
+          <span v-if="i === 0" class="font-bold">내 코드에서는 여기</span>
+          <span class="wrap-anywhere">
+            <b class="font-bold" data-field="file">{{ fileName(item) }}</b>{{ ' '
+            }}<span v-if="lines(item)" class="font-num" data-field="lines">{{ lines(item) }}</span>
+          </span>
+        </span>
       </RouterLink>
-      <span
-        v-if="item.filePath"
-        class="font-mono text-xs text-text-muted [overflow-wrap:anywhere]"
-        data-field="where"
-        >{{ item.analysisTitle }} · {{ item.filePath }}</span
-      >
-      <p v-if="item.contextNote" class="m-0 text-sm" data-field="note">
+      <p v-if="item.contextNote" class="m-0 px-1" data-field="note">
         <InlineCode :text="item.contextNote" />
       </p>
-      <span v-if="GRADES[item.grade]">
+      <p class="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-sm text-text-muted">
         <span
-          class="inline-flex items-baseline gap-1 rounded-full border-[1.5px] bg-surface px-2.5 py-0.5 text-sm font-bold whitespace-nowrap"
+          v-if="GRADES[item.grade]"
+          class="inline-flex items-baseline gap-1 rounded-[8px] border-[1.5px] bg-surface px-2 py-0.5 text-sm font-bold whitespace-nowrap"
           :class="GRADES[item.grade].box"
           :data-grade="item.grade"
           ><span aria-hidden="true" class="font-mono">{{ GRADES[item.grade].mark }}</span
           >{{ GRADES[item.grade].label }}</span
         >
-      </span>
+        <span v-if="item.filePath" class="wrap-anywhere" data-field="where"
+          >{{ item.analysisTitle }} · {{ item.filePath }}</span
+        >
+      </p>
     </li>
   </ul>
 </template>

@@ -1,7 +1,9 @@
 <script setup>
 // UX-17 AC35 대시보드 "어떤 프로젝트를 공부할까요?": 끝난 분석이 둘 이상인데 아직 고르지 않았으면 이어서 하기 자리에 먼저 보인다.
 // 고르면 이어서 하기·오늘의 길·왜이코드 길이 모두 그 프로젝트를 따른다. 바꾸는 줄은 대시보드 맨 위에 남는다 (DashboardView).
+// UX-18: 프로젝트마다 갈림길 하나.
 import { ArrowRight } from 'lucide-vue-next'
+import WayBuddy from '@/components/way/WayBuddy.vue'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 
 defineProps({
@@ -17,8 +19,9 @@ const emit = defineEmits(['choose'])
 
 <template>
   <div class="flex h-full flex-col gap-4">
-    <div>
-      <h2 class="m-0 text-xl">어떤 프로젝트를 공부할까요?</h2>
+    <div class="flex flex-col sm:items-center sm:text-center">
+      <WayBuddy :size="120" pose="tilt" mood="curious" class="mb-2 self-center" />
+      <h2 class="m-0 text-xl font-black sm:text-[2rem]">어떤 프로젝트를 공부할까요?</h2>
       <p v-if="reason" class="m-0 mt-1 text-base font-bold" role="status" data-role="ask-reason">
         {{ reason }}
       </p>
@@ -26,12 +29,11 @@ const emit = defineEmits(['choose'])
         고르면 그 프로젝트의 다음 할 일이 바로 나와요.
       </p>
     </div>
-    <!-- 옆 칸 높이에 맞춰 단추가 자라 빈칸이 남지 않는다 -->
-    <ul class="m-0 flex flex-1 list-none flex-col gap-3 p-0">
-      <li v-for="p in projects" :key="p.projectId" class="max-h-44 flex-1">
+    <ul class="way-fork m-0 w-full max-w-[45rem] list-none self-center">
+      <li v-for="p in projects" :key="p.projectId">
         <button
           type="button"
-          class="flex h-full min-h-16 w-full items-center gap-4 rounded-sm bg-field px-5 py-3.5 text-left text-text hover:bg-way-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          class="press flex min-h-16 w-full cursor-pointer items-center gap-4 rounded-sm border-0 bg-surface-raised px-5 py-3.5 text-left text-text [--edge:var(--vn-edge)] [--line:var(--vn-edge)] hover:bg-way-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           data-action="choose-project"
           :data-project="p.projectId"
           @click="emit('choose', p.projectId)"

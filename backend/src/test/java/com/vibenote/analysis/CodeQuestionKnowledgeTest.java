@@ -15,6 +15,7 @@ import com.vibenote.llm.LlmClient;
 import com.vibenote.llm.LlmRequest;
 import com.vibenote.llm.LlmResponse;
 import com.vibenote.llm.LlmStage;
+import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -222,6 +223,25 @@ class CodeQuestionKnowledgeTest extends AnalysisTestSupport {
         assertThat(lastPrompt())
                 .contains("내 수준: 입문", "틀린 문항: FR1c 남이 틀린 문항")
                 .doesNotContain("FR1c 내가 틀린 문항");
+    }
+
+    @Test
+    void UX18_AC23_힌트로_되묻기를_켜면_규칙에_힌트_지시가_들어가고_끄면_없다() throws Exception {
+        long me = createUser("ux18hint1", "JUNIOR");
+        long id = insertAnalysis(me, "DONE", null, false, "shop");
+        file(id, "src/order/OrderService.java", SERVICE, true);
+
+        ask(me, id, "{\"question\":\"Order save는 어디서 해요?\",\"context\":{\"hint\":true}}")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.context.hint").value(true));
+        ask(me, id, "{\"question\":\"Order save는 어디서 해요?\"}").andExpect(status().isCreated());
+
+        ArgumentCaptor<LlmRequest> captor = ArgumentCaptor.forClass(LlmRequest.class);
+        verify(llmClient, Mockito.atLeastOnce()).complete(captor.capture());
+        List<LlmRequest> qa =
+                captor.getAllValues().stream().filter(r -> r.stage() == LlmStage.QA).toList();
+        assertThat(qa.getFirst().prompt()).contains("힌트로 되묻기").doesNotContain("{{mode}}");
+        assertThat(qa.getLast().prompt()).doesNotContain("힌트로 되묻기", "{{mode}}");
     }
 
     @Test

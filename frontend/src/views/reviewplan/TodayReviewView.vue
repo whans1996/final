@@ -21,6 +21,7 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { fetchTodayReview, gradeReviewPlan, undoGrade } from '@/api/reviewPlans'
 import { fetchLearningSummary } from '@/api/learning'
+import { fetchAnalysisFile } from '@/api/analyses'
 import { errorCode, errorMessage } from '@/api/http'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseBadge from '@/components/common/BaseBadge.vue'
@@ -33,8 +34,8 @@ import { useAuthStore } from '@/stores/auth'
 import SelfExplainPanel from '@/components/concept/SelfExplainPanel.vue'
 import MyQuestionTry from '@/components/reviewplan/MyQuestionTry.vue'
 import PrerequisiteLine from '@/components/concept/PrerequisiteLine.vue'
-import QWay from '@/components/motion/QWay.vue'
-import RedPen from '@/components/motion/RedPen.vue'
+import WayBar from '@/components/way/WayBar.vue'
+import WayBuddy from '@/components/way/WayBuddy.vue'
 import EvidenceLink from '@/components/quiz/EvidenceLink.vue'
 import { useHotkeys } from '@/composables/useHotkeys'
 import { useLatestRequest } from '@/composables/useLatestRequest'
@@ -115,17 +116,36 @@ const order = computed(() =>
   }),
 )
 
-/** UX-17 물음표 길: 평가한 카드는 펴진 길. 카드가 많으면(좁은 화면에서 겹친다) 숫자만 보인다 */
-const WAY_MAX = 12
-const STOP_STATE = { done: 'done', current: 'now', todo: 'todo' }
-const stops = computed(() =>
-  order.value.length > WAY_MAX
-    ? []
-    : order.value.map((row, i) => ({
-        label: `${i + 1}. ${row.name}`,
-        state: STOP_STATE[row.state],
-      })),
+/** UX-18: 앞면에 그 줄의 코드를 최대 5줄 보인다. 못 불러오면 파일 이름과 줄만 남는다 */
+const CODE_LINES = 5
+const codeLines = ref('')
+const codeRequest = useLatestRequest()
+watch(
+  myCode,
+  async (code) => {
+    codeLines.value = ''
+    const req = codeRequest.begin()
+    if (!code) return
+    try {
+      const file = await fetchAnalysisFile(code.analysisId, code.fileId)
+      if (!req.isCurrent() || typeof file?.content !== 'string') return
+      const lines = file.content
+        .split('\n')
+        .slice(code.startLine - 1, code.endLine)
+        .slice(0, CODE_LINES)
+      const indents = lines.filter((l) => l.trim()).map((l) => l.length - l.trimStart().length)
+      const cut = indents.length ? Math.min(...indents) : 0
+      codeLines.value = lines.map((l) => l.slice(cut).trimEnd()).join('\n')
+    } catch {
+      // 코드 줄만 빠진다
+    }
+  },
+  { immediate: true },
 )
+
+/** 다 마치면 캐릭터가 한 번 기뻐한다 */
+const doneBuddy = ref(null)
+watch(finished, (done) => done && nextTick(() => doneBuddy.value?.done?.()))
 
 /** planId 카드를 맨 앞으로 옮긴다 (없으면 그대로) */
 function startingWith(list, planId) {
@@ -285,10 +305,21 @@ load()
     <RouterLink v-if="!props.embedded" to="/review?tab=plans" data-action="review-plans"
       >복습 계획</RouterLink
     >
-    <!-- UX-17 (시안 Review): 물음표 길 + 1 / n -->
-    <div v-if="total && !finished" class="mb-4 flex items-end gap-4" data-role="review-way">
-      <QWay v-if="stops.length" class="min-w-0 flex-1" :stops="stops" label="오늘 복습 길" />
-      <span v-else class="flex-1" />
+    <!-- UX-18: 몇 장인지 말하고, 평가할 때마다 캐릭터가 길을 걷는다 -->
+    <div
+      v-if="total && !finished"
+      class="mb-5 flex flex-wrap items-end gap-x-6 gap-y-2 max-sm:gap-y-6"
+      data-role="review-way"
+    >
+      <strong class="text-lg font-black max-sm:basis-full" data-message="today-count"
+        >오늘은 {{ total }}장이에요</strong
+      >
+      <WayBar
+        :value="index"
+        :max="total"
+        label="오늘 복습 길"
+        :value-text="`${total}장 가운데 ${index}장 평가함`"
+      />
       <span class="shrink-0 font-num font-bold" data-position>{{ index + 1 }} / {{ total }}</span>
     </div>
 
@@ -371,7 +402,7 @@ load()
           <div role="status">
             <p
               v-if="lastGraded"
-              class="motion-drop mb-3 flex flex-wrap items-center gap-x-3 rounded-full bg-surface-2 px-5 text-sm text-text"
+              class="motion-drop mb-3 flex flex-wrap items-center gap-x-3 rounded-sm bg-primary-soft px-5 text-text"
               data-undo
             >
               <span
@@ -382,7 +413,7 @@ load()
               >
               <button
                 type="button"
-                class="min-h-11 font-semibold text-primary underline underline-offset-4"
+                class="min-h-11 cursor-pointer font-bold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary"
                 :disabled="busy"
                 @click="undo"
               >
@@ -395,13 +426,10 @@ load()
 
           <div
             v-if="finished"
-            class="flex min-h-[420px] flex-col items-center justify-center gap-4 rounded-md bg-surface px-6 py-10 text-center"
+            class="flex min-h-[420px] flex-col items-center justify-center gap-4 px-6 py-10 text-center"
             data-finished
           >
-            <!-- 다 마치면 ○를 한 번 그린다 (시안 q-done). 글은 아래 문장이 말한다 -->
-            <RedPen variant="circle" tone="ok" play>
-              <span class="block size-12" aria-hidden="true" />
-            </RedPen>
+            <WayBuddy ref="doneBuddy" :size="150" mood="happy" pose="ex" />
             <p class="m-0 text-2xl font-black text-text" role="status" data-message="today-done">
               오늘 복습을 모두 마쳤어요
             </p>
@@ -410,7 +438,7 @@ load()
             </p>
             <div class="mt-1 flex flex-wrap justify-center gap-2">
               <BaseButton variant="secondary" to="/review?tab=plans">복습 계획 보기</BaseButton>
-              <BaseButton variant="ghost" to="/dashboard">대시보드</BaseButton>
+              <BaseButton variant="ghost" to="/dashboard">내 길로</BaseButton>
             </div>
           </div>
 
@@ -428,7 +456,7 @@ load()
                 data-card
               >
                 <div
-                  class="col-start-1 row-start-1 flex min-h-[max(300px,calc(100svh-430px))] min-w-0 flex-col items-center justify-center gap-4 rounded-md bg-surface px-6 py-8 text-center backface-hidden sm:px-12 lg:min-h-[max(340px,calc(100svh-400px))]"
+                  class="col-start-1 row-start-1 flex min-h-[max(300px,calc(100svh-430px))] min-w-0 flex-col items-center justify-center gap-4 rounded-md bg-surface px-5 py-8 text-center backface-hidden sm:px-12 lg:min-h-[max(340px,calc(100svh-460px))]"
                   :aria-hidden="revealed ? 'true' : undefined"
                   :inert="revealed || undefined"
                   data-face="front"
@@ -445,13 +473,13 @@ load()
                   </h2>
                   <!-- AC6: 요약(답)은 뒷면에. 앞면은 떠올릴 질문 한 줄 -->
                   <p
-                    class="m-0 max-w-full text-2xl font-black break-words text-text"
+                    class="m-0 max-w-full text-xl font-black break-words text-text sm:text-2xl"
                     data-part="front-prompt"
                   >
                     <template v-if="myCode"
                       >내 코드의 이 줄은 왜 이렇게 썼을까?
                       <code
-                        class="mt-4 block font-mono text-base font-normal tracking-normal [overflow-wrap:anywhere]"
+                        class="mt-3 block font-mono text-base font-normal tracking-normal [overflow-wrap:anywhere]"
                         :title="myCode.filePath ?? undefined"
                         data-part="my-code-ref"
                         >{{
@@ -461,6 +489,16 @@ load()
                     >
                     <template v-else>이 개념을 내 말로 설명해 보세요</template>
                   </p>
+                  <pre
+                    v-if="codeLines"
+                    class="m-0 w-full max-w-[45rem] overflow-x-auto rounded-r-sm border-l-5 border-way bg-highlight-line px-4 py-3 text-start font-mono text-[15px] leading-relaxed text-on-highlight"
+                    tabindex="0"
+                    aria-label="내 코드"
+                    data-part="my-code-lines"
+                  ><code>{{ codeLines }}</code></pre>
+                  <p class="m-0 rounded-sm bg-primary-soft px-4 py-2.5 font-semibold">
+                    먼저 머릿속으로 답해 봐요
+                  </p>
                 </div>
                 <div
                   class="col-start-1 row-start-1 flex min-h-[340px] min-w-0 rotate-y-180 flex-col gap-3 rounded-md bg-surface px-6 py-7 backface-hidden sm:px-12 sm:py-10"
@@ -468,8 +506,12 @@ load()
                   :inert="!revealed || undefined"
                   data-face="back"
                 >
-                  <div v-if="revealed" class="flex min-w-0 flex-col gap-3" data-answer>
-                    <p class="m-0 text-sm text-text-muted">답</p>
+                  <div
+                    v-if="revealed"
+                    class="mx-auto flex w-full max-w-[45rem] min-w-0 flex-col gap-3"
+                    data-answer
+                  >
+                    <p class="m-0 text-sm font-bold text-text-muted">답</p>
                     <h2 class="m-0 text-2xl font-black break-words text-text">
                       {{ current.concept.name }}
                     </h2>
@@ -506,7 +548,7 @@ load()
                     </section>
                     <RouterLink
                       :to="`/concepts/${current.concept.id}`"
-                      class="inline-flex min-h-11 items-center self-start text-sm text-primary underline"
+                      class="inline-flex min-h-11 items-center self-start font-bold text-primary no-underline hover:underline"
                     >
                       카드 전체 보기
                     </RouterLink>
@@ -517,28 +559,16 @@ load()
 
             <!-- 카드 밖: 답 보기 · 평가 (AC-F2). 답을 펼치면 긴 답을 읽는 동안에도 평가가 화면 아래에 남는다 -->
             <div v-if="!revealed" class="mt-5 flex justify-center">
-              <BaseButton
-                class="min-h-16 w-full bg-primary! px-10! text-on-solid! hover:bg-primary-pressed! sm:w-auto sm:min-w-64"
-                data-action="reveal"
-                @click="reveal"
-              >
+              <BaseButton class="w-full sm:w-auto sm:min-w-64" data-action="reveal" @click="reveal">
                 답 보기 <BaseKbd class="max-sm:hidden" :keys="['Space']" />
               </BaseButton>
             </div>
             <div
-              class="mt-5"
-              :class="
-                revealed
-                  ? 'sticky bottom-[calc(84px+env(safe-area-inset-bottom))] z-10 rounded-md bg-surface-2 p-3 shadow-2 sm:bottom-4 sm:p-4'
-                  : ''
-              "
+              v-show="revealed"
+              class="sticky bottom-[calc(76px+env(safe-area-inset-bottom))] z-10 mt-5 border-t-2 border-border bg-bg py-3 sm:bottom-0 sm:py-4"
               data-role="grade-bar"
             >
-              <p
-                class="mb-2 text-center text-sm"
-                :class="revealed ? 'font-semibold text-text' : 'text-text-muted'"
-                data-message="grade-hint"
-              >
+              <p class="mb-2 text-center font-bold max-sm:sr-only" data-message="grade-hint">
                 얼마나 기억났나요?
                 <span class="max-sm:hidden">({{ simpleGrades ? '1·2' : '1~4' }} 키)</span>
               </p>
@@ -557,7 +587,7 @@ load()
         <!-- WP-7 AC32: 답을 보기 전에 내 말로 설명해 보고, 제안 평가를 위 버튼에 강조한다 -->
         <div
           v-if="current && !finished"
-          class="min-w-0 rounded-md bg-surface p-5 sm:p-7 [&>[data-section=self-explain]]:mt-0"
+          class="min-w-0 [&>[data-section=self-explain]]:mt-0"
           data-role="explain-first"
         >
           <SelfExplainPanel
@@ -575,7 +605,7 @@ load()
 
         <aside
           :class="finished ? 'lg:col-span-2' : ''"
-          class="min-w-0 rounded-md bg-surface p-5 sm:p-7 lg:sticky lg:top-18"
+          class="min-w-0 lg:sticky lg:top-18"
           aria-labelledby="today-review-order"
           data-section="today-order"
         >

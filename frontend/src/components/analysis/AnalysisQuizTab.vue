@@ -24,6 +24,8 @@ import BaseDisclosure from '@/components/common/BaseDisclosure.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import QuizAttemptHistory from '@/components/quiz/QuizAttemptHistory.vue'
 import QuizQuestionManager from '@/components/quiz/QuizQuestionManager.vue'
+import WayBar from '@/components/way/WayBar.vue'
+import WayBuddy from '@/components/way/WayBuddy.vue'
 import QuizOneByOne from '@/components/analysis/QuizOneByOne.vue'
 import { attemptTime } from '@/utils/quizFormat'
 import { QUIZ_RELOADED } from '@/utils/quizDraft'
@@ -263,7 +265,7 @@ const flowCount = computed(
 </script>
 
 <template>
-  <div class="flex min-w-0 flex-col gap-4">
+  <div class="flex min-w-0 flex-col gap-6">
     <p v-if="loading" class="text-text-muted">퀴즈를 불러오는 중…</p>
 
     <div v-else-if="status === 'GENERATING' && slow" class="flex flex-col items-start gap-3">
@@ -335,7 +337,7 @@ const flowCount = computed(
 
     <div
       v-else-if="loadError"
-      class="flex flex-col items-start gap-2 rounded-md border border-danger/30 bg-danger-soft px-4 py-3"
+      class="flex flex-col items-start gap-2 rounded-md bg-danger-soft px-4 py-3"
     >
       <p class="text-danger" role="alert">{{ loadError }}</p>
       <BaseButton variant="secondary" size="sm" data-action="retry-load" @click="load">
@@ -345,80 +347,95 @@ const flowCount = computed(
 
     <template v-else-if="quiz">
       <section
-        class="flex gap-3 rounded-md bg-surface"
+        class="flex gap-x-6 gap-y-3"
         :class="
           compact
-            ? 'flex-wrap items-center justify-between px-5 py-2 sm:px-7'
-            : 'flex-col items-start p-5 sm:p-7'
+            ? 'flex-wrap items-center justify-between'
+            : 'items-center rounded-md bg-surface p-5 sm:p-7'
         "
         aria-label="퀴즈 풀기"
       >
-        <p class="m-0 font-bold" :class="compact ? '' : 'text-xl'" data-message="count">
-          객관식 {{ quiz.questions.length }}문항
-        </p>
-        <p
-          v-if="expandedCount > 0 && !compact"
-          class="m-0 text-sm text-text-muted"
-          data-message="expanded-count"
-        >
-          <!-- UX-7 AC21: "그중 …더 찾은" 대신 두 묶음을 나란히. 흐름 확인 문항은 아래 줄에서 따로 센다 (UX-8 AC35) -->
-          핵심 파일 {{ quiz.questions.length - expandedCount - flowCount }}개 + 다른 파일
-          {{ expandedCount }}개
-        </p>
-        <p
-          v-if="flowCount > 0 && !compact"
-          class="m-0 text-sm text-text-muted"
-          data-message="flow-count"
-        >
-          흐름 확인 문항 {{ flowCount }}개 · 흐름 화면에서 흐름마다 따로 풀 수도 있어요
-        </p>
-        <p
-          v-if="quiz.lastAttempt"
-          class="m-0 text-text-muted"
-          :class="compact ? 'flex-1 text-sm' : ''"
-          data-message="last-attempt"
-        >
-          지난 풀이 {{ quiz.lastAttempt.score }}/{{ quiz.lastAttempt.total }} ·
-          {{ attemptTime(quiz.lastAttempt.createdAt) }}
-        </p>
-        <!-- UC-2: 관리자가 신고를 인정해 보이는 문항이 0개가 될 수 있다 -->
-        <p v-if="quiz.questions.length === 0" class="text-text-muted" data-message="no-visible">
-          풀 문항이 남지 않았어요. 신고로 무효가 된 문항은 퀴즈에서 빠져요.
-        </p>
-        <template v-else>
-          <!-- UX-7 AC59: 푸는 방식 고르기 -->
-          <div
-            role="group"
-            aria-label="푸는 방식"
-            class="flex w-fit gap-0.5 rounded-full bg-field p-1 text-sm"
-            data-role="quiz-mode"
+        <WayBuddy v-if="!compact" :size="116" class="shrink-0 max-sm:hidden" mood="curious" />
+        <div :class="compact ? 'contents' : 'flex min-w-0 flex-1 flex-col items-start gap-3'">
+          <p class="m-0 font-bold" :class="compact ? '' : 'text-xl'" data-message="count">
+            객관식 {{ quiz.questions.length }}문항
+          </p>
+          <WayBar
+            v-if="quiz.lastAttempt && !compact"
+            class="w-full flex-none!"
+            :value="quiz.lastAttempt.score"
+            :max="quiz.lastAttempt.total"
+            :buddy="0"
+            label="지난 풀이 점수"
+            :value-text="`${quiz.lastAttempt.total}문항 가운데 ${quiz.lastAttempt.score}문항 맞음`"
+          />
+          <p
+            v-if="expandedCount > 0 && !compact"
+            class="m-0 text-sm text-text-muted"
+            data-message="expanded-count"
           >
-            <button
-              v-for="m in MODES"
-              :key="m.value"
-              type="button"
-              class="min-h-11 cursor-pointer rounded-full px-4"
-              :class="mode === m.value ? 'bg-ink font-bold text-bg' : 'hover:bg-primary-soft'"
-              :aria-pressed="mode === m.value"
-              data-action="quiz-mode"
-              :data-mode="m.value"
-              @click="setMode(m.value)"
+            <!-- UX-7 AC21: "그중 …더 찾은" 대신 두 묶음을 나란히. 흐름 확인 문항은 아래 줄에서 따로 센다 (UX-8 AC35) -->
+            핵심 파일 {{ quiz.questions.length - expandedCount - flowCount }}개 + 다른 파일
+            {{ expandedCount }}개
+          </p>
+          <p
+            v-if="flowCount > 0 && !compact"
+            class="m-0 text-sm text-text-muted"
+            data-message="flow-count"
+          >
+            흐름 확인 문항 {{ flowCount }}개 · 흐름 화면에서 흐름마다 따로 풀 수도 있어요
+          </p>
+          <p
+            v-if="quiz.lastAttempt"
+            class="m-0 text-text-muted"
+            :class="compact ? 'flex-1 text-sm' : ''"
+            data-message="last-attempt"
+          >
+            지난 풀이 {{ quiz.lastAttempt.score }}/{{ quiz.lastAttempt.total }} ·
+            {{ attemptTime(quiz.lastAttempt.createdAt) }}
+          </p>
+          <!-- UC-2: 관리자가 신고를 인정해 보이는 문항이 0개가 될 수 있다 -->
+          <p v-if="quiz.questions.length === 0" class="text-text-muted" data-message="no-visible">
+            풀 문항이 남지 않았어요. 신고로 무효가 된 문항은 퀴즈에서 빠져요.
+          </p>
+          <template v-else>
+            <!-- UX-7 AC59: 푸는 방식 고르기 -->
+            <div
+              role="group"
+              aria-label="푸는 방식"
+              class="grid w-full max-w-md grid-cols-2 rounded-sm border-2 border-border text-sm"
+              data-role="quiz-mode"
             >
-              {{ m.label }}
-            </button>
-          </div>
-          <RouterLink
-            v-if="mode === 'all'"
-            :to="`/analyses/${analysisId}/quiz`"
-            class="inline-flex h-10 items-center rounded-sm bg-primary px-4 font-semibold text-on-solid no-underline hover:bg-primary/90"
-            data-action="start-quiz"
-          >
-            {{ quiz.lastAttempt ? '다시 풀기' : '퀴즈 풀기' }}
-          </RouterLink>
-          <BaseButton v-else-if="!solving" data-action="start-quiz" @click="solving = true">
-            {{ quiz.lastAttempt ? '다시 풀기' : '퀴즈 풀기' }}
-          </BaseButton>
-        </template>
+              <button
+                v-for="m in MODES"
+                :key="m.value"
+                type="button"
+                class="-m-0.5 min-h-12 cursor-pointer rounded-sm border-2 px-4 font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                :class="
+                  mode === m.value
+                    ? 'border-primary bg-primary-soft text-primary'
+                    : 'border-transparent hover:bg-field'
+                "
+                :aria-pressed="mode === m.value"
+                data-action="quiz-mode"
+                :data-mode="m.value"
+                @click="setMode(m.value)"
+              >
+                {{ m.label }}
+              </button>
+            </div>
+            <BaseButton
+              v-if="mode === 'all'"
+              :to="`/analyses/${analysisId}/quiz`"
+              data-action="start-quiz"
+            >
+              {{ quiz.lastAttempt ? '다시 풀기' : '퀴즈 풀기' }}
+            </BaseButton>
+            <BaseButton v-else-if="!solving" data-action="start-quiz" @click="solving = true">
+              {{ quiz.lastAttempt ? '다시 풀기' : '퀴즈 풀기' }}
+            </BaseButton>
+          </template>
+        </div>
       </section>
       <!-- "한 번에 보기"로 바꿔도 풀던 답이 사라지지 않게 숨기기만 한다 (PR #561 Codex) -->
       <QuizOneByOne
@@ -438,7 +455,7 @@ const flowCount = computed(
       </p>
       <div
         v-if="quiz.owner"
-        class="flex flex-col gap-2 rounded-md bg-surface px-5 py-3 sm:px-7"
+        class="flex flex-col gap-2 border-y-2 border-border py-3"
         data-section="quiz-manage"
       >
         <BaseDisclosure label="문항 관리" data-disclosure="question-manager">
@@ -459,7 +476,7 @@ const flowCount = computed(
               <select
                 v-model.number="more.count"
                 name="count"
-                class="rounded-sm border border-border bg-surface px-2 py-1 text-text"
+                class="min-h-11 rounded-sm border-2 border-border-input bg-bg px-3 text-text"
               >
                 <option v-for="n in MORE_COUNTS" :key="n" :value="n">{{ n }}개</option>
               </select>
@@ -495,7 +512,6 @@ const flowCount = computed(
       </div>
       <QuizAttemptHistory
         v-if="quiz.lastAttempt"
-        class="rounded-md bg-surface p-5 sm:p-7"
         :key="quiz.lastAttempt.attemptId"
         :quiz-id="quiz.quizId"
       />

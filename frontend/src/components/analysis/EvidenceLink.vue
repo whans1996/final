@@ -27,11 +27,11 @@ const code = computed(() => props.item.grade === 'CODE')
 <template>
   <button
     type="button"
-    class="relative grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 rounded-sm border bg-surface py-3 pr-3.5 pl-4 text-left transition-colors duration-300 hover:border-path-glow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+    class="relative grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 rounded-sm border-2 bg-bg py-3 pr-3.5 pl-4 text-left transition-colors duration-300 hover:border-border-input focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
     :class="[
       code ? 'border-solid' : 'border-dashed',
-      pinned ? 'border-primary shadow-[inset_4px_0_0_var(--color-primary)]' : 'border-border',
-      active ? 'bg-surface-2' : '',
+      pinned ? 'border-primary bg-primary-soft' : 'border-border',
+      active && !pinned ? 'bg-field' : '',
     ]"
     :aria-pressed="pinned ? 'true' : 'false'"
     :data-evidence="item.key"
@@ -43,7 +43,7 @@ const code = computed(() => props.item.grade === 'CODE')
     @blur="$emit('leave')"
     @click="$emit('pin')"
   >
-    <span class="text-xs font-semibold text-text-muted">{{ item.kind }}</span>
+    <span class="text-sm font-semibold text-text-muted">{{ item.kind }}</span>
     <span
       class="col-start-2 row-span-2 row-start-1 flex flex-col items-end gap-0.5 self-start text-right"
     >

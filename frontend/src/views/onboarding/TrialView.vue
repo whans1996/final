@@ -9,6 +9,7 @@ import BaseButton from '@/components/common/BaseButton.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import FlowRail from '@/components/analysis/flow/FlowRail.vue'
 import FlowReadStep from '@/components/analysis/flow/FlowReadStep.vue'
+import WayBuddy from '@/components/way/WayBuddy.vue'
 import SampleQuiz from '@/components/analysis/SampleQuiz.vue'
 import { toRailSteps } from '@/components/analysis/flow/railSteps'
 import { fetchFlowUnit, fetchFlowUnits } from '@/api/analyses'
@@ -136,7 +137,7 @@ function goStage(key) {
         <p class="m-0 text-sm text-text-muted">샘플 흐름 따라가 보기</p>
         <h1
           id="trial-title"
-          class="m-0 text-xl leading-tight font-black tracking-[-0.045em] wrap-anywhere"
+          class="m-0 text-xl leading-tight font-black tracking-[-0.03em] wrap-anywhere sm:text-xl"
         >
           {{ unit?.title ?? '샘플 흐름' }}
         </h1>
@@ -145,11 +146,11 @@ function goStage(key) {
         </p>
       </div>
       <nav v-if="state === 'ready'" aria-label="흐름 4단계" class="max-w-full self-start">
-        <ol class="m-0 flex list-none gap-0.5 rounded-full bg-field p-1">
+        <ol class="m-0 flex list-none gap-0.5 p-0">
           <li v-for="s in STAGES" :key="s.key">
             <button
               type="button"
-              class="flex min-h-11 cursor-pointer items-center rounded-full border-0 bg-transparent px-3.5 text-sm font-semibold whitespace-nowrap text-text hover:bg-surface-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary aria-[current=step]:bg-ink aria-[current=step]:text-bg sm:px-5 sm:text-base"
+              class="lane-mark flex min-h-12 cursor-pointer items-center rounded-sm border-0 bg-transparent px-3 text-base font-bold whitespace-nowrap text-text-muted hover:text-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary aria-[current=step]:text-text sm:px-4"
               :aria-current="stage === s.key ? 'step' : undefined"
               :data-trial-stage="s.key"
               @click="goStage(s.key)"
@@ -183,7 +184,7 @@ function goStage(key) {
     </div>
 
     <template v-else>
-      <FlowRail :steps="railSteps" :index="railIndex" :drop="stage === 'read'" @go="goRail" />
+      <FlowRail :steps="railSteps" :index="railIndex" @go="goRail" />
 
       <div class="flex min-w-0 flex-1 flex-col" :data-stage-panel="stage">
         <FlowReadStep
@@ -215,10 +216,11 @@ function goStage(key) {
         </div>
         <div
           v-if="stage === 'explain' || stage === 'interview'"
-          class="flex flex-1 flex-col items-center justify-center gap-4 py-16 text-center"
+          class="flex flex-1 flex-col items-center justify-center gap-4 py-10 text-center"
           :data-trial-gate="stage"
         >
-          <h2 class="m-0 text-xl leading-tight font-black tracking-[-0.045em] sm:text-2xl">
+          <WayBuddy :size="150" :pose="stage === 'explain' ? 'tilt' : 'q'" mood="smile" />
+          <h2 class="m-0 text-xl leading-tight font-black tracking-[-0.03em] break-keep">
             {{ stage === 'explain' ? '내 말로 설명하기는' : '면접 질문 답하기는' }} 내 코드로 해요
           </h2>
           <p class="m-0 max-w-[34em] text-lg break-keep">
@@ -250,7 +252,7 @@ function goStage(key) {
 
       <aside
         v-if="!auth.isLoggedIn"
-        class="mt-2 mb-6 flex flex-wrap items-center gap-2 rounded-md bg-surface-2 px-5 py-3"
+        class="mt-2 mb-6 flex flex-wrap items-center gap-2 border-t-2 border-border pt-4"
         aria-label="체험 다음"
       >
         <span class="me-auto text-sm text-text-muted">체험은 저장되지 않아요.</span>

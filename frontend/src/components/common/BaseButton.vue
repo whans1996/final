@@ -21,14 +21,17 @@ const props = defineProps({
 
 const emit = defineEmits(['click'])
 
-// UX-17 시안: 테두리·그림자 없는 알약. 주 버튼은 주황 바탕 + 잉크 글자(지금 할 일 하나), 보조는 놓인 곳과 반대 바탕(field)
+// UX-18: 아래가 두꺼운 눌리는 버튼(way.css .press). 주 버튼은 주황 + 잉크 글자(지금 할 일 하나), 보조는 흰 바탕 + 테두리.
+// 두께 색은 --edge, 테두리 색은 --line. ghost는 누르는 두께가 없는 파란 글자다
 const VARIANTS = {
-  primary: 'bg-way text-on-way hover:bg-way-pressed',
-  secondary: 'bg-field text-text hover:bg-primary-soft',
-  ghost: 'bg-transparent text-text hover:bg-text/5',
-  danger: 'bg-danger text-on-solid hover:bg-danger/90',
+  primary: 'press bg-way text-on-way hover:bg-way-pressed [--edge:var(--vn-way-edge)]',
+  secondary:
+    'press bg-surface text-text hover:bg-code-bg [--edge:var(--vn-edge)] [--line:var(--vn-edge)]',
+  ghost: 'bg-transparent text-primary hover:bg-primary-soft',
+  danger: 'press bg-danger text-on-solid hover:bg-danger/90 [--edge:var(--vn-danger-edge)]',
   // UX-1 (AU-1 AC54·AC63): 되돌릴 수 없지만 자주 누르지 않는 동작(관리자 삭제·팀 떠나기)은 빨간 글자·연한 바탕. 꽉 찬 빨강은 확인 창의 마지막 버튼에만
-  'danger-outline': 'bg-danger-soft text-danger hover:bg-danger/20',
+  'danger-outline':
+    'press bg-danger-soft text-danger hover:bg-danger/20 [--edge:var(--vn-edge)] [--line:transparent]',
 }
 
 // UC-9 U8·UX-17: 누르는 높이는 어디서나 44px 이상
@@ -40,12 +43,12 @@ const SIZES = {
 }
 
 const classes = computed(() => [
-  'inline-flex items-center justify-center gap-2 rounded-full border-0 text-center leading-snug font-bold no-underline',
-  'transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
+  'inline-flex items-center justify-center gap-2 rounded-sm border-0 text-center leading-snug font-bold no-underline',
+  'cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary',
   'disabled:cursor-not-allowed',
   // UX-1 (AU-1 AC63): 입력 전이라 꺼진 주 버튼은 흐린 파랑 대신 회색 (눌러도 되는 버튼처럼 보였다). 처리 중(loading)은 그대로 흐리게
   props.variant === 'primary' && props.disabled && !props.loading
-    ? 'disabled:bg-border disabled:text-text-muted'
+    ? 'disabled:bg-border disabled:text-text-muted disabled:[--edge:var(--vn-card-line)]'
     : 'disabled:opacity-50',
   VARIANTS[props.variant],
   SIZES[props.size],

@@ -94,9 +94,9 @@ describe('QuizQuestion 빨간 펜 채점 (NU-1f AC-F4, U-1c AC5 튀기를 대신
     expect(wrapper.get('[data-selected]').text()).toContain('c')
     expect(wrapper.get('[data-selected]').text()).toContain('내 답')
     expect(wrapper.get('[data-answer]').text()).toContain('정답')
-    // UX-17: 해설은 보기 바로 아래 칸이고, 맞고 틀림은 위 글자와 보기 칸이 말한다
-    expect(wrapper.get('[data-selected]').classes()).toContain('border-primary')
-    expect(wrapper.get('[data-answer]').classes()).toContain('bg-way-soft')
+    // UX-18: 정답 칸은 초록, 내가 고른 틀린 답 칸은 빨강. 해설은 보기 바로 아래 칸이고, 맞고 틀림은 위 글자와 보기 칸이 말한다
+    expect(wrapper.get('[data-selected]').classes()).toContain('border-danger')
+    expect(wrapper.get('[data-answer]').classes()).toContain('bg-success-soft')
   })
 
   it('NU1f AC-F4 pop-delay만큼 늦춰 ○·／를, 0.35초 더 뒤에 내 답 줄을 그린다', async () => {

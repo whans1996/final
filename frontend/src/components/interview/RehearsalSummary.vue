@@ -3,6 +3,7 @@
 // 빠진 것이 있거나 답하지 않은(저장만 한·피드백 실패 포함) 질문은 "다시 답하기"로 그 질문에 돌아간다 (`retry`에 순번).
 // 한도 때문에 저장만 한 답이 있으면 "피드백은 한도가 풀리면 받을 수 있어요". 열리면 제목으로 포커스를 옮긴다.
 import StateIcon from '@/components/common/StateIcon.vue'
+import WayBuddy from '@/components/way/WayBuddy.vue'
 import { onMounted, ref } from 'vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import { answerState } from '@/components/interview/answerState'
@@ -32,26 +33,28 @@ onMounted(() => heading.value?.focus())
 </script>
 
 <template>
-  <section
-    class="flex flex-col gap-5 rounded-md bg-surface p-5 sm:p-7"
-    data-section="rehearsal-summary"
-  >
-    <h3 ref="heading" tabindex="-1" class="text-xl font-black focus:outline-none">
-      리허설 돌아보기
-    </h3>
-    <p class="font-num font-semibold" data-role="total-elapsed">
-      총 걸린 시간 {{ totalSeconds > 0 ? elapsedLabel(totalSeconds) : '0초' }}
-    </p>
+  <section class="flex flex-col gap-5" data-section="rehearsal-summary">
+    <div class="flex items-end gap-5">
+      <WayBuddy :size="110" mood="happy" pose="ex" />
+      <div class="flex flex-col gap-1 pb-3">
+        <h3 ref="heading" tabindex="-1" class="m-0 text-xl font-black focus:outline-none">
+          리허설 돌아보기
+        </h3>
+        <p class="m-0 font-num font-semibold" data-role="total-elapsed">
+          총 걸린 시간 {{ totalSeconds > 0 ? elapsedLabel(totalSeconds) : '0초' }}
+        </p>
+      </div>
+    </div>
     <p
       v-if="limited"
-      class="rounded-sm bg-surface-2 px-5 py-3 text-sm"
+      class="rounded-sm bg-code-bg px-5 py-3 text-sm"
       role="status"
       data-message="feedback-limit"
     >
       피드백은 한도가 풀리면 받을 수 있어요
     </p>
     <div class="overflow-x-auto">
-      <table class="w-full min-w-[36rem] border-collapse text-sm">
+      <table class="w-full min-w-[36rem] border-collapse text-[15px]">
         <caption class="sr-only">
           질문마다 결과와 짚은 것·빠진 것 수, 걸린 시간
         </caption>

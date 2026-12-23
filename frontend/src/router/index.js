@@ -60,7 +60,7 @@ export const routes = [
   {
     path: '/:pathMatch(.*)*',
     name: 'not-found',
-    meta: { title: '페이지를 찾을 수 없어요' },
+    meta: { title: '길을 잃었어요' },
     component: () => import('@/views/NotFoundView.vue'),
   },
 ]

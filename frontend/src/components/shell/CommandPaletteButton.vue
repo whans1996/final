@@ -11,7 +11,7 @@ import { openPalette } from '@/composables/useShellDialogs'
     aria-haspopup="dialog"
     aria-label="찾기 (Ctrl K)"
     title="찾기 (Ctrl K)"
-    class="grid size-11 shrink-0 place-items-center rounded-full bg-field text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+    class="grid size-11 shrink-0 place-items-center rounded-full text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
     @click="openPalette"
   >
     <Search class="size-5" :stroke-width="2.4" aria-hidden="true" />

@@ -46,7 +46,7 @@ const drawerOpen = ref(false)
         aria-label="메뉴 열기"
         aria-haspopup="dialog"
         :aria-expanded="drawerOpen ? 'true' : 'false'"
-        class="flex size-11 shrink-0 items-center justify-center rounded-full bg-field text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary lg:hidden"
+        class="flex size-11 shrink-0 items-center justify-center rounded-sm text-text hover:bg-code-bg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary lg:hidden"
         @click="drawerOpen = true"
       >
         <Menu class="size-5" aria-hidden="true" />
@@ -60,10 +60,7 @@ const drawerOpen = ref(false)
           :key="item.to"
           :to="item.to"
           :aria-current="item.to === activeTo ? 'page' : undefined"
-          :class="[
-            'flex min-h-11 items-center rounded-full px-3.5 text-base font-semibold whitespace-nowrap text-text no-underline hover:bg-bg focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary',
-            item.to === activeTo ? 'bg-way-soft' : '',
-          ]"
+          class="lane-mark flex min-h-12 items-center rounded-sm px-3 text-base font-bold whitespace-nowrap text-text-muted no-underline hover:text-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary aria-[current=page]:text-text"
         >
           {{ item.label }}
         </RouterLink>
@@ -84,8 +81,8 @@ const drawerOpen = ref(false)
       </div>
     </template>
   </AppHeader>
-  <main id="main" tabindex="-1" class="px-4 pb-8 outline-none sm:px-6">
-    <div :class="['mx-auto w-full', wide ? 'max-w-[105rem]' : 'max-w-[75rem]']">
+  <main id="main" tabindex="-1" class="px-4 pb-8 overflow-x-clip outline-none sm:px-6">
+    <div :class="['mx-auto w-full', wide ? 'max-w-[75rem]' : 'max-w-[65rem]']">
       <slot />
     </div>
   </main>

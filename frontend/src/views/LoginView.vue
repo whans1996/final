@@ -1,16 +1,18 @@
 <script setup>
 // SC-02 로그인 (F-02). 성공하면 redirect 쿼리 또는 대시보드(F-16)로 이동한다.
-// 모양은 시안 Login (UX-17): 셸 없는 2단(route meta.layout 'bare'). 왼쪽 예 하나(AuthAside)·오른쪽 폼.
+// 모양은 UX-18 시안 login: 셸 없는 한 단(route meta.layout 'bare'). 캐릭터가 이메일을 쓸 때 칸을 보고, 비밀번호를 쓸 때 눈을 감고, 틀리면 고개를 숙인다.
 // 셸이 없으므로 "본문으로 건너뛰기"와 <main id="main">을 이 화면이 직접 단다 (랜딩과 같다).
 // 시연 선택자: getByLabel('이메일')·getByLabel('비밀번호')·버튼 이름 정확히 "로그인". 비밀번호 보기 버튼은 두지 않는다
 // (getByLabel('비밀번호')가 보기 버튼의 aria-label과 겹친다).
-import { reactive, ref } from 'vue'
+import { reactive, ref, useTemplateRef } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { Check, CircleAlert } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth'
-import AuthAside from '@/components/brand/AuthAside.vue'
+import BrandName from '@/components/brand/BrandName.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import FormField from '@/components/common/FormField.vue'
+import QLogo from '@/components/motion/QLogo.vue'
+import WayBuddy from '@/components/way/WayBuddy.vue'
 import SkipLink from '@/layouts/SkipLink.vue'
 import { errorDetails, errorMessage } from '@/api/http'
 import { redirectTarget } from '@/router'
@@ -25,11 +27,17 @@ const form = reactive({ email: '', password: '' })
 const fieldErrors = ref({})
 const formError = ref('')
 const submitting = ref(false)
+// 캐릭터: 이메일을 쓰면 칸을 보고, 비밀번호를 쓰면 눈을 감는다. 틀리면 고개를 숙인다 (사유는 글로 적는다)
+const man = useTemplateRef('man')
+const mood = ref('idle')
 
 async function onSubmit() {
   formError.value = ''
   fieldErrors.value = validateLogin(form)
-  if (Object.keys(fieldErrors.value).length > 0) return
+  if (Object.keys(fieldErrors.value).length > 0) {
+    man.value?.wrong()
+    return
+  }
 
   submitting.value = true
   try {
@@ -42,106 +50,124 @@ async function onSubmit() {
   } catch (error) {
     fieldErrors.value = errorDetails(error)
     formError.value = errorMessage(error)
+    man.value?.wrong()
   } finally {
     submitting.value = false
   }
 }
 
 const INPUT =
-  'min-h-14 w-full rounded-full border-2 border-border-input bg-field px-5 text-base text-text placeholder:text-text-muted hover:border-text-muted focus-visible:border-primary focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-primary aria-invalid:border-danger'
+  'min-h-14 w-full rounded-sm border-2 border-border-input bg-bg px-4.5 text-base text-text placeholder:text-text-muted hover:border-text-muted focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-primary aria-invalid:border-danger'
 const FOOT_LINK =
-  'inline-flex min-h-11 items-center rounded-sm px-2 text-sm text-text-muted no-underline hover:text-text hover:underline'
+  'inline-flex min-h-11 items-center rounded-sm px-2 text-sm font-semibold no-underline underline-offset-4 hover:underline'
 </script>
 
 <template>
-  <div class="min-h-screen bg-bg text-text" data-view="login">
+  <div class="min-h-dvh bg-bg text-text" data-view="login">
     <SkipLink />
     <main
       id="main"
       tabindex="-1"
-      class="grid min-h-screen grid-rows-[auto_1fr] outline-none lg:grid-cols-[minmax(0,.85fr)_minmax(0,1fr)] lg:grid-rows-1"
+      class="mx-auto flex min-h-dvh w-full max-w-[31rem] flex-col px-5 pt-5 pb-10 outline-none sm:justify-center sm:px-6 sm:py-10"
     >
-      <AuthAside />
+      <RouterLink
+        to="/"
+        class="flex min-h-11 items-center gap-3 self-start rounded-sm text-text no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      >
+        <QLogo :size="40" decorative />
+        <BrandName large />
+      </RouterLink>
+
+      <div class="mt-5 flex items-end justify-between gap-3">
+        <h1 class="m-0 pb-1 text-xl leading-[1.28] font-black tracking-[-0.035em] sm:text-2xl">
+          이어서<br />걸어 볼까요?
+        </h1>
+        <WayBuddy ref="man" class="me-2" :size="156" :mood="mood" />
+      </div>
 
       <div
-        class="flex flex-col gap-5 px-5 pt-6 pb-10 lg:justify-center lg:bg-surface lg:px-[clamp(28px,7vw,110px)] lg:py-10 [&>*]:mx-auto [&>*]:w-full [&>*]:max-w-[600px]"
+        v-if="formError"
+        class="mt-5 flex gap-3 rounded-sm bg-danger-soft px-4.5 py-3.5 text-sm text-danger"
       >
-        <h1 class="m-0 text-xl leading-tight font-black tracking-[-0.045em] sm:text-2xl">
-          이어서 배워요
-        </h1>
-        <div v-if="formError" class="flex gap-3 rounded-md bg-danger-soft px-5 py-3.5 text-sm">
-          <CircleAlert class="mt-0.5 size-5 shrink-0 text-danger" aria-hidden="true" />
-          <p class="m-0 font-semibold" role="alert">{{ formError }}</p>
-        </div>
-        <div
-          v-else-if="route.query.joined"
-          class="flex gap-3 rounded-md bg-success-soft px-5 py-3.5 text-sm"
-        >
-          <Check class="mt-0.5 size-5 shrink-0 text-success" aria-hidden="true" />
-          <p class="m-0 font-semibold" role="status">가입됐어요. 로그인해 주세요.</p>
-        </div>
-
-        <form class="flex flex-col gap-4.5" novalidate @submit.prevent="onSubmit">
-          <FormField
-            v-slot="{ id, describedBy, invalid }"
-            label="이메일"
-            :error="fieldErrors.email"
-            data-field="email"
-          >
-            <input
-              :id="id"
-              v-model="form.email"
-              name="email"
-              type="email"
-              autocomplete="email"
-              placeholder="you@example.com"
-              :aria-describedby="describedBy"
-              :aria-invalid="invalid"
-              :class="INPUT"
-            />
-          </FormField>
-
-          <FormField
-            v-slot="{ id, describedBy, invalid }"
-            label="비밀번호"
-            :error="fieldErrors.password"
-            data-field="password"
-          >
-            <input
-              :id="id"
-              v-model="form.password"
-              name="password"
-              type="password"
-              autocomplete="current-password"
-              :aria-describedby="describedBy"
-              :aria-invalid="invalid"
-              :class="INPUT"
-            />
-          </FormField>
-
-          <BaseButton
-            type="submit"
-            class="min-h-15 w-full text-lg"
-            :loading="submitting"
-            loading-label="로그인 중…"
-          >
-            로그인
-          </BaseButton>
-        </form>
-        <p class="m-0 flex flex-wrap items-center gap-x-2">
-          처음이라면
-          <RouterLink
-            :to="{ name: 'signup', query: route.query }"
-            class="inline-flex min-h-11 items-center font-bold text-text"
-            >회원가입</RouterLink
-          >
-        </p>
-        <nav aria-label="안내" data-role="auth-footer" class="-ms-2 flex flex-wrap gap-1">
-          <RouterLink to="/terms" :class="FOOT_LINK">이용 안내</RouterLink>
-          <RouterLink to="/licenses" :class="FOOT_LINK">참고 문서와 라이선스</RouterLink>
-          <RouterLink to="/help" :class="FOOT_LINK">도움말</RouterLink>
-        </nav>
+        <CircleAlert class="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+        <p class="m-0 font-semibold" role="alert">{{ formError }}</p>
       </div>
+      <div
+        v-else-if="route.query.joined"
+        class="mt-5 flex gap-3 rounded-sm bg-success-soft px-4.5 py-3.5 text-sm text-success"
+      >
+        <Check class="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+        <p class="m-0 font-semibold" role="status">가입됐어요. 로그인해 주세요.</p>
+      </div>
+
+      <form class="mt-5 flex flex-col gap-4.5" novalidate @submit.prevent="onSubmit">
+        <FormField
+          v-slot="{ id, describedBy, invalid }"
+          label="이메일"
+          :error="fieldErrors.email"
+          data-field="email"
+        >
+          <input
+            :id="id"
+            v-model="form.email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            placeholder="you@example.com"
+            :aria-describedby="describedBy"
+            :aria-invalid="invalid"
+            :class="INPUT"
+            @focus="mood = 'focus'"
+            @blur="mood = 'idle'"
+          />
+        </FormField>
+
+        <FormField
+          v-slot="{ id, describedBy, invalid }"
+          label="비밀번호"
+          :error="fieldErrors.password"
+          data-field="password"
+        >
+          <input
+            :id="id"
+            v-model="form.password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            :aria-describedby="describedBy"
+            :aria-invalid="invalid"
+            :class="INPUT"
+            @focus="mood = 'sleep'"
+            @blur="mood = 'idle'"
+          />
+        </FormField>
+
+        <BaseButton
+          type="submit"
+          class="mt-1 min-h-15 w-full text-lg"
+          :loading="submitting"
+          loading-label="로그인 중…"
+        >
+          로그인
+        </BaseButton>
+      </form>
+      <p class="m-0 mt-4 flex flex-wrap items-center justify-center gap-x-2">
+        처음이라면
+        <RouterLink
+          :to="{ name: 'signup', query: route.query }"
+          class="inline-flex min-h-11 items-center font-bold no-underline underline-offset-4 hover:underline"
+          >회원가입</RouterLink
+        >
+      </p>
+      <nav
+        aria-label="안내"
+        data-role="auth-footer"
+        class="mt-2 flex flex-wrap justify-center gap-x-1"
+      >
+        <RouterLink to="/terms" :class="FOOT_LINK">이용 안내</RouterLink>
+        <RouterLink to="/licenses" :class="FOOT_LINK">참고 문서와 라이선스</RouterLink>
+        <RouterLink to="/help" :class="FOOT_LINK">도움말</RouterLink>
+      </nav>
     </main>
   </div>
 </template>

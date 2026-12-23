@@ -33,10 +33,7 @@ function askTarget(folder) {
 </script>
 
 <template>
-  <section
-    class="flex min-w-0 flex-col gap-3 rounded-md bg-surface p-5 sm:p-7"
-    data-section="weak-spots"
-  >
+  <section class="flex min-w-0 flex-col gap-2" data-section="weak-spots">
     <h2 class="m-0 text-lg font-bold">약한 곳</h2>
     <RowList v-if="spots.length > 0" class="min-w-0 [&>li:last-child]:border-b-0">
       <RowItem v-for="folder in spots" :key="folder.path" :data-weak-spot="folder.path">
@@ -55,7 +52,7 @@ function askTarget(folder) {
           <button
             v-if="askTarget(folder)"
             type="button"
-            class="min-h-11 shrink-0 cursor-pointer self-start rounded-full border-0 bg-field px-4.5 text-sm font-semibold text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary lg:ms-auto lg:self-center"
+            class="min-h-11 shrink-0 cursor-pointer self-start press rounded-sm border-0 bg-surface px-4.5 [--edge:var(--vn-edge)] [--line:var(--vn-edge)] text-sm font-semibold text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary lg:ms-auto lg:self-center"
             data-action="ask-owner"
             @click="emit('ask', { toUserId: askTarget(folder).userId, path: folder.path })"
           >

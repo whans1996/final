@@ -1,6 +1,5 @@
 // 자동 시연 장면 계획 (DM-1, docs/specs/DM-1-auto-demo.md 3절). `demo.mjs --demo --auto --human`이 돈다.
-// 장면 개수·순서·화면·시간은 김준섭이 정한다 (12-22 사용자 결정, #618). 아래는 지금 6장면을 4분에 맞춘 **참고 예시**다.
-// 계획이 오면 HUMAN_PLAN을 그 표대로 바꾼다. 규칙:
+// 기본 대본은 plan-loop.mjs(학습 루프 8장면, UX-18)다. 아래 6장면은 UX-17 화면으로 발표할 때 쓴다 (`--plan classic`). 규칙:
 //  - 주소 이동(h.goto)은 장면 1의 첫 화면만 쓴다. 나머지는 h.nav(메뉴 이름)·링크·탭을 누른다 (AC3, 테스트가 센다)
 //  - 장면 예산(budgetSec)보다 빨리 끝나면 마지막 화면에 머물고, 15초 넘기면 h.optional 단계를 건너뛴다 (AC5)
 //  - 선택자는 보존 목록 README의 시연 E2E 선택자를 쓴다 (B 새 UI가 남긴다)
@@ -36,7 +35,7 @@ async function problem(h, page, ctx) {
  * 로그인하지 않았으면 한다. 장면 2를 로그인 도중에 넘겨도(PageDown) 뒤 장면이 이어지게 장면마다 먼저 부른다 (Codex #620).
  * 장면 하나만 돌려(--scene 2) 빈 탭이면 첫 화면부터 연다
  */
-async function ensureLogin(h, page, ctx) {
+export async function ensureLogin(h, page, ctx) {
   if (ctx.loggedIn) return;
   if (page.url() === 'about:blank') await openLanding(h, ctx);
   if (!new URL(page.url()).pathname.startsWith('/login')) await h.click(page.getByRole('link', { name: '로그인', exact: true }));
@@ -230,7 +229,7 @@ async function teamDashboard(h, page, ctx) {
   await page.locator('section[data-section=today-panel]').waitFor();
 }
 
-/** 참고 예시 계획 (확정 아님, 김준섭 계획으로 바꾼다). budgetSec 합계 240 */
+/** UX-17 화면의 6장면 (`--plan classic`). budgetSec 합계 240 */
 export const HUMAN_PLAN = [
   { no: 1, name: '문제', budgetSec: 25, body: problem },
   { no: 2, name: '분석 시작', budgetSec: 45, body: startAnalysis },

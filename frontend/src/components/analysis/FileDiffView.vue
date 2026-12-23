@@ -43,8 +43,8 @@ watch(() => [props.analysisId, props.path, props.base], load, { immediate: true 
 
 const MARKS = { ADDED: '+', REMOVED: '−', CONTEXT: ' ' }
 const LINE_CLASS = {
-  ADDED: 'bg-success-soft',
-  REMOVED: 'bg-danger-soft',
+  ADDED: 'bg-success-soft shadow-[inset_4px_0_0_var(--vn-success)]',
+  REMOVED: 'bg-danger-soft line-through decoration-danger/60',
   CONTEXT: '',
 }
 const LINE_LABEL = { ADDED: '더한 줄', REMOVED: '뺀 줄', CONTEXT: null }
@@ -62,16 +62,16 @@ const LINE_LABEL = { ADDED: '더한 줄', REMOVED: '뺀 줄', CONTEXT: null }
       <div
         v-for="(hunk, i) in diff.hunks"
         :key="i"
-        class="min-w-0 overflow-x-auto rounded-sm border border-border bg-code-bg"
+        class="min-w-0 overflow-x-auto rounded-md bg-code-bg pb-3"
         data-hunk
       >
-        <p class="border-b border-border px-3 py-1 font-mono text-xs text-text-muted">
+        <p class="m-0 px-4 py-2.5 font-mono text-sm text-text-muted">
           이전 {{ hunk.oldStart }}줄 · 지금 {{ hunk.newStart }}줄부터
         </p>
-        <pre class="m-0 p-0 font-mono text-xs text-code-text"><code><span
+        <pre class="m-0 p-0 font-mono text-sm leading-7 text-code-text"><code><span
           v-for="(line, j) in hunk.lines"
           :key="j"
-          class="block px-3 whitespace-pre"
+          class="block min-w-max px-4 whitespace-pre"
           :class="LINE_CLASS[line.type]"
           :data-line-type="line.type"
           ><span class="select-none" aria-hidden="true">{{ MARKS[line.type] }} </span><span v-if="LINE_LABEL[line.type]" class="sr-only">{{ LINE_LABEL[line.type] }}: </span>{{ line.text }}</span></code></pre>

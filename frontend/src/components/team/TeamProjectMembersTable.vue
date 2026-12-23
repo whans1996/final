@@ -7,6 +7,7 @@ import { RouterLink } from 'vue-router'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import { layerLabel } from '@/utils/layers'
 import { levelLabel, restrictedLabel } from '@/components/team/teamLabels'
+import BuddyFace from '@/components/way/BuddyFace.vue'
 
 defineProps({
   layers: { type: Array, required: true },
@@ -47,7 +48,13 @@ const count = (c) => (c && c.total > 0 ? `${c.correct}/${c.total}` : '–')
           :data-member-row="member.userId"
         >
           <th scope="row" class="px-2 py-2 text-left font-normal">
-            <RouterLink :to="`/users/${member.userId}`">{{ member.nickname }}</RouterLink>
+            <span class="inline-flex items-center gap-2 align-middle"
+              ><BuddyFace :name="member.nickname" :size="36" /><RouterLink
+                :to="`/users/${member.userId}`"
+                class="font-bold text-text no-underline hover:underline"
+                >{{ member.nickname }}</RouterLink
+              ></span
+            >
             <BaseBadge v-if="member.desiredJob" class="ms-2" data-role="desired-job">{{
               jobNames[member.desiredJob] ?? member.desiredJob
             }}</BaseBadge>

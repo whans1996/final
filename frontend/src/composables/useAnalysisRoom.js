@@ -44,9 +44,9 @@ export function useAnalysisRoomContext() {
 }
 
 /** 서랍이 닫았다 다시 열 때 붙일 묻기 대화 기억 (분석 화면 하나에 한 칸, 없으면 null) */
-export function useDrawerMemory() {
-  return inject(ROOM_KEY, null)?.drawerMemory ?? null
-}
+export const useDrawerMemory = () => inject(ROOM_KEY, null)?.drawerMemory ?? null
+/** 흐름 단원 목록 (분석 화면 밖이면 빈 목록). 완료 화면의 표지판 줄이 쓴다 */
+export const useRoomFlowUnits = () => inject(ROOM_KEY, null)?.flowUnits ?? ref([])
 
 /**
  * 방을 다녀와도 남아야 하는 화면 상태 (#589). 방을 옮기면 방 화면을 새로 그리므로(FR-1 spec 10절) 풀던 답처럼

@@ -266,11 +266,7 @@ watch(() => props.conceptId, load, { immediate: true })
         @cancel="cancelEdit"
       />
 
-      <div
-        v-else-if="myReview"
-        class="grid gap-2 rounded-[22px] bg-field p-5"
-        data-role="my-review"
-      >
+      <div v-else-if="myReview" class="grid gap-2 rounded-sm bg-code-bg p-5" data-role="my-review">
         <div class="flex flex-wrap items-center gap-2">
           <strong>내 리뷰</strong>
           <StarRating :model-value="myReview.rating" readonly />

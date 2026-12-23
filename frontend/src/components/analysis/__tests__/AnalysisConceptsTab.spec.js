@@ -110,6 +110,21 @@ describe('AnalysisConceptsTab (F-08)', () => {
     expect(wrapper.findAll('[data-concept-item]')).toHaveLength(1)
   })
 
+  it('UX18 AC14 학습 경로에서 배운 개념은 표지판이 느낌표, 아직이면 물음표다', async () => {
+    const other = { ...item().concept, id: 40, name: 'JWT 기반 인증' }
+    analysesApi.fetchAnalysisConcepts.mockResolvedValue({
+      items: [item(), item({ concept: other })],
+      pendingCount: 0,
+    })
+    const step = { order: 1, origin: 'CODE', concept: item().concept, status: 'LEARNED' }
+    analysesApi.fetchLearningPath.mockResolvedValue({ steps: [step], nextConceptId: null })
+    const wrapper = await mountTab()
+    const signs = wrapper
+      .findAll('[data-concept-item]')
+      .map((row) => row.getComponent({ name: 'WaySign' }).props('known'))
+    expect(signs).toEqual([true, false])
+  })
+
   it('AC8 위치를 누르면 select-file로 fileId를 알린다', async () => {
     analysesApi.fetchAnalysisConcepts.mockResolvedValue({ items: [item()], pendingCount: 0 })
 

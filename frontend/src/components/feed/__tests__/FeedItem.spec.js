@@ -25,10 +25,10 @@ async function render(feedItem) {
 }
 
 describe('FeedItem (F-04 AC11)', () => {
-  it('AC11 이니셜·닉네임(SC-18 링크)·상대 시각을 보여 준다', async () => {
+  it('AC11 UX18 AC18 캐릭터 얼굴·닉네임(SC-18 링크)·상대 시각을 보여 준다', async () => {
     const wrapper = await render(item('POST', { id: 40, title: '@Transactional이 안 먹어요' }))
 
-    expect(wrapper.find('[data-role="avatar"]').text()).toBe('J')
+    expect(wrapper.find('[data-role="avatar"]').attributes('data-way')).toBe('face')
     const actor = wrapper.find('[data-link="actor"]')
     expect(actor.text()).toBe('java러버')
     expect(actor.attributes('href')).toBe('/users/7')

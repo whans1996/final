@@ -5,6 +5,7 @@ import { RouterLink } from 'vue-router'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import { formatDate, levelLabel } from './teamLabels'
+import BuddyFace from '@/components/way/BuddyFace.vue'
 
 defineProps({
   members: { type: Array, required: true },
@@ -23,11 +24,7 @@ const emit = defineEmits(['remove', 'transfer'])
       class="flex flex-wrap items-center gap-x-3 gap-y-2 border-t-2 border-border py-3 first:border-t-0"
       :data-team-member="member.userId"
     >
-      <span
-        class="grid size-11 shrink-0 place-items-center rounded-full bg-primary-soft font-bold text-primary"
-        aria-hidden="true"
-        >{{ member.nickname.slice(0, 1) }}</span
-      >
+      <BuddyFace :name="member.nickname" :size="48" />
       <div class="min-w-0 flex-[1_1_8rem]">
         <RouterLink
           :to="`/users/${member.userId}`"

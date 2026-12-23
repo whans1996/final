@@ -9,15 +9,22 @@
 // 저장소 주소 방식은 "고급: 브랜치·하위 폴더" 펼침에서 범위를 받고 형식을 먼저 검사한다. 프로젝트로 들어왔으면 그 조합을 고정한다 (AC24).
 // 제출 근처에 "보통 약 n분 걸려요"(AC21), ZIP 방식이면 팀 프로젝트에 연결되지 않는다는 안내(AC26),
 // 프로젝트의 최신 커밋을 이미 같은 수준으로 분석했으면 요청 전에 같은 커밋 안내(AC20)를 보인다.
-// NU-1e AC-E6 (Q-Home-Analyze 보드 "분석 요청"): 입력 방식·설명 수준은 고르는 카드형 라디오(고른 카드는 파란 선·밑줄),
-// 1024 이상은 오른쪽 열에 "요청 전에 확인"(빠진 것 목록)과 "분석할 수 있는 코드"를 두고, 그보다 좁으면 한 줄로 쌓는다.
-// UX-17 (시안 Analyze 보드): 왼쪽 흰 판에서 고르고, 오른쪽 짙은 판에서 확인·동의·요청까지 끝낸다 (1440x810 한 화면). 안내와 지원 코드는 아래 펼침.
+// NU-1e AC-E6: 입력 방식·설명 수준은 고르는 카드형 라디오(고른 카드는 주황 테두리)다.
+// UX-18 (시안 new·new2): 읽는 폭(45rem) 한 줄. 캐릭터 → 코드(주소·ZIP) → 설명 수준(언덕) → 옅은 판에서 확인·동의·요청. 안내와 지원 코드는 아래 펼침.
+// 주소 모양이 맞거나 ZIP을 고르면 캐릭터가 반긴다(right).
 // NU-3 AC23: 팀이 없는 회원에게는 ZIP의 팀 연결 안내를 보이지 않는다 (불러오는 동안은 숨기고, 못 불러오면 보인다).
 // NU-3 AC25: 확인 목록은 코드 위치 · 설명 수준 · 동의 순서이고 모두 ■이면 "요청할 수 있어요". 좁은 화면에서는 목록이
 // 요청 버튼 바로 위에 오도록 폼이 격자 전체를 감싸고 칸 순서를 입력 → 확인 → 버튼 → 지원 코드로 둔다.
-import { ArrowRight } from 'lucide-vue-next'
+import {
+  ArrowRight,
+  FileCode2,
+  FileUp,
+  FolderGit2,
+  LockKeyhole,
+  MessageSquareText,
+} from 'lucide-vue-next'
 import StateIcon from '@/components/common/StateIcon.vue'
-import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useAiUsageStore } from '@/stores/aiUsage'
@@ -38,6 +45,8 @@ import {
   UNREAD_NOTE,
 } from '@/utils/supportedStacks'
 import { SWITCH_CLASS } from '@/utils/switchClass'
+import WayBuddy from '@/components/way/WayBuddy.vue'
+import WaySign from '@/components/way/WaySign.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseDisclosure from '@/components/common/BaseDisclosure.vue'
 import MoreText from '@/components/common/MoreText.vue'
@@ -47,7 +56,7 @@ import AiRemainingNote from '@/components/usage/AiRemainingNote.vue'
 // 코드는 분석·퀴즈·면접·자소서 생성 때 외부 AI로 가므로 "동의한 뒤에만"이라고 쓴다 (reviewer)
 const REQUEST_POINTS = [
   '분석이 끝나면 해설·개념 카드·퀴즈가 만들어지고, 면접 질문은 면접 준비에서 만들어요',
-  '보통 몇 분 걸리고, 끝나면 대시보드 "이어서 하기"에서 이어 가요',
+  '보통 몇 분 걸리고, 끝나면 내 길에서 이어 가요',
   '코드는 아래에서 동의한 뒤에만 외부 AI로 보내요',
 ]
 // 서버 multipart 한도와 같다 (backend application.yml max-file-size)
@@ -60,8 +69,8 @@ const route = useRoute()
 const router = useRouter()
 
 const SOURCES = [
-  { value: 'ZIP', label: 'ZIP 업로드', hint: `${MAX_ZIP_MB}MB까지` },
-  { value: 'URL', label: '저장소 주소', hint: '공개 GitHub·GitLab' },
+  { value: 'ZIP', label: 'ZIP 업로드', hint: `${MAX_ZIP_MB}MB까지`, icon: FileUp },
+  { value: 'URL', label: '저장소 주소', hint: '공개 GitHub·GitLab', icon: FolderGit2 },
 ]
 
 const source = ref('ZIP')
@@ -418,22 +427,41 @@ async function onSubmit() {
 }
 
 const inputClass =
-  'rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 w-full font-normal text-text aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-danger read-only:text-text-muted focus-visible:outline-2 focus-visible:outline-primary'
-// 고르는 카드 (보드 q-opt): 고르면 파란 선·연한 바탕·아래 3px 밑줄, 키보드 포커스는 카드 바깥 링
-// 고르는 카드 (UX-17 시안): 고르면 파란 테두리 4px·연파랑 바탕. 라디오는 카드 전체를 덮는 투명 칸이다 (누르기·키보드 그대로)
+  'rounded-sm border-2 border-border-input bg-bg px-4.5 py-2 min-h-14 w-full font-normal text-text aria-[invalid=true]:border-danger read-only:bg-code-bg read-only:text-text-muted focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-primary'
+// 고르는 카드 (UX-18): 아래가 두꺼운 칸, 고르면 주황 테두리·연한 주황. 라디오는 카드 전체를 덮는 투명 칸이다 (누르기·키보드 그대로)
 const choiceClass =
-  'relative flex min-h-19 cursor-pointer flex-col justify-center rounded-[22px] border-4 border-transparent bg-field px-4 py-2.5 leading-snug transition-colors hover:bg-primary-soft has-[:checked]:border-evidence has-[:checked]:bg-primary-soft has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50'
+  'press relative flex min-h-19 cursor-pointer rounded-sm bg-surface-raised px-4 py-3 leading-snug [--edge:var(--vn-edge)] [--line:var(--vn-edge)] hover:bg-code-bg has-[:checked]:bg-way-soft has-[:checked]:[--edge:var(--vn-way)] has-[:checked]:[--line:var(--vn-way)] has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-primary has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50'
 const choiceInputClass =
   'absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-not-allowed'
+/** 수준 카드의 언덕: 뒤로 갈수록 가파르다 (장식) */
+const HILLS = LEVELS.map((_, n) => ({
+  ground: `M4 56Q34 ${50 - n * 4} 92 ${50 - n * 13}V60H4z`,
+  lane: `M12 53Q38 ${49 - n * 4} 88 ${48 - n * 12}`,
+}))
+// 코드 자리가 채워지면 캐릭터가 반긴다
+const buddy = useTemplateRef('buddy')
+const sourceOk = computed(() => hasSource.value && urlFormatOk.value)
+watch(sourceOk, (ok) => {
+  if (ok) buddy.value?.right()
+})
+/** 내 코드가 가는 길 (장식 그림, 글은 위 한 문장이 말한다) */
+const TRANSFER_STEPS = [
+  { icon: FileCode2, label: '내 코드' },
+  { icon: LockKeyhole, label: '비밀값 가림' },
+  { icon: MessageSquareText, label: 'OpenAI가 설명' },
+]
 </script>
 
 <template>
-  <section class="flex flex-col gap-5 pt-6 pb-8 sm:gap-6 sm:pt-7">
-    <h1 class="m-0 text-xl font-black sm:text-2xl">분석할 코드를 골라 주세요</h1>
+  <section class="mx-auto flex w-full max-w-[45rem] flex-col gap-5 pt-6 pb-8 sm:gap-6 sm:pt-8">
+    <div class="flex flex-col items-center gap-6 text-center">
+      <h1 class="m-0 text-xl font-black sm:text-[2rem]">어떤 코드를 볼까요?</h1>
+      <WayBuddy ref="buddy" :size="132" pose="tilt" :mood="sourceOk ? 'happy' : 'curious'" />
+    </div>
 
     <div
       v-if="hasProjectQuery"
-      class="rounded-md bg-surface px-4 py-3 text-sm"
+      class="rounded-md bg-surface px-5 py-4 text-sm"
       data-section="project"
     >
       <p v-if="projectLoading" class="text-text-muted" role="status">프로젝트를 불러오는 중…</p>
@@ -479,15 +507,8 @@ const choiceInputClass =
     </div>
 
     <!-- 좁으면 고르기 → 요청 전에 확인(동의·빠진 것·버튼) → 안내 순서로 쌓인다 (NU-3 AC25) -->
-    <form
-      class="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]"
-      novalidate
-      @submit.prevent="onSubmit"
-    >
-      <div
-        class="flex min-w-0 flex-col gap-4.5 rounded-md bg-surface p-5 sm:px-7 sm:py-6"
-        data-section="request-input"
-      >
+    <form class="flex flex-col gap-7" novalidate @submit.prevent="onSubmit">
+      <div class="flex min-w-0 flex-col gap-6" data-section="request-input">
         <p v-if="formError" class="m-0 font-semibold text-danger" role="alert">{{ formError }}</p>
         <!-- projectId 오류(저장소 주소가 다름·방식 불일치)는 고정된 입력 칸 대신 폼 위에 보인다 (P-1a AC5) -->
         <p v-if="fieldErrors.projectId" class="m-0 text-sm text-danger" data-error="projectId">
@@ -496,8 +517,12 @@ const choiceInputClass =
 
         <fieldset class="m-0 min-w-0 border-0 p-0">
           <legend class="sr-only">입력 방식</legend>
-          <div class="grid grid-cols-2 gap-2.5">
-            <label v-for="item in SOURCES" :key="item.value" :class="choiceClass">
+          <div class="grid grid-cols-2 gap-3">
+            <label
+              v-for="item in SOURCES"
+              :key="item.value"
+              :class="[choiceClass, 'items-center gap-3']"
+            >
               <input
                 v-model="source"
                 type="radio"
@@ -506,8 +531,15 @@ const choiceInputClass =
                 :disabled="locked && source !== item.value"
                 :class="choiceInputClass"
               />
-              <b class="text-lg font-bold">{{ item.label }}</b>
-              <small class="text-sm">{{ item.hint }}</small>
+              <component
+                :is="item.icon"
+                class="size-6.5 shrink-0 max-sm:hidden"
+                aria-hidden="true"
+              />
+              <span class="flex min-w-0 flex-col">
+                <b class="text-base font-bold">{{ item.label }}</b>
+                <small class="text-xs text-text-muted">{{ item.hint }}</small>
+              </span>
             </label>
           </div>
         </fieldset>
@@ -515,20 +547,25 @@ const choiceInputClass =
         <div v-if="isUrl" class="motion-drop flex flex-col gap-2">
           <label class="flex flex-col gap-2 font-semibold">
             <span>저장소 주소</span>
-            <input
-              v-model="sourceUrl"
-              name="sourceUrl"
-              type="url"
-              inputmode="url"
-              autocomplete="off"
-              maxlength="500"
-              placeholder="https://github.com/owner/repo"
-              :class="inputClass"
-              :readonly="locked"
-              :aria-invalid="!!fieldErrors.sourceUrl"
-              @input="onUrlInput"
-              @blur="onUrlBlur"
-            />
+            <span class="relative block">
+              <input
+                v-model="sourceUrl"
+                name="sourceUrl"
+                type="url"
+                inputmode="url"
+                autocomplete="off"
+                maxlength="500"
+                placeholder="https://github.com/owner/repo"
+                :class="[inputClass, 'min-h-16! pe-16! sm:text-[1.25rem]']"
+                :readonly="locked"
+                :aria-invalid="!!fieldErrors.sourceUrl"
+                @input="onUrlInput"
+                @blur="onUrlBlur"
+              />
+              <span class="pointer-events-none absolute inset-y-0 right-4 flex items-center">
+                <WaySign :known="sourceOk" :size="34" />
+              </span>
+            </span>
             <small
               v-if="fieldErrors.sourceUrl"
               class="text-sm font-semibold text-danger"
@@ -606,12 +643,12 @@ const choiceInputClass =
           <!-- UX-5·UX-17: 점선 칸 어디를 눌러도(끌어다 놓아도) 파일을 고른다. 실제 입력(name=file)이 칸 전체를 투명하게 덮어
                누르기·키보드·시연 E2E(setInputFiles)가 그대로 된다 -->
           <label
-            class="relative flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 rounded-[24px] border-[3px] border-dashed px-5 py-4 transition-colors hover:bg-primary-soft has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
-            :class="fileError ? 'border-danger' : file ? 'border-evidence' : 'border-border-input'"
+            class="relative flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 rounded-sm border-2 border-dashed bg-bg px-5 py-5 transition-colors hover:bg-primary-soft has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
+            :class="fileError ? 'border-danger' : file ? 'border-way' : 'border-border-input'"
           >
             <span class="sr-only">프로젝트 ZIP 파일</span>
             <span
-              class="inline-flex min-h-13 shrink-0 items-center rounded-full bg-field px-6 font-bold"
+              class="press inline-flex min-h-12 shrink-0 items-center rounded-sm bg-surface-raised px-5 font-bold [--edge:var(--vn-edge)] [--line:var(--vn-edge)]"
               data-role="file-button"
             >
               <!-- 보이는 글은 읽지 않는다: 입력의 이름은 "프로젝트 ZIP 파일", 고른 파일은 브라우저가 읽는다 -->
@@ -626,8 +663,8 @@ const choiceInputClass =
               />
             </span>
             <span
-              class="min-w-0 flex-1 basis-32 font-semibold break-all"
-              :class="file ? 'text-text' : 'text-text-muted'"
+              class="min-w-0 flex-1 basis-32 font-semibold"
+              :class="file ? 'break-all text-text' : 'break-keep text-text-muted'"
               data-field="file-name"
               aria-hidden="true"
               >{{
@@ -648,12 +685,19 @@ const choiceInputClass =
         </div>
 
         <fieldset class="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
-          <legend class="mb-2.5 text-lg font-bold">설명 수준</legend>
+          <legend class="mb-3 text-lg font-black">얼마나 자세히 설명할까요?</legend>
           <div
-            class="grid grid-cols-[repeat(auto-fit,minmax(min(180px,100%),1fr))] gap-2.5 break-keep"
+            class="grid grid-cols-[repeat(auto-fit,minmax(min(180px,100%),1fr))] gap-3 break-keep"
             data-role="level-cards"
           >
-            <label v-for="item in LEVELS" :key="item.value" :class="choiceClass">
+            <label
+              v-for="(item, i) in LEVELS"
+              :key="item.value"
+              :class="[
+                choiceClass,
+                'items-center gap-x-4 gap-y-1 sm:flex-col sm:px-3 sm:py-4 sm:text-center',
+              ]"
+            >
               <input
                 v-model="level"
                 type="radio"
@@ -661,8 +705,20 @@ const choiceInputClass =
                 :value="item.value"
                 :class="choiceInputClass"
               />
-              <b class="text-lg font-bold">{{ item.label }}</b>
-              <small class="text-sm leading-snug">{{ item.description }}</small>
+              <svg class="h-12 w-18 shrink-0" viewBox="0 0 96 64" aria-hidden="true">
+                <path :d="HILLS[i].ground" class="fill-(--road)" />
+                <path
+                  :d="HILLS[i].lane"
+                  fill="none"
+                  class="stroke-(--road-line)"
+                  stroke-width="4"
+                  stroke-dasharray="9 8"
+                />
+              </svg>
+              <span class="flex min-w-0 flex-col gap-0.5">
+                <b class="text-base font-bold">{{ item.label }}</b>
+                <small class="text-xs leading-snug text-text-muted">{{ item.description }}</small>
+              </span>
             </label>
           </div>
           <small
@@ -674,9 +730,9 @@ const choiceInputClass =
           </small>
         </fieldset>
 
-        <div class="mt-auto flex flex-wrap items-start gap-x-6 gap-y-4">
+        <div class="flex flex-col gap-5">
           <!-- WP-5 AC32: 무엇을 중점으로 볼지 (선택, 200자) -->
-          <label class="flex min-w-0 flex-[1.3_1_260px] flex-col gap-2 font-semibold">
+          <label class="flex min-w-0 flex-col gap-2 font-semibold">
             <span>중점 (선택)</span>
             <input
               v-model="focus"
@@ -707,11 +763,8 @@ const choiceInputClass =
           </label>
 
           <!-- AU-1 AC61: "모든 파일 해설"은 동의 박스 밖 분석 옵션이다 -->
-          <fieldset
-            class="m-0 min-w-0 flex-[1_1_260px] border-0 p-0 text-sm"
-            data-role="analysis-options"
-          >
-            <legend class="mb-2 text-base font-semibold">분석 옵션</legend>
+          <fieldset class="m-0 min-w-0 border-0 p-0 text-sm" data-role="analysis-options">
+            <legend class="mb-1 text-base font-semibold">분석 옵션</legend>
             <label class="flex min-h-13 cursor-pointer items-center gap-3 text-base">
               <input
                 v-model="fullAnalysis"
@@ -739,14 +792,23 @@ const choiceInputClass =
         class="flex min-w-0 flex-col gap-4 rounded-md bg-surface-2 p-5 sm:p-7"
         aria-labelledby="request-check-heading"
       >
-        <h2 id="request-check-heading" class="m-0 text-lg font-bold sm:text-[1.5rem]">
-          요청 전에 확인
-        </h2>
+        <h2 id="request-check-heading" class="m-0 text-lg font-black">요청 전에 확인</h2>
         <div class="flex flex-col gap-1" data-role="consent-box">
           <!-- AU-1 AC61: 동의 박스 제목은 한 문장 (AX-1 AC1 도식을 문장으로). 긴 안내는 "자세히" 안으로 -->
           <p class="m-0 font-semibold" data-role="transfer-flow">
             내 코드는 비밀값을 가린 뒤 OpenAI로 보내 설명을 만들어요
           </p>
+          <div
+            class="my-3 flex items-start justify-between gap-1 text-center text-sm font-bold sm:justify-around"
+            aria-hidden="true"
+          >
+            <template v-for="(step, i) in TRANSFER_STEPS" :key="step.label">
+              <ArrowRight v-if="i" class="mt-1.5 size-5 shrink-0" />
+              <span class="flex flex-col items-center gap-1.5">
+                <component :is="step.icon" class="size-8" stroke-width="1.8" />{{ step.label }}
+              </span>
+            </template>
+          </div>
           <details class="text-sm" data-role="transfer-detail">
             <summary
               class="inline-flex min-h-11 cursor-pointer items-center font-semibold underline underline-offset-4"
@@ -812,7 +874,7 @@ const choiceInputClass =
           </small>
         </div>
 
-        <div class="mt-auto flex flex-col gap-3">
+        <div class="flex flex-col gap-3">
           <ul
             id="missing-list"
             class="m-0 flex list-none flex-col gap-1 p-0"
@@ -838,7 +900,7 @@ const choiceInputClass =
           </p>
           <BaseButton
             type="submit"
-            class="min-h-16! w-full text-lg! disabled:bg-rail/70!"
+            class="min-h-16! w-full text-lg!"
             :disabled="!canSubmit"
             :loading="submitting"
             :loading-label="submitLoadingLabel"
@@ -855,7 +917,7 @@ const choiceInputClass =
         </div>
       </aside>
 
-      <section class="grid min-w-0 gap-x-10 gap-y-2 lg:col-span-2 lg:grid-cols-2">
+      <section class="flex min-w-0 flex-col gap-1">
         <details data-section="request-points">
           <summary
             class="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 text-sm font-semibold hover:underline [&::-webkit-details-marker]:hidden"

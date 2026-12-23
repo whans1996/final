@@ -43,7 +43,7 @@ describe('routes (F-00b AC7)', () => {
         show: 'user',
         group: 'review',
         icon: 'RotateCcw',
-        extra: [{ label: '오답 노트', order: 31, query: { tab: 'wrong' }, icon: 'NotebookPen' }],
+        extra: [{ label: '오답 노트', order: 32, query: { tab: 'wrong' }, icon: 'NotebookPen' }],
       },
       navSection: 'review',
       tabs: { plans: '복습 계획', wrong: '오답 노트' },
@@ -70,7 +70,7 @@ describe('routes (F-00b AC7)', () => {
     expect(dashboard.path).toBe('/dashboard')
     expect(dashboard.meta).toMatchObject({
       requiresAuth: true,
-      nav: { label: '대시보드', order: 1, show: 'user' },
+      nav: { label: '내 길', order: 1, show: 'user' },
     })
   })
 

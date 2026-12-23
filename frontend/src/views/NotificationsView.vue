@@ -93,9 +93,9 @@ async function markAll() {
 </script>
 
 <template>
-  <section class="flex min-w-0 flex-col gap-4 pt-6 pb-8 sm:pt-7">
+  <section class="mx-auto flex w-full max-w-[47.5rem] min-w-0 flex-col gap-4 pt-6 pb-8 sm:pt-7">
     <div class="flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
-      <h1 class="m-0 text-xl font-black sm:text-2xl">알림</h1>
+      <h1 class="m-0 text-xl font-extrabold sm:text-[2rem]">알림</h1>
       <div class="flex flex-wrap items-center gap-2">
         <span v-if="markAllError" role="alert" class="text-sm text-danger">{{ markAllError }}</span>
         <BaseButton
@@ -119,7 +119,6 @@ async function markAll() {
     <BaseTabs v-model="filter" :items="TABS" label="알림 거르기">
       <template v-for="tab in TABS" :key="tab.value" #[tab.value]>
         <RowList
-          class="rounded-md bg-surface px-3 py-2 sm:px-4"
           :loading="firstLoading"
           :error="list.items.value.length === 0 ? listError : ''"
           :empty="list.items.value.length === 0"
@@ -129,7 +128,7 @@ async function markAll() {
           <li
             v-for="item in list.items.value"
             :key="item.id"
-            class="border-b-2 border-border py-1 last:border-b-0"
+            class="border-b-2 border-border last:border-b-0"
           >
             <NotificationItem
               :notification="item"

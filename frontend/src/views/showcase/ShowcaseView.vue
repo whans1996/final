@@ -132,7 +132,7 @@ const emptyMessage = computed(() =>
     <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
       <div class="min-w-0 flex-[1.4_1_20rem]">
         <h1
-          class="m-0 text-xl font-black sm:text-2xl [overflow-wrap:anywhere]"
+          class="m-0 text-xl font-extrabold sm:text-[2rem] [overflow-wrap:anywhere]"
           data-field="showcase-title"
         >
           {{ title }}
@@ -165,7 +165,7 @@ const emptyMessage = computed(() =>
 
     <div
       v-if="!loading && !loadError && items.length === 0"
-      class="flex flex-col items-start gap-3 rounded-md bg-surface p-5 sm:p-7"
+      class="flex flex-col items-start gap-3 py-2"
       data-section="empty"
     >
       <p class="m-0 text-lg font-bold" data-empty>{{ emptyMessage }}</p>
@@ -183,7 +183,7 @@ const emptyMessage = computed(() =>
     </div>
     <RowList
       v-else
-      class="grid gap-4 sm:gap-5 lg:grid-cols-2"
+      class="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
       :loading="loading"
       :error="loadError"
       @retry="load"

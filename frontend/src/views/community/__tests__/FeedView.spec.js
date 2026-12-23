@@ -1,5 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { nextTick } from 'vue'
 import { flushPromises } from '@vue/test-utils'
 import FeedView from '@/views/community/FeedView.vue'
 import * as feedApi from '@/api/feed'
@@ -8,12 +7,7 @@ import * as usersApi from '@/api/users'
 import { authGuard, routes } from '@/router'
 import { useAuthStore } from '@/stores/auth'
 import { apiError, mountAt } from '@/views/__tests__/viewTestUtils'
-import {
-  mockIntersectionObserver,
-  mockMatchMedia,
-  REDUCED,
-  restoreBrowserMocks,
-} from '@/components/motion/__tests__/motionEnv'
+import { mockMatchMedia, restoreBrowserMocks } from '@/components/motion/__tests__/motionEnv'
 
 vi.mock('@/api/feed', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -190,7 +184,7 @@ describe('FeedView (F-04 AC11)', () => {
   })
 })
 
-describe('FeedView 시간 줄 (NU-1h AC-H1)', () => {
+describe('FeedView 목록 모양 (NU-1h AC-H1, UX-18 AC18)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
     followsApi.fetchFollowStatus.mockResolvedValue({
@@ -201,12 +195,11 @@ describe('FeedView 시간 줄 (NU-1h AC-H1)', () => {
   })
   afterEach(restoreBrowserMocks)
 
-  it('NU1h AC-H1 제목·리드 한 줄과 시간 줄 위의 활동 카드(보드 선택자)를 보인다', async () => {
+  it('NU1h AC-H1 제목·리드 한 줄과 활동 줄(보드 선택자)을 보인다', async () => {
     feedApi.fetchFeed.mockResolvedValue(page([activity(3), activity(1, 'REVIEW')]))
     const { wrapper } = await open()
     expect(wrapper.find('h1').text()).toBe('함께 배우는 사람들')
     expect(wrapper.text()).toContain('내가 팔로우한 사람들이 무엇을 배우고 있는지 보여요.')
-    expect(wrapper.find('[data-role="timeline"]').exists()).toBe(true)
     const first = wrapper.find('[data-activity="3"]')
     for (const sel of [
       '[data-link="actor"]',
@@ -226,26 +219,27 @@ describe('FeedView 시간 줄 (NU-1h AC-H1)', () => {
     expect(head.textContent).not.toContain('사람 찾기')
   })
 
-  it('NU1h AC-H1 목록이 화면에 들어오면 시간 줄을 한 번 그린다', async () => {
-    mockMatchMedia({})
-    const observers = mockIntersectionObserver()
-    feedApi.fetchFeed.mockResolvedValue(page([activity(3)]))
-    const { wrapper } = await open()
-    const line = () => wrapper.find('[data-role="timeline"]').attributes('style')
-    expect(line()).toContain('stroke-dashoffset: 1')
-    observers.forEach((io) => io.emit(true))
-    await nextTick()
-    expect(line()).toContain('vn-draw 1400ms')
-  })
-
-  it('NU1h AC-H1 동작 줄이기면 시간 줄이 다 그려진 채로 보인다', async () => {
-    mockMatchMedia(REDUCED)
-    mockIntersectionObserver()
-    feedApi.fetchFeed.mockResolvedValue(page([activity(3)]))
-    const { wrapper } = await open()
-    const line = wrapper.find('[data-role="timeline"]').attributes('style')
-    expect(line).toContain('stroke-dashoffset: 0')
-    expect(line).not.toContain('animation')
+  it('UX18 AC18 소식은 서울 날짜로 묶고 오늘·어제·날짜를 제목으로 단다', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-11-20T01:00:00+09:00'))
+    try {
+      const at = (id, createdAt) => ({ ...activity(id), createdAt })
+      feedApi.fetchFeed.mockResolvedValue(
+        page([
+          at(4, '2026-11-20T00:30:00+09:00'),
+          at(3, '2026-11-19T23:50:00+09:00'),
+          at(2, '2026-11-19T09:00:00+09:00'),
+          at(1, '2026-11-02T09:00:00+09:00'),
+        ]),
+      )
+      const { wrapper } = await open()
+      const days = wrapper.findAll('[data-day]')
+      expect(days.map((d) => d.find('h3').text())).toEqual(['오늘', '어제', '11월 2일'])
+      expect(days.map((d) => d.findAll('[data-activity]').length)).toEqual([1, 2, 1])
+      expect(ids(wrapper)).toEqual([4, 3, 2, 1])
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 

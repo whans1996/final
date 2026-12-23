@@ -37,7 +37,7 @@ watch(() => auth.isLoggedIn, load, { immediate: true })
 <template>
   <section
     v-if="loading || loadError || tracks.length"
-    class="mt-5 rounded-md bg-surface-2 p-5"
+    class="mt-6"
     aria-labelledby="concept-tracks-title"
     data-role="track-row"
   >
@@ -47,7 +47,7 @@ watch(() => auth.isLoggedIn, load, { immediate: true })
       <p class="m-0 text-sm text-danger">{{ loadError }}</p>
       <button
         type="button"
-        class="min-h-11 rounded-full border-0 bg-field px-5 py-2 text-sm font-semibold text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-text"
+        class="min-h-11 rounded-sm border-2 border-border bg-bg px-4 py-2 text-[15px] font-semibold text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-text"
         data-action="retry-tracks"
         @click="load"
       >
@@ -61,7 +61,7 @@ watch(() => auth.isLoggedIn, load, { immediate: true })
       <li v-for="track in tracks" :key="track.key" class="w-60 shrink-0 sm:w-auto sm:min-w-0">
         <RouterLink
           :to="`/concepts/tracks/${track.key}`"
-          class="flex h-full min-h-14 items-center justify-between gap-3 rounded-[22px] bg-surface px-5 py-2.5 text-text no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none transition-shadow hover:ring-2 hover:ring-rail"
+          class="grid h-full min-h-14 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 rounded-sm bg-surface-2 px-4 py-3 text-text no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary hover:bg-primary-soft"
           :data-track="track.key"
         >
           <span class="min-w-0 font-bold break-keep">{{ track.name }}</span>
@@ -78,6 +78,18 @@ watch(() => auth.isLoggedIn, load, { immediate: true })
               >
             </template>
           </span>
+          <!-- UX-18: 읽은 만큼 깔린 길 -->
+          <span
+            v-if="auth.isLoggedIn"
+            class="col-span-2 h-2.5 overflow-hidden rounded-full bg-(--road-next)"
+            aria-hidden="true"
+            data-role="track-road"
+            ><span
+              class="block h-full rounded-full bg-way"
+              :style="{
+                width: `${track.cardCount ? (track.readCount / track.cardCount) * 100 : 0}%`,
+              }"
+          /></span>
         </RouterLink>
       </li>
     </ul>

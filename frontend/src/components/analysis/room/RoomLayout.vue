@@ -30,10 +30,19 @@ const drawer = useRoomDrawer()
 const nextTo = computed(() => nextActionTo(props.nextAction?.to, props.analysisId, route.query))
 // UX-17: 회원 셸이 헤더 가운데 자리를 준다. 없으면(비회원 샘플·시험) 방 머리에 그대로 그린다
 const tabsTarget = inject('shellTabsTarget', null)
-// 흐름 단원 안에서는 그 자리에 4단계(읽기·확인·내 말로·면접)가 오고, 방 네 개는 분석 머리 줄(#room-links)에 작게 남는다
+// UX-18: 흐름 단원은 메뉴 없이 한 화면에 하나만 보인다. 방 네 개는 단원의 아래 줄(FlowBar)에 작게 남는다
 const inUnit = computed(() => route.params.unitId != null)
-const linksTarget = inject('roomLinksTarget', null)
-const railTarget = computed(() => (tabsTarget && inUnit.value ? linksTarget : tabsTarget))
+provide('unitRail', {
+  get active() {
+    return inUnit.value
+  },
+  get analysisId() {
+    return props.analysisId
+  },
+  get room() {
+    return props.room
+  },
+})
 
 // 한 번 연 서랍은 닫아도 지우지 않고 숨긴다 (쓰던 질문이 남는다). 다른 분석으로 가면 새로 그린다
 const drawerMounted = ref(false)
@@ -113,7 +122,7 @@ async function focusOpener(options) {
   await nextTick()
   const target = opener?.isConnected
     ? opener
-    : document.querySelector('[data-action="open-drawer"]')
+    : document.querySelector('[data-action="open-drawer"]:not([aria-haspopup])') // 폰 전체 메뉴 버튼(AppShell)도 이름이 같다
   opener = null
   target?.focus?.(options)
 }
@@ -132,20 +141,15 @@ function onMainClick(event) {
 </script>
 
 <template>
-  <div class="flex min-w-0 flex-1 flex-col gap-4" :data-room-view="room">
-    <Teleport defer :to="railTarget ?? 'body'" :disabled="!railTarget">
-      <JourneyRail
-        :analysis-id="analysisId"
-        :room="room"
-        :next-action="inUnit ? null : nextAction"
-        :compact="inUnit"
-      />
+  <div class="flex min-w-0 flex-1 flex-col gap-4 sm:gap-6" :data-room-view="room">
+    <Teleport v-if="!inUnit" defer :to="tabsTarget ?? 'body'" :disabled="!tabsTarget">
+      <JourneyRail :analysis-id="analysisId" :room="room" :next-action="nextAction" />
     </Teleport>
     <!-- 1100px 미만은 헤더에 자리가 없어 다음 할 일을 방 머리에 한 줄로 -->
     <RouterLink
       v-if="nextAction && !inUnit"
       :to="nextTo"
-      class="flex min-h-12 items-center justify-between gap-3 rounded-full bg-way-soft px-5 font-bold text-text no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary min-[68.75rem]:hidden"
+      class="flex min-h-12 items-center justify-between gap-3 rounded-sm bg-way-soft px-4 text-sm font-bold text-text no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary min-[68.75rem]:hidden"
       data-action="room-next"
       ><span class="truncate"
         ><span class="sr-only">다음 할 일: </span>{{ nextAction.label.replace(/\s*→$/, '') }}</span

@@ -15,7 +15,7 @@ defineProps({
 const emit = defineEmits(['submit'])
 
 const INPUT_CLASS =
-  'rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 max-w-full text-text aria-invalid:ring-2 aria-invalid:ring-danger focus-visible:outline-2 focus-visible:outline-primary'
+  'rounded-sm border-2 border-border-input bg-bg px-4 py-2 min-h-13 max-w-full text-text aria-invalid:border-danger focus-visible:outline-2 focus-visible:outline-primary'
 
 // Start date upper bound, same as server TeamChallengeService.MAX_START_AHEAD_DAYS (#95)
 const MAX_START_AHEAD_DAYS = 365

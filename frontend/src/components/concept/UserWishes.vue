@@ -73,17 +73,14 @@ watch(
 </script>
 
 <template>
-  <section
-    class="flex min-w-0 flex-col gap-3 rounded-md bg-surface p-5 sm:p-7"
-    data-section="wishes"
-  >
+  <section class="flex min-w-0 flex-col gap-3" data-section="wishes">
     <h2 class="m-0 text-lg font-bold">찜한 카드 {{ total ?? '' }}</h2>
 
     <ul v-if="items.length" class="m-0 list-none p-0">
       <li v-for="card in items" :key="card.id" class="border-b-2 border-border last:border-b-0">
         <RouterLink
           :to="`/concepts/${card.id}`"
-          class="flex min-h-15 items-center gap-3 rounded-[18px] px-2 py-2 text-text no-underline transition-colors hover:bg-field"
+          class="flex min-h-15 items-center gap-3 rounded-sm px-2 py-2 text-text no-underline transition-colors hover:bg-code-bg"
           :data-concept-id="card.id"
         >
           <span class="min-w-0 flex-1">
@@ -109,7 +106,7 @@ watch(
     <button
       v-if="hasMore && !loading"
       type="button"
-      class="min-h-11 cursor-pointer self-start rounded-full border-0 bg-field px-5 py-2 font-semibold text-text hover:bg-primary-soft"
+      class="min-h-11 cursor-pointer self-start rounded-sm border-2 border-border bg-bg px-4 py-2 font-semibold text-text hover:bg-primary-soft"
       data-action="more-wishes"
       @click="load(page + 1)"
     >

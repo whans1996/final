@@ -65,7 +65,7 @@ const tone = computed(
     최신 커밋 확인 중…
   </p>
   <p v-else-if="status" class="flex flex-wrap items-center gap-2 text-sm" :data-commit="status">
-    <strong v-if="status === 'NEW_COMMIT'" class="w-full text-xl leading-tight font-black"
+    <strong v-if="status === 'NEW_COMMIT'" class="w-full text-lg leading-tight font-black"
       >새 커밋이 있어요</strong
     >
     <BaseBadge v-else :tone="tone">

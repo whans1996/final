@@ -41,14 +41,14 @@ describe('InterviewHomeView (I-1b AC16)', () => {
     usersApi.fetchInterviewReadiness.mockResolvedValue({ projects: [] })
   })
 
-  it('AC16·UX-8 AC41 옆 메뉴 "면접 준비" 묶음에 "면접 질문"(/interview)과 "포트폴리오·자소서"가 있다', () => {
+  it('AC16·UX-8 AC41 메뉴 "면접" 묶음에 "면접 질문"(/interview)과 "포트폴리오·자소서"가 있다', () => {
     const route = routes.find((r) => r.name === 'interview-home')
     expect(route.path).toBe('/interview')
     expect(route.meta.requiresAuth).toBe(true)
     const group = navGroups(routes, { isLoggedIn: true, isAdmin: false }).find(
       (g) => g.key === 'interview',
     )
-    expect(group.label).toBe('면접 준비')
+    expect(group.label).toBe('면접')
     expect(group.items.map((i) => [i.label, i.to])).toEqual([
       ['면접 질문', '/interview'],
       ['포트폴리오·자소서', '/interview?tab=cover-letter'],

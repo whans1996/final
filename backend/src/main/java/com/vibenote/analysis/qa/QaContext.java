@@ -20,14 +20,25 @@ public record QaContext(
                 Integer stepOrder,
         @Schema(description = "배우기 방에서 풀고 있는 문항 ID", example = "301", nullable = true)
                 Long quizQuestionId,
-        @Schema(description = "서랍에 연 개념 카드 ID", example = "15", nullable = true) Long conceptId) {
+        @Schema(description = "서랍에 연 개념 카드 ID", example = "15", nullable = true) Long conceptId,
+        @Schema(description = "답 대신 힌트로 되묻기 (UX-18). true면 정답을 바로 말하지 않는다", nullable = true)
+                Boolean hint) {
 
     static final int NODE_ID_MAX = 100;
 
     /** 푸는 문항을 뺀 맥락. 코치로 답하지 않은 질문(문항을 못 찾음·풀 수 없는 회원)은 이 값으로 저장해 화면이 힌트 모드로 보이지 않게 한다. */
     QaContext withoutQuiz() {
         return new QaContext(
-                room, fileId, startLine, endLine, nodeId, flowUnitId, stepOrder, null, conceptId);
+                room,
+                fileId,
+                startLine,
+                endLine,
+                nodeId,
+                flowUnitId,
+                stepOrder,
+                null,
+                conceptId,
+                hint);
     }
 
     /** 노드 이름이 너무 길면 자른다 (저장용, 검색에는 쓰지 않는다). */
@@ -47,6 +58,7 @@ public record QaContext(
                 flowUnitId,
                 stepOrder,
                 quizQuestionId,
-                conceptId);
+                conceptId,
+                hint);
     }
 }

@@ -307,14 +307,12 @@ async function onOwnershipSaved() {
 </script>
 
 <template>
-  <section class="flex min-w-0 flex-col gap-4 pt-4 pb-8 sm:gap-5 sm:pt-5">
+  <section
+    class="mx-auto flex w-full max-w-[56rem] min-w-0 flex-col gap-4 pt-4 pb-8 sm:gap-7 sm:pt-5"
+  >
     <BackLink :to="`/teams/${teamId}`" data-action="back-to-team">팀으로</BackLink>
 
-    <div
-      v-if="notFound"
-      class="flex flex-wrap items-center gap-3 rounded-md bg-surface p-5 sm:p-7"
-      data-message="not-found"
-    >
+    <div v-if="notFound" class="flex flex-wrap items-center gap-3" data-message="not-found">
       <template v-if="notFound === 'TEAM_016'">
         <p class="m-0">팀 프로젝트를 찾을 수 없어요.</p>
         <RouterLink :to="`/teams/${teamId}`">← 팀으로</RouterLink>
@@ -328,7 +326,7 @@ async function onOwnershipSaved() {
     <AsyncState v-else :loading="loading" :error="loadError" @retry="load()">
       <template v-if="project">
         <header class="flex flex-col gap-1">
-          <h1 class="m-0 text-xl font-black sm:text-2xl min-w-0 wrap-anywhere">
+          <h1 class="m-0 text-xl font-extrabold sm:text-[2rem] min-w-0 wrap-anywhere">
             {{ project.name }}
           </h1>
           <a
@@ -350,7 +348,7 @@ async function onOwnershipSaved() {
 
         <!-- FR-1h AC88 팀 화면 기본: 이름 없는 모듈 × 영역 히트맵 -->
         <section
-          class="flex min-w-0 flex-col gap-3 rounded-md bg-surface p-5 sm:p-7"
+          class="flex min-w-0 flex-col gap-3"
           data-section="heatmap"
           aria-labelledby="team-heatmap-title"
         >
@@ -377,7 +375,7 @@ async function onOwnershipSaved() {
           <div
             v-if="radarOpen"
             id="team-my-radar"
-            class="motion-drop rounded-md bg-surface-2 p-5"
+            class="motion-drop rounded-md bg-surface p-5"
             data-section="my-radar"
           >
             <p v-if="radarError" class="m-0 text-sm text-danger" role="alert">{{ radarError }}</p>
@@ -392,7 +390,7 @@ async function onOwnershipSaved() {
         >
           <section
             v-if="weakestLayer"
-            class="flex flex-col gap-3 rounded-md bg-surface-2 p-5 sm:p-7"
+            class="flex flex-col gap-3 rounded-md border-2 border-b-[5px] border-way bg-bg p-5 sm:p-6"
             data-section="weakest-layer"
             aria-labelledby="weakest-layer-title"
           >
@@ -559,7 +557,7 @@ async function onOwnershipSaved() {
                       :data-owned-path="path"
                     >
                       <span
-                        class="rounded-full bg-field px-3 py-1 font-mono text-sm text-text wrap-anywhere"
+                        class="rounded-[8px] bg-field px-2.5 py-1 font-mono text-sm text-text wrap-anywhere"
                         >{{ path }}/</span
                       >
                       <!-- WP-10 T7 AC14: 담당으로 고른 뒤 다시 분석해 기준 분석에 없어진 폴더 -->
@@ -638,7 +636,7 @@ async function onOwnershipSaved() {
               </p>
               <p
                 v-else-if="project.modules.length === 0"
-                class="m-0 rounded-[22px] bg-field px-5 py-4 text-text-muted"
+                class="m-0 text-text-muted"
                 data-role="no-solves"
               >
                 <template v-if="layers.length > 0">

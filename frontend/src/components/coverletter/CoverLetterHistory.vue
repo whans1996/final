@@ -77,7 +77,7 @@ async function confirm() {
 </script>
 
 <template>
-  <section class="flex flex-col gap-2 rounded-md bg-surface p-5 sm:p-7" data-section="history">
+  <section class="flex flex-col gap-2 border-t-2 border-border pt-6" data-section="history">
     <h3 class="m-0 text-lg font-bold">확인 기록</h3>
     <p v-if="deleteError" class="m-0 text-sm text-danger" role="alert" data-error="delete">
       {{ deleteError }}
@@ -93,7 +93,7 @@ async function confirm() {
         v-for="item in items"
         :key="item.id"
         class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-sm px-3 py-1.5 transition-colors"
-        :class="item.id === currentId ? 'bg-primary-soft' : 'hover:bg-field'"
+        :class="item.id === currentId ? 'bg-primary-soft' : 'hover:bg-code-bg'"
         :aria-current="item.id === currentId ? 'true' : undefined"
         :data-history-item="item.id"
       >
@@ -119,7 +119,7 @@ async function confirm() {
           <button
             v-if="item.originalSaved"
             type="button"
-            class="min-h-11 text-text-muted underline underline-offset-4 hover:text-text"
+            class="min-h-11 text-text-muted font-semibold hover:underline hover:text-text"
             data-action="delete-original"
             @click="ask('original', item.id)"
           >
@@ -127,7 +127,7 @@ async function confirm() {
           </button>
           <button
             type="button"
-            class="min-h-11 text-danger underline underline-offset-4"
+            class="min-h-11 text-danger font-semibold hover:underline"
             data-action="delete"
             @click="ask('delete', item.id)"
           >

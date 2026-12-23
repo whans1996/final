@@ -172,11 +172,8 @@ async function remove() {
 </script>
 
 <template>
-  <!-- BaseCard 대신 토큰 클래스: 분석 상세 머리 아래 얇은 관리 줄이라 그림자·큰 반경 없는 상자로 둔다 -->
-  <section
-    class="flex flex-col gap-2 rounded-sm border border-border bg-surface px-4 py-3"
-    aria-label="분석 관리"
-  >
+  <!-- 부모(AnalysisDetailView #analysis-manage)가 이미 카드라 판을 겹치지 않는다 (UX-18) -->
+  <section class="flex flex-col gap-3" aria-label="분석 관리">
     <form v-if="editing" class="flex flex-col gap-3" data-form="edit" @submit.prevent="save">
       <FormField v-slot="{ id }" label="제목">
         <input
@@ -185,7 +182,7 @@ async function remove() {
           type="text"
           name="title"
           data-field="title"
-          class="box-border w-full rounded-sm border border-border bg-surface p-2 text-text"
+          class="box-border w-full rounded-sm border-2 border-border-input bg-bg px-3 py-2.5 text-text"
         />
         <span class="self-end text-sm text-text-muted" data-counter="title"
           >{{ title.length }}/{{ TITLE_MAX }}</span
@@ -198,7 +195,7 @@ async function remove() {
           name="memo"
           rows="4"
           data-field="memo"
-          class="box-border w-full resize-y rounded-sm border border-border bg-surface p-2 text-text"
+          class="box-border w-full resize-y rounded-sm border-2 border-border-input bg-bg px-3 py-2.5 text-text"
         ></textarea>
         <span class="self-end text-sm text-text-muted" data-counter="memo"
           >{{ memo.length }}/{{ MEMO_MAX }}</span
@@ -267,7 +264,7 @@ async function remove() {
     </p>
     <div
       v-if="!editing && isDone"
-      class="flex flex-col gap-2 border-t border-border pt-2"
+      class="flex flex-col gap-3 border-t-2 border-border pt-4"
       data-section="share-scope"
     >
       <div class="flex flex-wrap items-center gap-2 text-sm">
@@ -276,10 +273,10 @@ async function remove() {
           <li
             v-for="scope in SCOPES"
             :key="scope.value"
-            class="rounded-full border px-2 py-0.5"
+            class="rounded-sm border-2 px-3 py-1"
             :class="
               shareScope === scope.value
-                ? 'border-primary bg-primary-soft font-semibold text-primary'
+                ? 'border-way bg-way-soft font-bold text-text'
                 : 'border-border text-text-muted'
             "
             :data-scope="scope.value"

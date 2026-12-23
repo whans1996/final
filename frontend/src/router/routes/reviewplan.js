@@ -21,7 +21,7 @@ export default [
         show: 'user',
         group: 'review',
         icon: 'RotateCcw',
-        extra: [{ label: '오답 노트', order: 31, query: { tab: 'wrong' }, icon: 'NotebookPen' }],
+        extra: [{ label: '오답 노트', order: 32, query: { tab: 'wrong' }, icon: 'NotebookPen' }],
       },
       navSection: 'review',
       ownTabs: true,

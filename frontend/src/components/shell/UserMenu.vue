@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from 'reka-ui'
 import { useAuthStore } from '@/stores/auth'
+import BuddyFace from '@/components/way/BuddyFace.vue'
 import ThemeToggle from './ThemeToggle.vue'
 import { useLogout } from './useLogout'
 import { useCoachRestart } from '@/components/onboarding/useCoachRestart'
@@ -34,10 +35,10 @@ const item =
   >
   <DropdownMenuRoot v-else :modal="false">
     <DropdownMenuTrigger
-      class="grid size-11 shrink-0 place-items-center rounded-full bg-info-soft text-base font-bold text-info focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      class="grid size-11 shrink-0 place-items-center cursor-pointer rounded-full border-0 bg-transparent p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       :aria-label="`${auth.user.nickname} 메뉴`"
     >
-      <span aria-hidden="true">{{ [...auth.user.nickname][0] }}</span>
+      <BuddyFace :name="auth.user.nickname" :size="42" />
     </DropdownMenuTrigger>
     <DropdownMenuPortal>
       <DropdownMenuContent

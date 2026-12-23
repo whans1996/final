@@ -41,7 +41,7 @@ async function onConfirm() {
 
 <template>
   <section
-    class="flex min-w-0 scroll-mt-20 flex-col gap-4 rounded-md bg-surface p-5 sm:p-7"
+    class="flex min-w-0 scroll-mt-20 flex-col gap-4 border-t-2 border-border pt-7"
     data-section="sessions"
     aria-labelledby="settings-sessions-title"
   >

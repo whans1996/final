@@ -49,7 +49,7 @@ const latest = computed(() => {
 </script>
 
 <template>
-  <section class="flex flex-col gap-2 border-t border-border pt-4" data-section="progress-log">
+  <section class="flex flex-col gap-2 border-t-2 border-border pt-4" data-section="progress-log">
     <h2 class="m-0 text-sm font-semibold text-text-muted">읽은 파일</h2>
     <div
       v-if="lines.length"

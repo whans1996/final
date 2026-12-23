@@ -17,6 +17,7 @@ import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import ReportDialog from '@/components/community/ReportDialog.vue'
 import { usePageTitle } from '@/composables/usePageTitle'
 import { askConfirm } from '@/composables/useConfirmDialog'
+import BuddyFace from '@/components/way/BuddyFace.vue'
 import BackLink from '@/components/common/BackLink.vue'
 
 // UC-9 B5: 같은 탭에서 이미 본 글을 다시 열면(댓글 쓰고 돌아오기·새로 고침) 조회수를 다시 세지 않는다.
@@ -148,21 +149,21 @@ async function onDelete() {
 </script>
 
 <template>
-  <!-- UX-17 시안 Post: 머리(게시판·제목·작성자 | 수정·삭제·신고) 아래 왼쪽은 글과 첨부, 오른쪽은 댓글 판.
+  <!-- UX-18 AC18 (시안 post): 한 줄로 읽는다. 머리(게시판·제목·작성자 | 수정·삭제·신고) → 글 → 첨부 → 댓글 말풍선.
        연출은 알림에서 연 댓글 형광펜 하나 (CommentItem) -->
-  <article class="flex min-w-0 flex-col gap-4 pt-4 pb-8 sm:gap-5 sm:pt-5">
+  <article
+    class="mx-auto flex w-full max-w-[47.5rem] min-w-0 flex-col gap-4 pt-4 pb-8 sm:gap-5 sm:pt-5"
+  >
     <BackLink class="-mb-3" to="/community" data-action="back-to-list">목록으로</BackLink>
 
-    <p v-if="notice" class="m-0 rounded-[22px] bg-primary-soft px-5 py-3" role="status">
+    <p v-if="notice" class="m-0 rounded-sm bg-primary-soft px-5 py-3" role="status">
       {{ notice }}
     </p>
 
     <p v-if="loading" class="m-0 text-text-muted">불러오는 중…</p>
 
     <!-- 돌아갈 길은 위 "목록으로"(BackLink) 하나로 충분하다 (ST-1) -->
-    <p v-else-if="notFound" class="m-0 rounded-md bg-surface p-5 text-lg font-bold sm:p-7">
-      게시글을 찾을 수 없어요.
-    </p>
+    <p v-else-if="notFound" class="m-0 text-lg font-bold">게시글을 찾을 수 없어요.</p>
 
     <div v-else-if="loadError" class="flex flex-col items-start gap-3">
       <p class="m-0 text-danger" role="alert">{{ loadError }}</p>
@@ -184,10 +185,11 @@ async function onDelete() {
             data-role="board"
             >{{ boardChip(post.boardType) }}</span
           >
-          <h1 class="m-0 mt-2 mb-1.5 text-xl font-black wrap-anywhere sm:text-2xl">
+          <h1 class="m-0 mt-2 mb-1.5 text-xl font-extrabold wrap-anywhere">
             {{ post.title }}
           </h1>
-          <div class="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-sm text-text-muted">
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-text-muted">
+            <BuddyFace :name="authorName(post)" :size="40" />
             <RouterLink
               v-if="post.authorId !== null"
               :to="`/users/${post.authorId}`"
@@ -246,20 +248,10 @@ async function onDelete() {
       </header>
       <p v-if="actionError" class="m-0 text-danger" role="alert">{{ actionError }}</p>
 
-      <div
-        class="grid min-w-0 items-start gap-4 sm:gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]"
-      >
-        <div class="flex min-w-0 flex-col gap-4 sm:gap-5">
-          <!-- WP-13b AC13: ``` 울타리는 코드 상자로, 나머지는 평문 그대로 -->
-          <PostBody
-            :content="post.content"
-            class="min-w-0 rounded-md bg-surface p-5 text-lg leading-[1.75] sm:p-7"
-            data-role="content"
-          />
-          <PostAttachment :analysis="post.analysis" :concept="post.concept" />
-        </div>
-        <PostComments :post-id="post.id" :hash="route.hash" @count="liveCommentCount = $event" />
-      </div>
+      <!-- WP-13b AC13: ``` 울타리는 코드 상자로, 나머지는 평문 그대로 -->
+      <PostBody :content="post.content" class="min-w-0 py-1 leading-[1.75]" data-role="content" />
+      <PostAttachment :analysis="post.analysis" :concept="post.concept" />
+      <PostComments :post-id="post.id" :hash="route.hash" @count="liveCommentCount = $event" />
       <ReportDialog
         v-if="canReport"
         v-model:open="reportOpen"

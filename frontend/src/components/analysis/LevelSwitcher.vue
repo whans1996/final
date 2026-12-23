@@ -193,24 +193,23 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
     </p>
     <!-- NU-1e AC-E1: 3칸 분할 버튼. 지금 수준의 표시 막대(data-role=level-indicator)가 바뀐 칸으로 0.35초 밀려 간다 -->
     <div
-      class="relative grid max-w-[760px] grid-cols-3 rounded-md border border-border bg-surface-2 p-1.5"
+      class="relative grid max-w-[760px] grid-cols-3 rounded-sm border-2 border-border bg-bg"
       role="group"
       aria-label="설명 수준"
     >
       <span
         v-if="pressedIndex >= 0"
-        class="pointer-events-none absolute top-1.5 bottom-1.5 left-1.5 rounded-sm border border-primary bg-surface shadow-1 transition-transform duration-[var(--vn-dur-ui)] ease-[var(--vn-ease)] motion-reduce:transition-none"
+        class="pointer-events-none absolute -inset-y-0.5 left-0 rounded-sm border-2 border-primary bg-primary-soft transition-transform duration-[var(--vn-dur-ui)] ease-[var(--vn-ease)] motion-reduce:transition-none"
         :style="indicatorStyle"
         aria-hidden="true"
         data-role="level-indicator"
-        ><span class="absolute inset-x-0 bottom-0 h-[3px] rounded-b-sm bg-primary"
-      /></span>
+      />
       <button
         v-for="tab in tabs"
         :key="tab.level"
         type="button"
         class="relative flex min-h-11 cursor-pointer flex-col items-start justify-center gap-0.5 rounded-sm px-3.5 py-2 text-left sm:min-h-16 sm:justify-start sm:py-2.5 disabled:cursor-not-allowed disabled:opacity-50"
-        :class="tab.level === modelValue ? '' : 'hover:bg-surface/60'"
+        :class="tab.level === modelValue ? '' : 'hover:bg-field'"
         :data-level="tab.level"
         :aria-pressed="tab.level === modelValue ? 'true' : 'false'"
         :disabled="tab.disabled"
@@ -221,19 +220,19 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           {{ tab.label }}
           <span
             v-if="tab.original"
-            class="rounded-full border border-border bg-surface px-2 text-xs font-medium text-text-muted"
+            class="rounded-[0.6rem] bg-surface-2 px-2 text-xs font-medium text-text-muted"
             data-mark="original"
             >원래</span
           >
           <span
             v-if="tab.justMade"
-            class="rounded-full border border-success bg-surface px-2 text-xs font-medium text-success"
+            class="rounded-[0.6rem] bg-success-soft px-2 text-xs font-medium text-success"
             data-mark="just-made"
             >방금 만듦</span
           >
           <span
             v-else-if="tab.inProgress"
-            class="rounded-full border border-border bg-surface px-2 text-xs font-medium text-text-muted"
+            class="rounded-[0.6rem] bg-surface-2 px-2 text-xs font-medium text-text-muted"
             >만드는 중</span
           >
         </span>

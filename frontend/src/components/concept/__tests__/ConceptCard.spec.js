@@ -92,10 +92,10 @@ describe('ConceptCard (UC-9 U18)', () => {
 
 // NU-1f AC-F1 → UX-17: 왼쪽 길 막대는 둥근 카드에서 잘려 보여 빼고, 포인터를 올리면 테두리 링만 보인다
 describe('ConceptCard (NU-1f AC-F1)', () => {
-  it('UX-17 카드는 포인터를 올리면 링으로만 반응하고 들어 올리지 않는다', () => {
+  it('UX-18 카드는 포인터를 올리면 바탕으로만 반응하고 들어 올리지 않는다', () => {
     const wrapper = mountCard({ concept })
 
-    expect(wrapper.classes()).toEqual(expect.arrayContaining(['group', 'hover:ring-2']))
+    expect(wrapper.classes()).toEqual(expect.arrayContaining(['group', 'hover:bg-code-bg']))
     expect(wrapper.find('[data-role="path-bar"]').exists()).toBe(false)
     // 금지 목록: 들어 올림(hover:-translate·hover:scale)은 쓰지 않는다
     expect(wrapper.html()).not.toMatch(/hover:-translate|hover:scale|group-hover:translate/)

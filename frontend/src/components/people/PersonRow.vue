@@ -12,6 +12,7 @@ import FollowButton from '@/components/follow/FollowButton.vue'
 import { follow, unfollow } from '@/api/follows'
 import { errorMessage } from '@/api/http'
 import { LEVELS } from '@/utils/authValidation'
+import BuddyFace from '@/components/way/BuddyFace.vue'
 
 const props = defineProps({
   /** 검색 결과 또는 추천 항목 (reason·mutualCount·via가 있으면 추천) */
@@ -50,8 +51,6 @@ const reason = computed(() => {
     ? `${via.nickname}님 외 ${mutualCount - 1}명이 팔로우해요`
     : `${via.nickname}님이 팔로우해요`
 })
-
-const initial = computed(() => ([...(props.person.nickname ?? '')][0] ?? '?').toUpperCase())
 
 // 누를 때만 체크를 그린다 (처음 그릴 때 이미 팔로잉이면 다 그린 채로)
 const reduced = useReducedMotion()
@@ -94,11 +93,7 @@ async function toggle() {
 <template>
   <RowItem :data-person-id="person.id" class="px-0!">
     <div class="flex items-center gap-3.5">
-      <span
-        class="grid size-11 flex-none place-items-center rounded-full bg-primary-soft text-lg font-bold text-primary"
-        aria-hidden="true"
-        >{{ initial }}</span
-      >
+      <BuddyFace :name="person.nickname" :size="52" />
       <div class="min-w-0 flex-1">
         <p class="m-0 flex flex-wrap items-center gap-x-2 gap-y-1">
           <RouterLink
@@ -132,7 +127,7 @@ async function toggle() {
             팔로우 중
           </span>
         </p>
-        <p v-if="person.bio" class="m-0 truncate text-text-muted">{{ person.bio }}</p>
+        <p v-if="person.bio" class="m-0 wrap-anywhere text-text-muted">{{ person.bio }}</p>
         <p v-if="reason" class="m-0 text-text-muted" data-role="reason">{{ reason }}</p>
         <p v-if="message" class="m-0" role="status">{{ message }}</p>
         <p v-if="error" class="m-0 text-danger" role="alert">{{ error }}</p>

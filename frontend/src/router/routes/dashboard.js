@@ -6,16 +6,18 @@ export default [
     name: 'dashboard',
     component: () => import('@/views/dashboard/DashboardView.vue'),
     meta: {
-      title: '대시보드',
+      title: '내 길',
       requiresAuth: true,
       wide: true,
       nav: {
-        label: '대시보드',
+        label: '내 길',
         order: 1,
         show: 'user',
         group: 'home',
-        icon: 'LayoutDashboard',
+        icon: 'Way',
       },
+      // UX-18: 내 길 묶음의 첫 화면이라 헤더 아래 탭 줄을 두지 않는다 (화면 안에 링크가 있다)
+      ownTabs: true,
     },
   },
   {

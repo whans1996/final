@@ -2,55 +2,36 @@ import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import QLogo from '../QLogo.vue'
 
-const strokes = (wrapper) =>
-  wrapper.findAll('path').map((p) => [p.attributes('data-part'), p.classes()[0]])
-
-describe('QLogo (NU-1b AC-B4, UX-17 두 색)', () => {
-  it('UX-17 파란 "?"와 주황 길, 끝점을 그린다', () => {
-    const wrapper = mount(QLogo, { props: { size: 66 } })
+describe('QLogo (NU-1b AC-B4, UX-18 눈이 있는 물음표)', () => {
+  it('UX18 AC4 주황 물음표와 파란 점, 눈 두 개를 그린다', () => {
+    const wrapper = mount(QLogo, { props: { size: 106 } })
     const svg = wrapper.get('svg')
-    expect(svg.attributes('viewBox')).toBe('8 -8 156 132')
-    expect(svg.attributes('height')).toBe('66')
+    expect(svg.attributes('viewBox')).toBe('11 0 78 106')
+    expect(svg.attributes('height')).toBe('106')
     expect(svg.attributes('width')).toBe('78')
     expect(svg.attributes('fill')).toBe('none')
-    expect(strokes(wrapper)).toEqual([
-      ['why', 'stroke-evidence'],
-      ['way', 'stroke-way'],
-    ])
-    expect(wrapper.get('circle').classes()).toContain('fill-way')
+    expect(wrapper.get('[data-part="why"]').classes()).toContain('stroke-(--buddy-main)')
+    expect(wrapper.get('[data-part="dot"]').classes()).toContain('fill-(--buddy-dot)')
+    // 눈 하나는 흰자·검은자·빛 셋이다
+    expect(wrapper.findAll('[data-part="face"] circle')).toHaveLength(6)
   })
 
-  it('UX-17 끝점은 길 끝(둥근 끝 포함)에서 떨어져 있다', () => {
-    for (const size of [16, 24, 32, 64]) {
-      const wrapper = mount(QLogo, { props: { size } })
-      const end = Number(
-        wrapper
-          .get('[data-part="way"]')
-          .attributes('d')
-          .match(/H([\d.]+)$/)[1],
-      )
-      const dot = wrapper.get('circle')
-      const half = Number(wrapper.get('svg').attributes('stroke-width')) / 2
-      expect(
-        Number(dot.attributes('cx')) - Number(dot.attributes('r')) - (end + half),
-        `size ${size}`,
-      ).toBeGreaterThan(0)
-    }
+  it('UX18 AC4 점은 물음표 몸통(둥근 끝 포함)에서 떨어져 있다', () => {
+    const wrapper = mount(QLogo)
+    const why = wrapper.get('[data-part="why"]')
+    const end = Number(why.attributes('d').match(/ ([\d.]+)$/)[1])
+    const dot = wrapper.get('[data-part="dot"]')
+    const top = Number(dot.attributes('cy')) - Number(dot.attributes('r'))
+    // 몸통 끝은 점 위쪽과 겹치지 않는다 (12.5는 굵기의 절반)
+    expect(top + 3).toBeGreaterThan(end + Number(why.attributes('stroke-width')) / 2)
   })
 
-  it('NU1b AC-B4 colorClass를 주면 한 색으로 그린다', () => {
+  it('NU1b AC-B4 colorClass를 주면 눈 없이 한 색으로 그린다', () => {
     const wrapper = mount(QLogo, { props: { size: 24, colorClass: 'text-on-solid' } })
     expect(wrapper.get('svg').classes()).toContain('text-on-solid')
-    expect(strokes(wrapper).map(([, c]) => c)).toEqual(['stroke-current', 'stroke-current'])
-    expect(wrapper.get('circle').classes()).toContain('fill-current')
-  })
-
-  it('UX-17 굵기는 20이고 16px 이하는 23이다', () => {
-    const strokeOf = (size) =>
-      mount(QLogo, { props: { size } }).get('svg').attributes('stroke-width')
-    expect(strokeOf(64)).toBe('20')
-    expect(strokeOf(24)).toBe('20')
-    expect(strokeOf(16)).toBe('23')
+    expect(wrapper.get('[data-part="why"]').classes()).toContain('stroke-current')
+    expect(wrapper.get('[data-part="dot"]').classes()).toContain('fill-current')
+    expect(wrapper.find('[data-part="face"]').exists()).toBe(false)
   })
 
   it('NU1b AC-B4 그라데이션·그림자·윤곽선이 없다', () => {

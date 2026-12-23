@@ -27,6 +27,7 @@ import { useAiUsageStore } from '@/stores/aiUsage'
 import { formatLines, lineLabel } from '@/utils/interviewFormat'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseDisclosure from '@/components/common/BaseDisclosure.vue'
+import WayBuddy from '@/components/way/WayBuddy.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import { useLeaveGuard } from '@/composables/useLeaveGuard'
 import CodeQaThreadList from '@/components/analysis/CodeQaThreadList.vue'
@@ -53,6 +54,8 @@ const emit = defineEmits(['select-file', 'clear-attach', 'select-conversation'])
 
 /** 서버 질문 길이 (CodeQuestionService.QUESTION_MAX) */
 const MAX = 500
+/** 답 대신 힌트로 되묻기 (UX-18 AC23). 이 패널을 쓰는 동안만 켜져 있다 */
+const hint = ref(false)
 
 // AC31: 미리 정한 질문 3개 (presetKey는 서버 PRESET_KEYS)
 const PRESETS = [
@@ -456,6 +459,7 @@ async function send() {
   }
   if (props.context?.room) body.room = props.context.room
   if (props.context) body.context = sentContext()
+  if (hint.value) body.context = { ...body.context, hint: true }
   const analysisId = props.analysisId
   const conversationId = props.conversationId
   const listVersion = threadsVersion
@@ -645,7 +649,7 @@ onMounted(() => {
       <!-- 지금 무엇에 대해 묻는지 한 줄 -->
       <div
         v-if="roomLabel || attachLabel || !mine"
-        class="flex shrink-0 flex-col gap-1 border-b border-border px-4 py-2 text-sm"
+        class="flex shrink-0 flex-col gap-1 border-b-2 border-border px-4 py-2 text-sm"
         data-role="qa-about"
       >
         <div
@@ -660,13 +664,13 @@ onMounted(() => {
             data-context
           >
             <span class="text-text-muted max-sm:sr-only">질문에 함께 보내요</span>
-            <span class="rounded-full bg-field px-3 py-1 font-semibold" data-room>{{
+            <span class="rounded-[0.6rem] bg-surface-2 px-3 py-1 font-semibold" data-room>{{
               roomLabel
             }}</span>
             <span
               v-for="chip in contextChips"
               :key="chip.key"
-              class="flex max-w-full min-w-0 items-center rounded-full bg-field ps-3"
+              class="flex max-w-full min-w-0 items-center rounded-[0.6rem] bg-surface-2 ps-3"
               :data-context-chip="chip.key"
             >
               <span class="truncate" :class="{ 'font-mono': chip.mono }" :title="chip.label">{{
@@ -674,7 +678,7 @@ onMounted(() => {
               }}</span>
               <button
                 type="button"
-                class="grid size-8 shrink-0 place-items-center rounded-full hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary max-sm:size-11"
+                class="grid size-8 shrink-0 cursor-pointer place-items-center rounded-[0.6rem] hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary max-sm:size-11"
                 :aria-label="`맥락에서 ${chip.label} 빼기`"
                 :data-action="`clear-context-${chip.key}`"
                 @click="markRemoved(chip.key)"
@@ -685,7 +689,7 @@ onMounted(() => {
           </div>
           <p
             v-if="attachLabel"
-            class="m-0 flex max-w-full min-w-0 items-center rounded-full bg-field ps-3 font-mono"
+            class="m-0 flex max-w-full min-w-0 items-center rounded-[0.6rem] bg-surface-2 ps-3 font-mono"
             data-attach
           >
             <span class="truncate" :title="attachLabel.folder + attachLabel.name"
@@ -694,7 +698,7 @@ onMounted(() => {
             >
             <button
               type="button"
-              class="grid size-8 shrink-0 place-items-center rounded-full hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary max-sm:size-11"
+              class="grid size-8 shrink-0 cursor-pointer place-items-center rounded-[0.6rem] hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary max-sm:size-11"
               aria-label="붙인 줄 범위 빼기"
               data-action="clear-attach"
               @click="removeAttach"
@@ -723,9 +727,15 @@ onMounted(() => {
           <BaseButton size="sm" variant="secondary" @click="retryTurns"> 다시 시도 </BaseButton>
         </div>
         <div v-else-if="isEmpty" class="flex flex-col gap-4" data-empty="turns">
-          <p class="m-0 text-base">
-            코드에 대해 궁금한 것을 물어보세요. 이어서 물으면 앞 질문을 기억하고 답해요.
-          </p>
+          <div class="flex items-end gap-4">
+            <WayBuddy :size="104" mood="curious" class="shrink-0" />
+            <div class="flex min-w-0 flex-col gap-1 pb-3">
+              <p class="m-0 text-lg font-black break-keep">무엇이든 물어봐요</p>
+              <p class="m-0 text-sm text-text-muted">
+                코드에 대해 궁금한 것을 물어보세요. 이어서 물으면 앞 질문을 기억하고 답해요.
+              </p>
+            </div>
+          </div>
           <CodeQaPresets :items="PRESETS" @pick="usePreset" />
         </div>
 
@@ -742,7 +752,7 @@ onMounted(() => {
             :data-question="item.id"
           >
             <p
-              class="m-0 max-w-[85%] self-end rounded-md bg-primary-soft px-4 py-2.5 text-base wrap-anywhere whitespace-pre-line text-text"
+              class="m-0 max-w-[85%] self-end rounded-md rounded-br-sm bg-way-soft px-4 py-2.5 text-base wrap-anywhere whitespace-pre-line text-text"
               data-bubble="question"
             >
               <span class="sr-only">내 질문: </span>{{ item.question }}
@@ -754,8 +764,11 @@ onMounted(() => {
               data-bubble="answer"
             >
               <p
-                v-if="item.room === 'LEARN' && item.context?.quizQuestionId != null"
-                class="m-0 self-start rounded-full bg-way-soft px-3 py-1 text-sm font-bold text-text"
+                v-if="
+                  item.context?.hint ||
+                  (item.room === 'LEARN' && item.context?.quizQuestionId != null)
+                "
+                class="m-0 self-start rounded-[0.6rem] bg-way-soft px-3 py-1 text-sm font-bold text-text"
                 data-badge="hint-mode"
               >
                 힌트 모드 — 정답 대신 되물어요
@@ -772,15 +785,19 @@ onMounted(() => {
           </li>
           <li v-if="showPending" class="flex min-w-0 flex-col gap-5" data-pending>
             <p
-              class="m-0 max-w-[85%] self-end rounded-md bg-primary-soft px-4 py-2.5 text-base wrap-anywhere whitespace-pre-line text-text"
+              class="m-0 max-w-[85%] self-end rounded-md rounded-br-sm bg-way-soft px-4 py-2.5 text-base wrap-anywhere whitespace-pre-line text-text"
             >
               <span class="sr-only">내 질문: </span>{{ pendingQuestion }}
             </p>
-            <div class="flex flex-col gap-1" role="status">
-              <p class="m-0 text-base font-semibold">답을 찾는 중…</p>
-              <p class="m-0 text-base text-text-muted">
-                질문과 맞는 코드를 고른 뒤 그 줄을 근거로 답을 써요. 그동안 코드를 계속 읽어도 돼요.
-              </p>
+            <div class="flex items-end gap-4">
+              <WayBuddy :size="84" mood="think" pose="tilt" class="shrink-0" />
+              <div class="flex min-w-0 flex-col gap-1 pb-2" role="status">
+                <p class="m-0 text-base font-semibold">답을 찾는 중…</p>
+                <p class="m-0 text-sm text-text-muted">
+                  질문과 맞는 코드를 고른 뒤 그 줄을 근거로 답을 써요. 그동안 코드를 계속 읽어도
+                  돼요.
+                </p>
+              </div>
             </div>
           </li>
         </ol>
@@ -839,19 +856,31 @@ onMounted(() => {
           쓰던 글을 추천 질문으로 바꿨어요.
           <button
             type="button"
-            class="min-h-11 rounded-full px-2 font-semibold text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-primary"
+            class="min-h-11 cursor-pointer rounded-sm px-2 font-semibold text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-primary"
             data-action="restore-draft"
             @click="restoreDraft"
           >
             되돌리기
           </button>
         </p>
+        <label
+          class="flex min-h-11 w-fit cursor-pointer items-center gap-2.5 text-sm font-semibold text-text"
+        >
+          <input
+            v-model="hint"
+            type="checkbox"
+            role="switch"
+            class="size-5 accent-primary"
+            data-action="hint-mode"
+          />
+          답 대신 힌트로 되묻기
+        </label>
         <label class="sr-only" :for="inputId">
           <!-- UX-7 AC27: "새 대화"가 버튼·목록·라벨에 겹쳐 나왔다 → 라벨은 "질문" -->
           {{ conversationId == null ? '질문' : '이어서 묻기' }}
         </label>
         <div
-          class="flex items-end gap-2 rounded-sm bg-field p-2 focus-within:outline-2 focus-within:outline-primary"
+          class="flex items-end gap-2 rounded-sm border-2 border-border-input bg-bg p-1.5 focus-within:border-primary focus-within:outline-1 focus-within:outline-primary"
         >
           <textarea
             :id="inputId"

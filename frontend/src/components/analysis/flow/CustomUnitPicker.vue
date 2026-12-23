@@ -108,13 +108,13 @@ async function create() {
       <li
         v-for="id in picks"
         :key="id"
-        class="inline-flex items-center gap-1 rounded-full bg-surface-2 py-0.5 ps-3 pe-1 font-mono text-xs"
+        class="inline-flex items-center gap-1 rounded-[0.6rem] bg-surface-2 py-0.5 ps-3 pe-1 font-mono text-xs"
         :title="paths[id]"
       >
         {{ nameOf(id) }}
         <button
           type="button"
-          class="grid size-6 place-items-center rounded-full text-text-muted hover:bg-border"
+          class="grid size-8 cursor-pointer place-items-center rounded-[0.6rem] text-text-muted hover:bg-border"
           :aria-label="`${nameOf(id)} 빼기`"
           data-action="custom-remove"
           :data-file="id"

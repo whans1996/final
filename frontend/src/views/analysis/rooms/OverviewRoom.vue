@@ -5,7 +5,7 @@
 // 자세한 개요(요약·층 역할·읽는 순서·API 목록, F-06 AC13)는 "프로젝트 자세히"로 아래에 둔다 (AX-1 AC41 ProjectGlance).
 import { computed, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { ArrowRight } from 'lucide-vue-next'
+import { ChevronRight } from 'lucide-vue-next'
 import { useAnalysisRoomContext } from '@/composables/useAnalysisRoom'
 import { uniqueTech } from '@/utils/techStack'
 import { comparePrediction } from '@/utils/analysisPrediction'
@@ -17,6 +17,7 @@ import FlowListFailed from '@/components/analysis/flow/FlowListFailed.vue'
 import AnalysisOverviewTab from '@/components/analysis/AnalysisOverviewTab.vue'
 import FactBadge from '@/components/analysis/room/FactBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
+import WaySign from '@/components/way/WaySign.vue'
 
 const route = useRoute()
 const ctx = useAnalysisRoomContext()
@@ -46,7 +47,7 @@ const topFlows = computed(() => flowUnits.value.slice(0, 5))
 // 대표 흐름·지도로 가도 샘플·수준과 열린 서랍·대화는 그대로 (UC-5 AC6, 예전 flowQuery)
 const keep = computed(() => keepRoomQuery(route.query))
 const glanceOpen = ref(false)
-// UX-17 시안 Overview: 주황 번호 = 지금 이어 갈 흐름, 잉크 = 설명할 수 있는 흐름
+// UX-18 시안 glance: 표지판 ! = 설명할 수 있는 흐름, ? = 아직. 지금 이어 갈 흐름 옆에만 주황 버튼
 const nowUnit = computed(() =>
   mine.value
     ? (flowUnits.value.find((u) => u.nextStage !== 'DONE' && u.status !== 'PENDING') ?? null)
@@ -56,6 +57,12 @@ function flowState(unit) {
   if (unit.id === nowUnit.value?.id) return 'now'
   return mine.value && unit.progress?.explained ? 'done' : 'todo'
 }
+function stateText(unit) {
+  if (mine.value && unit.progress?.explained) return '설명할 수 있어요'
+  return unit.oneLine ?? ''
+}
+const LINK =
+  'inline-flex min-h-11 items-center rounded-sm text-sm font-bold text-primary no-underline hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
 const unitTo = (unit) => roomLink(analysis.value.id, 'LEARN', { ...keep.value, unitId: unit.id })
 const chips = computed(() =>
   // stackSummary는 "Spring Boot·JWT 백엔드와 Vue 프런트, DB MySQL" 한 문장이라 이름만 남긴다
@@ -74,43 +81,31 @@ const chips = computed(() =>
 <template>
   <div class="flex min-w-0 flex-col gap-6" data-section="overview-room">
     <section
-      class="flex flex-col gap-4"
+      class="flex flex-col items-start gap-3"
       aria-labelledby="project-id-title"
       data-section="project-id"
     >
       <h2
         id="project-id-title"
-        class="m-0 max-w-[24em] text-[1.6rem] leading-tight font-bold tracking-[-0.03em] break-keep wrap-anywhere sm:text-[clamp(1.75rem,2.6vw,2.75rem)]"
+        class="m-0 max-w-[26em] text-[1.6rem] leading-tight font-black tracking-tight break-keep wrap-anywhere sm:text-[clamp(1.75rem,2.3vw,2.5rem)]"
         :class="{ 'opacity-60': levelDimmed }"
         data-field="one-line"
       >
         {{ oneLine || '이 프로젝트는' }}
       </h2>
-      <div class="flex flex-wrap items-center gap-2" data-field="stack">
-        <FactBadge v-if="oneLine" kind="ai" />
-        <template v-if="chips.length">
-          <span
-            v-for="chip in chips"
-            :key="chip"
-            class="rounded-full bg-surface px-3.5 py-1.5 text-sm font-semibold wrap-anywhere"
-            >{{ chip }}</span
-          >
-          <FactBadge :kind="stackKind" />
-        </template>
-        <span v-else class="text-sm text-text-muted">기술 스택을 찾지 못했어요</span>
-      </div>
+      <FactBadge v-if="oneLine" kind="ai" />
     </section>
 
     <div
-      class="grid min-w-0 items-start gap-5 lg:items-stretch lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]"
+      class="grid min-w-0 items-start gap-x-14 gap-y-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]"
     >
       <section
-        class="flex min-w-0 flex-col rounded-md bg-surface px-5 pt-6 pb-3 sm:px-7"
+        class="flex min-w-0 flex-col"
         aria-labelledby="top-flows-title"
         data-section="top-flows"
       >
-        <h2 id="top-flows-title" class="m-0 text-xl">
-          {{ topFlows.length ? `대표 흐름 ${topFlows.length}개` : '대표 흐름' }}
+        <h2 id="top-flows-title" class="m-0 text-lg">
+          {{ topFlows.length ? `걸어 볼 길 ${topFlows.length}개` : '걸어 볼 길' }}
         </h2>
         <p v-if="flowListLoading" class="m-0 py-6 text-text-muted" data-state="flow-loading">
           흐름을 불러오는 중…
@@ -129,39 +124,40 @@ const chips = computed(() =>
           data-role="top-flow-list"
         >
           <li
-            v-for="(unit, i) in topFlows"
+            v-for="unit in topFlows"
             :key="unit.id"
-            class="border-t border-border first:border-t-0"
+            class="flex min-w-0 items-center gap-3 border-t-2 border-border first:border-t-0"
           >
             <RouterLink
               :to="unitTo(unit)"
-              class="group flex min-h-18 items-center gap-4 py-3 text-text no-underline focus-visible:outline-2 focus-visible:outline-primary"
+              class="group flex min-h-19 min-w-0 flex-1 items-center gap-4 rounded-sm py-3 text-text no-underline focus-visible:outline-2 focus-visible:outline-primary"
               :data-top-flow="unit.id"
               :data-state="flowState(unit)"
             >
-              <span
-                class="grid size-11 shrink-0 place-items-center rounded-full font-num text-lg font-black"
-                :class="{
-                  'bg-way text-on-way': flowState(unit) === 'now',
-                  'bg-ink text-bg': flowState(unit) === 'done',
-                  'bg-surface-2 text-text': flowState(unit) === 'todo',
-                }"
-                aria-hidden="true"
-                >{{ i + 1 }}</span
-              >
+              <WaySign :known="mine && unit.progress?.explained === true" :size="38" />
               <span class="flex min-w-0 flex-1 flex-col">
                 <strong
-                  class="text-lg leading-snug wrap-anywhere underline-offset-4 group-hover:underline"
+                  class="text-base leading-snug wrap-anywhere underline-offset-4 group-hover:underline"
                   >{{ flowTitle(unit) }}</strong
                 >
-                <span v-if="unit.oneLine" class="line-clamp-2 text-sm text-text-muted">{{
-                  unit.oneLine
+                <span v-if="stateText(unit)" class="line-clamp-2 text-xs text-text-muted">{{
+                  stateText(unit)
                 }}</span>
               </span>
-              <span v-if="mine" class="shrink-0 text-end text-sm font-bold max-sm:hidden">{{
-                flowState(unit) === 'done' ? '설명할 수 있어요' : continueLabel(unit)
-              }}</span>
+              <ChevronRight
+                v-if="unit.id !== nowUnit?.id"
+                class="size-5 shrink-0"
+                aria-hidden="true"
+              />
             </RouterLink>
+            <BaseButton
+              v-if="unit.id === nowUnit?.id"
+              class="shrink-0"
+              :to="unitTo(unit)"
+              :aria-label="`${flowTitle(unit)} ${continueLabel(unit)}`"
+              data-action="overview-continue"
+              >{{ continueLabel(unit).split(' · ')[0] }}</BaseButton
+            >
           </li>
         </ol>
         <FlowListFailed v-else-if="ctx.flowListError.value" class="py-4" @retry="ctx.reloadFlows" />
@@ -217,60 +213,64 @@ const chips = computed(() =>
             {{ ctx.flowStartError.value }}
           </p>
         </div>
+        <p class="m-0 mt-3 flex flex-wrap gap-x-6">
+          <RouterLink
+            v-if="mine && topFlows.length"
+            :to="roomLink(analysis.id, 'MAP', { ...keep, tab: 'files' })"
+            :class="LINK"
+            data-action="overview-custom"
+            >직접 길 만들기</RouterLink
+          >
+          <RouterLink
+            :to="roomLink(analysis.id, 'MAP', keep)"
+            :class="LINK"
+            data-action="overview-map"
+            >지도에서 보기</RouterLink
+          >
+        </p>
       </section>
 
       <div class="flex min-w-0 flex-col gap-5">
         <!-- 코드에서 센 값 (AC9) -->
-        <dl
-          class="m-0 grid flex-1 grid-cols-3 content-center gap-2 rounded-md bg-surface px-4 py-7 text-center lg:gap-y-6"
-        >
-          <div data-field="api-count" class="flex flex-col-reverse">
-            <dt>API</dt>
-            <dd class="m-0 font-num text-xl leading-tight font-black sm:text-2xl">
-              {{ apiCount }}개
-            </dd>
-          </div>
+        <dl class="m-0 grid grid-cols-3 gap-2 rounded-md bg-surface-2 px-4 py-5 text-center">
           <div class="flex flex-col-reverse">
-            <dt>파일</dt>
-            <dd class="m-0 font-num text-xl leading-tight font-black sm:text-2xl">
+            <dt class="text-xs text-text-muted">파일</dt>
+            <dd class="m-0 font-num text-xl leading-tight font-black">
               {{ analysis.indexedFileCount ?? analysis.fileCount }}개
             </dd>
           </div>
+          <div data-field="api-count" class="flex flex-col-reverse">
+            <dt class="text-xs text-text-muted">API</dt>
+            <dd class="m-0 font-num text-xl leading-tight font-black">{{ apiCount }}개</dd>
+          </div>
           <div class="flex flex-col-reverse">
-            <dt>설명한 파일</dt>
-            <dd class="m-0 font-num text-xl leading-tight font-black sm:text-2xl">
+            <dt class="text-xs text-text-muted">설명한 파일</dt>
+            <dd class="m-0 font-num text-xl leading-tight font-black">
               {{ analysis.explainedFileCount }}개
             </dd>
           </div>
-          <div class="col-span-3 mt-3 flex justify-center"><FactBadge kind="code" /></div>
+          <div class="col-span-3 mt-2 flex justify-center"><FactBadge kind="code" /></div>
         </dl>
+        <div class="flex flex-wrap items-center gap-2" data-field="stack">
+          <template v-if="chips.length">
+            <span
+              v-for="chip in chips"
+              :key="chip"
+              class="rounded-[0.6rem] bg-surface-2 px-2.5 py-1 text-sm font-semibold wrap-anywhere"
+              >{{ chip }}</span
+            >
+            <FactBadge :kind="stackKind" />
+          </template>
+          <span v-else class="text-sm text-text-muted">기술 스택을 찾지 못했어요</span>
+        </div>
         <p
           v-if="prediction"
-          class="m-0 rounded-md bg-primary-soft px-6 py-4 text-lg font-bold"
+          class="m-0 rounded-md bg-primary-soft px-5 py-4 font-bold"
           data-message="prediction"
         >
           내 예측 {{ prediction.label }}
           {{ prediction.correct ? '→ 맞혔어요' : `→ 실제는 ${prediction.actualGuess}` }}
         </p>
-        <div class="flex flex-col gap-3 sm:flex-row">
-          <BaseButton
-            variant="secondary"
-            class="min-h-15 whitespace-nowrap sm:flex-1"
-            :to="roomLink(analysis.id, 'MAP', keep)"
-            data-action="overview-map"
-          >
-            {{ topFlows.length ? '모든 기능 흐름 보기' : '지도 보기' }}
-          </BaseButton>
-          <BaseButton
-            v-if="nowUnit"
-            class="min-h-15 min-w-0 text-lg sm:flex-[2_1_14rem]"
-            :to="unitTo(nowUnit)"
-            data-action="overview-continue"
-          >
-            <span class="line-clamp-1">{{ flowTitle(nowUnit) }} {{ continueLabel(nowUnit) }}</span>
-            <ArrowRight class="size-5 shrink-0" aria-hidden="true" />
-          </BaseButton>
-        </div>
       </div>
     </div>
 

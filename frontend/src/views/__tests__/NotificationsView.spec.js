@@ -169,7 +169,7 @@ describe('NotificationsView 모두 읽음 빛 쓸기 (NU-1h AC-H1)', () => {
     restoreBrowserMocks()
   })
 
-  it('NU1h AC-H1 보드 모양: 큰 제목·모두 읽음·탭, 행은 44px 아이콘 칸과 "안 읽음" 글자', async () => {
+  it('NU1h AC-H1 UX18 AC18 큰 제목·모두 읽음·탭, 사람이 보낸 행은 그 사람 얼굴과 "안 읽음" 글자', async () => {
     api.fetchNotifications.mockResolvedValue(
       page([notification(1), notification(2, { read: true })]),
     )
@@ -178,7 +178,7 @@ describe('NotificationsView 모두 읽음 빛 쓸기 (NU-1h AC-H1)', () => {
     expect(wrapper.find('[data-action="mark-all-read"]').text()).toBe('모두 읽음')
     expect(rows(wrapper).map((r) => r.attributes('data-read'))).toEqual(['false', 'true'])
     expect(rows(wrapper)[0].find('[data-testid="unread-dot"]').text()).toBe('안 읽음')
-    expect(rows(wrapper)[0].find('.size-11').exists()).toBe(true)
+    expect(rows(wrapper)[0].find('[data-way="face"]').exists()).toBe(true)
   })
 
   it('NU1h AC-H1 "모두 읽음"을 누르면 방금 읽힌 행에만 빛이 한 번 지나간다', async () => {

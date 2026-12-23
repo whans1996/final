@@ -124,7 +124,7 @@ function monthDay(date) {
 
 // UX-5 밑줄 글자 버튼 (이전 7일·오늘)
 const TEXT_BUTTON =
-  'inline-flex min-h-11 cursor-pointer items-center border-0 bg-transparent p-0 text-sm text-text underline underline-offset-4 hover:text-evidence focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-wait disabled:text-text-muted'
+  'inline-flex min-h-11 cursor-pointer items-center border-0 bg-transparent p-0 text-[15px] font-bold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-wait disabled:text-text-muted'
 
 const periodLabel = computed(() =>
   data.value ? `${monthDay(data.value.from)} ~ ${monthDay(data.value.to)}` : '',
@@ -162,7 +162,7 @@ function dayName(date) {
   return `${WEEKDAYS[toUtc(date).getUTCDay()]}요일`
 }
 const DAY =
-  'grid grid-cols-1 gap-x-6 gap-y-3 rounded-md p-4 sm:p-5 lg:grid-cols-[9.5rem_minmax(0,1fr)]'
+  'grid grid-cols-1 gap-x-6 gap-y-1 border-t-2 border-border py-3 lg:grid-cols-[9.5rem_minmax(0,1fr)]'
 
 const isEmpty = computed(() => overdue.value.length === 0 && groups.value.length === 0)
 
@@ -433,16 +433,12 @@ watch(
     >
     <!-- UX-17 (시안 Plan): 몇 장인지 크게, 시작은 주황 하나 -->
     <div v-if="data" class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-      <p class="m-0 text-2xl font-black" data-message="week-count">
+      <p class="m-0 text-xl font-black" data-message="week-count">
         <template v-if="data.from !== data.today">이 기간에 {{ todoCount }}장을 다시 봐요</template>
         <template v-else-if="todoCount">이번 주에 {{ todoCount }}장을 다시 봐요</template>
         <template v-else>이번 주 복습이 없어요</template>
       </p>
-      <BaseButton
-        v-if="hasDue"
-        to="/review"
-        class="min-h-16 px-8! max-sm:w-full"
-        data-action="start-due"
+      <BaseButton v-if="hasDue" to="/review" class="max-sm:w-full" data-action="start-due"
         >복습 시작<ArrowRight class="size-5 shrink-0" aria-hidden="true"
       /></BaseButton>
     </div>
@@ -511,14 +507,13 @@ watch(
         </template>
       </EmptyState>
 
-      <section v-if="overdue.length > 0" :class="[DAY, 'bg-way-soft']" data-section="overdue">
+      <section v-if="overdue.length > 0" :class="DAY" data-section="overdue">
         <h2 class="m-0 text-lg font-bold lg:pt-2">밀린 복습 {{ overdueCount }}개</h2>
-        <ul class="m-0 flex min-w-0 flex-col gap-2 p-0">
+        <ul class="m-0 flex min-w-0 flex-col p-0 [&>li+li]:border-t [&>li+li]:border-border">
           <ReviewPlanItem
             v-for="item in overdue"
             :key="item.id"
             :item="item"
-            soft
             :checked="checkedOf(item)"
             :busy="!!busy[item.id]"
             :error="itemErrors[item.id]"
@@ -533,23 +528,21 @@ watch(
       </section>
 
       <template v-for="group in groups" :key="group.date">
-        <section
-          :class="[DAY, group.date === data.today ? 'bg-way-soft' : 'bg-surface']"
-          :data-date="group.date"
-        >
+        <section :class="DAY" :data-date="group.date">
           <ReviewDayComplete v-if="group.date === data.today && todayDone" class="lg:col-span-2" />
           <h2
             class="m-0 flex flex-wrap items-baseline gap-x-2 text-lg font-bold lg:flex-col lg:pt-2"
           >
-            {{ dayName(group.date) }}
+            <span :class="group.date === data.today ? 'rounded-[10px] bg-way-soft px-2' : ''">{{
+              `${dayName(group.date)} `
+            }}</span>
             <span class="text-sm font-normal text-text-muted">{{ monthDay(group.date) }}</span>
           </h2>
-          <ul class="m-0 flex min-w-0 flex-col gap-2 p-0">
+          <ul class="m-0 flex min-w-0 flex-col p-0 [&>li+li]:border-t [&>li+li]:border-border">
             <ReviewPlanItem
               v-for="item in group.items"
               :key="item.id"
               :item="item"
-              :soft="group.date === data.today"
               :checked="checkedOf(item)"
               :busy="!!busy[item.id]"
               :error="itemErrors[item.id]"
@@ -579,12 +572,12 @@ watch(
 
     <details
       v-if="data"
-      class="rounded-md bg-surface-2 px-5 sm:px-7 [&[open]]:pb-5"
+      class="border-t-2 border-border [&[open]]:pb-5"
       data-section="ncs-add"
       @toggle="onNcsAddToggle"
     >
       <summary
-        class="flex min-h-16 cursor-pointer items-center font-semibold focus-visible:outline-2 focus-visible:outline-primary"
+        class="flex min-h-16 cursor-pointer items-center font-bold focus-visible:outline-2 focus-visible:outline-primary"
         data-action="open-ncs-add"
         title="직무 능력(NCS 능력단위)을 고르면 그 능력과 이어진 카드를 최대 5장 복습 계획에 넣어요"
       >

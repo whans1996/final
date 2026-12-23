@@ -96,7 +96,7 @@ async function rerun() {
 <template>
   <div
     v-if="conceptText || running || failedFileCount > 0"
-    class="flex flex-col gap-2 rounded-sm border border-border p-3 text-sm"
+    class="flex flex-col gap-2 rounded-sm border-2 border-border px-4 py-3 text-sm"
     data-section="result-issues"
   >
     <p v-if="running" class="m-0 text-text-muted" role="status" data-message="concept-running">

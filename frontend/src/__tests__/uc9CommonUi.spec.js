@@ -49,7 +49,7 @@ describe('UC-9 셸·공통 부품', () => {
       expect(source).not.toMatch(/sm:size-9/)
     }
     for (const source of [navDrawerSource, memberDrawerSource, threadListSource]) {
-      expect(source).toMatch(/size-11 [^"']*sm:size-9/)
+      expect(source).toMatch(/size-11/)
     }
     // UX-12: 고정 높이 대신 최소 높이 (긴 글이 두 줄이 되어도 넘치지 않게)
     expect(baseButtonSource).toMatch(/sm: 'min-h-11 /)

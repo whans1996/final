@@ -116,7 +116,7 @@ watch([() => props.analysisId, () => props.unitId], load, { immediate: true })
         <li
           v-for="(q, qi) in questions"
           :key="q.id"
-          class="flex flex-col gap-3 rounded-md bg-surface p-5 sm:p-7"
+          class="flex flex-col gap-3 border-t-2 border-border pt-6"
           :data-question-id="q.id"
         >
           <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
@@ -136,7 +136,7 @@ watch([() => props.analysisId, () => props.unitId], load, { immediate: true })
               <label
                 v-for="(choice, ci) in q.choices"
                 :key="ci"
-                class="flex min-h-12 cursor-pointer items-start gap-3 rounded-sm bg-field px-4 py-3 has-[:checked]:bg-primary-soft has-[:checked]:font-semibold data-[result=answer]:bg-success-soft! data-[result=wrong]:bg-danger-soft!"
+                class="press flex min-h-13 cursor-pointer items-center gap-3 rounded-sm bg-bg px-5 py-3 [--edge:var(--vn-edge)] [--line:var(--vn-edge)] has-[:checked]:[--edge:var(--vn-primary)] has-[:checked]:[--line:var(--vn-primary)] has-[:checked]:bg-primary-soft has-[:checked]:font-semibold data-[result=answer]:bg-success-soft! data-[result=wrong]:bg-danger-soft!"
                 :data-choice="ci"
                 :data-result="
                   graded
@@ -150,7 +150,7 @@ watch([() => props.analysisId, () => props.unitId], load, { immediate: true })
               >
                 <input
                   type="radio"
-                  class="mt-1"
+                  class="size-[18px] shrink-0 accent-primary"
                   :name="`sample-q-${q.id}`"
                   :value="ci"
                   :checked="answers[q.id] === ci"
@@ -183,7 +183,7 @@ watch([() => props.analysisId, () => props.unitId], load, { immediate: true })
       </div>
       <div
         v-else
-        class="flex flex-col gap-3 border-t border-border pt-4"
+        class="flex flex-col gap-3 border-t-2 border-border pt-5"
         data-section="sample-result"
       >
         <p class="m-0 font-semibold" role="status" data-message="score">
@@ -201,7 +201,7 @@ watch([() => props.analysisId, () => props.unitId], load, { immediate: true })
           >
           <button
             type="button"
-            class="cursor-pointer text-sm underline"
+            class="min-h-11 cursor-pointer text-sm font-bold text-primary hover:underline"
             data-action="retry-quiz"
             @click="retry"
           >

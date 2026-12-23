@@ -37,7 +37,10 @@ const copyLink = () => copy(`${window.location.origin}/teams?code=${props.code}`
 
 <template>
   <!-- 팀장에게만 보이는 상자: 멤버 카드 안의 한 단계 짙은 판 -->
-  <section class="flex flex-col gap-3 rounded-md bg-surface-2 p-5" aria-label="초대 코드">
+  <section
+    class="flex flex-col gap-3 rounded-md border-2 border-b-[5px] border-primary bg-primary-soft p-5"
+    aria-label="초대 코드"
+  >
     <div class="flex flex-wrap items-center gap-3">
       <span class="font-semibold">초대 코드</span>
       <code

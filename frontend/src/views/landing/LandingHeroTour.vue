@@ -296,7 +296,7 @@ onBeforeUnmount(() => {
       <div data-role="tour-concept" class="flex flex-col gap-1.5 rounded-md bg-bg px-4 py-3.5">
         <p class="m-0 flex flex-wrap items-center gap-2 text-sm text-text-muted">
           <span
-            class="inline-flex min-h-7 items-center rounded-full border-[1.5px] border-evidence bg-surface px-2.5 text-xs font-bold whitespace-nowrap text-evidence"
+            class="inline-flex min-h-7 items-center rounded-[8px] border-2 border-evidence bg-surface px-2.5 text-xs font-bold whitespace-nowrap text-evidence"
             >■ 코드로 확인</span
           >
           <span class="font-mono">{{ currentFileName }} {{ current.lineHint }}</span>
@@ -322,7 +322,7 @@ onBeforeUnmount(() => {
             <p class="m-0 leading-relaxed break-keep lg:min-h-[18em]">{{ currentFile?.summary }}</p>
             <p class="m-0 flex flex-wrap items-center gap-2 text-sm text-text-muted">
               <span
-                class="inline-flex min-h-7 items-center rounded-full border-[1.5px] border-border-input bg-field px-2.5 text-xs font-bold whitespace-nowrap"
+                class="inline-flex min-h-7 items-center rounded-[8px] border-2 border-border-input bg-field px-2.5 text-xs font-bold whitespace-nowrap"
                 >□ AI 해석</span
               >
               파일 설명은 AI가 코드를 읽고 쓴 해석이에요

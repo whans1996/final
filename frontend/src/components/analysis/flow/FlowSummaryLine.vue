@@ -16,7 +16,7 @@ const explained = computed(() => props.summary?.explained ?? 0)
 <template>
   <p
     v-if="total > 0"
-    class="m-0 text-xl leading-snug font-bold tracking-[-0.03em]"
+    class="m-0 text-xl leading-snug font-black tracking-tight break-keep sm:text-2xl"
     role="status"
     data-role="flow-summary"
   >

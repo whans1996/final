@@ -85,6 +85,24 @@ describe('FlowUnitView 진행 표시 (UX-8 AC28)', () => {
   })
 })
 
+describe('FlowUnitView 윗줄 (UX-18 AC7)', () => {
+  it('UX18 AC7 나가기(X)·진행 길·몇 번째인지 한 줄이 있고, X는 배우기로 돌아간다', async () => {
+    const wrapper = await mountUnit({ stage: 'read', step: 2 })
+    const top = wrapper.get('[data-role="flow-top"]')
+    expect(top.get('[data-role="step-count"]').text()).toBe('2 / 3')
+    const bar = top.get('[role="progressbar"]')
+    expect(bar.attributes('aria-valuetext')).toBe('읽기 2 / 3')
+    const at2 = Number(bar.attributes('aria-valuenow'))
+    await wrapper.setProps({ step: 3 })
+    expect(Number(bar.attributes('aria-valuenow'))).toBeGreaterThan(at2)
+
+    const close = top.get('[data-action="flow-back"]')
+    expect(close.attributes('aria-label')).toBe('배우기로 돌아가기')
+    await close.trigger('click')
+    expect(wrapper.emitted('back')).toHaveLength(1)
+  })
+})
+
 describe('FlowUnitView 읽기 (UX-8 AC29·AC34)', () => {
   it('AS-1 AC4 엔티티 단계는 흐름의 길에서 데이터 층을 짚고 테이블 이름을 보인다', async () => {
     const unit = flowUnit()
@@ -210,47 +228,167 @@ describe('FlowUnitView 따라가기 스텝퍼 (FR-1d AC42·AC45)', () => {
     const wrapper = await mountUnit({ stage: 'read' })
     const read = wrapper.get('[data-section="flow-read"]')
     expect(read.get('[data-field="step-where"] [data-fact]').attributes('data-fact')).toBe('code')
-    expect(read.get('[data-field="sentence"] [data-fact]').attributes('data-fact')).toBe('ai')
+    expect(read.get('[data-field="sentence-fact"]').attributes('data-fact')).toBe('ai')
     await read.get('[data-action="open-why"]').trigger('click')
     expect(read.get('[data-field="why"] [data-fact]').attributes('data-fact')).toBe('ai')
   })
 })
 
 describe('FlowUnitView 확인 (UX-8 AC30)', () => {
-  it('AC30 한 문항씩 풀고 partial로 한 번 제출, 틀린 문항은 "N단계 다시 보기"로 그 단계 읽기에 간다', async () => {
-    quizzesApi.submitQuizAttempt.mockResolvedValue({
-      score: 1,
-      total: 2,
-      results: [
-        { questionId: 901, correct: true, selectedIndex: 0, answerIndex: 0, choices: [] },
-        { questionId: 903, correct: false, selectedIndex: 1, answerIndex: 0, choices: [] },
-      ],
-    })
-    const wrapper = await mountUnit({ stage: 'check' })
+  const row = (questionId, correct, answerIndex = 0) => ({
+    questionId,
+    correct,
+    selectedIndex: correct ? answerIndex : 1,
+    answerIndex,
+    choices: ['a', 'b'],
+    explanation: `해설 ${questionId}`,
+  })
+  const gradeEach = (byId) =>
+    quizzesApi.submitQuizAttempt.mockImplementation((_, [answer]) =>
+      Promise.resolve({
+        score: byId[answer.questionId] ? 1 : 0,
+        total: 1,
+        results: [row(answer.questionId, byId[answer.questionId])],
+        reviewAdded: [],
+      }),
+    )
 
+  it('UX18 AC14 답을 확인하면 그 자리에서 채점하고, 풀이가 올라온 뒤 다음 문항으로 간다', async () => {
+    gradeEach({ 901: true, 903: false })
+    const wrapper = await mountUnit({ stage: 'check' })
     const check = wrapper.get('[data-section="flow-check"]')
     expect(check.findAll('[data-question]')).toHaveLength(1)
+    expect(check.get('[data-action="one-next"]').attributes('disabled')).toBeDefined()
+    expect(wrapper.get('[data-role="step-count"]').text()).toBe('1 / 2')
+    const way = () => Number(wrapper.get('[data-way="bar"]').attributes('aria-valuenow'))
+    const before = way()
+
     await check.get('[data-choice="0"] input').setValue(true)
     await check.get('[data-action="one-next"]').trigger('click')
+    await flushPromises()
+    expect(quizzesApi.submitQuizAttempt).toHaveBeenLastCalledWith(
+      77,
+      [{ questionId: 901, selectedIndex: 0, confident: false }],
+      { partial: true },
+    )
+    const right = check.get('[data-section="quiz-feedback"]')
+    expect(right.attributes('data-correct')).toBe('true')
+    expect(right.text()).toContain('맞았어요!')
+    expect(right.get('[data-part="explanation"]').text()).toBe('해설 901')
+    expect(way()).toBeGreaterThan(before)
+
+    await check.get('[data-action="one-next"]').trigger('click')
     // 두 번째 문항은 PREDICT_NEXT (코드 칸, AC35)
+    expect(check.find('[data-section="quiz-feedback"]').exists()).toBe(false)
     expect(check.find('[data-part="code"]').exists()).toBe(true)
     await check.get('[data-choice="1"] input').setValue(true)
     await check.get('[data-action="one-next"]').trigger('click')
     await flushPromises()
+    const wrongSheet = check.get('[data-section="quiz-feedback"]')
+    expect(wrongSheet.text()).toContain('다른 길이에요')
+    expect(check.get('[data-choice="1"]').text()).toContain('내 답')
+    expect(check.get('[data-choice="0"]').text()).toContain('정답')
+    await wrongSheet.get('[data-action="go-step-3"]').trigger('click')
+    expect(wrapper.emitted('navigate').at(-1)[0]).toEqual({ stage: 'read', step: 3 })
+  })
 
-    expect(quizzesApi.submitQuizAttempt).toHaveBeenCalledWith(
-      77,
-      [
-        { questionId: 901, selectedIndex: 0, confident: false },
-        { questionId: 903, selectedIndex: 1, confident: false },
-      ],
-      { partial: true },
-    )
+  it('UX18 AC14 채점한 문항은 다시 열어도 채점된 채로 이어진다', async () => {
+    gradeEach({ 901: true, 903: true })
+    const wrapper = await mountUnit({ stage: 'check' })
+    await wrapper.get('[data-choice="0"] input').setValue(true)
+    await wrapper.get('[data-action="one-next"]').trigger('click')
+    await flushPromises()
+    wrapper.unmount()
+
+    const again = await mountUnit({ stage: 'check' })
+    expect(again.get('[data-section="quiz-feedback"]').attributes('data-correct')).toBe('true')
+    expect(quizzesApi.submitQuizAttempt).toHaveBeenCalledTimes(1)
+  })
+
+  it('UX18 AC14 마지막 문항을 채점하면 결과를 열기 전에 나가도 진행을 다시 받는다', async () => {
+    gradeEach({ 901: true, 903: true })
+    const wrapper = await mountUnit({ stage: 'check' })
+    const grade = async () => {
+      await wrapper.get('[data-choice="0"] input').setValue(true)
+      await wrapper.get('[data-action="one-next"]').trigger('click')
+      await flushPromises()
+    }
+    await grade()
+    const loaded = analysesApi.fetchFlowUnit.mock.calls.length
+    await wrapper.get('[data-action="one-next"]').trigger('click')
+    expect(analysesApi.fetchFlowUnit).toHaveBeenCalledTimes(loaded)
+    await grade()
+
+    expect(analysesApi.fetchFlowUnit).toHaveBeenCalledTimes(loaded + 1)
+    expect(wrapper.find('[data-section="quiz-feedback"]').exists()).toBe(true)
+    wrapper.unmount()
+
+    // 다 맞힌 흐름을 다시 풀면 채점이 끝난 초안이 아니라 첫 문항부터 푼다
+    const unit = flowUnit()
+    unit.checks.questions = unit.checks.questions.map((q) => ({ ...q, lastResult: 'CORRECT' }))
+    analysesApi.fetchFlowUnit.mockResolvedValue(unit)
+    const again = await mountUnit({ stage: 'check' })
+    await again.get('[data-action="check-again"]').trigger('click')
+    expect(again.find('[data-section="quiz-feedback"]').exists()).toBe(false)
+    expect(again.get('[data-role="step-count"]').text()).toBe('1 / 2')
+  })
+
+  it('AC30 다 풀면 틀린 문항을 "N단계 다시 보기"로 그 단계 읽기에 잇는다', async () => {
+    gradeEach({ 901: true, 903: false })
+    const wrapper = await mountUnit({ stage: 'check' })
+    for (const choice of [0, 1]) {
+      await wrapper.get(`[data-choice="${choice}"] input`).setValue(true)
+      await wrapper.get('[data-action="one-next"]').trigger('click')
+      await flushPromises()
+      await wrapper.get('[data-action="one-next"]').trigger('click')
+    }
+    expect(wrapper.get('[data-message="one-score"]').text()).toBe('2문항 중 1문항 맞혔어요')
     const wrong = wrapper.get('[data-role="check-wrong"]')
     expect(wrong.text()).toContain('2번을 틀렸어요.')
     await wrong.get('[data-action="go-step-3"]').trigger('click')
     expect(wrapper.emitted('navigate').at(-1)[0]).toEqual({ stage: 'read', step: 3 })
     expect(wrapper.find('[data-action="check-next"]').exists()).toBe(false)
+  })
+
+  it('UX18 AC15 다 맞히면 파일을 지나가는 순서로 눌러 길을 잇고, 결과는 서버에 보내지 않는다', async () => {
+    const steps = [
+      ['web/TodoView.vue', 'addTodo'],
+      ['api/TodoController.java', 'create'],
+      ['service/TodoService.java', 'create'],
+    ].map(([path, symbol], i) => ({ ...flowUnit().steps[0], order: i + 1, path, symbol }))
+    analysesApi.fetchFlowUnit.mockResolvedValue(flowUnit({ steps }))
+    gradeEach({ 901: true, 903: true })
+    const wrapper = await mountUnit({ stage: 'check' })
+    for (let i = 0; i < 2; i++) {
+      await wrapper.get('[data-choice="0"] input').setValue(true)
+      await wrapper.get('[data-action="one-next"]').trigger('click')
+      await flushPromises()
+      await wrapper.get('[data-action="one-next"]').trigger('click')
+    }
+    const sent = quizzesApi.submitQuizAttempt.mock.calls.length
+    await wrapper.get('[data-action="check-order"]').trigger('click')
+    const game = wrapper.get('[data-section="flow-order"]')
+    const press = (name) =>
+      game
+        .findAll('[data-order-card]')
+        .find((c) => c.text() === name)
+        .trigger('click')
+
+    await press('TodoController.java')
+    await press('TodoView.vue')
+    expect(game.get('[data-action="order-check"]').attributes('disabled')).toBeDefined()
+    await press('TodoService.java')
+    await game.get('[data-action="order-check"]').trigger('click')
+    expect(game.get('[data-section="order-result"]').text()).toContain('2칸이 바뀌었어요')
+
+    await game.get('[data-action="order-retry"]').trigger('click')
+    for (const name of ['TodoView.vue', 'TodoController.java', 'TodoService.java'])
+      await press(name)
+    await game.get('[data-action="order-check"]').trigger('click')
+    expect(game.get('[data-section="order-result"]').text()).toContain('길이 이어졌어요!')
+    expect(quizzesApi.submitQuizAttempt).toHaveBeenCalledTimes(sent)
+    await game.get('[data-action="check-next"]').trigger('click')
+    expect(wrapper.emitted('navigate').at(-1)[0]).toEqual({ stage: 'explain', step: null })
   })
 
   it('AC30 모두 맞으면 내 말로 단계로 가는 버튼', async () => {
@@ -267,6 +405,7 @@ describe('FlowUnitView 확인 (UX-8 AC30)', () => {
       await wrapper.get('[data-choice="0"] input').setValue(true)
       await wrapper.get('[data-action="one-next"]').trigger('click')
       await flushPromises()
+      await wrapper.get('[data-action="one-next"]').trigger('click')
     }
 
     await wrapper.get('[data-action="check-next"]').trigger('click')
@@ -744,6 +883,77 @@ describe('FlowUnitView 면접 (UX-8 AC32)', () => {
   })
 })
 
+describe('FlowUnitView 길 완성 (UX-18 AC14)', () => {
+  const PROGRESS = { read: true, checked: true, explained: true, interviewAnswered: 0 }
+  beforeEach(() => {
+    interviewsApi.fetchInterview.mockResolvedValue({
+      status: 'DONE',
+      questions: [interviewQuestion({ id: 5120, category: 'FLOW', flowUnitId: 42 })],
+    })
+  })
+  const withProgress = (progress) => flowUnit({ progress: { ...PROGRESS, ...progress } })
+  async function answer(wrapper) {
+    const card = wrapper.getComponent({ name: 'InterviewQuestionCard' })
+    card.vm.$emit('answers-change', { pending: true, count: 9 })
+    card.vm.$emit('answers-change', { pending: false, count: 9 })
+    await flushPromises()
+  }
+
+  it('UX18 AC14 면접 답의 피드백으로 네 단계가 다 끝나면 질문 카드 아래에 길 완성을 보이고 위쪽 길이 다 찬다', async () => {
+    analysesApi.fetchFlowUnit.mockResolvedValue(withProgress({}))
+    const wrapper = await mountUnit({ stage: 'interview' })
+    expect(wrapper.find('[data-role="flow-complete"]').exists()).toBe(false)
+    expect(wrapper.find('[data-action="complete-review"]').exists()).toBe(false)
+
+    analysesApi.fetchFlowUnit.mockResolvedValue(withProgress({ interviewAnswered: 1 }))
+    await answer(wrapper)
+
+    const block = wrapper.get('[data-role="flow-complete"]')
+    expect(block.attributes('role')).toBe('status')
+    expect(block.text()).toContain('이 흐름의 길을 끝까지 걸었어요!')
+    expect(block.findAll('[data-done="true"]')).toHaveLength(4)
+    // 피드백이 있는 질문 카드는 그대로 위에 남는다
+    const card = wrapper.getComponent({ name: 'InterviewQuestionCard' }).element
+    expect(
+      card.compareDocumentPosition(block.element) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    const bar = wrapper.get('[data-role="flow-top"] [data-way="bar"]')
+    expect(bar.attributes('aria-valuenow')).toBe(bar.attributes('aria-valuemax'))
+    // 움직이는 캐릭터는 큰 길 위 하나: 위쪽 길의 캐릭터는 내려온다
+    expect(bar.findComponent({ name: 'WayBuddy' }).exists()).toBe(false)
+    expect(wrapper.get('[data-action="complete-review"]').attributes('href')).toBe('/review')
+    expect(wrapper.get('[data-action="complete-home"]').attributes('href')).toBe('/dashboard')
+    expect(wrapper.get('[data-action="all-interview"]').attributes('data-variant')).toBe('ghost')
+  })
+
+  it('UX18 AC14 다른 단계가 남았으면 면접을 답해도 길 완성을 보이지 않는다', async () => {
+    analysesApi.fetchFlowUnit.mockResolvedValue(withProgress({ checked: false }))
+    const wrapper = await mountUnit({ stage: 'interview' })
+    analysesApi.fetchFlowUnit.mockResolvedValue(
+      withProgress({ checked: false, interviewAnswered: 1 }),
+    )
+    await answer(wrapper)
+    expect(wrapper.find('[data-role="flow-complete"]').exists()).toBe(false)
+    expect(wrapper.find('[data-action="complete-review"]').exists()).toBe(false)
+  })
+
+  it('UX18 AC14 이미 다 끝낸 흐름은 열기만 하면 버튼만 두고, 새 답의 피드백이 오면 길 완성을 다시 보인다', async () => {
+    analysesApi.fetchFlowUnit.mockResolvedValue(withProgress({ interviewAnswered: 1 }))
+    const wrapper = await mountUnit({ stage: 'interview' })
+    expect(wrapper.find('[data-role="flow-complete"]').exists()).toBe(false)
+    expect(wrapper.find('[data-action="complete-review"]').exists()).toBe(true)
+    expect(wrapper.find('[data-action="complete-home"]').exists()).toBe(true)
+
+    // 피드백을 못 만든 답은 세지 않는다
+    await answer(wrapper)
+    expect(wrapper.find('[data-role="flow-complete"]').exists()).toBe(false)
+
+    analysesApi.fetchFlowUnit.mockResolvedValue(withProgress({ interviewAnswered: 2 }))
+    await answer(wrapper)
+    expect(wrapper.findAll('[data-role="flow-complete"]')).toHaveLength(1)
+  })
+})
+
 describe('FlowUnitView 비주인 (UX-8 AC33)', () => {
   it('AC33 비주인은 진행 표시가 읽기만이고, 다른 단계 주소로 오면 "분석 주인만 할 수 있어요"', async () => {
     analysesApi.fetchFlowUnit.mockResolvedValue(guestFlowUnit())
@@ -784,6 +994,7 @@ describe('FlowUnitView 화면 점검 1·12·13', () => {
     await wrapper.get('[data-action="one-next"]').trigger('click')
     await flushPromises()
   }
+  const go = (wrapper) => wrapper.get('[data-action="one-next"]').trigger('click')
 
   it('점검13 틀린 뒤 다시 풀기를 누르면 지난 채점 표시를 비운다', async () => {
     quizzesApi.submitQuizAttempt.mockResolvedValue(
@@ -794,10 +1005,10 @@ describe('FlowUnitView 화면 점검 1·12·13', () => {
     )
     const wrapper = await mountUnit({ stage: 'check' })
     await answer(wrapper)
+    await go(wrapper)
     await answer(wrapper)
+    await go(wrapper)
     expect(wrapper.find('[data-role="check-wrong"]').exists()).toBe(true)
-    await wrapper.get('[data-action="one-next"]').trigger('click')
-    await wrapper.get('[data-action="one-next"]').trigger('click')
     await wrapper.get('[data-action="retry-wrong"]').trigger('click')
     expect(wrapper.find('[data-role="check-wrong"]').exists()).toBe(false)
     expect(wrapper.find('[data-action="check-next"]').exists()).toBe(false)
@@ -812,10 +1023,10 @@ describe('FlowUnitView 화면 점검 1·12·13', () => {
     )
     const wrapper = await mountUnit({ stage: 'check' })
     await answer(wrapper)
+    await go(wrapper)
     await answer(wrapper)
+    await go(wrapper)
     expect(wrapper.find('[data-action="check-next"]').exists()).toBe(true)
-    await wrapper.get('[data-action="one-next"]').trigger('click')
-    await wrapper.get('[data-action="one-next"]').trigger('click')
     await wrapper.get('[data-action="retry-all"]').trigger('click')
     expect(wrapper.find('[data-action="check-next"]').exists()).toBe(false)
   })
@@ -827,18 +1038,22 @@ describe('FlowUnitView 화면 점검 1·12·13', () => {
       checks: { ...unit.checks, questions: [last, { ...last, id: 905 }] },
     })
     analysesApi.fetchFlowUnit.mockResolvedValueOnce(unit).mockResolvedValue(changed)
-    quizzesApi.submitQuizAttempt.mockRejectedValue(
-      Object.assign(new Error('400'), { response: { status: 400, data: { code: 'QUIZ_400' } } }),
-    )
+    quizzesApi.submitQuizAttempt
+      .mockResolvedValueOnce(graded([[901, true]]))
+      .mockRejectedValue(
+        Object.assign(new Error('400'), { response: { status: 400, data: { code: 'QUIZ_400' } } }),
+      )
     const wrapper = await mountUnit({ stage: 'check' })
     await answer(wrapper)
+    await go(wrapper)
     await answer(wrapper)
 
     expect(analysesApi.fetchFlowUnit).toHaveBeenCalledTimes(2)
     expect(wrapper.get('[data-section="quiz-one"] [role="alert"]').text()).toContain(
       '고른 답은 그대로',
     )
-    expect(wrapper.get('[data-message="one-progress"]').text()).toContain('2 / 2')
+    expect(wrapper.get('[data-message="one-progress"]').text()).toContain('1 / 2')
+    expect(wrapper.get('[data-question="903"] [data-choice="0"] input').element.checked).toBe(true)
   })
 
   it('점검12 면접 질문을 못 받으면 다시 시도로 다시 받는다', async () => {

@@ -68,7 +68,7 @@ async function submit() {
 
 <template>
   <section
-    class="motion-drop flex flex-col gap-3 rounded-md bg-surface-2 p-5"
+    class="motion-drop flex flex-col gap-3 rounded-md bg-surface p-5 sm:p-6"
     data-role="question-form"
   >
     <h3 class="m-0 text-lg font-bold">팀원에게 질문하기</h3>
@@ -89,7 +89,7 @@ async function submit() {
           :id="id"
           v-model="toUserId"
           name="toUserId"
-          class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 text-text"
+          class="rounded-sm border-2 border-border-input bg-bg px-4 py-2 min-h-13 text-text"
           :aria-describedby="describedBy"
           :aria-invalid="invalid"
           required
@@ -111,7 +111,7 @@ async function submit() {
           v-model="question"
           name="question"
           rows="3"
-          class="rounded-[26px] border-0 bg-field px-5 py-4 text-text"
+          class="rounded-sm border-2 border-border-input bg-bg px-4 py-4 text-text"
           placeholder="예: TeamService.leave에서 왜 FOR UPDATE를 썼나요?"
           :aria-describedby="describedBy"
           :aria-invalid="invalid"

@@ -190,7 +190,7 @@ async function onRename() {
         <header class="flex flex-col gap-3">
           <div v-if="!editing" class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
             <div class="flex min-w-0 flex-[1_1_300px] flex-col gap-1">
-              <h1 class="m-0 text-xl font-black sm:text-2xl min-w-0 wrap-anywhere">
+              <h1 class="m-0 min-w-0 text-xl font-black wrap-anywhere sm:text-[2rem]">
                 {{ project.name }}
               </h1>
               <div class="flex flex-wrap items-center gap-x-3 text-sm text-text-muted">
@@ -239,7 +239,7 @@ async function onRename() {
                 type="text"
                 :maxlength="PROJECT_NAME_MAX"
                 autocomplete="off"
-                class="rounded-[26px] border-0 bg-field px-5 py-2 min-h-13 min-w-0 flex-1 text-text aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-danger focus-visible:outline-2 focus-visible:outline-primary"
+                class="rounded-sm border-2 border-border-input bg-bg px-4.5 py-2 min-h-13 min-w-0 flex-1 text-text aria-[invalid=true]:border-danger focus-visible:outline-2 focus-visible:outline-primary"
                 :aria-invalid="nameError ? 'true' : undefined"
                 :aria-describedby="nameError ? 'project-name-error' : undefined"
               />
@@ -262,7 +262,7 @@ async function onRename() {
 
         <section
           class="flex flex-wrap items-center justify-between gap-4 rounded-md px-5 py-5 sm:px-7"
-          :class="isNew ? 'bg-way text-on-way' : 'bg-surface'"
+          :class="isNew ? 'bg-way-soft ring-2 ring-way' : 'bg-surface'"
           data-section="new-version"
         >
           <div class="flex min-w-0 flex-[1_1_280px] flex-col gap-1">
@@ -276,7 +276,6 @@ async function onRename() {
           <BaseButton
             :to="{ name: 'analysis-new', query: { projectId: String(project.id) } }"
             :variant="isNew ? 'primary' : 'secondary'"
-            :class="{ 'bg-night! text-night-text!': isNew }"
             data-action="new-version"
           >
             {{ isRepo ? '최신 커밋 분석' : 'ZIP 다시 올리기' }}
@@ -287,15 +286,15 @@ async function onRename() {
         <section
           v-if="latestDone"
           v-show="flowSummary?.total"
-          class="flex flex-col gap-3 rounded-md bg-surface p-5 sm:p-7"
+          class="flex flex-col gap-3 rounded-md bg-surface p-5 sm:px-6"
           data-section="flows"
         >
           <div class="flex flex-wrap items-center justify-between gap-3">
-            <h2 class="m-0 text-lg font-bold sm:text-[1.5rem]">
+            <h2 class="m-0 text-lg font-black">
               설명할 수 있는 흐름 {{ flowSummary?.explained ?? 0 }} / {{ flowSummary?.total ?? 0 }}
             </h2>
             <BaseButton
-              variant="secondary"
+              :variant="isNew ? 'secondary' : 'primary'"
               :to="roomLink(latestDone.id, 'MAP')"
               data-action="open-map"
             >
@@ -323,25 +322,25 @@ async function onRename() {
         <ProjectMergeDialog v-model:open="mergeOpen" :project="project" @merged="onMerged" />
 
         <div
-          class="grid items-start gap-5"
+          class="grid items-start gap-8"
           :class="{ 'lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]': concepts.length }"
         >
-          <section class="flex flex-col gap-3 rounded-md bg-surface p-5 sm:p-7">
-            <h2 class="m-0 text-lg font-bold sm:text-[1.5rem]">버전</h2>
+          <section class="flex min-w-0 flex-col gap-3">
+            <h2 class="m-0 text-lg font-black">버전</h2>
             <ProjectVersionList :versions="project.versions" :analyses="project.analyses" />
           </section>
           <section
             v-if="concepts.length"
-            class="flex flex-col gap-4 rounded-md bg-surface p-5 sm:p-7"
+            class="flex min-w-0 flex-col gap-4"
             data-section="concepts"
           >
-            <h2 class="m-0 text-lg font-bold sm:text-[1.5rem]">이 코드에 나온 개념</h2>
+            <h2 class="m-0 text-lg font-black">이 코드에 나온 개념</h2>
             <div class="flex flex-wrap gap-2">
               <RouterLink
                 v-for="concept in concepts.slice(0, CONCEPT_MAX)"
                 :key="concept.id"
                 :to="{ name: 'concept-detail', params: { id: concept.id } }"
-                class="flex min-h-11 items-center rounded-full bg-field px-4 py-1.5 font-semibold text-text no-underline hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
+                class="flex min-h-11 items-center rounded-full border-2 border-border px-4 py-1 text-sm font-semibold text-text no-underline hover:border-primary focus-visible:outline-2 focus-visible:outline-primary"
                 :data-concept-id="concept.id"
                 >{{ concept.name }}</RouterLink
               >
@@ -349,7 +348,7 @@ async function onRename() {
             <RouterLink
               v-if="concepts.length > CONCEPT_MAX"
               :to="roomLink(latestDone.id, 'LEARN', { tab: 'concepts' })"
-              class="flex min-h-11 items-center self-start font-semibold text-text"
+              class="flex min-h-11 items-center self-start text-sm font-bold no-underline hover:underline"
               >개념 {{ concepts.length }}개 모두 보기</RouterLink
             >
           </section>

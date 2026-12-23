@@ -249,13 +249,13 @@ onBeforeUnmount(() => {
       :readonly="sending || pending"
       :aria-invalid="tooLong || Boolean(fieldError) || undefined"
       :aria-describedby="`self-explain-count-${conceptId} ${noteId}`"
-      class="rounded-[26px] border-0 bg-field px-5 py-4 w-full text-text read-only:text-text-muted"
+      class="rounded-sm border-2 border-border-input bg-bg px-4.5 py-4 w-full text-text read-only:text-text-muted"
       placeholder="예: 이 개념은 … 할 때 쓰고, … 때문에 필요하다."
     />
     <div class="mt-1 flex flex-wrap items-center justify-between gap-2">
       <p
         :id="`self-explain-count-${conceptId}`"
-        class="m-0 text-xs"
+        class="m-0 text-sm"
         :class="tooLong ? 'text-danger' : 'text-text-muted'"
       >
         {{ length }}/{{ MAX }}자 · {{ MIN }}자 이상
@@ -279,11 +279,11 @@ onBeforeUnmount(() => {
 
     <div
       v-if="current"
-      class="mt-3 motion-drop rounded-[22px] bg-surface-2 p-5"
+      class="mt-3 motion-drop rounded-sm bg-code-bg p-5"
       data-self-explanation
       :data-status="current.status"
     >
-      <p class="m-0 text-xs text-text-muted">내가 쓴 설명</p>
+      <p class="m-0 text-sm text-text-muted">내가 쓴 설명</p>
       <p class="m-0 mt-1 break-words whitespace-pre-wrap text-text">{{ current.text }}</p>
 
       <template v-if="pending">
@@ -382,7 +382,7 @@ onBeforeUnmount(() => {
         >
           설명 기록 비교
         </BaseButton>
-        <p v-if="!canCompare" :id="compareReasonId" class="m-0 text-xs text-text-muted">
+        <p v-if="!canCompare" :id="compareReasonId" class="m-0 text-sm text-text-muted">
           피드백을 받은 설명이 2개 이상 있어야 비교할 수 있어요
         </p>
       </div>

@@ -49,7 +49,7 @@ watch(
 <template>
   <aside
     v-show="open"
-    class="fixed inset-x-0 bottom-0 z-40 flex max-h-[85dvh] flex-col overflow-hidden rounded-t-md bg-surface shadow-2 sm:inset-y-0 sm:right-0 sm:left-auto sm:h-auto sm:max-h-none sm:w-[28rem] sm:rounded-none sm:border-l sm:border-border lg:w-[32rem]"
+    class="fixed inset-x-0 bottom-0 z-40 flex max-h-[85dvh] flex-col overflow-hidden rounded-t-md bg-surface shadow-2 sm:inset-y-0 sm:right-0 sm:left-auto sm:h-auto sm:max-h-none sm:w-[28rem] sm:rounded-none sm:border-l-2 sm:border-border lg:w-[32rem]"
     :class="{ 'h-[85dvh]': asking }"
     aria-labelledby="side-drawer-title"
     data-role="side-drawer"
@@ -61,7 +61,7 @@ watch(
       <template #end>
         <button
           type="button"
-          class="inline-flex min-h-11 items-center rounded-full border-0 bg-transparent px-3 text-sm font-semibold text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
+          class="inline-flex min-h-11 items-center cursor-pointer rounded-sm border-0 bg-transparent px-3 text-sm font-semibold text-text hover:bg-primary-soft focus-visible:outline-2 focus-visible:outline-primary"
           data-action="close-drawer"
           @click="emit('close')"
         >
@@ -73,7 +73,7 @@ watch(
           <slot name="card" />
           <div
             v-if="!canAsk"
-            class="flex flex-col items-start gap-3 rounded-sm bg-field p-4"
+            class="flex flex-col items-start gap-3 rounded-sm bg-surface-2 p-4"
             data-message="drawer-signup"
           >
             <p class="m-0 text-base">
