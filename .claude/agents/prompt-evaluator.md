@@ -28,6 +28,13 @@ cd backend && ./gradlew promptGrade --console=plain -Preport=../.harness/prompt-
 cd backend && ./gradlew promptGrade --console=plain -Preport=../.harness/prompt-eval/<v2 폴더> -Pbaseline=../.harness/prompt-eval/<v1 폴더> [-Plabels=<라벨 폴더>] [-Pseed=42]
 ```
 
+면접 채점·받아쓰기는 `interviewEval`로 잰다 (UX-17). 답안은 이 저장소 코드로 만든 개발용이다(`backend/src/test/resources/prompt-eval/interview-answers.json`). `holdout`은 프롬프트를 다 고친 뒤 한 번만 재고, 답 내용은 보고하지 않는다.
+
+```
+cd backend && LLM_PROVIDER=openai ./gradlew interviewEval --console=plain -Pname=<이름> -Psplit=<tune|holdout|all> -Prepeat=2   # → node scripts/interview-eval.mjs <before> <after>
+cd backend && ./gradlew interviewEval --console=plain -Pkind=speech   # .harness/speech-eval/<질문>-<답>.wav → node scripts/speech-eval.mjs
+```
+
 Bash 도구는 Git Bash이므로 위처럼 `변수=값 명령` 형식으로 공급자를 넘긴다 (`set LLM_PROVIDER=openai &&`는 Git Bash에서 환경변수를 바꾸지 않아 `~/.vibenote/.env`의 `mock`이 읽히고 러너가 바로 실패한다). 사람이 PowerShell에서 돌릴 때는 `$env:LLM_PROVIDER="openai"; .\gradlew.bat promptEval ...`.
 
 - 하네스: `backend/src/test/java/com/vibenote/prompteval/PromptEvalRunner.java` (`@Tag("prompt-eval")`, `test`에서 제외). 실제 파이프라인과 같은 경로(ZIP 읽기 → 선별 → 비밀 가림 → API 탐지 → 개요 → 파일 묶음 → 흐름 → 개념 → 퀴즈)로 돈다 (`EvalPipeline`). 호출 전에 예상 호출 수를 출력한다. 키는 앱과 같이 application.yml이 import하는 `~/.vibenote/.env`(옮기기 전이면 루트 `.env`)에서 읽으므로 셸 환경변수가 없어도 된다(없으면 skip).

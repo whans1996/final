@@ -1,6 +1,7 @@
 # 배포 이미지 빌드 (docs/specs/WP-2-deploy-base.md AC10, 결정 ③, R15).
 # 4GB VM에서는 빌드하지 않는다. 여기서 backend·web 이미지를 만들어 GHCR에 올리고, VM·시연 PC는 pull만 한다.
 # 트리거: deploy-* 태그 push(예: git tag deploy-1212 && git push origin deploy-1212)와 수동 실행.
+# 수동 실행 버튼은 이 파일이 기본 브랜치에 있을 때만 보인다 (main에는 제출 때 합치기 전까지 없다). 그 전에는 태그로 만든다.
 # latest 태그는 deploy-* 태그로 돌 때만 붙는다. 수동 실행은 브랜치 이름 태그(예: feature-WP-2-deploy-base)만 올린다.
 # 비밀값을 추가로 쓰지 않는다 (GITHUB_TOKEN의 packages: write만). 필수 CI 5개(ci.yml)와 따로 돈다.
 name: 배포 이미지
