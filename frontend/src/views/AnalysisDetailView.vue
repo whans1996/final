@@ -369,7 +369,7 @@ function selectSampleStep(key) {
           @decided="ctx.fallbackNextAction.value = $event"
         />
         <p
-          v-if="sameCommitAnalysisId != null && !unitId"
+          v-if="sameCommitAnalysisId != null && room === 'OVERVIEW'"
           class="m-0 text-sm text-text-muted"
           data-message="same-commit"
         >

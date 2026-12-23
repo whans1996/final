@@ -61,6 +61,7 @@ function detail(partial) {
     status: 'EXPLAINING',
     progress: 45,
     isPublic: false,
+    maxFlows: 6,
     createdAt: '2026-12-06T10:00:00+09:00',
     fileCount: 3,
     explainedFileCount: 0,

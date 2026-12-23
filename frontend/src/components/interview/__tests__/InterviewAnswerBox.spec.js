@@ -159,6 +159,26 @@ describe('InterviewAnswerBox (I-1b AC12·AC13)', () => {
     expect(wrapper.find('[data-latest]').attributes('data-status')).toBe('DONE')
   })
 
+  it('리뷰14 조회가 한 번 실패해도 이어서 조회하고, 5번 이어서 실패하면 멈춰 다시 시도를 보인다', async () => {
+    interviewsApi.fetchAnswer
+      .mockRejectedValueOnce(new Error('network'))
+      .mockResolvedValueOnce(pendingAnswer({ id: 905 }))
+      .mockRejectedValue(new Error('network'))
+    const wrapper = await mountBox(question({ answers: [pendingAnswer({ id: 905 })] }))
+    await advance(3000)
+    expect(interviewsApi.fetchAnswer).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-error="poll"]').exists()).toBe(false)
+
+    await advance(30_000)
+    expect(interviewsApi.fetchAnswer).toHaveBeenCalledTimes(7)
+    expect(wrapper.find('[data-error="poll"]').exists()).toBe(true)
+
+    interviewsApi.fetchAnswer.mockResolvedValue(answer({ id: 905 }))
+    await wrapper.get('[data-action="retry-poll"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-latest]').attributes('data-status')).toBe('DONE')
+  })
+
   it('AC13 최신 답이 FAILED면 문구와 다시 시도를 보이고 누르면 PENDING이 된다', async () => {
     const failed = answer({
       status: 'FAILED',
@@ -655,6 +675,24 @@ describe('InterviewAnswerBox 꼬리 답 포인트 (이슈 460)', () => {
     )
   })
 
+  it('리뷰15 쓰던 답이 있는 채 떠나면 답이 이 탭에 남는다고 사실대로 묻는다', async () => {
+    const router = await routerAt('/concepts/1')
+    const wrapper = mount(InterviewAnswerBox, {
+      props: { question: question() },
+      global: { plugins: [router] },
+      attachTo: document.body,
+    })
+    await flushPromises()
+    await wrapper.get('[data-input="answer"]').setValue('쓰던 답')
+    router.push('/concepts/2')
+    await flushPromises()
+    const text = document.querySelector('[role="dialog"]').textContent
+    expect(text).toContain('보내지 않은 답이 있어요')
+    expect(text).toContain('이 브라우저 탭에만 남아요')
+    expect(text).not.toContain('작성 중인 내용이 사라져요')
+    wrapper.unmount()
+  })
+
   it('읽기 전용이면 답 쓰기·다시 시도가 없다', async () => {
     const wrapper = mount(InterviewAnswerBox, {
       props: {
@@ -944,5 +982,58 @@ describe('InterviewAnswerBox 음성 답 (FR-1e AC60·AC61)', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe('InterviewAnswerBox 화면 점검 3·4', () => {
+  beforeEach(() => sessionStorage.clear())
+
+  it('점검3 녹음 중이면 글이 없어도 떠날 때 묻고, 녹음이 사라진다고 알린다', async () => {
+    const wrapper = await mountBox()
+    const router = wrapper.vm.$router
+    router.addRoute({ path: '/dashboard', component: { template: '<div />' } })
+    wrapper.findComponent(VoiceAnswerRecorder).vm.$emit('busy', true)
+    await flushPromises()
+    router.push('/dashboard')
+    await flushPromises()
+    const dialog = wrapper.findComponent({ name: 'ConfirmDialog' })
+    expect(dialog.props('open')).toBe(true)
+    expect(dialog.props('title')).toContain('녹음')
+    // 같은 화면의 탭 이동도 카드가 사라지므로 묻는다
+    dialog.vm.$emit('cancel')
+    await flushPromises()
+    router.push('/concepts/1?tab=pitch')
+    await flushPromises()
+    expect(router.currentRoute.value.query.tab).toBeUndefined()
+
+    wrapper.findComponent(VoiceAnswerRecorder).vm.$emit('busy', false)
+    await flushPromises()
+    await router.push('/dashboard')
+    expect(router.currentRoute.value.path).toBe('/dashboard')
+    wrapper.unmount()
+  })
+
+  it('점검4 리허설이 남긴 저장 꼬리 질문 초안은 그 번호로 보낸다', async () => {
+    const q = question({ answers: [answer({ id: 901, feedback: feedback() })] })
+    sessionStorage.setItem(
+      `vibenote.interviewDraft.${q.id}`,
+      JSON.stringify({
+        text: '통합 테스트로 확인했어요.',
+        followUp: { of: 901, question: '어떻게 확인했나요?', no: 1 },
+      }),
+    )
+    interviewsApi.submitAnswer.mockResolvedValue(pendingAnswer({ id: 902, followUpNo: 1 }))
+    const wrapper = await mountBox(q)
+    expect(wrapper.get('[data-section="follow-up-question"]').text()).toContain(
+      '어떻게 확인했나요?',
+    )
+    await wrapper.get('[data-action="send"]').trigger('click')
+    await flushPromises()
+    expect(interviewsApi.submitAnswer).toHaveBeenLastCalledWith(q.id, '통합 테스트로 확인했어요.', {
+      followUpOf: null,
+      followUpNo: 1,
+      elapsedSeconds: null,
+    })
+    wrapper.unmount()
   })
 })

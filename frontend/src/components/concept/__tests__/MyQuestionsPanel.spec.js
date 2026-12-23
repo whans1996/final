@@ -117,6 +117,12 @@ describe('MyQuestionsPanel (WP-7b AC13 I5)', () => {
     })
     expect(wrapper.find('[data-my-question="4"]').text()).toContain('JWT는 무상태다.')
 
+    // 점검11 지우기 전에 확인한다: 취소하면 그대로다
+    const ask = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true)
+    await wrapper.find('[data-action="delete-my-question"]').trigger('click')
+    await flushPromises()
+    expect(ask.mock.calls[0][0]).toContain('이 문항을 지울까요?')
+    expect(conceptsApi.deleteMyQuestion).not.toHaveBeenCalled()
     await wrapper.find('[data-action="delete-my-question"]').trigger('click')
     await flushPromises()
     expect(conceptsApi.deleteMyQuestion).toHaveBeenCalledWith(57, 4)

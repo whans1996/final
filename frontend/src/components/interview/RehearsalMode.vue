@@ -5,6 +5,7 @@
 // 꼬리 질문이 오면 "꼬리 질문 답하기"·"넘어가기"를 고른다 (꼬리 답을 보내면 바로 다음 질문). "그만하기"는 언제든 돌아보기로 간다.
 // 오늘 피드백 한도를 다 썼으면(store 또는 429 INTERVIEW_002·503 LLM_001) 답을 보내지 않고 질문별 초안(sessionStorage
 // `vibenote.interviewDraft.<id>`, InterviewAnswerBox가 다시 읽는 형식)으로 저장만 하고 "피드백은 한도가 풀리면 받을 수 있어요".
+// 쓰던 글이 있는데 "답하지 않고 넘어가기"·"그만하기"를 누르거나, 넘어간 뒤 보내기가 실패해도 같은 초안으로 남긴다.
 // AU-1 AC45: 꼬리 질문은 피드백의 followUp(원래 답 id로) → 저장한 꼬리 질문 중 빠진 요소를 파고드는 것 → 남은 저장 꼬리 순으로
 // 최대 3개(interviewFlow.nextFollowUp). 꼬리 답을 보내면 그 피드백을 보이고 다음 꼬리 질문으로 대화처럼 이어 가며, 더 없으면 다음 질문.
 // 한 질문에 답을 하나씩만 기다릴 수 있어(409 INTERVIEW_001) 다음 꼬리 질문은 앞 답의 피드백이 끝난 뒤에 고른다.
@@ -21,6 +22,7 @@ import { useLeaveGuard } from '@/composables/useLeaveGuard'
 import InterviewFeedback from '@/components/interview/InterviewFeedback.vue'
 import RehearsalSummary from '@/components/interview/RehearsalSummary.vue'
 import { answerStateKey } from '@/components/interview/answerState'
+import { appendInterviewDraft } from '@/components/interview/interviewDraft'
 import { elementsMet, nextFollowUp, typeLabel } from '@/components/interview/interviewFlow'
 import {
   MAX_ELAPSED,
@@ -126,17 +128,51 @@ function openQuestion(target) {
 
 function goNext() {
   if (backToSummary.value || isLast.value) {
-    backToSummary.value = false
-    phase.value = 'summary'
+    showSummary()
     return
   }
   openQuestion(index.value + 1)
 }
 
-function stop() {
+function showSummary() {
   screen += 1
   backToSummary.value = false
+  draft.value = ''
   phase.value = 'summary'
+}
+
+// 쓰던 글을 질문별 초안으로 남긴다. 보내는 중인 글은 남기지 않는다 (실패하면 submit이 남긴다)
+function keepUnsent() {
+  const text = draft.value
+  if (sending.value || !text.trim() || !current.value) return
+  if (phase.value !== 'answer' && phase.value !== 'follow-up') return
+  keepDraft(current.value, text, phase.value === 'follow-up' ? followUp.value : null, measured())
+}
+
+function skip() {
+  keepUnsent()
+  goNext()
+}
+
+function stop() {
+  keepUnsent()
+  showSummary()
+}
+
+// 이미 보낸 답이 있으면 그 피드백이 돌아보기에 남도록 답은 그대로 두고, 없으면 "답만 저장"으로 보인다
+function keepDraft(question, text, asking, seconds) {
+  const target = ensureEntry(question.id)
+  appendInterviewDraft(question.id, text, draftContext(target, asking))
+  if (target.answer || asking) return
+  target.saved = { text }
+  target.elapsed = seconds
+}
+
+// 답 칸이 다시 읽는 꼬리 질문 맥락. 저장한 꼬리 질문이면 번호(no)로 보낸다
+function draftContext(target, asking) {
+  if (!asking || target.answer?.id == null) return null
+  const context = { of: target.answer.id, question: asking.question }
+  return asking.kind === 'stored' ? { ...context, no: asking.no } : context
 }
 
 function retry(target) {
@@ -154,7 +190,7 @@ function ensureEntry(id) {
 function saveOnly(question, text, followUpOf, seconds, stored = false) {
   saveDraftOnly(question, text, followUpOf, seconds, stored)
   limited.value = true
-  // 저장한 꼬리 질문의 답은 초안으로 남길 자리가 없어, 지우지 않고 그 자리에 둔다 (Codex #549). "넘어가기"로 나간다
+  // 저장한 꼬리 질문의 답은 지우지 않고 그 자리에 둔다 (Codex #549). "넘어가기"로 나가면 초안으로 남는다
   if (stored) return
   draft.value = ''
   goNext()
@@ -163,22 +199,17 @@ function saveOnly(question, text, followUpOf, seconds, stored = false) {
 // 기록만 남긴다 (화면은 그대로). 이미 다른 질문으로 넘어간 뒤 한도 응답이 왔을 때도 쓴다
 function saveDraftOnly(question, text, followUpOf, seconds, stored = false) {
   const target = ensureEntry(question.id)
-  // 저장한 꼬리 질문의 답은 카드 초안 형식에 자리가 없어 남기지 않는다 (대표 질문 초안을 덮지 않게)
+  // 저장한 꼬리 질문의 답은 답 칸에 그대로 있고, 나갈 때 초안으로 남긴다 (saveOnly)
   if (stored) {
     target.followUpElapsed = (target.followUpElapsed ?? 0) + seconds
     limited.value = true
     return
   }
-  try {
-    const followUp =
-      followUpOf == null ? null : { of: followUpOf, question: target.answer?.feedback?.followUp }
-    sessionStorage.setItem(
-      `vibenote.interviewDraft.${question.id}`,
-      JSON.stringify({ text, followUp }),
-    )
-  } catch {
-    // 저장소를 못 쓰면 돌아보기에 "답만 저장"으로만 남는다
-  }
+  appendInterviewDraft(
+    question.id,
+    text,
+    followUpOf == null ? null : { of: followUpOf, question: target.answer?.feedback?.followUp },
+  )
   if (followUpOf == null) {
     target.answer = null
     target.saved = { text }
@@ -243,10 +274,14 @@ async function submit() {
     if (LIMIT_CODES.includes(errorCode(error))) {
       aiUsage.refresh()
       if (stillHere()) saveOnly(question, text, followUpOf, seconds, followUpNo != null)
-      else saveDraftOnly(question, text, followUpOf, seconds, followUpNo != null)
+      else {
+        saveDraftOnly(question, text, followUpOf, seconds, followUpNo != null)
+        if (followUpNo != null) keepDraft(question, text, asking, seconds)
+      }
       return
     }
     if (stillHere()) submitError.value = errorMessage(error)
+    else keepDraft(question, text, asking, seconds)
   } finally {
     sending.value = false
   }
@@ -268,6 +303,8 @@ function answerFollowUp() {
 // 피드백 조회: 기다리는 답(원래 답·꼬리 답)을 모두 3초마다 다시 부른다. 다 끝나면 멈춘다
 let pendingPolls = 0
 const pollError = ref('')
+// 오래 걸려 조회를 멈췄다: 표시와 "상태 다시 확인"을 보인다 (강사 리뷰 14)
+const timedOut = ref(false)
 
 function pendingAnswers() {
   return Object.values(entries)
@@ -302,15 +339,21 @@ async function poll(isCurrent) {
     }
   }
   pendingPolls += 1
-  return pendingAnswers().length > 0 && pendingPolls < MAX_PENDING_POLLS
+  if (!pendingAnswers().length) return false
+  if (pendingPolls < MAX_PENDING_POLLS) return true
+  timedOut.value = true
+  return false
 }
 
 const polling = usePolling(poll, { interval: POLL_INTERVAL_MS })
 
-function startPolling() {
+// 방금 보낸 답은 한 주기 뒤부터, "상태 다시 확인"은 바로 조회한다
+function startPolling({ delay = POLL_INTERVAL_MS } = {}) {
   if (!pendingAnswers().length) return
   pendingPolls = 0
-  polling.start({ delay: POLL_INTERVAL_MS })
+  timedOut.value = false
+  pollError.value = ''
+  polling.start({ delay })
 }
 
 const latestAnswer = computed(() => entry.value?.answer ?? null)
@@ -407,6 +450,24 @@ focusHeading()
       피드백은 한도가 풀리면 받을 수 있어요
     </p>
 
+    <!-- 돌아보기에서도 기다리던 피드백 조회가 멈췄으면 알리고 다시 확인하게 한다 (강사 리뷰 14) -->
+    <div
+      v-if="timedOut && phase === 'summary'"
+      class="flex flex-wrap items-center gap-3 rounded-sm bg-surface-2 px-5 py-3"
+    >
+      <p class="text-sm text-warning" role="status" data-message="timeout">
+        피드백이 예상보다 오래 걸리고 있어요.
+      </p>
+      <BaseButton
+        variant="secondary"
+        size="sm"
+        data-action="recheck"
+        @click="startPolling({ delay: 0 })"
+      >
+        상태 다시 확인
+      </BaseButton>
+    </div>
+
     <RehearsalSummary
       v-if="phase === 'summary'"
       :rows="rows"
@@ -472,7 +533,7 @@ focusHeading()
               variant="ghost"
               size="sm"
               data-action="skip"
-              @click="goNext"
+              @click="skip"
             >
               답하지 않고 넘어가기
             </BaseButton>
@@ -516,6 +577,18 @@ focusHeading()
           <p v-if="pollError" class="text-sm text-danger" role="alert" data-error="poll">
             {{ pollError }}
           </p>
+          <template v-if="timedOut">
+            <p class="text-sm text-warning" data-message="timeout">예상보다 오래 걸리고 있어요.</p>
+            <BaseButton
+              variant="secondary"
+              size="sm"
+              class="self-start"
+              data-action="recheck"
+              @click="startPolling({ delay: 0 })"
+            >
+              상태 다시 확인
+            </BaseButton>
+          </template>
         </template>
         <InterviewFeedback
           v-else-if="shownAnswer.status === 'DONE' && shownAnswer.feedback"

@@ -18,6 +18,19 @@ const REFRESH_429_MAX_MS = 120_000
 
 export const isTooManyRequests = (error) => error?.response?.status === 429
 
+/**
+ * 재발급 실패가 "로그인이 끝났다"는 서버의 답이 아닌지 (강사 리뷰 8). 408·429·5xx와 응답 없는 실패(시간 초과·연결 끊김)는
+ * 로그인이 끝났는지 알 수 없으므로 세션을 지우지 않는다. 401 AUTH_002 같은 나머지는 로그아웃한다.
+ */
+export const isTransientRefreshError = (error) => {
+  const status = error?.response?.status
+  if (status) return status === 408 || status === 429 || status >= 500
+  return error?.isAxiosError === true
+}
+
+/** 앱 시작 복원을 뒤에서 다시 시도하는 간격. 백엔드만 다시 뜨는 동안(배포)을 덮게 합쳐 약 1분이다 (강사 리뷰 8) */
+export const RESTORE_RETRY_DELAYS_MS = [2000, 5000, 10_000, 20_000, 30_000]
+
 const retryAfterMs = (error) => {
   const seconds = Number(error?.response?.headers?.['retry-after'])
   return Number.isFinite(seconds) && seconds > 0
@@ -100,7 +113,7 @@ export const useAuthStore = defineStore('auth', () => {
    * 여러 탭이 같은 쿠키로 동시에 재발급하면 늦은 탭은 AUTH_002를 받는다. 로그인 상태였던 탭이면 그 사이 먼저 탭이 받은 새 쿠키로
    * 한 번만 다시 시도하고, 또 실패하면 로그아웃 처리한다 (WP-3 AC24). 세션이 없던 탭(앱 시작 restore, 비회원)은 다시 시도하지 않는다:
    * 쿠키가 없어도 AUTH_002라 비회원 첫 화면마다 500ms와 요청 하나가 더 든다 (리뷰). 기다리는 동안 로그아웃·clear되었으면 시도하지 않는다.
-   * 실패하면 상태를 비우고 에러를 던진다. 로그아웃 중이면 시작하지 않고, 도착한 결과도 버린다.
+   * 실패하면 상태를 비우고 에러를 던진다. 단 로그인이 끝났는지 모르는 실패(429·5xx·연결 끊김)면 상태를 그대로 두고 에러만 던진다. 로그아웃 중이면 시작하지 않고, 도착한 결과도 버린다.
    * 기다리는 동안 clear(탈퇴 등)되었으면 도착한 결과를 버린다.
    */
   function refresh() {
@@ -127,11 +140,11 @@ export const useAuthStore = defineStore('auth', () => {
           return session.accessToken
         })
         .catch((error) => {
-          // 429는 로그인이 끊긴 것이 아니다: 세션을 지우지 않고 다음 요청에서 다시 재발급한다 (UC-1 S3)
+          // 429·5xx·연결 끊김은 로그인이 끝난 것이 아니다: 세션을 지우지 않고 다음 요청에서 다시 재발급한다 (UC-1 S3, 강사 리뷰 8)
           if (isTooManyRequests(error)) {
             blockedUntil = Date.now() + retryAfterMs(error)
             blockedError = error
-          } else {
+          } else if (!isTransientRefreshError(error)) {
             clear()
           }
           throw error
@@ -145,21 +158,29 @@ export const useAuthStore = defineStore('auth', () => {
 
   /**
    * 앱 시작 시 1회. 쿠키가 없거나 만료되었으면 조용히 비로그인으로 시작한다.
-   * 다시 시도까지 429면(발표장처럼 한 IP에서 여럿이 동시에 열 때) 기다림이 끝난 뒤 뒤에서 한 번 더 복원한다 (UC-1 리뷰).
+   * 로그인이 끝났는지 모르는 실패(발표장처럼 한 IP에서 여럿이 열 때의 429, 백엔드 재시작 중의 502 등)면 화면을 먼저 열고
+   * 뒤에서 다시 복원한다 (UC-1 리뷰, 강사 리뷰 8).
    */
   async function restore() {
     try {
       await refresh()
     } catch (error) {
-      if (!isTooManyRequests(error)) return
-      const epoch = sessionEpoch
-      setTimeout(() => {
-        if (epoch !== sessionEpoch || accessToken.value) return
-        refresh()
-          .then(() => restoredHandler?.())
-          .catch(() => {})
-      }, retryAfterMs(error))
+      if (isTransientRefreshError(error)) restoreLater(error, sessionEpoch)
     }
+  }
+
+  /** 그 사이 직접 로그인했거나 세션이 비워졌으면(epoch) 그만둔다. 서버가 로그인이 끝났다고 답해도(AUTH_002) 그만둔다 */
+  function restoreLater(error, epoch, attempt = 0) {
+    if (attempt >= RESTORE_RETRY_DELAYS_MS.length) return
+    const delay = isTooManyRequests(error) ? retryAfterMs(error) : RESTORE_RETRY_DELAYS_MS[attempt]
+    setTimeout(() => {
+      if (epoch !== sessionEpoch || accessToken.value) return
+      refresh()
+        .then(() => restoredHandler?.())
+        .catch((next) => {
+          if (isTransientRefreshError(next)) restoreLater(next, epoch, attempt + 1)
+        })
+    }, delay)
   }
 
   return {

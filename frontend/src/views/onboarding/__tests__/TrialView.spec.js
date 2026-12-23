@@ -182,3 +182,23 @@ describe('TrialView (FR-1b AC15~AC17 샘플 흐름 체험)', () => {
     expect(wrapper.find('[data-action="trial-save"]').exists()).toBe(false)
   })
 })
+
+describe('TrialView 샘플에서 할 수 있는 일 (화면 점검 5)', () => {
+  beforeEach(() => vi.resetAllMocks())
+
+  it.each(['explain', 'interview'])(
+    '점검5 %s 단계는 비회원·회원 모두에게 샘플이 읽기·확인까지라고 알린다',
+    async (stage) => {
+      const guest = await open(`/try?analysis=3&unit=9&stage=${stage}`)
+      const gate = guest.wrapper.get(`[data-trial-gate="${stage}"]`)
+      expect(gate.get('h2').text()).toContain('내 코드로 해요')
+      expect(gate.text()).toContain('샘플은 읽기와 확인까지')
+      expect(gate.get('a').text()).toBe('가입하고 내 코드로 해 보기')
+
+      const member = await open(`/try?analysis=3&unit=9&stage=${stage}`, { loggedIn: true })
+      const mine = member.wrapper.get(`[data-trial-gate="${stage}"]`)
+      expect(mine.text()).toContain('샘플은 읽기와 확인까지')
+      expect(mine.get('a').text()).toBe('내 코드로 해 보기')
+    },
+  )
+})

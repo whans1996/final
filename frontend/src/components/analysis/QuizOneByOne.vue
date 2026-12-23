@@ -3,7 +3,7 @@
 // 정답·해설은 제출 응답에만 있다(GET 퀴즈는 정답을 담지 않는다). 그래서 문항마다 따로 제출하지 않고(풀이 기록·챌린지가
 // 문항 수만큼 늘어난다) 마지막 문항 뒤 기존 제출 API(submitQuizAttempt)를 한 번 부르고, 정답·해설·근거 코드를 문항마다 차례로 보인다.
 // 결과 끝에는 "틀린 n문항만 다시 풀기"(AC60)가 있어, 그 문항만 한 문항씩 다시 풀고 partial로 제출한다 (WP-7 AC16과 같은 API).
-// 제출 전 답·확신·지금 문항은 sessionStorage vibenote.quizOne.{회원 id}.{quizId}에 두어 화면을 떠났다 와도(탭을 바꿔도) 이어 풀고,
+// 제출 전 답·확신·지금 문항은 sessionStorage 초안(utils/quizDraft.js, QuizView와 같은 키)에 두어 화면을 떠났다 와도(탭·풀이 화면을 바꿔도) 이어 풀고,
 // 답을 하나라도 고른 채 다른 화면으로 가면 확인창을 띄운다 (전체 풀이 화면 QuizView AC17과 같은 보호, PR #561 Codex).
 // #589: resultMemoryKey를 받으면 제출 뒤 정답 보기(채점 결과·보던 문항)를 방 메모리(useRoomMemory)에 두어, 근거 코드를 보러
 // 지도 방에 다녀와도 보던 문항에서 잇는다 (분석 화면이 사는 동안만).
@@ -18,6 +18,7 @@ import { useLatestRequest } from '@/composables/useLatestRequest'
 import { useRoomMemory } from '@/composables/useAnalysisRoom'
 import BaseButton from '@/components/common/BaseButton.vue'
 import QuizQuestion from '@/components/quiz/QuizQuestion.vue'
+import { LEAVE_QUIZ, quizDraft } from '@/utils/quizDraft'
 import { identityOrder, reshuffle } from '@/utils/quizShuffle'
 
 const props = defineProps({
@@ -30,9 +31,12 @@ const props = defineProps({
   draftScope: { type: String, default: '' },
   /** #589: 제출 뒤 정답 보기 상태를 방 메모리에 둘 이름. 비우면 두지 않는다 (흐름 확인 단계) */
   resultMemoryKey: { type: String, default: '' },
+  /** 푸는 사이 문항이 바뀌어 다시 불러온 뒤면 그 안내. 있으면 빈 문항부터 이어 푼다 */
+  notice: { type: String, default: '' },
 })
 // submitted: 제출 응답과 일부만 풀었는지 (전체 풀이면 탭이 "지난 풀이"를 고친다)
-const emit = defineEmits(['submitted'])
+// restart: 다시 풀기 시작 (부모가 지난 채점 표시를 비운다). stale: 제출이 QUIZ_400으로 막힘 (부모가 문항을 다시 불러온다)
+const emit = defineEmits(['submitted', 'restart', 'stale'])
 
 /** 'answer' 푸는 중 · 'review' 문항마다 정답 보기 · 'done' 결과 정리 */
 const phase = ref('answer')
@@ -49,7 +53,7 @@ const orders = ref(
 )
 const attempt = ref(null)
 const submitting = ref(false)
-const submitError = ref('')
+const submitError = ref(props.notice)
 const submitRequest = useLatestRequest()
 
 const questions = computed(() => {
@@ -76,50 +80,31 @@ const wrongIds = computed(() =>
 )
 
 // ── 풀던 답 보존 ──
-// 같은 브라우저를 다른 계정이 쓰면 섞이지 않게 회원 id로 나눈다 (QuizView와 같은 규칙. 전체 풀이 화면과는 답 형식이 달라 키를 나눈다)
 const auth = getActivePinia() ? useAuthStore() : null
-const storageKey = `vibenote.quizOne.${auth?.user?.id ?? 0}.${props.quiz.quizId}${props.draftScope ? `.${props.draftScope}` : ''}`
+const draft = quizDraft(auth?.user?.id, props.quiz.quizId, props.draftScope)
 function saveDraft() {
   if (phase.value !== 'answer') return
-  try {
-    if (Object.keys(answers.value).length === 0) sessionStorage.removeItem(storageKey)
-    else
-      sessionStorage.setItem(
-        storageKey,
-        JSON.stringify({
-          answers: answers.value,
-          confident: confident.value,
-          index: index.value,
-          onlyIds: onlyIds.value ? [...onlyIds.value] : null,
-        }),
-      )
-  } catch {
-    // 저장소를 못 쓰면 보존만 빠진다
-  }
+  draft.save({
+    answers: answers.value,
+    confident: confident.value,
+    index: index.value,
+    onlyIds: onlyIds.value ? [...onlyIds.value] : null,
+  })
 }
-function clearDraft() {
-  try {
-    sessionStorage.removeItem(storageKey)
-  } catch {
-    // 무시
-  }
-}
+// "한 번에 보기"에서 저장한 초안에는 index·onlyIds가 없다: 전체 문항의 첫 문항부터 보인다 (강사 리뷰 16)
 function restoreDraft() {
-  try {
-    const saved = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null')
-    if (!saved) return
-    const ids = new Set(props.quiz.questions.map((q) => q.id))
-    const keep = (map) =>
-      Object.fromEntries(Object.entries(map ?? {}).filter(([id]) => ids.has(Number(id))))
-    answers.value = keep(saved.answers)
-    confident.value = keep(saved.confident)
-    const only = (saved.onlyIds ?? []).filter((id) => ids.has(id))
-    onlyIds.value = only.length > 0 ? new Set(only) : null
-    const at = Number(saved.index)
-    index.value = Number.isInteger(at) && at >= 0 && at < questions.value.length ? at : 0
-  } catch {
-    // 깨진 값은 무시한다
-  }
+  const ids = props.quiz.questions.map((q) => q.id)
+  const saved = draft.load(ids)
+  if (!saved) return
+  answers.value = saved.answers
+  confident.value = saved.confident
+  const only = (saved.onlyIds ?? []).filter((id) => ids.includes(id))
+  onlyIds.value = only.length > 0 ? new Set(only) : null
+  const at = Number(saved.index)
+  index.value = Number.isInteger(at) && at >= 0 && at < questions.value.length ? at : 0
+  if (!props.notice) return
+  const empty = questions.value.findIndex((q) => answers.value[q.id] === undefined)
+  index.value = empty >= 0 ? empty : questions.value.length - 1
 }
 restoreDraft()
 watch([answers, confident, index], saveDraft)
@@ -176,14 +161,6 @@ const dirty = computed(
   () => phase.value === 'answer' && questions.value.some((q) => answers.value[q.id] !== undefined),
 )
 const { open: leaveOpen, stay, leave } = useLeaveGuard(dirty)
-const LEAVE_QUIZ = {
-  title: '푼 답이 사라질 수 있어요',
-  message: '제출하지 않고 떠나면 고른 답은 이 브라우저 탭에만 잠시 남아요.',
-  confirmLabel: '떠나기',
-  cancelLabel: '머물기',
-  initialFocus: 'cancel',
-}
-
 function choose(index) {
   answers.value = { ...answers.value, [current.value.id]: index }
 }
@@ -220,16 +197,18 @@ async function submit() {
       : await submitQuizAttempt(props.quiz.quizId, payload)
     if (!req.isCurrent()) return
     attempt.value = result
-    clearDraft()
+    draft.clear()
     phase.value = 'review'
     index.value = 0
     emit('submitted', { attempt: result, partial: partial.value })
   } catch (error) {
     if (!req.isCurrent()) return
-    submitError.value =
-      errorCode(error) === 'QUIZ_400'
-        ? '푸는 사이 문항이 바뀌었어요. 탭을 다시 열어 새로 풀어 주세요.'
-        : errorMessage(error)
+    if (errorCode(error) === 'QUIZ_400') {
+      // 고른 답은 초안에 있다. 부모가 새 문항으로 이 화면을 다시 그리면 이어 푼다
+      submitError.value =
+        '푸는 사이 문항이 바뀌었어요. 문항을 다시 불러올게요. 그대로면 제출을 한 번 더 눌러 주세요.'
+      emit('stale')
+    } else submitError.value = errorMessage(error)
   } finally {
     if (req.isCurrent()) submitting.value = false
   }
@@ -241,12 +220,13 @@ function restart(ids = null) {
   submitting.value = false
   submitError.value = ''
   attempt.value = null
-  clearDraft()
+  draft.clear()
   answers.value = {}
   confident.value = {}
   onlyIds.value = ids ? new Set(ids) : null
   index.value = 0
   phase.value = 'answer'
+  emit('restart')
   // 다시 풀 때는 선지 순서를 섞는다. O/X는 그대로 (WP-7 AC18)
   orders.value = Object.fromEntries(
     props.quiz.questions.map((q) => {
@@ -287,9 +267,6 @@ function restart(ids = null) {
           @update:confident="setConfident"
         />
       </ol>
-      <p v-if="phase === 'answer' && index === 0" class="m-0 text-xs text-text-muted">
-        다 풀면 한 번에 채점하고, 문항마다 정답과 해설을 차례로 보여 줘요.
-      </p>
       <p v-if="submitError" class="m-0 text-danger" role="alert">{{ submitError }}</p>
       <div class="flex flex-wrap items-center gap-4">
         <BaseButton
@@ -313,6 +290,9 @@ function restart(ids = null) {
         >
           이전
         </button>
+        <p v-if="phase === 'answer' && index === 0" class="m-0 text-xs text-text-muted">
+          다 풀면 한 번에 채점하고, 문항마다 정답과 해설을 차례로 보여 줘요.
+        </p>
       </div>
     </template>
 

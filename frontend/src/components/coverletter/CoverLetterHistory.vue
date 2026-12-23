@@ -32,7 +32,8 @@ function labelLine(item) {
 const DIALOGS = {
   delete: {
     title: '확인 기록을 지울까요?',
-    message: '라벨·근거·질문이 모두 지워지고 되돌릴 수 없어요.',
+    message:
+      '라벨·근거·질문과, 이 자소서로 만든 면접 질문에 쓴 답·피드백까지 모두 지워지고 되돌릴 수 없어요.',
     confirmLabel: '지우기',
   },
   original: {

@@ -34,6 +34,7 @@ import AsyncState from '@/components/common/AsyncState.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import BaseDisclosure from '@/components/common/BaseDisclosure.vue'
 import FilePath from '@/components/analysis/FilePath.vue'
+import { readInterviewDraft } from '@/components/interview/interviewDraft'
 import InterviewQuestionCard from '@/components/interview/InterviewQuestionCard.vue'
 import RehearsalMode from '@/components/interview/RehearsalMode.vue'
 
@@ -140,6 +141,13 @@ const previousShown = computed(
 )
 
 const groups = computed(() => groupByCategory(interview.value?.questions ?? []))
+/** 묶음 없이(NONE) 먼저 생긴 질문이 어디서 왔는지: 흐름 단원이거나 자소서 문장이다 */
+const earlyFrom = computed(() => {
+  const list = interview.value?.questions ?? []
+  const letter = list.some((q) => q.coverLetterId != null)
+  const flow = list.some((q) => q.coverLetterId == null)
+  return letter && flow ? '흐름과 자소서 문장에서' : letter ? '자소서 문장에서' : '흐름에서'
+})
 // 범주 순서로 이은 질문 (번호는 이 순서로 Q1부터, AC27)
 const ordered = computed(() => groups.value.flatMap((g) => g.items))
 const numberOf = computed(() => new Map(ordered.value.map((q, i) => [q.id, i + 1])))
@@ -209,10 +217,18 @@ function onAnswersChange(questionId, state) {
   answerState[questionId] = state
 }
 
+/** 확인창을 열 때 센 보내지 않은 답 수. 다시 만들면 질문 번호가 바뀌어 초안은 어디에도 보이지 않는다 */
+const unsentCount = ref(0)
+
 function regenerate() {
-  if (answerTotal.value > 0 && !confirmingRegenerate.value) {
-    confirmingRegenerate.value = true
-    return
+  if (!confirmingRegenerate.value) {
+    unsentCount.value = (interview.value?.questions ?? []).filter((q) =>
+      readInterviewDraft(q.id),
+    ).length
+    if (answerTotal.value > 0 || unsentCount.value > 0) {
+      confirmingRegenerate.value = true
+      return
+    }
   }
   confirmingRegenerate.value = false
   create()
@@ -239,14 +255,20 @@ async function poll(isCurrent) {
     }
     return true
   } catch (error) {
-    if (request.isCurrent() && isCurrent()) loadError.value = errorMessage(error)
-    return false
+    if (!request.isCurrent()) return false
+    throw error // 몇 번까지 다시 볼지는 usePolling이 정한다 (강사 리뷰 14)
   } finally {
     if (request.isCurrent()) loading.value = false
   }
 }
 
-const polling = usePolling(poll, { interval: POLL_INTERVAL_MS })
+const polling = usePolling(poll, {
+  interval: POLL_INTERVAL_MS,
+  // 보일 것이 아직 없으면 첫 실패부터 알리고(뒤에서는 계속 다시 본다), 있으면 멈췄을 때만 알린다
+  onError: (error, { stopped }) => {
+    if (stopped || !interview.value) loadError.value = errorMessage(error)
+  },
+})
 
 function reload() {
   pendingPolls = 0
@@ -561,8 +583,15 @@ onMounted(reload)
               data-confirm="regenerate"
             >
               <p class="text-sm">
-                작성한 답 {{ answerTotal }}개와 피드백은 지우지 않고 "지난 질문 묶음"에 보관해요.
+                <template v-if="answerTotal > 0"
+                  >작성한 답 {{ answerTotal }}개와 피드백은 지우지 않고 "지난 질문 묶음"에
+                  보관해요.</template
+                >
                 다시 만들기가 실패하면 지금 질문이 그대로 남아요.
+              </p>
+              <p v-if="unsentCount > 0" class="text-sm font-semibold" data-message="unsent-drafts">
+                보내지 않은 답 {{ unsentCount }}개는 보관되지 않아요. 필요하면 먼저 보내거나 복사해
+                두세요.
               </p>
               <div class="flex flex-wrap gap-2">
                 <BaseButton
@@ -571,7 +600,7 @@ onMounted(reload)
                   data-action="confirm-regenerate"
                   @click="regenerate"
                 >
-                  보관하고 다시 만들기
+                  {{ answerTotal > 0 ? '보관하고 다시 만들기' : '다시 만들기' }}
                 </BaseButton>
                 <BaseButton
                   variant="secondary"
@@ -591,7 +620,7 @@ onMounted(reload)
           <p class="text-sm text-text-muted" data-message="previous-set">
             {{
               interview.status === 'NONE'
-                ? '자소서 문장에서 만든 질문이에요. 질문 만들기를 누르면 프로젝트 질문이 더해져요.'
+                ? `${earlyFrom} 만든 질문이에요. 질문 만들기를 누르면 프로젝트 질문이 더해져요.`
                 : interview.status === 'PENDING'
                   ? '새 질문을 만드는 동안 이전 질문과 내 답을 그대로 볼 수 있어요.'
                   : '다시 만들기에 실패해 이전 질문과 내 답을 그대로 두었어요. 계속 답할 수 있어요.'

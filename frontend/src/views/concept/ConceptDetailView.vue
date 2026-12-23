@@ -194,7 +194,17 @@ onScopeDispose(() => disposeEsc?.())
       </BaseButton>
     </div>
 
-    <p v-else-if="loadError" class="m-0 text-danger" role="alert">{{ loadError }}</p>
+    <div v-else-if="loadError" class="flex flex-col items-start gap-3">
+      <p class="m-0 text-danger" role="alert">{{ loadError }}</p>
+      <BaseButton
+        variant="secondary"
+        size="sm"
+        data-action="retry-concept"
+        @click="load(Number(route.params.id))"
+      >
+        다시 시도
+      </BaseButton>
+    </div>
 
     <template v-else-if="concept">
       <header class="flex min-w-0 flex-col gap-3">

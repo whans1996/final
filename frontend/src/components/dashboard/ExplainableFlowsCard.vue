@@ -82,7 +82,10 @@ watch(
         <BaseBadge v-if="firstGoalMet" tone="success" data-field="first-goal-met"
           >5/5 달성</BaseBadge
         >
-        <span v-if="firstGoalMet" class="text-xs text-text-muted">다음 목표 {{ goal }}개</span>
+        <!-- 지도·한눈에의 "흐름 n개 중"은 분석 하나, 여기는 모든 프로젝트 합계라 무엇을 센 값인지 적는다 -->
+        <span class="text-xs text-text-muted" data-field="goal-note"
+          >모든 프로젝트 · {{ firstGoalMet ? '다음 목표' : '목표' }} {{ goal }}개</span
+        >
       </div>
     </div>
     <div class="flex min-w-0 flex-col justify-center gap-1.5">

@@ -30,10 +30,11 @@ const fieldErrors = ref({})
 const formError = ref('')
 const submitting = ref(false)
 
-// 설정을 받기 전(null)에는 칸을 숨겨 깜빡이지 않게 하고, 못 받으면 코드 칸을 보인다 (안전한 쪽).
-// 고지 버전 없이 보내면 서버가 COMMON_400으로 알린다 (spec 5.1절)
-const inviteRequired = ref(null)
+// 기본은 누구나 가입이라 초대 코드 칸은 설정이 요구하거나 서버가 초대 코드 오류를 줄 때만 보인다 (WP-3 AC8).
+// 고지 버전 없이는 가입이 늘 거절되므로, 설정을 못 받았으면 "다시 시도"나 제출 때 다시 받는다
+const inviteRequired = ref(false)
 const termsVersion = ref(null)
+const optionsError = ref('')
 const canSubmit = computed(() => agreeTerms.value && ageOver14.value && !submitting.value)
 // UC-9 U11: 버튼이 꺼진 이유를 버튼 아래 한 줄로 알리고 버튼이 그 줄을 가리킨다
 const missingText = computed(() => {
@@ -44,22 +45,35 @@ const missingText = computed(() => {
   return missing.length ? `${missing.join('·')}에 체크해야 가입할 수 있어요.` : ''
 })
 
-onMounted(async () => {
-  try {
-    const options = await fetchSignupOptions()
-    inviteRequired.value = options.inviteRequired !== false
-    termsVersion.value = options.termsVersion ?? null
-  } catch {
-    inviteRequired.value = true
-  }
-})
+let optionsLoading = null
+function loadOptions() {
+  optionsLoading ??= fetchSignupOptions()
+    .then((options) => {
+      inviteRequired.value = options.inviteRequired === true
+      termsVersion.value = options.termsVersion ?? null
+      optionsError.value = ''
+    })
+    .catch(() => {
+      optionsError.value =
+        '가입에 필요한 설정을 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요.'
+    })
+    .finally(() => {
+      optionsLoading = null
+    })
+  return optionsLoading
+}
+onMounted(loadOptions)
 
 const INVITE_CODE_REQUIRED = '초대 코드를 입력하세요.'
 
 async function onSubmit() {
-  if (!agreeTerms.value || !ageOver14.value) return
-  // 설정을 받기 전에 누르면 코드가 필요한 것으로 보고 칸을 보인다
-  if (inviteRequired.value === null) inviteRequired.value = true
+  if (!canSubmit.value) return
+  if (termsVersion.value === null) {
+    submitting.value = true
+    await loadOptions()
+    submitting.value = false
+    if (optionsError.value) return
+  }
   formError.value = ''
   fieldErrors.value = validateSignup(form)
   if (inviteRequired.value && !form.inviteCode.trim()) {
@@ -79,6 +93,7 @@ async function onSubmit() {
     })
   } catch (error) {
     fieldErrors.value = errorDetails(error)
+    if (fieldErrors.value.inviteCode) inviteRequired.value = true
     if (Object.keys(fieldErrors.value).length === 0) formError.value = errorMessage(error)
     submitting.value = false
     return
@@ -97,7 +112,7 @@ async function onSubmit() {
 
 // 초대 코드는 서버가 요구할 때만 맨 위에 둔다
 const fieldKeys = computed(() => [
-  ...(inviteRequired.value === true ? ['inviteCode'] : []),
+  ...(inviteRequired.value ? ['inviteCode'] : []),
   'email',
   'password',
   'nickname',
@@ -132,6 +147,19 @@ const INPUT =
           >
             {{ formError }}
           </p>
+          <div v-if="optionsError" class="flex flex-wrap items-center gap-3">
+            <p class="m-0 text-sm text-danger" role="alert" data-error="signup-options">
+              {{ optionsError }}
+            </p>
+            <BaseButton
+              variant="secondary"
+              size="sm"
+              data-action="retry-options"
+              @click="loadOptions"
+            >
+              다시 시도
+            </BaseButton>
+          </div>
 
           <div v-for="key in fieldKeys" :key="key" :data-step="key">
             <FormField

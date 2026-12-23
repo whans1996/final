@@ -2,11 +2,12 @@
 // UX-8 AC30 흐름 확인 단계: 확인 문항 3개를 한 문항씩(UX-7 QuizOneByOne) 풀고 기존 제출 API로 한 번(partial) 제출한다 (AC14).
 // 채점 뒤 틀린 문항마다 "N단계 다시 보기"가 그 단계(stepOrder) 읽기 화면으로 간다 (go-step). 모두 맞으면 내 말로 단계로 가는 버튼.
 // 문항이 0개면 "확인 문제 없음"과 바로 다음. 이미 모두 맞힌 흐름이면 결과 한 줄과 다음, "다시 풀기"를 둔다.
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { ArrowRight } from 'lucide-vue-next'
 import BaseButton from '@/components/common/BaseButton.vue'
 import QuizOneByOne from '@/components/analysis/QuizOneByOne.vue'
 import { isGroundedQuestion } from '@/utils/quizGrounding'
+import { QUIZ_RELOADED } from '@/utils/quizDraft'
 import FlowBar from './FlowBar.vue'
 import FactBadge from '@/components/analysis/room/FactBadge.vue'
 
@@ -16,7 +17,7 @@ const props = defineProps({
   /** 흐름 상세 checks { available, quizId, questions } */
   checks: { type: Object, required: true },
 })
-const emit = defineEmits(['next', 'go-step', 'submitted'])
+const emit = defineEmits(['next', 'go-step', 'submitted', 'stale'])
 
 // FR-1d AC44: 돌아갈 단계(근거 줄)가 없는 AI 문항은 보이지 않는다 (QuizOneByOne은 늘 partial로 낸다)
 const questions = computed(() =>
@@ -41,7 +42,27 @@ const wrong = computed(() => {
 })
 const passed = computed(() => attempt.value != null && wrong.value.length === 0)
 
+// 푸는 사이 확인 문항이 바뀌어 제출이 막히면(QUIZ_400) 흐름을 다시 받게 하고, 새 문항이 오면 풀이를 새로 그린다.
+// 고른 답은 초안에서 이어진다. 채점 뒤 흐름을 다시 받을 때는 결과가 사라지지 않게 그대로 둔다
+const staleNotice = ref('')
+const round = ref(0)
+let waitingChecks = false
+function onStale() {
+  waitingChecks = true
+  emit('stale')
+}
+watch(
+  () => props.checks,
+  () => {
+    if (!waitingChecks) return
+    waitingChecks = false
+    staleNotice.value = QUIZ_RELOADED
+    round.value += 1
+  },
+)
+
 function onSubmitted({ attempt: result }) {
+  staleNotice.value = ''
   attempt.value = result
   emit('submitted', result)
 }
@@ -62,11 +83,15 @@ function onSubmitted({ attempt: result }) {
       </p>
       <template v-else>
         <QuizOneByOne
+          :key="round"
           :analysis-id="analysisId"
           :quiz="quiz"
           always-partial
           :draft-scope="`flow-${unitId}`"
+          :notice="staleNotice"
           @submitted="onSubmitted"
+          @restart="attempt = null"
+          @stale="onStale"
         />
         <ul
           v-if="wrong.length"

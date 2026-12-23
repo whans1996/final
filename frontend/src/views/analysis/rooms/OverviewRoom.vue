@@ -99,7 +99,9 @@ const chips = computed(() =>
       </div>
     </section>
 
-    <div class="grid min-w-0 items-start gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+    <div
+      class="grid min-w-0 items-start gap-5 lg:items-stretch lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]"
+    >
       <section
         class="flex min-w-0 flex-col rounded-md bg-surface px-5 pt-6 pb-3 sm:px-7"
         aria-labelledby="top-flows-title"
@@ -216,7 +218,9 @@ const chips = computed(() =>
 
       <div class="flex min-w-0 flex-col gap-5">
         <!-- 코드에서 센 값 (AC9) -->
-        <dl class="m-0 grid grid-cols-3 gap-2 rounded-md bg-surface px-4 py-7 text-center">
+        <dl
+          class="m-0 grid flex-1 grid-cols-3 content-center gap-2 rounded-md bg-surface px-4 py-7 text-center lg:gap-y-6"
+        >
           <div data-field="api-count" class="flex flex-col-reverse">
             <dt>API</dt>
             <dd class="m-0 font-num text-xl leading-tight font-black sm:text-2xl">

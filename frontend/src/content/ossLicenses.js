@@ -72,6 +72,18 @@ export const OSS_LICENSES = [
     group: 'backend',
   },
   {
+    name: 'Spring AI',
+    license: 'Apache License 2.0',
+    url: 'https://github.com/spring-projects/spring-ai',
+    group: 'backend',
+  },
+  {
+    name: 'JavaParser',
+    license: 'Apache License 2.0 또는 LGPL (선택)',
+    url: 'https://github.com/javaparser/javaparser',
+    group: 'backend',
+  },
+  {
     name: 'springdoc-openapi',
     license: 'Apache License 2.0',
     url: 'https://springdoc.org/',

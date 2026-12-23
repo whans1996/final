@@ -35,6 +35,7 @@ import QuizQuestion from '@/components/quiz/QuizQuestion.vue'
 import QuizCelebration from '@/components/reward/QuizCelebration.vue'
 import QWay from '@/components/motion/QWay.vue'
 import RedPen from '@/components/motion/RedPen.vue'
+import { LEAVE_QUIZ, quizDraft } from '@/utils/quizDraft'
 import { planDateLabel } from '@/utils/quizFormat'
 import { identityOrder, reshuffle } from '@/utils/quizShuffle'
 import { learnedConceptCount, quizCelebration } from '@/utils/reward'
@@ -157,43 +158,24 @@ const canSubmit = computed(
   () => !!quiz.value && answeredCount.value === shownQuestions.value.length && !submitting.value,
 )
 
-// ── AC17 풀던 답 보존 ──
-// 같은 브라우저를 다른 계정이 쓰면 섞이지 않게 회원 id로 나눈다 (Codex P2)
-const storageKey = computed(() =>
-  quiz.value ? `vibenote.quiz.${auth.user?.id ?? 0}.${quiz.value.quizId}` : null,
-)
+// ── AC17 풀던 답 보존 ── "한 문항씩"(QuizOneByOne)과 같은 초안을 쓴다 (강사 리뷰 16)
+const draft = computed(() => (quiz.value ? quizDraft(auth.user?.id, quiz.value.quizId) : null))
 function saveDraft() {
-  if (!storageKey.value || attempt.value) return
-  try {
-    if (Object.keys(answers.value).length === 0) sessionStorage.removeItem(storageKey.value)
-    else
-      sessionStorage.setItem(
-        storageKey.value,
-        JSON.stringify({ answers: answers.value, confident: confident.value }),
-      )
-  } catch {
-    // 저장소를 못 쓰면 보존만 빠진다
-  }
+  if (!draft.value || attempt.value) return
+  draft.value.save({ answers: answers.value, confident: confident.value })
 }
 function restoreDraft() {
-  try {
-    const saved = JSON.parse(sessionStorage.getItem(storageKey.value) ?? 'null')
-    if (!saved) return
-    const ids = new Set(quiz.value.questions.map((q) => q.id))
-    const keep = (map) =>
-      Object.fromEntries(Object.entries(map ?? {}).filter(([id]) => ids.has(Number(id))))
-    answers.value = keep(saved.answers)
-    confident.value = keep(saved.confident)
-  } catch {
-    // 깨진 값은 무시한다
-  }
+  const saved = draft.value.load(quiz.value.questions.map((q) => q.id))
+  if (!saved) return
+  answers.value = saved.answers
+  confident.value = saved.confident
 }
-function clearDraft() {
-  try {
-    if (storageKey.value) sessionStorage.removeItem(storageKey.value)
-  } catch {
-    // 무시
-  }
+/** 낸 문항의 답만 지운다. ?only=로 일부만 냈으면 풀던 나머지 문항의 답은 남긴다 */
+function clearSubmitted(submittedIds) {
+  const ids = new Set(submittedIds)
+  const rest = (map) =>
+    Object.fromEntries(Object.entries(map).filter(([id]) => !ids.has(Number(id))))
+  draft.value?.save({ answers: rest(answers.value), confident: rest(confident.value) })
 }
 watch([answers, confident], saveDraft)
 
@@ -202,13 +184,6 @@ const dirty = computed(
   () => !attempt.value && shownQuestions.value.some((q) => answers.value[q.id] !== undefined),
 )
 const { open: leaveOpen, stay, leave } = useLeaveGuard(dirty)
-const LEAVE_QUIZ = {
-  title: '푼 답이 사라져요',
-  message: '제출하지 않고 떠나면 이 화면에서 고른 답이 없어져요.',
-  confirmLabel: '떠나기',
-  cancelLabel: '머물기',
-  initialFocus: 'cancel',
-}
 /**
  * 오답 복습 추가 요약. L-1c부터 카드마다 계획이 없는 가장 이른 날에 넣으므로 날짜가 다를 수 있다:
  * 하나면 그 날짜, 여럿이면 날짜순 개수를 붙인다 (PR #275 Codex 리뷰)
@@ -325,7 +300,7 @@ async function submit() {
     if (!req.isCurrent()) return
     attempt.value = result
     loadConceptLocations(result.results ?? [])
-    clearDraft()
+    clearSubmitted(payload.map((p) => p.questionId))
     window.scrollTo?.({ top: 0 })
   } catch (error) {
     if (!req.isCurrent()) return

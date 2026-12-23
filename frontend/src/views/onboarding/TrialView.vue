@@ -1,6 +1,7 @@
 <script setup>
 // FR-1b AC15~AC17 샘플 흐름 체험 (/try): 공개 샘플 분석의 흐름 단원 하나를 4단계로 따라간다. LLM 호출·저장 없음.
-// 읽기(흐름 단계) → 확인(샘플 퀴즈, 화면에서 채점) → 내 말로 → 면접. 내 말로·면접·"가입하고 이어 하기"·"내 코드 넣기"는
+// 읽기(흐름 단계) → 확인(샘플 퀴즈, 화면에서 채점) → 내 말로 → 면접. 내 말로·면접은 분석 주인만 할 수 있어(UX-8 AC33) 샘플에서는
+// 가입해도 할 수 없다: 그 단계는 내 코드로 하는 일이라고 알린다. 이 두 단계·"가입하고 이어 하기"·"내 코드 넣기"는
 // 비회원이면 가입 화면으로 가고, 가입하면 같은 체험 자리(?analysis=&unit=&stage=)로 돌아온다 (redirect).
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -213,13 +214,14 @@ function goStage(key) {
           :data-trial-gate="stage"
         >
           <h2 class="m-0 text-xl leading-tight font-black tracking-[-0.045em] sm:text-2xl">
-            {{ stage === 'explain' ? '이제 내 말로 설명할 차례예요' : '이제 면접 질문에 답해요' }}
+            {{ stage === 'explain' ? '내 말로 설명하기는' : '면접 질문 답하기는' }} 내 코드로 해요
           </h2>
           <p class="m-0 max-w-[34em] text-lg break-keep">
+            샘플은 읽기와 확인까지예요.
             {{
               stage === 'explain'
-                ? '방금 읽은 흐름을 내 말로 설명하면 AI가 빠진 단계를 짚어 줘요.'
-                : '이 흐름으로 만든 면접 질문에 답하고 근거 코드와 맞춰 봐요.'
+                ? '내 프로젝트를 분석하면 흐름을 내 말로 설명하고, AI가 빠진 단계를 짚어 줘요.'
+                : '내 프로젝트를 분석하면 그 흐름으로 만든 면접 질문에 답하고 근거 코드와 맞춰 봐요.'
             }}
           </p>
           <BaseButton
@@ -228,7 +230,7 @@ function goStage(key) {
             :to="signupTo(stage)"
             :data-action="stage === 'explain' ? 'trial-explain' : 'trial-interview'"
           >
-            가입하고 {{ stage === 'explain' ? '내 말로 설명하기' : '면접 질문 답하기' }}
+            가입하고 내 코드로 해 보기
           </BaseButton>
           <BaseButton
             v-else

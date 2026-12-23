@@ -221,7 +221,7 @@ const penBox = computed(() =>
             </p>
             <p
               class="m-0 text-xl font-extrabold whitespace-pre-wrap wrap-anywhere"
-              :class="question.question.length <= 40 ? 'sm:text-2xl sm:font-black' : ''"
+              :class="question.question.length <= 24 ? 'sm:text-2xl sm:font-black' : ''"
               data-part="question"
             >
               {{ question.question }}

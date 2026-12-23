@@ -60,7 +60,13 @@ const moreOpen = ref(false)
       <h2 id="flow-glance-title" class="m-0 text-lg">한눈에</h2>
       <span class="text-xs text-text-muted" data-field="read-time">다 읽는 데 약 3분</span>
     </div>
-    <p v-if="summary" class="m-0 wrap-anywhere" data-field="glance-summary">{{ summary }}</p>
+    <p
+      v-if="summary"
+      class="m-0 max-w-[45em] whitespace-pre-line wrap-anywhere"
+      data-field="glance-summary"
+    >
+      {{ summary }}
+    </p>
     <ul
       v-if="stack.length || analysis.stackSummary"
       class="m-0 flex list-none flex-wrap gap-2 p-0"

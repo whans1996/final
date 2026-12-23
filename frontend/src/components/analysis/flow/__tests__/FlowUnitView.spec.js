@@ -637,3 +637,112 @@ describe('FlowUnitView 비주인 (UX-8 AC33)', () => {
     expect(analysesApi.markFlowUnitRead).not.toHaveBeenCalled()
   })
 })
+
+describe('FlowUnitView 화면 점검 1·12·13', () => {
+  const graded = (rows) => ({
+    score: rows.filter((r) => r[1]).length,
+    total: rows.length,
+    results: rows.map(([questionId, correct]) => ({
+      questionId,
+      correct,
+      selectedIndex: 0,
+      answerIndex: correct ? 0 : 1,
+      choices: [],
+    })),
+  })
+  async function answer(wrapper) {
+    await wrapper.get('[data-choice="0"] input').setValue(true)
+    await wrapper.get('[data-action="one-next"]').trigger('click')
+    await flushPromises()
+  }
+
+  it('점검13 틀린 뒤 다시 풀기를 누르면 지난 채점 표시를 비운다', async () => {
+    quizzesApi.submitQuizAttempt.mockResolvedValue(
+      graded([
+        [901, true],
+        [903, false],
+      ]),
+    )
+    const wrapper = await mountUnit({ stage: 'check' })
+    await answer(wrapper)
+    await answer(wrapper)
+    expect(wrapper.find('[data-role="check-wrong"]').exists()).toBe(true)
+    await wrapper.get('[data-action="one-next"]').trigger('click')
+    await wrapper.get('[data-action="one-next"]').trigger('click')
+    await wrapper.get('[data-action="retry-wrong"]').trigger('click')
+    expect(wrapper.find('[data-role="check-wrong"]').exists()).toBe(false)
+    expect(wrapper.find('[data-action="check-next"]').exists()).toBe(false)
+  })
+
+  it('점검13 모두 맞힌 뒤 처음부터 다시 풀면 다음으로 가는 버튼도 거둔다', async () => {
+    quizzesApi.submitQuizAttempt.mockResolvedValue(
+      graded([
+        [901, true],
+        [903, true],
+      ]),
+    )
+    const wrapper = await mountUnit({ stage: 'check' })
+    await answer(wrapper)
+    await answer(wrapper)
+    expect(wrapper.find('[data-action="check-next"]').exists()).toBe(true)
+    await wrapper.get('[data-action="one-next"]').trigger('click')
+    await wrapper.get('[data-action="one-next"]').trigger('click')
+    await wrapper.get('[data-action="retry-all"]').trigger('click')
+    expect(wrapper.find('[data-action="check-next"]').exists()).toBe(false)
+  })
+
+  it('점검1 푸는 사이 확인 문항이 바뀌어 QUIZ_400이면 흐름을 다시 받아 고른 답을 두고 이어 푼다', async () => {
+    const unit = flowUnit()
+    const last = unit.checks.questions.find((q) => q.id === 903)
+    const changed = flowUnit({
+      checks: { ...unit.checks, questions: [last, { ...last, id: 905 }] },
+    })
+    analysesApi.fetchFlowUnit.mockResolvedValueOnce(unit).mockResolvedValue(changed)
+    quizzesApi.submitQuizAttempt.mockRejectedValue(
+      Object.assign(new Error('400'), { response: { status: 400, data: { code: 'QUIZ_400' } } }),
+    )
+    const wrapper = await mountUnit({ stage: 'check' })
+    await answer(wrapper)
+    await answer(wrapper)
+
+    expect(analysesApi.fetchFlowUnit).toHaveBeenCalledTimes(2)
+    expect(wrapper.get('[data-section="quiz-one"] [role="alert"]').text()).toContain(
+      '고른 답은 그대로',
+    )
+    expect(wrapper.get('[data-message="one-progress"]').text()).toContain('2 / 2')
+  })
+
+  it('점검12 면접 질문을 못 받으면 다시 시도로 다시 받는다', async () => {
+    interviewsApi.fetchInterview.mockRejectedValueOnce(new Error('network'))
+    const wrapper = await mountUnit({ stage: 'interview' })
+    await wrapper.get('[data-action="retry-flow-interview"]').trigger('click')
+    await flushPromises()
+    expect(interviewsApi.fetchInterview).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-action="retry-flow-interview"]').exists()).toBe(false)
+  })
+
+  it('리뷰14 첨삭을 기다리다 5번 이어서 실패하면 멈추고 오류와 "다시 확인"을 보인다', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    analysesApi.fetchFlowSelfExplanations
+      .mockResolvedValueOnce({ items: [] })
+      .mockRejectedValue(new Error('network'))
+    analysesApi.requestFlowSelfExplanation.mockResolvedValue({ id: 931, status: 'PENDING' })
+    const wrapper = await mountUnit({ stage: 'explain' })
+    await wrapper
+      .get('[data-form="flow-explain"] textarea')
+      .setValue('요청이 컨트롤러로 들어와 서비스가 검사하고 매퍼로 저장한 뒤 응답을 돌려준다.')
+    await wrapper.get('[data-form="flow-explain"]').trigger('submit')
+    await flushPromises()
+    expect(wrapper.find('[data-action="recheck"]').exists()).toBe(false)
+    await vi.advanceTimersByTimeAsync(60_000)
+    await flushPromises()
+
+    expect(analysesApi.fetchFlowSelfExplanations).toHaveBeenCalledTimes(1 + 5)
+    expect(wrapper.get('[data-section="flow-explain"] [role="alert"]').text()).not.toBe('')
+    analysesApi.fetchFlowSelfExplanations.mockResolvedValue({ items: [doneItem(true)] })
+    await wrapper.get('[data-action="recheck"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-action="recheck"]').exists()).toBe(false)
+    expect(wrapper.find('[data-section="flow-explain-result"]').exists()).toBe(true)
+  })
+})

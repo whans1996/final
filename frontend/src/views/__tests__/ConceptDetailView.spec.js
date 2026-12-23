@@ -395,6 +395,12 @@ describe('ConceptDetailView (F-10 AC9~AC13)', () => {
 
     expect(wrapper.find('[role="alert"]').text()).toBe('서버 오류가 발생했습니다.')
     expect(wrapper.find('[data-action="not-found-to-list"]').exists()).toBe(false)
+
+    // 점검12 다시 시도로 다시 받는다
+    const calls = conceptsApi.fetchConcept.mock.calls.length
+    await wrapper.get('[data-action="retry-concept"]').trigger('click')
+    await flushPromises()
+    expect(conceptsApi.fetchConcept).toHaveBeenCalledTimes(calls + 1)
   })
 
   it('AC13 숫자가 아닌 id는 상세 라우트에 걸리지 않는다', async () => {

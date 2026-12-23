@@ -439,9 +439,20 @@ describe('MySettingsView 희망 직무·채용 공고 (UX-7 AC81·AC82, WP-8 AC2
   it('UX-7 AC82 "공고 지우기"는 DELETE로 회사·공고를 바로 지운다', async () => {
     const { wrapper } = await mountSettings()
     careerApi.clearCareerPosting.mockResolvedValue({ ...GOAL, company: null, postingText: null })
+    // 점검11 지우기 전에 확인하고, 저장 전 직무 선택은 되돌리지 않는다
+    const ask = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValue(true)
+    const other = section(wrapper)
+      .findAll('input[type="radio"]')
+      .find((r) => !r.element.checked)
+    await other.setValue(true)
 
     await section(wrapper).find('[data-action="clear-posting"]').trigger('click')
     await flushPromises()
+    expect(ask).toHaveBeenCalledTimes(1)
+    expect(careerApi.clearCareerPosting).not.toHaveBeenCalled()
+    await section(wrapper).find('[data-action="clear-posting"]').trigger('click')
+    await flushPromises()
+    expect(other.element.checked).toBe(true)
 
     expect(careerApi.clearCareerPosting).toHaveBeenCalledTimes(1)
     expect(section(wrapper).find('textarea[name="postingText"]').element.value).toBe('')

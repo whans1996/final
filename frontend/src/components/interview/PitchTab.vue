@@ -10,6 +10,7 @@ import { PAUSED_NOTE } from '@/utils/aiUsageText'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { usePolling } from '@/composables/usePolling'
 import { useAiUsageStore } from '@/stores/aiUsage'
+import { useAuthStore } from '@/stores/auth'
 import AsyncState from '@/components/common/AsyncState.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import PitchScriptCard from '@/components/interview/PitchScriptCard.vue'
@@ -23,6 +24,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['status'])
+const auth = useAuthStore()
 // AI를 잠시 멈췄으면 FAILED 다시 만들기를 끈다 (WP-2b #383)
 const aiUsage = useAiUsageStore()
 
@@ -40,6 +42,7 @@ function apply(result) {
 }
 
 const latest = useLatestRequest()
+const regenerateFailed = ref(false)
 
 // 고친 글 (AC40)
 const SHORT_MAX = 600
@@ -99,6 +102,10 @@ async function poll(isCurrent) {
   try {
     const result = await fetchPitch(props.analysisId, { signal: request.signal })
     if (!request.isCurrent() || !isCurrent()) return false
+    // 다시 만드는 중을 지켜보다 실패로 DONE에 돌아온 때만 안내한다. errorCode는 다음 성공까지 응답에 남아,
+    // 조건 없이 보이면 지난 실패가 화면을 열 때마다 나온다 (강사 리뷰 2, InterviewTab 이슈 473과 같음)
+    regenerateFailed.value =
+      pitch.value?.status === 'PENDING' && result.status === 'DONE' && !!result.errorCode
     apply(result)
     loadError.value = ''
     if (result.status !== 'PENDING') return false
@@ -109,14 +116,20 @@ async function poll(isCurrent) {
     }
     return true
   } catch (error) {
-    if (request.isCurrent() && isCurrent()) loadError.value = errorMessage(error)
-    return false
+    if (!request.isCurrent()) return false
+    throw error // 몇 번까지 다시 볼지는 usePolling이 정한다 (강사 리뷰 14)
   } finally {
     if (request.isCurrent()) loading.value = false
   }
 }
 
-const polling = usePolling(poll, { interval: POLL_INTERVAL_MS })
+const polling = usePolling(poll, {
+  interval: POLL_INTERVAL_MS,
+  // 보일 것이 아직 없으면 첫 실패부터 알리고(뒤에서는 계속 다시 본다), 있으면 멈췄을 때만 알린다
+  onError: (error, { stopped }) => {
+    if (stopped || !pitch.value) loadError.value = errorMessage(error)
+  },
+})
 
 function reload() {
   pendingPolls = 0
@@ -254,6 +267,14 @@ onMounted(() => {
             </p>
           </div>
           <p
+            v-if="regenerateFailed && pitch.errorMessage"
+            class="m-0 rounded-md bg-warning-soft px-5 py-4"
+            role="status"
+            data-message="regenerate-failed"
+          >
+            {{ pitch.errorMessage }} 이전 소개 자료를 그대로 두었어요.
+          </p>
+          <p
             v-if="pitch.editedBeforeRegeneration"
             class="m-0 text-sm text-text-muted"
             role="status"
@@ -276,6 +297,7 @@ onMounted(() => {
               :saving="savingKind === 'short'"
               :locked="savingKind !== null && savingKind !== 'short'"
               :save-error="saveErrors.short"
+              :draft-key="`vibenote.pitch.${auth.user?.id ?? 0}.${analysisId}.short`"
               data-script-card="short"
               @save="saveEdited('short', $event)"
               @reset="resetEdited"
@@ -289,6 +311,7 @@ onMounted(() => {
               :saving="savingKind === 'long'"
               :locked="savingKind !== null && savingKind !== 'long'"
               :save-error="saveErrors.long"
+              :draft-key="`vibenote.pitch.${auth.user?.id ?? 0}.${analysisId}.long`"
               data-script-card="long"
               @save="saveEdited('long', $event)"
               @reset="resetEdited"

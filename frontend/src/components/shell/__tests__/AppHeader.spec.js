@@ -22,7 +22,7 @@ describe('AppHeader (F-29b AC2·AC9·AC12, UX-17)', () => {
   it('AC2 로고·찾기 단추를 그리고 계정 자리는 슬롯으로 받는다 (검색 줄·테마 단추·이동 경로 없음)', async () => {
     const wrapper = await mountHeader({ account: '<span id="acc">계정</span>' })
 
-    expect(wrapper.get('a[href="/"]').text()).toBe('왜이코드')
+    expect(wrapper.get('a[href="/"]').text()).toBe('왜이코드WayCode')
     expect(wrapper.find('[data-action="open-palette"]').exists()).toBe(true)
     expect(wrapper.find('form[role="search"]').exists()).toBe(false)
     expect(wrapper.find('button[aria-label^="테마:"]').exists()).toBe(false)
@@ -61,14 +61,14 @@ describe('AppHeader (F-29b AC2·AC9·AC12, UX-17)', () => {
 })
 
 describe('AppHeader 로고 (NU-1c AC-C1, UX-17)', () => {
-  it('회원 헤더의 로고는 /dashboard 링크이고 워드마크는 "왜이코드" 하나다', async () => {
+  it('회원 헤더의 로고는 /dashboard 링크이고 워드마크는 "왜이코드"와 "WayCode" 둘 다다 (12-23 사용자)', async () => {
     const wrapper = await mountHeader({}, { member: true })
     const logo = wrapper.get('a[data-logo]')
 
     expect(logo.attributes('href')).toBe('/dashboard')
-    expect(logo.attributes('aria-label')).toBe('왜이코드, 대시보드로')
+    expect(logo.attributes('aria-label')).toBe('왜이코드 WayCode, 대시보드로')
     expect(logo.get('[data-wordmark="ko"]').text()).toBe('왜이코드')
-    expect(logo.find('[data-wordmark="en"]').exists()).toBe(false)
+    expect(logo.get('[data-wordmark="en"]').text()).toBe('WayCode')
   })
 
   it('로고 맨 앞은 QLogo이고 장식이다', async () => {

@@ -10,6 +10,7 @@ import {
   updateMyQuestion,
 } from '@/api/concepts'
 import { errorDetails, errorMessage } from '@/api/http'
+import { askConfirm } from '@/composables/useConfirmDialog'
 import BaseButton from '@/components/common/BaseButton.vue'
 import InlineCode from '@/components/common/InlineCode.vue'
 
@@ -107,6 +108,8 @@ async function save() {
 }
 
 async function remove(item) {
+  if (!(await askConfirm('이 문항을 지울까요? 되돌릴 수 없어요.', { confirmLabel: '지우기' })))
+    return
   busyId.value = item.id
   rowError.value = ''
   try {

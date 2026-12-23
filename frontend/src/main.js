@@ -30,7 +30,7 @@ setUnauthorizedHandler(({ soft = false } = {}) => {
   }
 })
 
-// 앱 시작 복원이 429로 늦게 성공하면 로그인 화면·비회원 셸에 머물지 않게 다시 이동한다 (UC-1, Codex #495)
+// 앱 시작 복원이 429·백엔드 재시작(502) 등으로 늦게 성공하면 로그인 화면·비회원 셸에 머물지 않게 다시 이동한다 (UC-1, Codex #495)
 useAuthStore(pinia).onRestored(() => {
   router.replace(restoredTarget(router.currentRoute.value))
 })

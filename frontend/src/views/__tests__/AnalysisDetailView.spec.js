@@ -271,6 +271,7 @@ function detail(partial) {
     status: 'DONE',
     progress: 100,
     isPublic: false,
+    maxFlows: 6,
     errorCode: null,
     errorMessage: null,
     createdAt: '2026-11-24T14:20:00+09:00',
@@ -1001,7 +1002,7 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
     })
   })
 
-  it('L-1a AC10 재생성을 시작하고 다른 탭에 갔다 돌아와도 만드는 중과 줄어든 남은 횟수를 이어 간다', async () => {
+  it('L-1a AC10 재생성을 시작하고 다른 탭에 갔다 돌아와도 만드는 중을 이어 가고, 실패하면 서버가 돌려준 횟수를 보인다', async () => {
     const done = status({ status: 'DONE', progress: 100 })
     analysesApi.fetchAnalysisStatus
       .mockResolvedValueOnce(done)
@@ -1036,10 +1037,10 @@ describe('AnalysisDetailView 결과 탭 (F-06 AC13~AC15)', () => {
     await advance(2000)
     expect(analysesApi.fetchAnalysisStatus.mock.calls.length).toBe(before + 1)
 
-    // 생성이 실패로 끝나면 줄어든 남은 횟수(1회)를 보인다
+    // 생성이 실패로 끝나면 서버가 쓴 횟수를 돌려준다 (AU-1 AC5): 다시 받은 남은 횟수(2회)를 보인다
     analysesApi.fetchAnalysisStatus.mockResolvedValue({ ...done, quizStatus: 'FAILED' })
     await advance(2000)
-    expect(wrapper.find('[data-action="regenerate"]').text()).toBe('퀴즈 다시 만들기 (남은 1회)')
+    expect(wrapper.find('[data-action="regenerate"]').text()).toBe('퀴즈 다시 만들기 (남은 2회)')
   })
 })
 

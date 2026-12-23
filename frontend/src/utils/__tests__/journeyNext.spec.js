@@ -124,6 +124,10 @@ describe('journeyAction FLOW_UNIT (UX-8 AC48)', () => {
 
   it('AC48 단계마다 이름이 있다 (READ·CHECK·EXPLAIN·INTERVIEW)', () => {
     expect(journeyAction(7, flow('READ')).label).toBe('로그인 흐름 · 따라 읽기')
+    // 이름이 이미 "흐름"으로 끝나면 두 번 쓰지 않는다 (12-23 가독성 점검)
+    expect(journeyAction(7, { ...flow('READ'), title: '로그인 흐름' }).label).toBe(
+      '로그인 흐름 · 따라 읽기',
+    )
     expect(journeyAction(7, flow('EXPLAIN')).label).toBe('로그인 흐름 · 내 말로 설명하기')
     expect(journeyAction(7, flow('INTERVIEW')).label).toBe('로그인 흐름 · 면접 질문 답하기')
     expect(FLOW_STAGE_LABELS.CHECK).toBe('확인 문제 풀기')

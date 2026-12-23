@@ -329,6 +329,7 @@ const {
             v-else-if="view.name === 'flows'"
             :analysis-id="analysis.id"
             :apis="analysis.overview?.apis ?? []"
+            :max-flows="analysis.maxFlows"
             :readonly="!mine"
             :flow-id="selectedFlowId"
             :step="selectedStep"

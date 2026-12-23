@@ -480,3 +480,54 @@ describe('PostComments 답글 (WP-13b AC12)', () => {
     expect(wrapper.find('[data-role="reply-form"]').exists()).toBe(true)
   })
 })
+
+describe('PostComments 답글 초안·다시 시도 (화면 점검 10·12)', () => {
+  beforeEach(() => vi.resetAllMocks())
+  const thread = {
+    items: [comment(1), comment(3), comment(5, { authorId: 5, authorNickname: '나' })],
+    total: 3,
+  }
+  const openReply = (wrapper, id) =>
+    wrapper.get(`[data-comment-id="${id}"] [data-action="reply-comment"]`).trigger('click')
+  const box = (wrapper) => wrapper.get('[data-role="reply-form"] textarea')
+
+  it('점검10 다른 댓글의 답글로 옮겼다 돌아와도 쓰던 답글이 남고, 취소하면 지운다', async () => {
+    postsApi.fetchComments.mockResolvedValue(thread)
+    const wrapper = await mountComments({ userId: 5 })
+    await openReply(wrapper, 1)
+    await box(wrapper).setValue('첫 답글')
+    await openReply(wrapper, 3)
+    expect(box(wrapper).element.value).toBe('')
+    await box(wrapper).setValue('둘째 답글')
+    await openReply(wrapper, 1)
+    expect(box(wrapper).element.value).toBe('첫 답글')
+
+    await wrapper.get('[data-role="reply-form"] [data-action="cancel"]').trigger('click')
+    await openReply(wrapper, 1)
+    expect(box(wrapper).element.value).toBe('')
+    await openReply(wrapper, 3)
+    expect(box(wrapper).element.value).toBe('둘째 답글')
+  })
+
+  it('점검10 등록한 답글의 글은 다시 열어도 남지 않는다', async () => {
+    postsApi.fetchComments.mockResolvedValue(thread)
+    postsApi.createComment.mockResolvedValue(comment(9))
+    const wrapper = await mountComments({ userId: 5 })
+    await openReply(wrapper, 1)
+    await box(wrapper).setValue('보낼 답글')
+    await wrapper.get('[data-role="reply-form"] form').trigger('submit')
+    await flushPromises()
+    await openReply(wrapper, 1)
+    expect(box(wrapper).element.value).toBe('')
+  })
+
+  it('점검12 댓글을 못 불러오면 다시 시도로 다시 받는다', async () => {
+    postsApi.fetchComments.mockRejectedValueOnce(apiError(500, { message: '서버 오류입니다.' }))
+    postsApi.fetchComments.mockResolvedValue(thread)
+    const wrapper = await mountComments()
+    await wrapper.get('[data-action="retry-comments"]').trigger('click')
+    await flushPromises()
+    expect(ids(wrapper)).toEqual([1, 3, 5])
+    expect(wrapper.find('[data-role="comments-error"]').exists()).toBe(false)
+  })
+})

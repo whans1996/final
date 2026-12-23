@@ -1032,3 +1032,45 @@ describe('CodeQaPanel (WP-11 AC30~AC32, WP-15 AC15·AC16)', () => {
     expect(stored.startsWith('내 메모')).toBe(true)
   })
 })
+
+describe('CodeQaPanel 방 이동 (화면 점검 6)', () => {
+  it('점검6 같은 분석의 다른 방으로는 묻지 않고, 다른 분석이나 다른 화면으로 가면 묻는다', async () => {
+    vi.resetAllMocks()
+    setActivePinia(createPinia())
+    analysesApi.fetchQaConversations?.mockResolvedValue?.({ items: [], total: 0 })
+    vi.mocked(fetchAiUsage).mockResolvedValue(usage())
+    const Blank = { template: '<div />' }
+    const rooms = createRouter({
+      history: createMemoryHistory(),
+      routes: [
+        {
+          path: '/analyses/:id(\\d+)',
+          component: Blank,
+          children: [
+            { path: '', component: Blank },
+            { path: 'map', component: Blank },
+            { path: 'talk', component: Blank },
+          ],
+        },
+        { path: '/analyses/:id(\\d+)/quiz', component: Blank },
+      ],
+    })
+    await rooms.push('/analyses/42/map')
+    const wrapper = mount(CodeQaPanel, {
+      props: { analysisId: 42, mine: true, conversationId: null },
+      global: { plugins: [rooms] },
+    })
+    await flushPromises()
+    await type(wrapper, '트랜잭션은 어디서?')
+    await rooms.push('/analyses/42/talk?drawer=ask')
+    expect(rooms.currentRoute.value.path).toBe('/analyses/42/talk')
+    expect(wrapper.get('textarea[name="question"]').element.value).toBe('트랜잭션은 어디서?')
+
+    for (const to of ['/analyses/42/quiz', '/analyses/43/map']) {
+      rooms.push(to)
+      await flushPromises()
+      expect(rooms.currentRoute.value.path).toBe('/analyses/42/talk')
+    }
+    wrapper.unmount()
+  })
+})

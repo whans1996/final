@@ -197,6 +197,32 @@ describe('CoverLetterInterview 자소서 ↔ 코드 ↔ 면접 (FR-1f AC67·AC69
     expect(wrapper.get('[data-action="request-questions"]').text()).toBe('면접 질문 다시 만들기')
   })
 
+  it('리뷰14 만드는 중 조회가 실패해도 이어서 확인하고, 5번 이어서 실패하면 멈춰 다시 확인을 보인다', async () => {
+    vi.useFakeTimers()
+    vi.mocked(interviewsApi.fetchInterview).mockResolvedValue(interview([]))
+    vi.mocked(coverLettersApi.fetchCoverLetter)
+      .mockRejectedValueOnce(new Error('network'))
+      .mockResolvedValueOnce(checkWith({ questionStatus: 'PENDING' }))
+      .mockRejectedValue(new Error('network'))
+    const wrapper = await mountSection(checkWith({ questionStatus: 'PENDING' }))
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(coverLettersApi.fetchCoverLetter).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('[data-error="questions"]').exists()).toBe(false)
+
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(coverLettersApi.fetchCoverLetter).toHaveBeenCalledTimes(7)
+    expect(wrapper.find('[data-error="questions"]').exists()).toBe(true)
+    expect(wrapper.find('[data-state="pending"]').exists()).toBe(false)
+
+    vi.mocked(coverLettersApi.fetchCoverLetter).mockResolvedValue(
+      checkWith({ questionStatus: 'DONE' }),
+    )
+    await wrapper.get('[data-action="recheck-questions"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-state="done"]').exists()).toBe(true)
+    expect(wrapper.find('[data-error="questions"]').exists()).toBe(false)
+  })
+
   it('AC67 요청이 거절되면(이미 만듦·한도) 서버 메시지를 보이고 버튼은 남는다', async () => {
     vi.mocked(coverLettersApi.requestCoverLetterQuestions).mockRejectedValue(
       apiError('이미 이 자소서로 면접 질문을 만들었거나 만드는 중입니다.'),

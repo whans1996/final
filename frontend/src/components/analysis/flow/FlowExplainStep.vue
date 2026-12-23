@@ -6,6 +6,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { fetchFlowSelfExplanations, requestFlowSelfExplanation } from '@/api/analyses'
 import { errorMessage } from '@/api/http'
 import { usePolling } from '@/composables/usePolling'
+import { useSessionDraft } from '@/composables/useSessionDraft'
 import { useAuthStore } from '@/stores/auth'
 import { ArrowRight, Check, Plus, X } from 'lucide-vue-next'
 import BaseBadge from '@/components/common/BaseBadge.vue'
@@ -34,24 +35,9 @@ const VERDICT = {
 // 쓰던 글은 sessionStorage vibenote.flowExplain.{회원 id}.{분석 id}.{흐름 id}에 두어, 읽기 단계로 코드를 다시 보러 갔다 와도 남는다 (Codex P2).
 // 제출에 성공하면 지운다
 const auth = useAuthStore()
-const draftKey = () =>
-  `vibenote.flowExplain.${auth.user?.id ?? 0}.${props.analysisId}.${props.unitId}`
-function readDraft() {
-  try {
-    return sessionStorage.getItem(draftKey()) ?? ''
-  } catch {
-    return ''
-  }
-}
-const text = ref(readDraft())
-watch(text, (value) => {
-  try {
-    if (value.trim()) sessionStorage.setItem(draftKey(), value)
-    else sessionStorage.removeItem(draftKey())
-  } catch {
-    // 저장소를 못 쓰면 초안만 남지 않는다
-  }
-})
+const { text, reload: reloadDraft } = useSessionDraft(
+  () => `vibenote.flowExplain.${auth.user?.id ?? 0}.${props.analysisId}.${props.unitId}`,
+)
 const sending = ref(false)
 const error = ref('')
 const loadError = ref('')
@@ -114,8 +100,8 @@ const segments = computed(() => {
   return out
 })
 
-const polling = usePolling(async (isCurrent) => {
-  try {
+const polling = usePolling(
+  async (isCurrent) => {
     const { items: list } = await fetchFlowSelfExplanations(props.analysisId, props.unitId)
     if (!isCurrent()) return false
     loaded.value = true
@@ -137,14 +123,22 @@ const polling = usePolling(async (isCurrent) => {
         text.value = latest.value.text ?? ''
     }
     return false
-  } catch (e) {
-    if (!isCurrent()) return false
-    loaded.value = true
-    loadError.value = errorMessage(e)
-    // 첨삭을 기다리는 중이면 한 번 실패해도 다음 폴링에서 다시 확인한다 (Codex P2)
-    return latest.value?.status === 'PENDING'
-  }
-})
+  },
+  {
+    // 몇 번까지 다시 볼지는 usePolling이 정한다 (강사 리뷰 14). 첫 조회부터 실패하면 바로, 첨삭을 기다리던 중이면 멈췄을 때 알린다
+    onError: (e, { stopped }) => {
+      if (stopped || latest.value === null) {
+        loaded.value = true
+        loadError.value = errorMessage(e)
+      }
+    },
+  },
+)
+
+function recheck() {
+  loadError.value = ''
+  polling.start()
+}
 
 async function send() {
   if (!canSend.value) return
@@ -177,7 +171,7 @@ watch(
     latest.value = null
     loaded.value = false
     waitingId = null
-    text.value = readDraft()
+    reloadDraft()
     rewriting.value = text.value.trim() !== ''
     polling.start()
   },
@@ -189,7 +183,17 @@ watch(
     <div class="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-4 pb-4">
       <p v-if="!loaded" class="m-0 text-text-muted">불러오는 중…</p>
       <template v-else>
-        <p v-if="loadError" class="m-0 text-sm text-danger" role="alert">{{ loadError }}</p>
+        <div v-if="loadError" class="flex flex-wrap items-center gap-3">
+          <p class="m-0 text-sm text-danger" role="alert">{{ loadError }}</p>
+          <BaseButton
+            type="button"
+            variant="secondary"
+            size="sm"
+            data-action="recheck"
+            @click="recheck"
+            >다시 확인</BaseButton
+          >
+        </div>
         <form
           v-if="showForm"
           :id="formId"

@@ -164,7 +164,17 @@ async function onDelete() {
       게시글을 찾을 수 없어요.
     </p>
 
-    <p v-else-if="loadError" class="m-0 text-danger" role="alert">{{ loadError }}</p>
+    <div v-else-if="loadError" class="flex flex-col items-start gap-3">
+      <p class="m-0 text-danger" role="alert">{{ loadError }}</p>
+      <BaseButton
+        variant="secondary"
+        size="sm"
+        data-action="retry-post"
+        @click="load(Number(route.params.id))"
+      >
+        다시 시도
+      </BaseButton>
+    </div>
 
     <template v-else-if="post">
       <header class="flex flex-wrap items-center gap-x-5 gap-y-3">

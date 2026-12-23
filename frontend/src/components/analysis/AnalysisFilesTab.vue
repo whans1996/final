@@ -1010,7 +1010,7 @@ watch(
                 </ExplainEndMark>
                 <!-- AU-1 AC30: AI 설명 아래 선택 칸 -->
                 <section
-                  v-if="mine && shown.summary"
+                  v-if="mine && shown.summary && (explainOpen || gateChoice === 'self')"
                   ref="selfSection"
                   class="flex scroll-mt-28 flex-col gap-2 border-t border-border pt-4"
                   data-section="self-explain-optional"

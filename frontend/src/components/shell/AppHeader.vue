@@ -4,6 +4,7 @@
 //   #notifications: 회원 셸의 알림 종(NT-1 NotificationBell), #account: 내 메뉴·로그인 버튼, #menu-button: 비회원 햄버거
 // 찾기는 단추 하나(CommandPaletteButton)로 모은다: 화면 이동과 카드·글·내 분석 검색을 명령창이 같이 한다.
 import { RouterLink } from 'vue-router'
+import BrandName from '@/components/brand/BrandName.vue'
 import QLogo from '@/components/motion/QLogo.vue'
 import CommandPaletteButton from './CommandPaletteButton.vue'
 
@@ -22,18 +23,11 @@ defineProps({
       <RouterLink
         data-logo
         :to="member ? '/dashboard' : '/'"
-        :aria-label="member ? '왜이코드, 대시보드로' : '왜이코드, 처음으로'"
+        :aria-label="member ? '왜이코드 WayCode, 대시보드로' : '왜이코드 WayCode, 처음으로'"
         class="flex min-h-11 min-w-11 shrink-0 items-center gap-2.5 rounded-sm whitespace-nowrap text-text no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
         <QLogo :size="27" decorative />
-        <span
-          data-wordmark="ko"
-          :class="[
-            'text-lg leading-none font-black tracking-[-0.03em]',
-            member ? 'hidden min-[56.25rem]:inline' : '',
-          ]"
-          >왜이코드</span
-        >
+        <BrandName :class="member && compactSearch ? 'max-[56.24rem]:hidden' : ''" />
       </RouterLink>
       <slot name="nav" />
       <div v-if="$slots.tabs" class="flex min-w-0 flex-1 items-center"><slot name="tabs" /></div>

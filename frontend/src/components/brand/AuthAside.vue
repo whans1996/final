@@ -2,6 +2,7 @@
 // 로그인·가입 왼쪽 (UX-17 시안 Login·Join): 이 서비스가 하는 일을 예 하나로 보인다. 코드 한 줄 → 파란 "왜?" → 답.
 // 좁으면(1024 미만) 로고만 남기고 폼이 바로 보인다.
 import { RouterLink } from 'vue-router'
+import BrandName from '@/components/brand/BrandName.vue'
 import QLogo from '@/components/motion/QLogo.vue'
 
 const LINES = [
@@ -21,7 +22,7 @@ const LINES = [
       class="flex min-h-11 w-full items-center gap-3 self-start rounded-sm text-text no-underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-primary lg:ms-auto lg:max-w-[620px]"
     >
       <QLogo :size="34" decorative />
-      <span class="text-lg leading-none font-black tracking-[-0.04em]">왜이코드</span>
+      <BrandName large />
     </RouterLink>
     <div
       class="ms-auto hidden w-full max-w-[620px] rounded-md bg-night py-5 font-mono text-sm leading-loose text-night-text lg:block"

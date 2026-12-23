@@ -175,7 +175,7 @@ watch(
         'bg-highlight-line': highlighted(line.no),
         'shadow-[inset_3px_0_0_var(--vn-night-text)]': highlighted(line.no) && !trace,
         'shadow-[inset_4px_0_0_var(--vn-way)]': highlighted(line.no) && trace,
-        'opacity-65': trace && shownRange && !highlighted(line.no),
+        'opacity-80': trace && shownRange && !highlighted(line.no),
       }"
       :data-line="line.no"
       :tabindex="range && line.no === range.start ? -1 : undefined"

@@ -82,7 +82,7 @@ const currentKey = computed(() => steps.value.find((s) => !s.done)?.key ?? null)
         </template>
         <StateIcon v-else :state="step.done ? 'done' : 'todo'" />
         <span class="min-w-0"
-          ><span class="text-text-muted">{{ i + 1 }}.</span>
+          ><span class="me-1 font-num text-text-muted">{{ i + 1 }}.</span>
           <span v-if="step.done" class="text-text-muted">{{ step.label }} (했어요)</span>
           <RouterLink
             v-else

@@ -43,6 +43,7 @@ function detail(partial) {
     status: 'DONE',
     progress: 100,
     isPublic: false,
+    maxFlows: 6,
     fileCount: 2,
     explainedFileCount: 2,
     liteMode: false,

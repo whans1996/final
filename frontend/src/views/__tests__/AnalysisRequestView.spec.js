@@ -1082,7 +1082,7 @@ describe('AnalysisRequestView 나중 항목 (WP-4 AC20·AC21·AC24·AC26)', () =
 
     const note = wrapper.find('[data-message="same-commit"]')
     expect(note.text()).toContain(
-      '이전 분석과 같은 커밋·같은 수준이에요. 바뀐 파일이 없어 설명은 재사용했어요',
+      '이전 분석과 같은 커밋·같은 수준이에요. 바뀐 파일이 없어 지금 요청해도 이전 설명을 다시 써요',
     )
     expect(note.find('a').attributes('href')).toBe('/analyses/41')
 

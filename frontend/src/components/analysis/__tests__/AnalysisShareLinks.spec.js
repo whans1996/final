@@ -53,9 +53,14 @@ describe('AnalysisShareLinks (WP-1 AC20)', () => {
     analysesApi.fetchShareLinks.mockRejectedValue(
       apiError(404, { code: 'ANALYSIS_404', message: '분석을 찾을 수 없어요.' }),
     )
-    expect((await mountLinks()).find('[data-error="share-links"]').text()).toBe(
-      '분석을 찾을 수 없어요.',
-    )
+    const failed = await mountLinks()
+    expect(failed.find('[data-error="share-links"]').text()).toBe('분석을 찾을 수 없어요.')
+
+    // 점검12 다시 시도로 다시 받는다
+    analysesApi.fetchShareLinks.mockResolvedValue([link()])
+    await failed.get('[data-action="retry-share-links"]').trigger('click')
+    await flushPromises()
+    expect(failed.findAll('[data-share-link]')).toHaveLength(1)
   })
 
   it('AC20 기본 7일로 만들고, 링크를 한 번만 보여 주며 복사할 수 있다. 닫으면 다시 볼 수 없다', async () => {

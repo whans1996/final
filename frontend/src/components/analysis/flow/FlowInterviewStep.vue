@@ -78,7 +78,17 @@ function onAnswersChange(questionId, state) {
       </p>
       <template v-else>
         <p v-if="loading" class="m-0 text-text-muted">불러오는 중…</p>
-        <p v-else-if="error" class="m-0 text-sm text-danger" role="alert">{{ error }}</p>
+        <div v-else-if="error" class="flex flex-col items-start gap-2">
+          <p class="m-0 text-sm text-danger" role="alert">{{ error }}</p>
+          <BaseButton
+            variant="secondary"
+            size="sm"
+            data-action="retry-flow-interview"
+            @click="load"
+          >
+            다시 시도
+          </BaseButton>
+        </div>
         <div v-else class="flex flex-col gap-4">
           <template v-for="q in questions" :key="q.id">
             <InterviewQuestionCard

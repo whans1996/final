@@ -148,7 +148,7 @@ const left = computed(() => (item.value?.steps ?? []).filter((s) => s.state !== 
       </p>
       <p class="m-0 flex flex-wrap gap-x-3 text-sm">
         <span class="min-w-0 wrap-anywhere">{{ item.title }}</span>
-        <strong v-if="left" data-role="steps-left">물음표 {{ left }}개 남음</strong>
+        <strong v-if="left" data-role="steps-left">남은 단계 {{ left }}개</strong>
       </p>
     </div>
     <p

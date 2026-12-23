@@ -41,6 +41,11 @@ function baseName(path) {
   return parts[parts.length - 1] || String(path)
 }
 
+/** 흐름 이름 뒤에 "흐름"을 붙인다. 이름이 이미 "…흐름"으로 끝나면 그대로 둔다 */
+export function withFlow(title) {
+  return /흐름\s*$/.test(title) ? title.trim() : `${title} 흐름`
+}
+
 /**
  * 다음 할 일 버튼의 글자와 갈 곳.
  * @param {number} analysisId 분석 ID
@@ -55,7 +60,7 @@ export function journeyAction(analysisId, next, _projectId = null) {
       // UX-8 AC48: "로그인 흐름 · 확인 문제 풀기" → 배우기 방의 그 흐름
       const stage = FLOW_STAGE_LABELS[next.stage]
       return {
-        label: next.title && stage ? `${next.title} 흐름 · ${stage}` : '다음 흐름 따라가기',
+        label: next.title && stage ? `${withFlow(next.title)} · ${stage}` : '다음 흐름 따라가기',
         to: roomLink(analysisId, 'LEARN', { unitId: next.unitId }),
       }
     }

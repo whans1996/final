@@ -28,6 +28,8 @@ const status = ref(props.check.questionStatus ?? null)
 const requesting = ref(false)
 const requestError = ref('')
 const timedOut = ref(false)
+/** 조회가 이어서 실패해 멈췄다 */
+const pollFailed = ref(false)
 let pendingPolls = 0
 
 // 코드로 확인할 문장만 표에 둔다 (NOT_CODE는 근거도 질문도 없다)
@@ -70,30 +72,34 @@ function latestAnswer(question) {
 
 // ── 질문 만들기 ──
 async function poll(isCurrent) {
-  try {
-    const result = await fetchCoverLetter(props.check.id)
-    if (!isCurrent()) return false
-    status.value = result.questionStatus ?? null
-    if (status.value !== 'PENDING') {
-      if (status.value === 'DONE') loadQuestions()
-      return false
-    }
-    pendingPolls += 1
-    if (pendingPolls >= MAX_PENDING_POLLS) {
-      timedOut.value = true
-      return false
-    }
-    return true
-  } catch (error) {
-    if (isCurrent()) requestError.value = errorMessage(error)
+  const result = await fetchCoverLetter(props.check.id)
+  if (!isCurrent()) return false
+  status.value = result.questionStatus ?? null
+  if (status.value !== 'PENDING') {
+    if (status.value === 'DONE') loadQuestions()
     return false
   }
+  pendingPolls += 1
+  if (pendingPolls >= MAX_PENDING_POLLS) {
+    timedOut.value = true
+    return false
+  }
+  return true
 }
-const polling = usePolling(poll, { interval: POLL_INTERVAL_MS })
+const polling = usePolling(poll, {
+  interval: POLL_INTERVAL_MS,
+  // 몇 번까지 다시 볼지는 usePolling이 정한다. 멈췄으면 문구와 "다시 확인"을 보인다 (강사 리뷰 14)
+  onError: (error, { stopped }) => {
+    if (!stopped) return
+    requestError.value = errorMessage(error)
+    pollFailed.value = true
+  },
+})
 
 function watchPending(delay = 0) {
   pendingPolls = 0
   timedOut.value = false
+  pollFailed.value = false
   requestError.value = ''
   polling.start({ delay })
 }
@@ -161,8 +167,8 @@ function evidenceTitle(e) {
         코드로 확인할 문장이 없어 면접 질문을 만들 수 없어요.
       </p>
       <template v-else-if="status === 'PENDING'">
-        <p v-if="timedOut" class="m-0 text-sm" role="status" data-state="timed-out">
-          아직 만드는 중이에요.
+        <p v-if="timedOut || pollFailed" class="m-0 text-sm" role="status" data-state="timed-out">
+          {{ pollFailed ? '만드는 상태를 확인하지 못했어요.' : '아직 만드는 중이에요.' }}
           <button
             type="button"
             class="ms-1 underline"

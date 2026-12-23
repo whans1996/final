@@ -1,11 +1,12 @@
 <script setup>
 // SC-19 내 정보 "희망 직무" (UX-7 AC81·AC82, 이전 WP-8 AC21 DesiredJobForm을 대신함). 채용 직무명 5개 중 하나를 고르고,
 // 목표 회사(선택)·채용 공고 본문(5,000자, 선택)을 넣는다. 저장은 PUT /api/users/me/career-goal 하나이고, NCS 직무(역량 지도)는
-// 서버가 직무를 바꿀 때 뒤에서 매핑한다. "공고 지우기"는 DELETE로 회사·공고만 바로 지운다(직무는 남음).
+// 서버가 직무를 바꿀 때 뒤에서 매핑한다. "공고 지우기"는 확인한 뒤 DELETE로 회사·공고만 지운다(직무는 저장 전 선택까지 남음).
 // 공고 본문은 본인만 보고 로그·알림·공개 프로필에 나가지 않는다 (AC92). 면접일은 아래 "학습 목표" 절에서 정한다
 import { computed, reactive, ref } from 'vue'
 import { clearCareerPosting, fetchCareerGoal, saveCareerGoal } from '@/api/career'
 import { errorDetails, errorMessage } from '@/api/http'
+import { askConfirm } from '@/composables/useConfirmDialog'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import BaseButton from '@/components/common/BaseButton.vue'
 import FormField from '@/components/common/FormField.vue'
@@ -25,10 +26,13 @@ const ROLE_REQUIRED = '희망 직무를 골라 주세요.'
 const saved = reactive({ jobRole: null, company: '', postingText: '' })
 const form = reactive({ jobRole: null, company: '', postingText: '' })
 
-function fill(goal) {
+function remember(goal) {
   saved.jobRole = goal?.jobRole ?? null
   saved.company = goal?.company ?? ''
   saved.postingText = goal?.postingText ?? ''
+}
+function fill(goal) {
+  remember(goal)
   Object.assign(form, saved)
 }
 
@@ -93,12 +97,20 @@ async function onSave() {
 
 async function onClearPosting() {
   if (saving.value) return
+  const ok = await askConfirm(
+    '목표 회사와 채용 공고를 지울까요? 저장한 내용까지 바로 지워지고 되돌릴 수 없어요.',
+    { confirmLabel: '지우기' },
+  )
+  if (!ok || saving.value) return
   done.value = ''
   saveError.value = ''
   saving.value = true
   try {
     const goal = await clearCareerPosting()
-    fill(goal)
+    remember(goal)
+    // 아직 저장하지 않은 직무 선택은 되돌리지 않는다
+    form.company = saved.company
+    form.postingText = saved.postingText
     done.value = '공고를 지웠어요.'
     emit('saved', goal)
   } catch (e) {

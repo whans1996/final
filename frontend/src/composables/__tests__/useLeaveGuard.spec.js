@@ -105,6 +105,34 @@ describe('useLeaveGuard 앱 안 이동 (WP-12a AC16)', () => {
     expect(router.currentRoute.value.query.tab).toBeUndefined()
   })
 
+  it('리뷰15 초안이 여러 개여도 이동 하나에 한 번만 묻고, 다음 이동은 다시 묻는다', async () => {
+    const router = createRouter({
+      history: createMemoryHistory(),
+      routes: ['/write', '/list'].map((path) => ({ path, component: { render: () => null } })),
+    })
+    await router.push('/write')
+    wrapper = mount(
+      { render: () => [1, 2, 3].map((key) => h(Editor, { key, dirty: ref(true) })) },
+      { global: { plugins: [router] }, attachTo: document.body },
+    )
+
+    const nav = router.push('/list')
+    await flushPromises()
+    expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(1)
+    button('떠나기').click()
+    await flushPromises()
+    expect(dialog()).toBeNull()
+    expect(await nav).toBeUndefined()
+    expect(router.currentRoute.value.path).toBe('/list')
+
+    const back = router.push('/write')
+    await flushPromises()
+    expect(dialog()).not.toBeNull()
+    button('머물기').click()
+    expect(await back).toBeTruthy()
+    expect(router.currentRoute.value.path).toBe('/list')
+  })
+
   it('AC16 화면이 사라지면 가드가 해제된다', async () => {
     const { router } = await setup()
     wrapper.unmount()

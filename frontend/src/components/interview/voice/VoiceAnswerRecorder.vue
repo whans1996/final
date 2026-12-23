@@ -1,6 +1,6 @@
 <script>
-/** 녹음 동의를 기억하는 키 (FR-1e AC58). 한 번 동의하면 다음부터 바로 녹음한다. */
-export const CONSENT_KEY = 'vibenote.voiceConsent'
+/** 녹음 동의를 기억하는 키 (FR-1e AC58). 한 번 동의하면 다음부터 바로 녹음한다. 외부 전송 동의라 회원마다 따로 둔다. */
+export const consentKey = (userId) => `vibenote.voiceConsent.${userId ?? 0}`
 /** 녹음 길이 상한(초). 서버 speech.max-seconds와 같다 (AC59). */
 export const MAX_SECONDS = 180
 </script>
@@ -11,11 +11,15 @@ export const MAX_SECONDS = 180
 // `transcribed`로 부모에 넘긴다. 부모는 그 글을 고칠 수 있는 답 칸에 넣고 source=VOICE로 보낸다 (AC60).
 // 마이크가 실제로 켜진 뒤에만 "녹음 중"으로 바꾸고(첫마디가 잘리지 않게), 녹음하는 동안 소리 크기를 막대로 보인다.
 // 끝까지 소리가 없었으면 보내지 않는다: 받아쓰기 모델은 조용한 녹음에서 하지 않은 말을 지어낼 수 있다 (UX-17).
+// 전송이 실패하면 녹음을 이 화면 메모리에만 두고 "다시 보내기"를 보인다. 새로 녹음하거나 화면을 떠나면 사라지므로,
+// 녹음 중·보내는 중·보내지 못한 녹음이 있는 동안 `busy`를 알려 부모가 떠나기 전에 묻게 한다.
 // 침묵은 AudioContext로 0.1초마다 소리 크기를 재서 센다(없으면 null). 녹음을 못 하는 브라우저에서는 그리지 않는다 (AC65).
 import { Mic } from 'lucide-vue-next'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { getActivePinia } from 'pinia'
 import { transcribeAnswer } from '@/api/interviews'
 import { errorMessage } from '@/api/http'
+import { useAuthStore } from '@/stores/auth'
 import BaseButton from '@/components/common/BaseButton.vue'
 import { countLongPauses, deliveryOf } from '@/components/interview/voice/delivery'
 
@@ -29,7 +33,10 @@ const props = defineProps({
 })
 
 // started: 녹음 버튼을 눌러 시작함(부모가 그때 답 칸을 기억해 받아쓰기 도착 때 그 사이 고친 글을 지킨다, Codex 리뷰)
-const emit = defineEmits(['started', 'transcribed'])
+const emit = defineEmits(['started', 'transcribed', 'busy'])
+
+const auth = getActivePinia() ? useAuthStore() : null
+const memberConsentKey = () => consentKey(auth?.user?.id)
 
 const SAMPLE_MS = 100
 /** 이보다 작은 소리 크기(RMS, 0~1)는 침묵으로 본다 */
@@ -47,6 +54,8 @@ const supported =
 /** idle | consent | opening(마이크 켜는 중) | recording | sending */
 const state = ref('idle')
 const error = ref('')
+/** 보내지 못한 녹음 { blob, seconds, longPauses }. 메모리에만 둔다 */
+const unsent = shallowRef(null)
 const elapsed = ref(0)
 /** 지금 소리 크기 0~1. 잴 수 없으면 null */
 const level = ref(null)
@@ -74,7 +83,7 @@ const elapsedLabel = computed(() => {
 
 function hasConsent() {
   try {
-    return localStorage.getItem(CONSENT_KEY) === '1'
+    return localStorage.getItem(memberConsentKey()) === '1'
   } catch {
     return false
   }
@@ -88,7 +97,7 @@ function begin() {
 
 function agree() {
   try {
-    localStorage.setItem(CONSENT_KEY, '1')
+    localStorage.setItem(memberConsentKey(), '1')
   } catch {
     // 저장소를 못 쓰면 이번만 동의한 것으로 본다
   }
@@ -126,6 +135,7 @@ async function start() {
   }
   recorder.onstop = finish
   recorder.start()
+  unsent.value = null
   state.value = 'recording'
   startedAt = Date.now()
   elapsed.value = 0
@@ -210,10 +220,17 @@ async function finish() {
       : '녹음이 너무 짧아요. 다시 눌러 말해 주세요.'
     return
   }
+  await send({ blob, seconds: Math.max(0.1, seconds), longPauses })
+}
+
+async function send(clip) {
+  const { blob, seconds, longPauses } = clip
+  error.value = ''
   state.value = 'sending'
   try {
-    const result = await transcribeAnswer(props.questionId, blob, Math.max(0.1, seconds))
-    const duration = result.durationSeconds ?? Math.max(0.1, seconds)
+    const result = await transcribeAnswer(props.questionId, blob, seconds)
+    unsent.value = null
+    const duration = result.durationSeconds ?? seconds
     if (!result.text?.trim()) {
       error.value = '알아들은 말이 없어요. 마이크에 조금 더 가까이 대고 다시 말해 주세요.'
     }
@@ -224,11 +241,15 @@ async function finish() {
       delivery: deliveryOf(result.text ?? '', duration, longPauses),
     })
   } catch (e) {
+    unsent.value = clip
     error.value = errorMessage(e)
   } finally {
     state.value = 'idle'
   }
 }
+
+const busy = computed(() => ['recording', 'sending'].includes(state.value) || unsent.value !== null)
+watch(busy, (now) => emit('busy', now), { flush: 'sync' })
 
 // FR-1f Codex P2: 카드는 v-show로 숨겨질 뿐 언마운트되지 않는다. 숨겨진 질문의 마이크가 켜진 채 3분 뒤 전송되지 않게 버린다
 watch(
@@ -241,6 +262,7 @@ watch(
 )
 
 onBeforeUnmount(() => {
+  if (busy.value) emit('busy', false)
   unmounted = true
   discarded = true
   if (recorder?.state === 'recording') recorder.stop()
@@ -258,6 +280,15 @@ onBeforeUnmount(() => {
   >
     <div v-if="state === 'idle'" class="flex flex-wrap items-center gap-2">
       <BaseButton
+        v-if="unsent"
+        size="sm"
+        :disabled="disabled"
+        data-action="voice-resend"
+        @click="send(unsent)"
+      >
+        녹음 다시 보내기
+      </BaseButton>
+      <BaseButton
         variant="secondary"
         title="3분 안에 말하면 글로 받아써 드려요"
         size="sm"
@@ -265,7 +296,9 @@ onBeforeUnmount(() => {
         data-action="voice-start"
         @click="begin"
       >
-        <Mic class="size-4.5" aria-hidden="true" />음성으로 답하기
+        <Mic class="size-4.5" aria-hidden="true" />{{
+          unsent ? '새로 녹음하기' : '음성으로 답하기'
+        }}
       </BaseButton>
     </div>
 
@@ -337,5 +370,8 @@ onBeforeUnmount(() => {
       목소리가 잘 안 들려요. 마이크가 켜져 있는지 확인해 주세요.
     </p>
     <p v-if="error" class="m-0 text-sm text-danger" role="alert" data-error="voice">{{ error }}</p>
+    <p v-if="state === 'idle' && unsent" class="m-0 text-sm text-text-muted" data-voice-unsent>
+      녹음은 이 화면에만 남아 있어요. 떠나거나 새로 녹음하면 사라져요.
+    </p>
   </div>
 </template>

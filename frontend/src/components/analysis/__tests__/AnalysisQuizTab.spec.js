@@ -275,6 +275,65 @@ describe('AnalysisQuizTab 퀴즈 다시 만들기 (L-1a AC10)', () => {
     expect(wrapper.find('[data-message="more-result"]').text()).toBe('1문항을 더 만들었어요.')
   })
 
+  // 코드 리뷰(12-23): 새 문항이 0개면 서버는 쓴 횟수를 돌려준다 (AU-1 AC5)
+  async function askMore({ before, afterRequest, server, questions }) {
+    quizzesApi.fetchAnalysisQuiz
+      .mockResolvedValueOnce(quiz({ owner: true, hiddenQuestions: [] }))
+      .mockResolvedValue(
+        quiz({ owner: true, hiddenQuestions: [], ...(questions ? { questions } : {}) }),
+      )
+    quizzesApi.regenerateQuiz.mockResolvedValue({
+      analysisId: 42,
+      quizStatus: 'GENERATING',
+      quizRegenerationsLeft: afterRequest,
+    })
+    analysesApi.fetchAnalysisStatus.mockResolvedValue({ quizStatus: 'READY' })
+    if (server instanceof Error) analysesApi.fetchAnalysis.mockRejectedValue(server)
+    else analysesApi.fetchAnalysis.mockResolvedValue({ id: 42, quizRegenerationsLeft: server })
+    const wrapper = await mountWith({ quizStatus: 'READY', regenerationsLeft: before })
+    await wrapper.find('[data-disclosure="more-questions"] button').trigger('click')
+    await wrapper.find('form[data-form="more-questions"]').trigger('submit')
+    await flushPromises()
+    await advance(2000)
+    return wrapper
+  }
+
+  it('AU-1 AC5 새 문항이 0개로 끝나면 남은 횟수를 서버 값으로 되돌리고 돌아왔다고 알린다', async () => {
+    const wrapper = await askMore({ before: 3, afterRequest: 2, server: 3 })
+
+    expect(wrapper.find('[data-message="more-result"]').text()).toBe(
+      '새 문항을 만들지 못했어요. 쓴 횟수는 돌아왔어요.',
+    )
+    expect(wrapper.find('[data-disclosure="more-questions"]').text()).toContain('남은 3회')
+    expect(wrapper.emitted('updated').at(-1)[0]).toMatchObject({
+      quizStatus: 'READY',
+      quizRegenerationsLeft: 3,
+    })
+  })
+
+  it('AU-1 AC5 마지막 1회였어도 0개로 끝나면 "문항 더 만들기"가 다시 보인다', async () => {
+    const wrapper = await askMore({ before: 1, afterRequest: 0, server: 1 })
+
+    expect(wrapper.find('[data-disclosure="more-questions"]').text()).toContain('남은 1회')
+  })
+
+  it('AU-1 AC5 문항이 늘면 줄어든 횟수를 그대로 둔다', async () => {
+    const questions = [...quiz().questions, { ...quiz().questions[0], id: 99, no: 7 }]
+    const wrapper = await askMore({ before: 3, afterRequest: 2, server: 2, questions })
+
+    expect(wrapper.find('[data-message="more-result"]').text()).toBe('1문항을 더 만들었어요.')
+    expect(wrapper.find('[data-disclosure="more-questions"]').text()).toContain('남은 2회')
+  })
+
+  it('AU-1 AC5 만든 문항이 모두 숨겨져 횟수가 안 돌아왔거나 확인하지 못하면 돌아왔다고 말하지 않는다', async () => {
+    const hidden = await askMore({ before: 3, afterRequest: 2, server: 2 })
+    expect(hidden.find('[data-message="more-result"]').text()).toBe('새 문항을 만들지 못했어요.')
+
+    const unknown = await askMore({ before: 3, afterRequest: 2, server: new Error('끊김') })
+    expect(unknown.find('[data-message="more-result"]').text()).toBe('새 문항을 만들지 못했어요.')
+    expect(unknown.find('[data-disclosure="more-questions"]').text()).toContain('남은 2회')
+  })
+
   it('WP-7 AC20 남은 횟수가 없거나 주인이 아니면 "문항 더 만들기"가 없다', async () => {
     quizzesApi.fetchAnalysisQuiz.mockResolvedValue(quiz({ owner: true, hiddenQuestions: [] }))
     const used = await mountWith({ quizStatus: 'READY', regenerationsLeft: 0 })
@@ -510,5 +569,76 @@ describe('AnalysisQuizTab 푸는 방식 (UX-7 AC59·AC60)', () => {
     await wrapper.get('[data-action="one-next"]').trigger('click')
     await wrapper.get('[data-action="one-next"]').trigger('click')
     expect(wrapper.get('[data-action="retry-wrong"]').text()).toBe('틀린 1문항만 다시 풀기')
+  })
+})
+
+describe('AnalysisQuizTab 푸는 사이 문항이 바뀜 (화면 점검 1)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    localStorage.clear()
+    sessionStorage.clear()
+    quizzesApi.fetchQuizAttempts.mockResolvedValue([])
+  })
+
+  const some = (...ns) => quiz({ questions: quiz().questions.filter((q) => ns.includes(q.no)) })
+  async function answer(wrapper, index) {
+    await wrapper.get(`[data-question] input[value="${index}"]`).setValue(true)
+    await wrapper.get('[data-action="one-next"]').trigger('click')
+    await flushPromises()
+  }
+
+  it('점검1 QUIZ_400이면 퀴즈를 다시 불러와 고른 답은 두고 빈 문항부터 이어 풀어 제출한다', async () => {
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValueOnce(some(1, 2))
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue(some(1, 2, 3))
+    quizzesApi.submitQuizAttempt.mockRejectedValueOnce(
+      apiError(400, { code: 'QUIZ_400', message: '모든 문항에 한 번씩 답해 주세요.' }),
+    )
+    const wrapper = await mountTab()
+    await wrapper.get('[data-action="start-quiz"]').trigger('click')
+    await answer(wrapper, 0)
+    await answer(wrapper, 1)
+
+    expect(quizzesApi.fetchAnalysisQuiz).toHaveBeenCalledTimes(2)
+    expect(wrapper.get('[data-section="quiz-one"] [role="alert"]').text()).toContain(
+      '고른 답은 그대로',
+    )
+    expect(wrapper.get('[data-message="one-progress"]').text()).toContain('3 / 3')
+
+    quizzesApi.submitQuizAttempt.mockResolvedValue({
+      attemptId: 1,
+      score: 0,
+      total: 3,
+      createdAt: '2026-12-23T10:00:00+09:00',
+      results: [],
+      reviewAdded: [],
+    })
+    await answer(wrapper, 2)
+    expect(quizzesApi.submitQuizAttempt).toHaveBeenLastCalledWith(3, [
+      { questionId: 21, selectedIndex: 0, confident: false },
+      { questionId: 22, selectedIndex: 1, confident: false },
+      { questionId: 23, selectedIndex: 2, confident: false },
+    ])
+    expect(wrapper.find('[data-section="quiz-one"] [role="alert"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('점검1 다시 불러오기가 실패하면 다시 시도할 수 있고, 성공하면 답이 남아 있다', async () => {
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValueOnce(some(1, 2))
+    quizzesApi.fetchAnalysisQuiz.mockRejectedValueOnce(
+      apiError(500, { code: 'COMMON_500', message: '서버 오류' }),
+    )
+    quizzesApi.fetchAnalysisQuiz.mockResolvedValue(some(2))
+    quizzesApi.submitQuizAttempt.mockRejectedValueOnce(apiError(400, { code: 'QUIZ_400' }))
+    const wrapper = await mountTab()
+    await wrapper.get('[data-action="start-quiz"]').trigger('click')
+    await answer(wrapper, 0)
+    await answer(wrapper, 1)
+    expect(wrapper.get('[role="alert"]').text()).toBe('서버 오류')
+
+    await wrapper.get('[data-action="retry-load"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-message="one-progress"]').text()).toContain('1 / 1')
+    expect(wrapper.get('[data-question] input[value="1"]').element.checked).toBe(true)
+    wrapper.unmount()
   })
 })

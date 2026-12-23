@@ -56,7 +56,7 @@ function isNext(step) {
     </header>
     <p class="m-0 text-sm text-text-muted">선수 개념부터 순서대로 보면 이 코드가 쉬워져요.</p>
 
-    <ol class="m-0 list-none p-0">
+    <ol class="m-0 flex list-none flex-col gap-2 p-0">
       <li
         v-for="step in shown"
         :key="step.concept.id"

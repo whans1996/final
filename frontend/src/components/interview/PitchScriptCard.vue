@@ -3,6 +3,7 @@
 // WP-9 AC40(I7): "고치기"로 글을 고쳐 저장하면 "내가 고친 글" 배지와 "AI 원본 보기"·"AI 원본으로 되돌리기"(확인창)가 생긴다.
 // 저장·되돌리기는 부모(PitchTab)가 API로 한다 (30초·2분 소개를 함께 보내므로).
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { useSessionDraft } from '@/composables/useSessionDraft'
 import { readingSeconds } from '@/utils/pitchFormat'
 import BaseBadge from '@/components/common/BaseBadge.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
@@ -25,6 +26,8 @@ const props = defineProps({
   saveError: { type: String, default: '' },
   /** 다른 카드를 저장하거나 되돌리는 중이면 참. 저장·되돌리기는 두 글을 함께 바꾸므로 앞 요청이 끝난 뒤에만 받는다 (Codex 리뷰) */
   locked: { type: Boolean, default: false },
+  /** 고치던 글을 둘 sessionStorage 키 (회원·분석·소개 종류). 비우면 두지 않는다 */
+  draftKey: { type: String, default: '' },
 })
 
 const emit = defineEmits(['save', 'reset'])
@@ -53,15 +56,25 @@ async function copy() {
 
 onBeforeUnmount(() => clearTimeout(timer))
 
-// 고치기
-const editing = ref(false)
-const draft = ref('')
+// 고치기. 고치던 글은 탭·화면을 옮겨 카드가 사라졌다 와도 이어 고치게 둔다. 저장된 글과 같으면 둘 것이 없다
+const kept = props.draftKey ? useSessionDraft(() => props.draftKey) : null
+if (kept?.text.value.trim() === props.text.trim()) kept.discard()
+const draft = ref(kept?.text.value ?? '')
+const editing = ref(props.max > 0 && draft.value !== '')
+watch(draft, (value) => {
+  if (kept) kept.text.value = value.trim() === props.text.trim() ? '' : value
+})
 const draftLength = computed(() => [...draft.value.trim()].length)
 const draftValid = computed(() => draftLength.value >= 1 && draftLength.value <= props.max)
 
 function startEdit() {
   draft.value = props.text
   editing.value = true
+}
+
+function stopEdit() {
+  kept?.discard()
+  editing.value = false
 }
 
 // 보낸 초안. 저장을 기다리는 동안 더 고쳤으면 저장 뒤에도 편집 칸을 닫지 않는다 (Codex 리뷰)
@@ -78,7 +91,7 @@ watch(
   () => props.saving,
   (now, before) => {
     if (before && !now && !props.saveError && draft.value.trim() === sentDraft) {
-      editing.value = false
+      stopEdit()
     }
   },
 )
@@ -127,7 +140,7 @@ function confirmReset() {
         >
           저장
         </BaseButton>
-        <BaseButton variant="ghost" size="sm" data-action="cancel" @click="editing = false">
+        <BaseButton variant="ghost" size="sm" data-action="cancel" @click="stopEdit">
           취소
         </BaseButton>
       </div>

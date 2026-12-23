@@ -299,6 +299,7 @@ const BACK =
           :unit-id="unitId"
           :checks="unit.checks"
           @submitted="refresh"
+          @stale="load({ quiet: true })"
           @go-step="goStep"
           @next="goStage('explain')"
         >

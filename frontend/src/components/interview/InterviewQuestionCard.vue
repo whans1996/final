@@ -12,6 +12,7 @@
 // FR-1f AC67: 자소서 문장에서 만든 질문(coverLetterId)은 "자소서" 표시를 붙인다.
 // UX-17: 한 문제 보기(forceOpen)는 판 없이 질문을 크게 두고, 답 칸 판과 "근거가 될 코드" 판을 나란히 둔다.
 import StateIcon from '@/components/common/StateIcon.vue'
+import { withFlow } from '@/utils/journeyNext'
 import { computed, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { roomLink } from '@/utils/codeLink'
@@ -115,7 +116,7 @@ function onAnswersChange(value) {
         ]"
         :data-flow-chip="question.flowUnitId"
         >{{
-          flowTitles[question.flowUnitId] ? `${flowTitles[question.flowUnitId]} 흐름` : '흐름 보기'
+          flowTitles[question.flowUnitId] ? withFlow(flowTitles[question.flowUnitId]) : '흐름 보기'
         }}
         →</RouterLink
       >

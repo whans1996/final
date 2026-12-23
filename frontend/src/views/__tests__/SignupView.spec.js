@@ -243,25 +243,60 @@ describe('SignupView (WP-3 AC8 초대 코드·동의)', () => {
     expect(wrapper.find('input[name="inviteCode"]').exists()).toBe(false)
   })
 
-  it('AC8 설정을 못 받으면 코드 칸을 보이고, 버전 없이 보내 서버가 알린 고지 변경을 보인다', async () => {
-    authApi.signup.mockRejectedValue(
-      apiError(400, {
-        code: 'COMMON_400',
-        message: '요청 값이 올바르지 않아요.',
-        details: { termsVersion: '고지가 바뀌었습니다. 새로고침 후 다시 확인해 주세요.' },
-      }),
-    )
+  it('점검2 설정을 못 받으면 코드 칸 없이 다시 시도를 보이고, 다시 받으면 고지 버전과 함께 가입한다', async () => {
     const { wrapper } = await mountWith(new Error('Network Error'))
+    await flushPromises()
+    expect(wrapper.find('input[name="inviteCode"]').exists()).toBe(false)
+    expect(wrapper.get('[data-error="signup-options"]').text()).toContain('불러오지 못했어요')
 
-    expect(wrapper.find('input[name="inviteCode"]').exists()).toBe(true)
-    await fill(wrapper, { ...VALID, inviteCode: 'K7QM-X4RT-9PWA' })
+    authApi.fetchSignupOptions.mockResolvedValue({
+      inviteRequired: false,
+      termsVersion: TERMS_VERSION,
+    })
+    await wrapper.get('[data-action="retry-options"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('[data-error="signup-options"]').exists()).toBe(false)
+
+    authApi.signup.mockResolvedValue({ id: 1 })
+    authApi.login.mockResolvedValue(SESSION)
+    await fill(wrapper, VALID)
     await consent(wrapper)
     await submit(wrapper)
+    expect(authApi.signup).toHaveBeenCalledWith(expect.objectContaining(CONSENT))
+  })
 
-    expect(authApi.signup).toHaveBeenCalledWith(expect.objectContaining({ termsVersion: null }))
-    expect(wrapper.find('[data-error="termsVersion"]').text()).toBe(
-      '고지가 바뀌었습니다. 새로고침 후 다시 확인해 주세요.',
+  it('점검2 다시 시도를 누르지 않아도 제출할 때 설정을 다시 받고, 또 실패하면 버전 없이 보내지 않는다', async () => {
+    const { wrapper } = await mountWith(new Error('Network Error'))
+    await fill(wrapper, VALID)
+    await consent(wrapper)
+    await submit(wrapper)
+    expect(authApi.fetchSignupOptions).toHaveBeenCalledTimes(2)
+    expect(authApi.signup).not.toHaveBeenCalled()
+    expect(wrapper.find('[data-error="signup-options"]').exists()).toBe(true)
+
+    authApi.fetchSignupOptions.mockResolvedValue({
+      inviteRequired: false,
+      termsVersion: TERMS_VERSION,
+    })
+    authApi.signup.mockResolvedValue({ id: 1 })
+    authApi.login.mockResolvedValue(SESSION)
+    await submit(wrapper)
+    expect(authApi.signup).toHaveBeenCalledWith(expect.objectContaining(CONSENT))
+  })
+
+  it('점검2 코드가 필요 없다고 했어도 서버가 초대 코드 오류를 주면 그때 코드 칸을 보인다', async () => {
+    authApi.signup.mockRejectedValue(
+      apiError(400, {
+        code: 'USER_004',
+        message: '초대 코드가 올바르지 않거나 만료되었습니다.',
+        details: { inviteCode: '초대 코드가 올바르지 않거나 만료되었습니다.' },
+      }),
     )
+    const { wrapper } = await mountWith({ inviteRequired: false, termsVersion: TERMS_VERSION })
+    await fill(wrapper, VALID)
+    await consent(wrapper)
+    await submit(wrapper)
+    expect(wrapper.get('[data-field="inviteCode"] [data-error]').text()).toContain('초대 코드')
   })
 })
 

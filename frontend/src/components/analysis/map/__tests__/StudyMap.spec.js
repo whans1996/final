@@ -23,7 +23,8 @@ describe('StudyMap (AU-1 AC19·AC20)', () => {
     expect(node.classes()).toContain('overflow-hidden')
     expect(node.attributes('title')).toBe(structure.nodes[0].path)
     expect(node.get('[data-field="node-name"]').classes()).toContain('truncate')
-    expect(node.get('[data-field="node-dir"]').classes()).toContain('truncate')
+    // 역할 한 줄은 두 줄까지 보이고 그 뒤를 자른다 (12-23 가독성 점검)
+    expect(node.get('[data-field="node-dir"]').classes()).toContain('line-clamp-2')
   })
 })
 

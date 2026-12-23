@@ -81,6 +81,19 @@ const rem = (v) => `${v / 16}rem`
 const words = (name) => name.split(/(?<=[a-z0-9])(?=[A-Z])/)
 const stacked = computed(() => width.value < 860)
 const LABEL_W = 220
+/** 이름표 칸에 들어가는 경로 글자 수 (고정폭 13px) */
+const ROUTE_CHARS = 24
+/** 긴 경로는 앞을 줄이고 뒤를 남긴다: 뒤쪽이 흐름마다 다르다 (POST …/{projectId}/authors/sync) */
+function routeTail(route) {
+  if (route.length <= ROUTE_CHARS) return route
+  const space = route.indexOf(' ')
+  const head = space > 0 ? `${route.slice(0, space)} …` : '…'
+  const parts = route.slice(space + 1).split('/')
+  let tail = ''
+  while (parts.length && head.length + tail.length + parts.at(-1).length + 1 <= ROUTE_CHARS)
+    tail = `/${parts.pop()}${tail}`
+  return head + (tail || route.slice(head.length - ROUTE_CHARS))
+}
 const layout = computed(() =>
   layoutLines(flows.value, {
     width: width.value,
@@ -284,9 +297,10 @@ const next = computed(() => labels.value.find((l) => l.unit.id === nowId.value) 
           @click="byApi && emit('pick', l.unit.id)"
         >
           <strong class="truncate text-lg leading-snug" :title="l.title">{{ l.title }}</strong>
-          <span class="truncate font-mono text-xs text-text-muted" :title="l.route">{{
-            l.route
-          }}</span>
+          <span class="truncate font-mono text-xs text-text-muted" :title="l.route"
+            ><span aria-hidden="true">{{ routeTail(l.route) }}</span
+            ><span class="sr-only">{{ l.route }}</span></span
+          >
           <span v-if="!byApi" class="mt-1 flex items-center gap-1">
             <span
               v-for="b in l.bars"
@@ -303,7 +317,7 @@ const next = computed(() => labels.value.find((l) => l.unit.id === nowId.value) 
               v-if="mine && l.unknown"
               class="ms-auto font-num text-sm font-bold text-primary"
               :title="`왜?를 아직 안 본 파일 ${l.unknown}개`"
-              ><span aria-hidden="true">?{{ l.unknown }}</span
+              ><span aria-hidden="true">왜? {{ l.unknown }}</span
               ><span class="sr-only">왜?를 아직 안 본 파일 {{ l.unknown }}개</span></span
             >
           </span>
@@ -336,7 +350,7 @@ const next = computed(() => labels.value.find((l) => l.unit.id === nowId.value) 
               l.state === 'done'
                 ? l.tone.text
                 : l.unknown
-                  ? `물음표 ${l.unknown}개`
+                  ? `왜? ${l.unknown}개 남음`
                   : continueLabel(l.unit)
             }}</span>
             <span v-if="byApi && l !== shown" class="shrink-0 text-sm font-bold text-primary"
@@ -423,7 +437,12 @@ const next = computed(() => labels.value.find((l) => l.unit.id === nowId.value) 
       </ol>
     </section>
 
-    <div v-if="!byApi" class="flex flex-wrap items-center gap-3">
+    <!-- 지도가 화면보다 길어도 다음 할 일이 보이게 아래에 붙어 따라온다 -->
+    <div
+      v-if="!byApi"
+      class="z-10 flex flex-wrap items-center gap-3 rounded-md bg-surface py-2.5 ps-5 pe-3 sm:sticky sm:bottom-3"
+      data-role="line-bar"
+    >
       <p v-if="mine" class="m-0 flex items-end gap-2.5" data-field="line-progress">
         <span class="font-num text-2xl leading-none">{{ explained }}/{{ units.length }}</span>
         <span class="pb-0.5 font-bold">설명할 수 있는 흐름</span>

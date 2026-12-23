@@ -265,7 +265,7 @@
   --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
 
   --text-*: initial;
-  --text-xs: 0.8125rem;
+  --text-xs: 0.875rem;
   --text-xs--line-height: 1.5;
   --text-sm: 0.9375rem;
   --text-sm--line-height: 1.55;

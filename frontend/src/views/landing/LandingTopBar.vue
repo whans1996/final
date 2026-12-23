@@ -6,6 +6,7 @@
 import { computed } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import BaseButton from '@/components/common/BaseButton.vue'
+import BrandName from '@/components/brand/BrandName.vue'
 import QLogo from '@/components/motion/QLogo.vue'
 import ThemeToggle from '@/components/shell/ThemeToggle.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -28,14 +29,7 @@ const links = computed(() => navGroups(router.options.routes, auth).flatMap((g) 
       >
         <!-- 장식: 링크 이름은 옆 글자가 말한다 -->
         <QLogo :size="28" decorative />
-        <span data-wordmark="ko" class="text-xl leading-none font-black tracking-[-0.02em]"
-          >왜이코드</span
-        >
-        <span
-          data-wordmark="en"
-          class="hidden font-num text-xs font-medium tracking-wide text-text-muted sm:inline"
-          >WayCode</span
-        >
+        <BrandName large />
       </RouterLink>
       <nav aria-label="주 메뉴" class="hidden items-center gap-0.5 lg:flex">
         <RouterLink
