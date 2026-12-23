@@ -6,6 +6,7 @@ import { computed, ref, watch } from 'vue'
 import { fetchInterview } from '@/api/interviews'
 import { errorMessage } from '@/api/http'
 import { useLatestRequest } from '@/composables/useLatestRequest'
+import InlineCode from '@/components/common/InlineCode.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import FlowBar from './FlowBar.vue'
 import InterviewQuestionCard from '@/components/interview/InterviewQuestionCard.vue'
@@ -104,7 +105,7 @@ function onAnswersChange(questionId, state) {
               :data-flow-question="q.id"
             >
               <p class="m-0 text-xl font-bold break-keep wrap-anywhere">
-                {{ q.no }}. {{ q.question }}
+                {{ q.no }}. <InlineCode :text="q.question" />
               </p>
               <p class="m-0 text-sm text-text-muted">면접 화면에서 답할 수 있어요.</p>
             </article>

@@ -70,7 +70,7 @@ watch(
         흐름 예측
       </p>
       <p class="m-0 text-xl font-extrabold whitespace-pre-wrap wrap-anywhere" data-part="question">
-        {{ item.question }}
+        <InlineCode :text="item.question" />
       </p>
     </div>
     <CodeBlock
@@ -112,9 +112,11 @@ watch(
           class="min-w-0 wrap-anywhere"
           variant="strike"
           :play="played"
-          >{{ choice }}</RedPen
-        >
-        <span v-else class="min-w-0 wrap-anywhere" data-part="choice-text">{{ choice }}</span>
+          ><InlineCode :text="choice"
+        /></RedPen>
+        <span v-else class="min-w-0 wrap-anywhere" data-part="choice-text"
+          ><InlineCode :text="choice"
+        /></span>
       </li>
     </ol>
     <p class="m-0 max-w-[75ch] wrap-anywhere" data-part="explanation">

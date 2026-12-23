@@ -11,6 +11,7 @@
 // UX-8 AC37: 흐름 단원 질문(flowUnitId)은 "로그인 흐름 →" 칩이 그 분석의 그 흐름(?flow=)으로 간다.
 // FR-1f AC67: 자소서 문장에서 만든 질문(coverLetterId)은 "자소서" 표시를 붙인다.
 // UX-17: 한 문제 보기(forceOpen)는 판 없이 질문을 크게 두고, 답 칸 판과 "근거가 될 코드" 판을 나란히 둔다.
+import InlineCode from '@/components/common/InlineCode.vue'
 import StateIcon from '@/components/common/StateIcon.vue'
 import { withFlow } from '@/utils/journeyNext'
 import { computed, ref } from 'vue'
@@ -158,11 +159,12 @@ function onAnswersChange(value) {
       tabindex="-1"
       class="scroll-mt-24 text-xl leading-tight font-black tracking-tight wrap-anywhere text-primary focus:outline-none sm:text-2xl"
     >
-      <span class="sr-only">Q{{ number ?? question.no }}. </span>{{ question.question }}
+      <span class="sr-only">Q{{ number ?? question.no }}. </span
+      ><InlineCode :text="question.question" />
     </h2>
     <h4 v-else class="flex gap-2 text-lg font-bold">
       <span class="shrink-0 text-primary">Q{{ number ?? question.no }}.</span>
-      <span class="min-w-0 wrap-anywhere">{{ question.question }}</span>
+      <span class="min-w-0 wrap-anywhere"><InlineCode :text="question.question" /></span>
     </h4>
 
     <div

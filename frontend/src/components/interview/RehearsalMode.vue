@@ -16,6 +16,7 @@ import { ANSWER_MAX, ANSWER_MIN, fetchAnswer, submitAnswer } from '@/api/intervi
 import { errorCode, errorMessage } from '@/api/http'
 import { useAiUsageStore } from '@/stores/aiUsage'
 import { usePolling } from '@/composables/usePolling'
+import InlineCode from '@/components/common/InlineCode.vue'
 import BaseButton from '@/components/common/BaseButton.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
 import { useLeaveGuard } from '@/composables/useLeaveGuard'
@@ -489,7 +490,7 @@ focusHeading()
           data-part="rehearsal-question"
         >
           <span class="shrink-0 font-num">Q{{ index + 1 }}.</span>
-          <span class="min-w-0 wrap-anywhere">{{ current.question }}</span>
+          <span class="min-w-0 wrap-anywhere"><InlineCode :text="current.question" /></span>
         </h3>
       </div>
 

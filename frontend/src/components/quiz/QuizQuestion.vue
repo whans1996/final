@@ -152,9 +152,7 @@ const penBox = computed(() =>
   <li class="@container relative min-w-0" :data-question="question.id">
     <div
       class="grid min-w-0 grid-cols-1 items-start gap-x-8 gap-y-5"
-      :class="
-        sideCode ? '@4xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]' : 'mx-auto w-full max-w-[56rem]'
-      "
+      :class="sideCode ? '@4xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]' : 'w-full max-w-[56rem]'"
     >
       <div v-if="sideCode" class="min-w-0" data-role="side-code">
         <CodeBlock v-if="blankCode" :code="blankCode" data-part="code" />
@@ -224,7 +222,7 @@ const penBox = computed(() =>
               :class="question.question.length <= 24 ? 'sm:text-2xl sm:font-black' : ''"
               data-part="question"
             >
-              {{ question.question }}
+              <InlineCode :text="question.question" />
             </p>
           </div>
         </div>
@@ -260,7 +258,9 @@ const penBox = computed(() =>
                 :checked="modelValue === choice.index"
                 @change="emit('update:modelValue', choice.index)"
               />
-              <span class="min-w-0 wrap-anywhere" data-part="choice-text">{{ choice.text }}</span>
+              <span class="min-w-0 wrap-anywhere" data-part="choice-text"
+                ><InlineCode :text="choice.text"
+              /></span>
             </label>
           </div>
           <div class="flex flex-wrap items-center gap-x-3">
@@ -302,11 +302,11 @@ const penBox = computed(() =>
                 class="min-w-0 wrap-anywhere"
                 variant="strike"
                 :play="strikeOn"
-                >{{ choice.text }}</RedPen
-              >
-              <span v-else class="min-w-0 wrap-anywhere" data-part="choice-text">{{
-                choice.text
-              }}</span>
+                ><InlineCode :text="choice.text"
+              /></RedPen>
+              <span v-else class="min-w-0 wrap-anywhere" data-part="choice-text"
+                ><InlineCode :text="choice.text"
+              /></span>
               <span class="ms-auto flex shrink-0 gap-2 text-sm font-bold">
                 <span v-if="choice.index === result.answerIndex">정답</span>
                 <span
