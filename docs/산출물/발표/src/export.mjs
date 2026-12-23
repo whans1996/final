@@ -167,7 +167,8 @@ pages.forEach((page, n) => {
   let id = 0
   const name = (it, what) => `${it.delay === null ? '' : `@${it.delay ?? 0}@`}${what} ${++id}`
   s.background = { path: d.back }
-  if (src.cls?.includes('backup')) s.hidden = true
+  // 슬라이드 쇼는 감사 → 맨 끝 Q&A로 끝나게, 가운데 Q&A와 예비 장은 숨긴다
+  if (src.cls?.includes('backup') || (page.i === qa && n < pages.length - 1)) s.hidden = true
   s.addNotes(page.open === false ? '다음을 누르면 물음표가 펴져 길이 됩니다.' : src.notes)
   for (const it of d.items) {
     if (it.kind === 'pic') s.addImage({ path: it.file, x: inch(it.x), y: inch(it.y), w: inch(it.w), h: inch(it.h), objectName: name(it, '그림') })
