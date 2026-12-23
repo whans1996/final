@@ -1,27 +1,26 @@
 <script setup>
 // UX-7 AC79 도움말 문서 "처음 시작하기". 공개 화면이고 API를 부르지 않는다.
-// 문구는 코드와 대조해 쓴다: 학습 길 4단계는 utils/journeyNext.js JOURNEY_STEPS(읽기 → 정리하기 → 풀어 보기 → 말해 보기),
+// 문구는 코드와 대조해 쓴다: 흐름 하나의 4단계는 화면 탭과 같은 이름(flowStages.js FLOW_STAGES),
 // 분석 요청은 /analyses/new(AnalysisRequestView), 다음 할 일은 대시보드 "이어서 하기" 카드(ContinueCard)와
-// 분석 결과 여정 막대(components/analysis/room/JourneyRail.vue: 방 네 개 아래 "다음 할 일", 640px 이상 왼쪽·미만 위쪽) 한 곳에 있다
-// (FR-1a AC4, #582. 예전 학습 길 4단계 막대 JourneyBar는 여정 막대로 바뀌어 지웠다).
+// 분석 결과 화면 위쪽의 주황 버튼(components/analysis/room/JourneyRail.vue)에 있다 (UX-17).
 import WayFeatureMap from '@/components/brand/WayFeatureMap.vue'
 import HelpHead from './HelpHead.vue'
 import MoreText from '@/components/common/MoreText.vue'
-import { JOURNEY_STEPS } from '@/utils/journeyNext'
+import { FLOW_STAGES } from '@/components/analysis/flow/flowStages'
 import { TAGLINE } from '@/utils/tagline'
 import { useAuthStore } from '@/stores/auth'
 
 // FR-1b (FR-1-ui 10절): 랜딩·첫 로그인 홈과 같은 기능 지도를 도움말에서도 다시 볼 수 있게 한다 (비회원은 샘플 체험으로)
 const auth = useAuthStore()
 
-// 단계 이름은 "다음 할 일"을 고르는 상수(JOURNEY_STEPS)를 쓰고 여기서는 설명만 붙인다
+// 단계 이름은 흐름 화면 탭과 같은 상수를 쓰고 여기서는 설명만 붙인다
 const STEP_BODY = {
-  read: '코드 지도에서 파일이 어떻게 이어지는지 보고, 파일 해설을 내 수준에 맞춰 읽어요.',
-  organize: '해설에 나온 개념을 개념 카드로 다시 보고, 내 말로 짧게 정리해요.',
-  solve: '내 코드로 만든 퀴즈를 풀어요. 틀린 개념은 다음 날 복습 계획에 저절로 들어가요.',
-  speak: '면접 질문에 내 프로젝트를 근거로 답해 보고 피드백을 받아요.',
+  read: '요청이 화면에서 DB까지 지나는 코드를 한 줄씩 따라가요. "왜?"를 누르면 이렇게 짠 까닭이 나와요.',
+  check: '방금 읽은 코드로 만든 문제를 풀어요. 틀린 문제는 복습에 다시 나와요.',
+  explain: '흐름을 내 말로 쓰거나 말하면 AI가 맞은 곳과 빠진 곳을 짚어 줘요.',
+  interview: '내 코드로 만든 면접 질문에 글이나 음성으로 답하고 피드백을 받아요.',
 }
-const steps = JOURNEY_STEPS.map((step) => ({ ...step, body: STEP_BODY[step.key] }))
+const steps = FLOW_STAGES.map((step) => ({ ...step, body: STEP_BODY[step.key] }))
 
 const WHAT_LEAD = `${TAGLINE}. AI가 써 준 코드를 "왜 이렇게 짰는지" 이해하도록 돕는 학습 도구예요.`
 const WHAT_POINTS = [
@@ -57,10 +56,10 @@ const TEXT = 'm-0 text-base leading-relaxed break-keep'
         </section>
 
         <section aria-labelledby="start-path" :class="SECTION">
-          <h2 id="start-path" class="m-0 text-xl">학습 길 4단계</h2>
+          <h2 id="start-path" class="m-0 text-xl">흐름 하나를 배우는 4단계</h2>
           <p :class="TEXT">
-            분석 하나마다 아래 순서로 공부해요. 분석 결과 화면 여정 막대의 "다음 할 일"이 지금
-            단계에서 할 일을 알려 줘요.
+            로그인, 글 등록처럼 기능 하나가 흐름 하나예요. 흐름마다 아래 순서로 배우고, 지금 단계는
+            화면 위쪽 탭에 진하게 보여요.
           </p>
           <ol class="m-0 flex list-none flex-col ps-0" data-role="journey-steps">
             <li
@@ -106,8 +105,8 @@ const TEXT = 'm-0 text-base leading-relaxed break-keep'
               할 일이에요.
             </li>
             <li>
-              분석 결과 화면에서는 여정 막대(한눈에 → 지도 → 배우기 → 말하기, 넓은 화면은 왼쪽·좁은
-              화면은 위)의 "다음 할 일" 하나만 누르면 돼요.
+              분석 결과 화면에서는 위쪽의 주황 버튼이 다음 할 일이에요. 그 옆 탭(한눈에 · 지도 ·
+              배우기 · 말하기)으로 자유롭게 옮겨 다닐 수도 있어요.
             </li>
           </ul>
           <p :class="TEXT">

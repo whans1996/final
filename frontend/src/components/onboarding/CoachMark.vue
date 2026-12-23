@@ -15,11 +15,11 @@ const props = defineProps({
   coachKey: { type: String, required: true },
   title: { type: String, required: true },
   text: { type: String, required: true },
-  /** 핵심 4개 차례 중 몇 번째 (1부터). 0이면 화면 말풍선 */
+  /** 따라가는 도움말의 몇 번째 단계인가 (1부터). 0이면 화면 말풍선 */
   step: { type: Number, default: 0 },
   total: { type: Number, default: 0 },
 })
-const emit = defineEmits(['next', 'go', 'close', 'stop'])
+const emit = defineEmits(['next', 'prev', 'close', 'stop'])
 
 const GAP = 14 // 대상과 말풍선 사이 (꼬리 자리)
 const EDGE = 12 // 화면 가장자리 여백
@@ -36,7 +36,8 @@ const sheet = ref(narrow())
 /** 떠 있는 상자의 자리 { side, top, left, tail }. 재기 전·시트면 null */
 const pos = ref(null)
 const reduced = useReducedMotion()
-const core = computed(() => props.step > 0)
+const guide = computed(() => props.step > 0)
+const last = computed(() => props.step === props.total)
 let prevDescribed = null
 let observer = null
 
@@ -157,11 +158,11 @@ onBeforeUnmount(() => {
       aria-modal="false"
       :aria-labelledby="titleId"
       :aria-describedby="textId"
-      class="coach-bubble fixed z-50 flex flex-col gap-2 border-2 border-ink bg-surface p-4 text-text dark:bg-surface-raised"
+      class="coach-bubble fixed z-50 flex flex-col gap-2.5 border-2 border-ink bg-surface p-5 text-text dark:bg-surface-raised"
       :class="[
         sheet
           ? 'inset-x-0 bottom-0 rounded-t-md pb-[max(1rem,env(safe-area-inset-bottom))]'
-          : 'w-[320px] max-w-[calc(100vw-24px)] rounded-md',
+          : 'w-[380px] max-w-[calc(100vw-24px)] rounded-md',
         sheet || pos ? '' : 'invisible top-0 left-0',
         reduced ? '' : 'coach-bubble-in',
       ]"
@@ -183,36 +184,43 @@ onBeforeUnmount(() => {
           :id="titleId"
           ref="heading"
           tabindex="-1"
-          class="rounded-sm font-bold text-lg font-normal outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+          class="rounded-sm text-lg font-bold outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >{{ title }}</strong
         >
-        <span v-if="core" class="shrink-0 font-num text-sm text-text-muted" data-field="coach-step">
-          <span class="sr-only">처음 둘러보기 </span>{{ step }}/{{ total }}
+        <span
+          v-if="guide"
+          class="shrink-0 font-num text-sm text-text-muted"
+          data-field="coach-step"
+        >
+          <span class="sr-only">도움말 </span>{{ step }}/{{ total }}
         </span>
       </div>
-      <p :id="textId" class="m-0 text-sm leading-normal">{{ text }}</p>
+      <p :id="textId" class="m-0 text-base">{{ text }}</p>
       <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
-        <template v-if="core">
-          <BaseButton size="sm" data-action="coach-go" @click="emit('go')">바로 해 보기</BaseButton>
-          <button
-            type="button"
-            class="min-h-11 cursor-pointer border-0 bg-transparent px-1 text-sm font-semibold text-text underline sm:min-h-9"
-            data-action="coach-next"
-            @click="emit('next')"
+        <template v-if="guide">
+          <BaseButton
+            v-if="step > 1"
+            variant="secondary"
+            size="sm"
+            data-action="coach-prev"
+            @click="emit('prev')"
+            >이전</BaseButton
           >
-            다음
-          </button>
+          <BaseButton size="sm" data-action="coach-next" @click="emit('next')">{{
+            last ? '끝내기' : '다음'
+          }}</BaseButton>
         </template>
         <BaseButton v-else size="sm" data-action="coach-close" @click="emit('close')">
           알겠어요
         </BaseButton>
         <button
+          v-if="!last || !guide"
           type="button"
-          class="ml-auto min-h-11 cursor-pointer border-0 bg-transparent px-1 text-sm text-text-muted underline sm:min-h-9"
+          class="ml-auto min-h-11 cursor-pointer border-0 bg-transparent px-1 text-base text-text-muted underline sm:min-h-9"
           data-action="coach-stop"
           @click="emit('stop')"
         >
-          그만 보기
+          {{ guide ? '건너뛰기' : '그만 보기' }}
         </button>
       </div>
     </div>
@@ -225,6 +233,12 @@ onBeforeUnmount(() => {
 [data-coach-active] {
   outline: 2px solid var(--vn-way);
   outline-offset: 4px;
+}
+/* 모서리가 각진 자리도 둥글게 짚는다. base 층이라 원래 둥근 자리의 반경은 그대로다 */
+@layer base {
+  [data-coach-active] {
+    border-radius: 16px;
+  }
 }
 .coach-bubble-in {
   animation: vn-coach-in var(--vn-dur-ui) var(--vn-ease) both;

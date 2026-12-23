@@ -22,6 +22,18 @@ const layers = Object.keys(LAYER_BODY).map((key) => ({
   body: LAYER_BODY[key],
 }))
 
+// 지도 방 탭과 같은 이름·순서 (views/analysis/rooms/MapRoom.vue)
+const TABS = [
+  {
+    key: 'features',
+    name: '기능 지도',
+    text: '기능을 고르면 화면에서 DB까지 지나는 파일을 이어서 보여요. 처음이라면 여기부터 보세요.',
+  },
+  { key: 'structure', name: '파일 연결', text: '파일끼리 서로 부르는 관계를 보여요.' },
+  { key: 'files', name: '파일', text: '파일 하나를 골라 설명과 코드를 읽어요.' },
+  { key: 'flows', name: '실행 흐름', text: 'API 하나가 처리되는 순서를 한 단계씩 재생해요.' },
+]
+
 const LINES = [
   { key: 'http', color: 'stroke-primary', name: '파란 선', text: '화면이 HTTP로 API를 불러요.' },
   { key: 'db', color: 'stroke-success', name: '초록 선', text: '매퍼가 DB(SQL)를 써요.' },
@@ -46,6 +58,17 @@ const BULLETS = 'm-0 flex list-none flex-col gap-2 ps-0'
     />
 
     <div class="mt-6 grid gap-5 lg:grid-cols-2">
+      <section aria-labelledby="map-tabs" :class="[SECTION, 'lg:col-span-2']">
+        <h2 id="map-tabs" class="m-0 text-xl">지도 방의 탭 네 개</h2>
+        <ul class="m-0 grid list-none gap-x-8 gap-y-3 ps-0 sm:grid-cols-2" data-role="map-tabs">
+          <li v-for="tab in TABS" :key="tab.key" :data-tab="tab.key" :class="TEXT">
+            <b class="font-semibold">{{ tab.name }}</b><br /><span class="text-text-muted">{{
+              tab.text
+            }}</span>
+          </li>
+        </ul>
+      </section>
+
       <section aria-labelledby="map-layers" :class="[SECTION, 'lg:row-span-2']">
         <h2 id="map-layers" class="m-0 text-xl">층: 파일이 하는 일</h2>
         <p :class="TEXT">요청은 보통 왼쪽 층에서 오른쪽 층으로 흘러가요.</p>
@@ -66,7 +89,7 @@ const BULLETS = 'm-0 flex list-none flex-col gap-2 ps-0'
       </section>
 
       <section aria-labelledby="map-lines" :class="SECTION">
-        <h2 id="map-lines" class="m-0 text-xl">선 색이 뜻하는 것</h2>
+        <h2 id="map-lines" class="m-0 text-xl">"파일 연결"의 선 색</h2>
         <ul :class="BULLETS" data-role="line-list">
           <li
             v-for="line in LINES"
@@ -86,7 +109,7 @@ const BULLETS = 'm-0 flex list-none flex-col gap-2 ps-0'
       </section>
 
       <section aria-labelledby="map-use" :class="SECTION">
-        <h2 id="map-use" class="m-0 text-xl">지도에서 할 수 있는 것</h2>
+        <h2 id="map-use" class="m-0 text-xl">"파일 연결"에서 할 수 있는 것</h2>
         <ul :class="BULLETS">
           <li data-tip="why">
             <b class="font-semibold">선 누르기</b> — "왜 연결됐나"가 열려 어떤 코드 줄 때문에
@@ -94,7 +117,7 @@ const BULLETS = 'm-0 flex list-none flex-col gap-2 ps-0'
           </li>
           <li data-tip="tour">
             <b class="font-semibold">지도 따라 읽기</b> — 요청이 지나가는 순서대로 파일을 한 단계씩
-            짚어 줘요. 처음이라면 이것부터 해 보세요.
+            짚어 줘요.
           </li>
           <li data-tip="list">
             <b class="font-semibold">목록 보기</b> — 그림 대신 층별 목록으로 파일과 연결을 글로

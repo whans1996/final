@@ -8,6 +8,7 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { Plus } from 'lucide-vue-next'
+import { fetchLearningPath } from '@/api/analyses'
 import { fetchMyChallenges } from '@/api/challenges'
 import { fetchLearningSummary, fetchNcsProgress } from '@/api/learning'
 import { errorMessage } from '@/api/http'
@@ -25,6 +26,9 @@ import ExplainableFlowsCard from '@/components/dashboard/ExplainableFlowsCard.vu
 import StreakCard from '@/components/dashboard/StreakCard.vue'
 import WayFeatureMap from '@/components/brand/WayFeatureMap.vue'
 import WayRoute from '@/components/dashboard/WayRoute.vue'
+import ProjectChooser from '@/components/dashboard/ProjectChooser.vue'
+import FilterTabs from '@/components/common/FilterTabs.vue'
+import { newlyDone, readChosenProject, writeChosenProject } from '@/utils/chosenProject'
 import ContinueCard from '@/components/dashboard/ContinueCard.vue'
 import CareerReadinessPanel from '@/components/dashboard/CareerReadinessPanel.vue'
 import StartGuideCard from '@/components/dashboard/StartGuideCard.vue'
@@ -108,9 +112,41 @@ const projectRows = ref(null)
 function onProjectsLoaded(rows) {
   projectRows.value = rows ?? []
 }
+const auth = useAuthStore()
+const userId = computed(() => auth.user?.id ?? null)
+// UX-17 AC35: 끝난 분석이 둘 이상이면 공부할 프로젝트를 먼저 고른다. 고른 것은 이 브라우저에 남고,
+// 새 분석이 끝나거나 고른 분석이 없어지면 다시 묻는다
+const studyRows = computed(() =>
+  (projectRows.value ?? []).filter((p) => p.analysisStatus === 'DONE' && p.analysisId != null),
+)
+const chosen = ref(readChosenProject(userId.value))
+const newIds = computed(() => newlyDone(chosen.value, studyRows.value))
+const chosenRow = computed(() =>
+  newIds.value.length
+    ? undefined
+    : studyRows.value.find(
+        (p) => p.projectId === chosen.value?.projectId && p.analysisId === chosen.value.analysisId,
+      ),
+)
+const askReason = computed(() => {
+  if (!chosen.value) return ''
+  if (newIds.value.length) return '새로 끝난 분석이 있어요. 이어서 공부할 것을 골라 주세요.'
+  return '전에 고른 분석이 없어졌거나 다시 분석하는 중이에요. 다른 것을 골라 주세요.'
+})
+const mustChoose = computed(() => studyRows.value.length > 1 && !chosenRow.value)
+const projectTabs = computed(() =>
+  studyRows.value.map((p) => ({ value: String(p.projectId), label: p.projectName })),
+)
+const projectTab = computed({
+  get: () => String(chosenRow.value?.projectId ?? ''),
+  set: (value) => choose(Number(value)),
+})
+function choose(projectId) {
+  chosen.value = writeChosenProject(userId.value, projectId, projectRows.value ?? [])
+}
 const recent = computed(() => {
-  if (projectRows.value === null) return null
-  const row = projectRows.value.find((p) => p.analysisStatus === 'DONE' && p.analysisId != null)
+  if (projectRows.value === null || mustChoose.value) return null
+  const row = chosenRow.value ?? studyRows.value[0]
   if (row) return { analysisId: row.analysisId, projectId: row.projectId, title: row.projectName }
   const s = learning.data.value
   const candidates = [s?.continueQuizzes?.[0], s?.nextConcept].filter((c) => c?.analysisId != null)
@@ -137,6 +173,33 @@ watch(
   },
   { immediate: true },
 )
+// UX-17 AC35: 서버의 "다음 개념"은 가장 최근 분석 것이라, 프로젝트가 여럿이면 고른 프로젝트의 학습 경로에서 다시 찾는다
+const ownNext = ref(null)
+const nextRequest = useLatestRequest()
+const summary = computed(() => {
+  const s = learning.data.value
+  if (!s || studyRows.value.length < 2) return s
+  return {
+    ...s,
+    nextConcept: s.nextConcept?.analysisId === recentId.value ? s.nextConcept : ownNext.value,
+  }
+})
+watch(
+  () => (studyRows.value.length > 1 ? recentId.value : null),
+  async (id) => {
+    const request = nextRequest.begin()
+    ownNext.value = null
+    if (id == null) return
+    try {
+      const path = await fetchLearningPath(id)
+      if (!request.isCurrent()) return
+      const step = path?.steps.find((s) => s.concept.id === path.nextConceptId)
+      if (step) ownNext.value = { ...step, analysisId: id, analysisTitle: recent.value.title }
+    } catch {
+      // 못 불러오면 개념 카드로 가는 링크만 남는다
+    }
+  },
+)
 const journeyHasNext = computed(
   () =>
     !!recentJourney.value &&
@@ -145,9 +208,10 @@ const journeyHasNext = computed(
 // UX-7 AC1·AC62: 학습 길 다음 할 일, 또는 이어 할 퀴즈·다음 개념이 있을 때만 카드를 그린다
 // (최근 분석을 정하고 학습 길을 다 불러온 뒤에 그려 버튼이 바뀌지 않게)
 const continueVisible = computed(() => {
-  if (projectRows.value === null || journeyLoading.value || noAnalyses.value) return false
+  if (projectRows.value === null || mustChoose.value) return false
+  if (journeyLoading.value || noAnalyses.value) return false
   if (journeyHasNext.value) return true
-  const s = learning.data.value
+  const s = summary.value
   return !!(s && (s.continueQuizzes?.length || s.nextConcept?.concept))
 })
 const myChallenges = computed(() => challenges.data.value?.items ?? [])
@@ -160,8 +224,6 @@ const seoulToday = todayInSeoul()
 
 // FR-1g 주 지표·연속 기록: 분석이 끝난 회원에게만 (새 회원은 0만 있는 칸을 그리지 않는다)
 const showProgress = computed(() => !!learning.data.value && !noAnalyses.value)
-const auth = useAuthStore()
-const userId = computed(() => auth.user?.id ?? null)
 
 // 절 상자. 안에 끼운 패널(학습 현황·AI 사용량·능력단위 이해도)의 h2도 대시보드 절 제목 크기로 맞춘다
 const PANEL = 'min-w-0 [&_h2]:text-lg'
@@ -174,8 +236,17 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
   >
     <!-- UX-17 (시안 Today): 1024 이상은 24칸 격자. 첫 줄 = 설명할 수 있는 흐름과 길 · 연속 기록 · 새 분석,
          둘째 줄 = 주황 "이어서 하기"(지금 할 일 하나) · 오늘 복습·목표·다음 개념. 나머지는 그 아래 -->
-    <!-- FR-1b AC21 data-coach-ready: 학습 현황을 받아 말풍선 자리(분석 시작·첫 여정 칸)를 다 그렸다는 표시. CoachHost가 이 표시가 있을 때만 "자리 없는 핵심 key"를 넘긴다 -->
+    <!-- FR-1b AC21 data-coach-ready: 학습 현황을 받아 화면을 다 그렸다는 표시. CoachHost가 이 표시를 보고 따라가는 도움말을 시작한다 -->
     <h1 class="sr-only">대시보드</h1>
+
+    <div
+      v-if="chosenRow && projectTabs.length > 1"
+      class="col-span-2 flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2 lg:col-span-24"
+      data-section="switch-project"
+    >
+      <h2 class="m-0 text-base font-bold">공부할 프로젝트</h2>
+      <FilterTabs v-model="projectTab" :items="projectTabs" label="공부할 프로젝트" />
+    </div>
 
     <!-- FR-1g AC78~AC80 주 지표 -->
     <section
@@ -202,20 +273,33 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
         class="min-h-14 px-5! whitespace-nowrap lg:min-h-16 lg:px-7!"
         to="/analyses/new"
         data-action="dashboard-new-analysis"
-        data-coach="analyze-start"
       >
         <Plus class="size-5 shrink-0" aria-hidden="true" />새 프로젝트 분석
       </BaseButton>
     </div>
 
+    <!-- UX-17 AC35: 프로젝트가 둘 이상이면 먼저 고른다 -->
+    <section
+      v-if="mustChoose"
+      class="col-span-2 min-w-0 self-stretch rounded-md bg-surface p-6 ring-3 ring-way sm:p-8 lg:col-span-13"
+      data-section="choose-project"
+    >
+      <ProjectChooser
+        :projects="studyRows"
+        :reason="askReason"
+        :new-ids="newIds"
+        @choose="choose"
+      />
+    </section>
+
     <!-- UX-7 AC1: 이어서 하기 = 지금 할 일 하나 -->
     <section
-      v-if="continueVisible"
+      v-else-if="continueVisible"
       class="min-w-0 self-stretch rounded-md bg-way p-6 text-on-way sm:p-8 col-span-2 lg:col-span-13"
       data-section="continue-card"
     >
       <ContinueCard
-        :summary="learning.data.value"
+        :summary="summary"
         :journey="recentJourney"
         :analysis-id="recentId"
         :project-id="recent?.projectId ?? null"
@@ -234,15 +318,14 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
       class="min-w-0 self-stretch"
       :class="[
         noAnalyses ? 'py-2' : 'rounded-md bg-surface p-6 sm:p-8',
-        continueVisible || continuePending
+        mustChoose || continueVisible || continuePending
           ? 'col-span-2 lg:col-span-11'
           : 'col-span-2 lg:col-span-24',
       ]"
       data-section="today-panel"
-      data-coach="today-path"
     >
       <TodayPath
-        :summary="learning.data.value"
+        :summary="summary"
         :loading="learning.loading.value"
         :error="learning.error.value"
         :analysis-id="recentId"
@@ -261,6 +344,7 @@ const PANEL = 'min-w-0 [&_h2]:text-lg'
     <!-- UX-10: 아직 분석이 없는 첫 방문이면 할 수 있는 일을 한눈에 (기능 지도) -->
     <WayFeatureMap
       v-if="noAnalyses"
+      empty
       class="col-span-2 lg:col-span-24"
       title="처음이라면, 이 길을 따라가요"
     />

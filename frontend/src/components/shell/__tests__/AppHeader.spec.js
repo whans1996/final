@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { createPinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import AppHeader from '@/components/shell/AppHeader.vue'
 
@@ -15,7 +16,7 @@ async function mountHeader(slots = {}, props = {}) {
   })
   router.push('/')
   await router.isReady()
-  return mount(AppHeader, { slots, props, global: { plugins: [router] } })
+  return mount(AppHeader, { slots, props, global: { plugins: [createPinia(), router] } })
 }
 
 describe('AppHeader (F-29b AC2·AC9·AC12, UX-17)', () => {
@@ -39,6 +40,13 @@ describe('AppHeader (F-29b AC2·AC9·AC12, UX-17)', () => {
 
     const filled = await mountHeader({ notifications: '<button data-notifications>알림</button>' })
     expect(filled.find('[data-notifications]').exists()).toBe(true)
+  })
+
+  it('UX-17 AC34 헤더에 "도움말" 단추가 늘 있다', async () => {
+    const wrapper = await mountHeader()
+    expect(wrapper.get('[data-action="open-guide"]').attributes('aria-label') ?? '').toContain(
+      '도움말',
+    )
   })
 
   it('#tabs 슬롯은 로고와 찾기 사이에 그린다', async () => {

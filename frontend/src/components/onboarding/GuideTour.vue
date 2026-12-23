@@ -1,0 +1,124 @@
+<script setup>
+// UX-17 AC34 따라가는 도움말. 단계마다 그 화면으로 옮겨 가 자리를 짚고 이전 · 다음 · 건너뛰기를 보인다 (App에 하나, 회원·비회원 공통).
+// 자리가 늦게 그려지면 기다리고, 끝내 없으면 화면 전체를 짚는다. 사용자가 다른 화면으로 가면 멈추고 "이어서 보기"만 남긴다.
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import BaseButton from '@/components/common/BaseButton.vue'
+import CoachMark from './CoachMark.vue'
+import { useGuideTour } from './useGuideTour'
+
+const props = defineProps({
+  tries: { type: Number, default: 24 },
+  interval: { type: Number, default: 250 },
+})
+
+const route = useRoute()
+const router = useRouter()
+const { tour, preparing, steps, index, step, owner, restore, next, prev, finish } = useGuideTour()
+const spot = ref(null) // { key, el }
+const away = ref(false)
+let run = 0
+let timer = null
+let moving = false // 단계의 화면으로 옮겨 가는 중
+let arrived = null // 옮겨 간 화면의 경로 (다른 화면으로 옮겨지는 주소도 있어 실제 도착한 곳을 기억한다)
+let resumed = false // 새로고침 뒤 이어 가는 첫 단계: 보던 화면에서 끌어내지 않는다
+
+function find(selector) {
+  for (const one of selector.split(',')) {
+    const el = document.querySelector(one.trim())
+    if (el && (typeof el.checkVisibility !== 'function' || el.checkVisibility())) return el
+  }
+  return null
+}
+
+async function show() {
+  const id = ++run
+  clearTimeout(timer)
+  spot.value = null
+  away.value = false
+  const now = step.value
+  if (!now) return
+  if (resumed) {
+    resumed = false
+    if (route.path !== router.resolve(now.to).path) {
+      away.value = true
+      return
+    }
+  } else {
+    moving = true
+    await router.push(now.to).catch(() => {})
+    if (id !== run) return
+    moving = false
+  }
+  arrived = route.path
+  look(id, now, props.tries)
+}
+function look(id, now, left) {
+  if (id !== run) return
+  const el = find(now.target) ?? (left <= 1 ? document.querySelector('#main') : null)
+  if (el) spot.value = { key: now.key, el }
+  else if (left > 1) timer = setTimeout(() => look(id, now, left - 1), props.interval)
+}
+
+watch(step, show, { flush: 'post' })
+// 말풍선 밖에서 다른 화면으로 갔으면 끌어오지 않고 멈춘다. 같은 화면에서 자리가 다시 그려졌으면 새 자리를 찾는다
+watch(
+  () => route.fullPath,
+  () => {
+    if (!step.value || moving || away.value) return
+    if (route.path !== arrived) {
+      run += 1
+      clearTimeout(timer)
+      spot.value = null
+      away.value = true
+    } else look(run, step.value, props.tries)
+  },
+  { flush: 'post' },
+)
+// 로그인·로그아웃으로 사람이 바뀌면 그 사람의 화면이 아니므로 끝낸다
+watch(owner, () => {
+  if (tour.value && tour.value.owner !== owner()) finish()
+})
+
+onMounted(async () => {
+  await router.isReady()
+  resumed = restore()
+})
+onBeforeUnmount(() => {
+  run += 1
+  clearTimeout(timer)
+})
+</script>
+
+<template>
+  <CoachMark
+    v-if="spot && step && spot.key === step.key"
+    :key="step.key"
+    :target="spot.el"
+    :coach-key="`guide-${step.key}`"
+    :title="step.title"
+    :text="step.text"
+    :step="index + 1"
+    :total="steps.length"
+    @next="next"
+    @prev="prev"
+    @close="finish"
+    @stop="finish"
+  />
+  <div
+    v-else-if="preparing || away"
+    class="fixed right-4 bottom-24 z-40 flex items-center gap-2 rounded-md bg-surface p-3 shadow-2 sm:bottom-6"
+    role="status"
+    data-section="guide-paused"
+  >
+    <span v-if="preparing" class="px-2 text-base">도움말을 준비하는 중이에요</span>
+    <template v-else>
+      <BaseButton size="sm" data-action="guide-resume" @click="show">
+        도움말 이어서 보기 {{ index + 1 }}/{{ steps.length }}
+      </BaseButton>
+      <BaseButton variant="ghost" size="sm" data-action="guide-finish" @click="finish"
+        >그만 보기</BaseButton
+      >
+    </template>
+  </div>
+</template>

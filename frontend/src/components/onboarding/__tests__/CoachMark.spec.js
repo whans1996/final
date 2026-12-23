@@ -7,9 +7,13 @@ import CoachHost from '@/components/onboarding/CoachHost.vue'
 import { resetCoachState, useCoachMarks } from '@/components/onboarding/useCoachMarks'
 import { useCoachRestart } from '@/components/onboarding/useCoachRestart'
 import { useAuthStore } from '@/stores/auth'
+import { resetGuideTour, useGuideTour } from '@/components/onboarding/useGuideTour'
 import * as onboardingApi from '@/api/onboarding'
 
 vi.mock('@/api/onboarding')
+vi.mock('@/api/analyses', () => ({ fetchFlowUnits: vi.fn(async () => ({ units: [] })) }))
+vi.mock('@/api/samples', () => ({ fetchSamples: vi.fn(async () => []) }))
+vi.mock('@/api/users', () => ({ fetchInterviewReadiness: vi.fn(async () => ({ projects: [] })) }))
 
 const DONE = '2026-12-22T09:00:00'
 
@@ -148,8 +152,9 @@ const click = async (action) => {
 describe('CoachMark·CoachHost (FR-1b 말풍선 도움말)', () => {
   let wrapper
   beforeEach(() => {
-    vi.resetAllMocks()
+    vi.clearAllMocks()
     resetCoachState()
+    resetGuideTour()
   })
   afterEach(() => {
     wrapper?.unmount()
@@ -163,103 +168,6 @@ describe('CoachMark·CoachHost (FR-1b 말풍선 도움말)', () => {
       coachSeen: [],
     }))
     expect(bubble()).toBeNull()
-  })
-
-  it('AC21 핵심 4개를 차례로 보이고 "다음"은 본 것으로 남긴다', async () => {
-    ;({ wrapper } = await mountAt('/dashboard', {
-      welcomeDoneAt: DONE,
-      hasProject: true,
-      coachSeen: [],
-    }))
-    expect(bubble().dataset.coachBubble).toBe('analyze-start')
-    expect(bubble().querySelector('[data-field="coach-step"]').textContent).toContain('1/4')
-    // 같은 key 자리가 둘이면 화면에서 먼저 나오는 곳(첫 홈의 기능 지도)을 가리킨다 (FR-1-ui 10절)
-    expect(document.querySelector('[data-coach-active]').dataset.spot).toBe('first')
-    await click('coach-next')
-    expect(onboardingApi.saveOnboarding).toHaveBeenLastCalledWith({ coachSeen: ['analyze-start'] })
-    expect(bubble().dataset.coachBubble).toBe('map')
-    await click('coach-next')
-    await click('coach-next')
-    expect(bubble().dataset.coachBubble).toBe('today-path')
-    await click('coach-next')
-    expect(bubble()).toBeNull()
-  })
-
-  it('AC21 "바로 해 보기"는 그 자리로 간다', async () => {
-    ;({ wrapper } = await mountAt('/dashboard', {
-      welcomeDoneAt: DONE,
-      hasProject: true,
-      coachSeen: ['analyze-start'],
-    }))
-    const link = document.querySelector('[data-coach="map"]')
-    const go = vi.fn((e) => e.preventDefault())
-    link.addEventListener('click', go)
-    await click('coach-go')
-    expect(go).toHaveBeenCalled()
-    // 새로 본 key만 보낸다 (BE가 더한다)
-    expect(onboardingApi.saveOnboarding).toHaveBeenCalledWith({ coachSeen: ['map'] })
-  })
-
-  it('AC21 링크가 아닌 자리(오늘의 길)의 "바로 해 보기"는 안의 버튼을 누르지 않고 그 자리로 포커스를 옮긴다', async () => {
-    ;({ wrapper } = await mountAt('/dashboard', {
-      welcomeDoneAt: DONE,
-      hasProject: true,
-      coachSeen: ['analyze-start', 'map', 'first-flow'],
-    }))
-    const section = document.querySelector('[data-coach="today-path"]')
-    const inner = document.createElement('button')
-    const pressed = vi.fn()
-    inner.addEventListener('click', pressed)
-    section.appendChild(inner)
-    await click('coach-go')
-    expect(pressed).not.toHaveBeenCalled()
-    expect(document.activeElement).toBe(section)
-    expect(bubble()).toBeNull()
-  })
-
-  it('AC21 앞 차례 자리가 늦게 그려져도(학습 현황이 늦거나 실패) 차례를 건너뛰지 않고, 본 것으로 저장하지도 않고 기다린다', async () => {
-    ;({ wrapper } = await mountAt(
-      '/dashboard',
-      { welcomeDoneAt: DONE, hasProject: true, coachSeen: [] },
-      { late: true },
-    ))
-    // 오늘의 길 자리는 이미 있지만 1번(분석 시작)이 그려질 때까지 띄우지 않는다.
-    // 찾는 횟수(2번)가 다 지나도 대시보드가 다 그려지기 전에는 자리 없는 key를 본 것으로 넘기지 않는다 (reviewer)
-    await settle(40)
-    expect(bubble()).toBeNull()
-    expect(onboardingApi.saveOnboarding).not.toHaveBeenCalled()
-    late.open()
-    await vi.waitFor(() => expect(bubble()?.dataset.coachBubble).toBe('analyze-start'), {
-      timeout: 10000,
-    })
-    expect(onboardingApi.saveOnboarding).not.toHaveBeenCalled()
-  })
-
-  it('AC21 "그만 보기"는 핵심 4개를 본 것으로 하고 더는 띄우지 않는다', async () => {
-    ;({ wrapper } = await mountAt('/dashboard', {
-      welcomeDoneAt: DONE,
-      hasProject: true,
-      coachSeen: [],
-    }))
-    await click('coach-stop')
-    expect(onboardingApi.saveOnboarding).toHaveBeenLastCalledWith({
-      coachSeen: ['analyze-start', 'map', 'first-flow', 'today-path', 'off'],
-    })
-    expect(bubble()).toBeNull()
-  })
-
-  it('AC21 대시보드에 자리가 없는 핵심 key는 본 것으로 넘긴다', async () => {
-    ;({ wrapper } = await mountAt(
-      '/dashboard',
-      {
-        welcomeDoneAt: DONE,
-        hasProject: true,
-        coachSeen: ['analyze-start', 'first-flow', 'today-path'],
-      },
-      { withMap: false },
-    ))
-    expect(bubble()).toBeNull()
-    expect(onboardingApi.saveOnboarding).toHaveBeenCalledWith({ coachSeen: ['map'] })
   })
 
   it('AC21·AC22 늦게 온 앞 저장의 응답이 그사이 남긴 "그만 보기"를 지우지 않는다 (Codex 리뷰)', async () => {
@@ -310,26 +218,54 @@ describe('CoachMark·CoachHost (FR-1b 말풍선 도움말)', () => {
     await click('coach-close')
     await click('restart')
     expect(r.router.currentRoute.value.name).toBe('dashboard')
-    expect(bubble().dataset.coachBubble).toBe('analyze-start')
-    release({ welcomeDoneAt: DONE, hasProject: true, coachSeen: [...core, 'map-room'] })
+    release({ welcomeDoneAt: DONE, hasProject: true, coachSeen: [...core, 'map-room', 'off'] })
     await settle()
-    // 지운 뒤에 온 앞 응답은 버린다: 핵심 2번부터 다시 남아 있고 지도 방 말풍선도 다시 볼 수 있다
-    expect(useCoachMarks().coreDone.value).toBe(false)
-    expect(useCoachMarks().isSeen('map')).toBe(false)
-    expect(useCoachMarks().isSeen('map-room')).toBe(false)
+    // 지운 뒤에 온 앞 응답은 버린다: "그만 보기"가 되살아나지 않고 따라가는 도움말이 처음부터 돈다
+    expect(useCoachMarks().isSeen('off')).toBe(false)
+    expect(useGuideTour().step.value.key).toBe('today')
   })
 
-  it('AC21 자리가 없는 핵심 key는 기다리지 않고 바로 넘겨 다음 차례를 보인다', async () => {
+  it('UX-17 AC34 처음 온 회원이 대시보드를 열면 화면이 다 그려진 뒤 따라가는 도움말을 시작하고 본 것으로 남긴다', async () => {
     ;({ wrapper } = await mountAt(
       '/dashboard',
       { welcomeDoneAt: DONE, hasProject: true, coachSeen: [] },
-      { withMap: false },
-      { tries: 4000, interval: 1000 },
+      { late: true },
     ))
-    await click('coach-next')
-    // 지도 칸을 이미 끝낸 회원: 2번을 4초 기다리지 않고 3번으로 간다
-    expect(bubble().dataset.coachBubble).toBe('first-flow')
-    expect(bubble().querySelector('[data-field="coach-step"]').textContent).toContain('3/4')
+    await settle(20)
+    expect(useGuideTour().tour.value).toBeNull()
+    expect(onboardingApi.saveOnboarding).not.toHaveBeenCalled()
+    late.open()
+    await vi.waitFor(() => expect(useGuideTour().step.value?.key).toBe('today'), { timeout: 5000 })
+    // 새로 와도 저절로는 다시 뜨지 않게 남기고, 도움말이 도는 동안 화면 말풍선은 겹쳐 뜨지 않는다
+    expect(onboardingApi.saveOnboarding).toHaveBeenCalledWith({
+      coachSeen: expect.arrayContaining(['analyze-start', 'today-path', 'map-room']),
+    })
+    expect(bubble()).toBeNull()
+  })
+
+  it('AC25 포커스가 말풍선(제목)으로 가고 대상과 aria-describedby로 이어지며 Esc로 닫으면 포커스가 대상으로 돌아온다', async () => {
+    ;({ wrapper } = await mountAt('/analyses/1/map', {
+      welcomeDoneAt: DONE,
+      hasProject: true,
+      coachSeen: ['analyze-start', 'map', 'first-flow', 'today-path'],
+    }))
+    await nextTick()
+    const box = bubble()
+    expect(box.getAttribute('role')).toBe('dialog')
+    expect(box.getAttribute('aria-modal')).toBe('false')
+    expect(document.activeElement.id).toBe(box.getAttribute('aria-labelledby'))
+    const target = document.querySelector('[data-coach-active]')
+    const textId = target.getAttribute('aria-describedby')
+    expect(textId).toBe(box.getAttribute('aria-describedby'))
+    expect(document.getElementById(textId).textContent).toContain('코드로 가요')
+    document.activeElement.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    )
+    await flushPromises()
+    expect(bubble()).toBeNull()
+    expect(target.hasAttribute('aria-describedby')).toBe(false)
+    expect(target.hasAttribute('data-coach-active')).toBe(false)
+    expect(document.activeElement).toBe(target)
   })
 
   it('AC22 핵심 4개를 본 회원은 다른 화면을 처음 열 때 그 화면 말풍선 하나만 한 번 본다', async () => {
@@ -445,41 +381,7 @@ describe('CoachMark·CoachHost (FR-1b 말풍선 도움말)', () => {
     expect(bubble()).toBeNull()
   })
 
-  it('AC25 포커스가 말풍선(제목)으로 가고 대상과 aria-describedby로 이어지며 Esc는 이번만 닫고 포커스가 대상으로 돌아온다', async () => {
-    const r = await mountAt('/dashboard', {
-      welcomeDoneAt: DONE,
-      hasProject: true,
-      coachSeen: [],
-    })
-    wrapper = r.wrapper
-    await nextTick()
-    const box = bubble()
-    expect(box.getAttribute('role')).toBe('dialog')
-    expect(box.getAttribute('aria-modal')).toBe('false')
-    expect(box.contains(document.activeElement)).toBe(true)
-    expect(document.activeElement.id).toBe(box.getAttribute('aria-labelledby'))
-    const target = document.querySelector('[data-coach-active]')
-    const textId = target.getAttribute('aria-describedby')
-    expect(textId).toBe(box.getAttribute('aria-describedby'))
-    expect(document.getElementById(textId).textContent).toContain('GitHub 주소나 ZIP')
-    document.activeElement.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
-    )
-    await flushPromises()
-    expect(bubble()).toBeNull()
-    expect(target.hasAttribute('aria-describedby')).toBe(false)
-    expect(target.hasAttribute('data-coach-active')).toBe(false)
-    expect(document.activeElement).toBe(target)
-    // Esc는 "그만 보기"가 아니다: 본 것으로 남기지 않아 다음에 다시 보인다 (FR-1-ui 5.1)
-    expect(onboardingApi.saveOnboarding).not.toHaveBeenCalled()
-    await r.router.push('/analyses/1/map')
-    await settle()
-    await r.router.push('/dashboard')
-    await settle()
-    expect(bubble().dataset.coachBubble).toBe('analyze-start')
-  })
-
-  it('AC23 "도움말 다시 보기"는 본 기록을 지우고 대시보드 핵심 4개부터 다시 보인다', async () => {
+  it('AC23 "도움말 다시 보기"는 본 기록을 지우고 대시보드에서 따라가는 도움말을 처음부터 보인다', async () => {
     const core = ['analyze-start', 'map', 'first-flow', 'today-path', 'off']
     const r = await mountAt('/analyses/1/map', {
       welcomeDoneAt: DONE,
@@ -492,10 +394,10 @@ describe('CoachMark·CoachHost (FR-1b 말풍선 도움말)', () => {
     expect(onboardingApi.saveOnboarding).toHaveBeenCalledWith({ welcomeDone: true, coachSeen: [] })
     expect(r.router.currentRoute.value.name).toBe('dashboard')
     await settle()
-    expect(bubble().dataset.coachBubble).toBe('analyze-start')
+    expect(useGuideTour().step.value.key).toBe('today')
   })
 
-  it('AC23 대시보드에서 눌러도(주소가 안 바뀌어도) 바로 핵심 4개부터 다시 보인다', async () => {
+  it('AC23 대시보드에서 눌러도(주소가 안 바뀌어도) 바로 따라가는 도움말을 보인다', async () => {
     ;({ wrapper } = await mountAt('/dashboard', {
       welcomeDoneAt: DONE,
       hasProject: true,
@@ -503,10 +405,10 @@ describe('CoachMark·CoachHost (FR-1b 말풍선 도움말)', () => {
     }))
     expect(bubble()).toBeNull()
     await click('restart')
-    expect(bubble().dataset.coachBubble).toBe('analyze-start')
+    expect(useGuideTour().step.value.key).toBe('today')
   })
 
-  it('AC23 3질문 기록이 없는 예전 회원도 "도움말 다시 보기"를 누르면 핵심 4개를 본다', async () => {
+  it('AC23 3질문 기록이 없는 예전 회원도 "도움말 다시 보기"를 누르면 따라가는 도움말을 본다', async () => {
     ;({ wrapper } = await mountAt('/dashboard', {
       welcomeDoneAt: null,
       hasProject: null,
@@ -514,7 +416,7 @@ describe('CoachMark·CoachHost (FR-1b 말풍선 도움말)', () => {
     }))
     expect(bubble()).toBeNull()
     await click('restart')
-    expect(bubble().dataset.coachBubble).toBe('analyze-start')
+    expect(useGuideTour().step.value.key).toBe('today')
   })
 
   it('AC26 다른 회원으로 바뀌면 앞 회원의 기록을 쓰지 않고 다시 받는다', async () => {
@@ -537,7 +439,7 @@ describe('CoachMark·CoachHost (FR-1b 말풍선 도움말)', () => {
     await r.router.push('/dashboard')
     await settle()
     expect(onboardingApi.fetchOnboarding).toHaveBeenCalledTimes(2)
-    expect(bubble().dataset.coachBubble).toBe('analyze-start')
+    expect(useGuideTour().step.value.key).toBe('today')
   })
 })
 

@@ -190,6 +190,7 @@ beforeEach(() => {
     size: 3,
     total: 2,
   })
+  localStorage.clear()
   learningApi.fetchLearningSummary.mockResolvedValue(learningSummary())
   learningApi.fetchNcsProgress.mockResolvedValue([])
   learningApi.fetchLearningCalendar.mockResolvedValue({
@@ -203,7 +204,10 @@ beforeEach(() => {
     days: [{ date: '2026-12-01', count: 3, status: 'MET' }],
   })
   usersApi.fetchInterviewReadiness.mockResolvedValue({
-    projects: [readinessProject(1), readinessProject(2, { questionCount: 0 })],
+    projects: [
+      readinessProject(1),
+      readinessProject(2, { questionCount: 0, analysisStatus: 'EXPLAINING' }),
+    ],
   })
   jobsApi.fetchJobs.mockResolvedValue(jobs())
   jobsApi.fetchJobMap.mockResolvedValue(jobMap())
@@ -249,8 +253,7 @@ describe('DashboardView (NU-3 C3 대시보드 3구역)', () => {
     expect(button.text()).toBe('면접 질문에 답해 보기')
     expect(button.attributes('href')).toBe('/analyses/101/talk')
     // 내 프로젝트 행과 같은 분석이라 한 번만 부른다
-    expect(analysesApi.fetchJourney).toHaveBeenCalledTimes(2)
-    expect(analysesApi.fetchJourney.mock.calls.map((c) => c[0]).sort()).toEqual([101, 102])
+    expect(analysesApi.fetchJourney.mock.calls.map((c) => c[0])).toEqual([101])
   })
 
   it('UX-8 AC48 학습 길 다음 할 일이 흐름 단원이면 이어서 하기가 그 흐름(?flow=)으로 간다', async () => {
@@ -488,10 +491,13 @@ describe('DashboardView (NU-3 C3 대시보드 3구역)', () => {
   })
 
   it('AC17 내 프로젝트 구역은 설명 준비도 행과 면접 연습 링크를 보인다', async () => {
+    usersApi.fetchInterviewReadiness.mockResolvedValue({
+      projects: [readinessProject(1), readinessProject(2, { questionCount: 0 })],
+    })
     const { wrapper } = await mountView()
 
     const projects = wrapper.get('section[data-section="my-projects"]')
-    expect(usersApi.fetchInterviewReadiness.mock.calls[0][0]).toEqual({ limit: 3 })
+    expect(usersApi.fetchInterviewReadiness.mock.calls[0][0]).toEqual({ limit: 10 })
     expect(projects.findAll('[data-project-row]')).toHaveLength(2)
     expect(projects.get('[data-action="practice-interview"]').attributes('href')).toBe(
       '/projects/1/interview',
@@ -529,6 +535,137 @@ describe('DashboardView (NU-3 C3 대시보드 3구역)', () => {
 
     expect(section(wrapper, 'today-panel').text()).toContain('불러오는 중…')
     expect(section(wrapper, 'my-projects').text()).toContain('불러오는 중…')
+  })
+})
+
+describe('DashboardView 공부할 프로젝트 고르기 (UX-17 AC35)', () => {
+  const journey = (next) => ({
+    read: { done: true },
+    organize: { done: true },
+    solve: { done: true },
+    speak: { done: false },
+    next,
+  })
+  beforeEach(() => {
+    usersApi.fetchInterviewReadiness.mockResolvedValue({
+      projects: [
+        readinessProject(1),
+        readinessProject(2),
+        readinessProject(3, { analysisStatus: 'FAILED' }),
+        readinessProject(4),
+      ],
+    })
+    analysesApi.fetchJourney.mockImplementation(async (id) =>
+      journey(
+        id === 104
+          ? { kind: 'FLOW_UNIT', unitId: 9, title: '로그인', stage: 'CHECK' }
+          : { kind: 'INTERVIEW', targetId: null, name: null },
+      ),
+    )
+  })
+
+  it('UX-17 AC35 끝난 분석이 둘 이상이면 이어서 하기 대신 어떤 프로젝트를 공부할지 먼저 묻는다', async () => {
+    const { wrapper } = await mountView()
+    const choose = wrapper.get('[data-section="choose-project"]')
+    expect(choose.text()).toContain('어떤 프로젝트를 공부할까요?')
+    // 끝난 분석만, 내 프로젝트 패널에 보이지 않는 네 번째까지 다음 할 일과 함께
+    const rows = choose.findAll('[data-action="choose-project"]')
+    expect(rows.map((r) => r.attributes('data-project'))).toEqual(['1', '2', '4'])
+    expect(rows[2].text()).toContain('로그인 흐름 · 확인 문제 풀기')
+    expect(wrapper.find('[data-section="continue-card"]').exists()).toBe(false)
+    expect(wrapper.find('[data-section="switch-project"]').exists()).toBe(false)
+  })
+
+  it('UX-17 AC35 고르면 이어서 하기가 그 프로젝트를 가리키고, 다시 열어도 기억하며, 위에서 바꿀 수 있다', async () => {
+    const first = await mountView()
+    await first.wrapper.get('[data-project="4"]').trigger('click')
+    await flushPromises()
+    const href = (w) => w.get('[data-action="continue"]').attributes('href')
+    expect(first.wrapper.find('[data-section="choose-project"]').exists()).toBe(false)
+    expect(href(first.wrapper)).toBe('/analyses/104/learn/9')
+
+    const { wrapper } = await mountView()
+    expect(href(wrapper)).toBe('/analyses/104/learn/9')
+    const tabs = wrapper.get('[data-section="switch-project"]').findAll('[role="tab"]')
+    expect(tabs.map((t) => t.text())).toEqual(['project1', 'project2', 'project4'])
+    await tabs[0].trigger('click')
+    await flushPromises()
+    expect(href(wrapper)).toBe('/analyses/101/talk')
+  })
+
+  it('UX-17 AC35 고른 프로젝트가 없어졌으면 다시 묻고, 하나뿐이면 묻지 않는다', async () => {
+    const first = await mountView()
+    await first.wrapper.get('[data-project="4"]').trigger('click')
+    usersApi.fetchInterviewReadiness.mockResolvedValue({
+      projects: [readinessProject(1), readinessProject(2)],
+    })
+    const second = await mountView()
+    expect(second.wrapper.find('[data-section="choose-project"]').exists()).toBe(true)
+
+    usersApi.fetchInterviewReadiness.mockResolvedValue({ projects: [readinessProject(1)] })
+    const third = await mountView()
+    expect(third.wrapper.find('[data-section="choose-project"]').exists()).toBe(false)
+    expect(third.wrapper.find('[data-section="continue-card"]').exists()).toBe(true)
+  })
+
+  const asks = (w) => w.find('[data-section="choose-project"]').exists()
+  const rowsNow = (projects) => usersApi.fetchInterviewReadiness.mockResolvedValue({ projects })
+
+  it('UX-17 AC35 새 분석이 끝나면 이유를 알리고 다시 묻는다. 고를 때 진행 중이던 분석이 나중에 끝나도 같다', async () => {
+    const running = readinessProject(3, { analysisStatus: 'PROCESSING' })
+    rowsNow([readinessProject(4), running, readinessProject(1)])
+    const first = await mountView()
+    expect(first.wrapper.find('[data-role="ask-reason"]').exists()).toBe(false)
+    await first.wrapper.get('[data-project="1"]').trigger('click')
+
+    // 아직 진행 중이면 고른 대로 둔다
+    expect(asks((await mountView()).wrapper)).toBe(false)
+
+    rowsNow([readinessProject(4), readinessProject(3), readinessProject(1)])
+    const { wrapper } = await mountView()
+    expect(asks(wrapper)).toBe(true)
+    expect(wrapper.get('[data-role="ask-reason"]').text()).toContain('새로 끝난 분석')
+    expect(wrapper.get('[data-project="3"]').text()).toContain('새 분석')
+    expect(wrapper.get('[data-project="1"]').text()).not.toContain('새 분석')
+
+    // 다시 고르면 또 기억한다
+    await wrapper.get('[data-project="1"]').trigger('click')
+    expect(asks((await mountView()).wrapper)).toBe(false)
+  })
+
+  it('UX-17 AC35 다음 개념도 고른 프로젝트의 학습 경로를 따르고, 고르기 전에는 다른 프로젝트 것을 보이지 않는다', async () => {
+    rowsNow([readinessProject(4), readinessProject(1)])
+    analysesApi.fetchLearningPath.mockResolvedValue({
+      nextConceptId: 51,
+      steps: [
+        { stage: 1, status: 'LEARNED', concept: concept(50) },
+        { stage: 3, status: 'TODO', concept: concept(51), origin: 'CODE' },
+      ],
+    })
+    const { wrapper } = await mountView()
+    const next = () => wrapper.get('[data-next-concept]')
+    expect(next().find('[data-action="next-concept"]').exists()).toBe(false)
+
+    await wrapper.get('[data-project="1"]').trigger('click')
+    await flushPromises()
+    expect(analysesApi.fetchLearningPath).toHaveBeenCalledWith(101)
+    expect(next().get('[data-action="next-concept"]').attributes('href')).toBe('/concepts/51')
+    expect(next().text()).toContain('project1 학습 경로 3번째')
+  })
+
+  it('UX-17 AC35 고른 분석을 지우면 같은 프로젝트에 다른 버전이 남아 있어도 다시 묻고, 다른 분석을 지운 것으로는 묻지 않는다', async () => {
+    rowsNow([readinessProject(4), readinessProject(1)])
+    const first = await mountView()
+    await first.wrapper.get('[data-project="4"]').trigger('click')
+
+    // 다른 프로젝트의 최신 분석을 지워 옛 버전이 보이는 것
+    rowsNow([readinessProject(4), readinessProject(1, { analysisId: 90 })])
+    expect(asks((await mountView()).wrapper)).toBe(false)
+
+    rowsNow([readinessProject(4, { analysisId: 91 }), readinessProject(1)])
+    const { wrapper } = await mountView()
+    expect(asks(wrapper)).toBe(true)
+    expect(wrapper.get('[data-role="ask-reason"]').text()).toContain('고른 분석이 없어졌')
   })
 })
 

@@ -110,8 +110,9 @@ describe('HelpView (WP-12b AC19~AC21)', () => {
     await wrapper.find('[data-action="feedback"]').trigger('click')
 
     // 이동할 화면이 지연 로드라 이동이 끝날 때까지 기다린다
-    await vi.waitFor(() =>
-      expect(router.currentRoute.value.fullPath).toBe('/community/write?board=FREE'),
+    await vi.waitFor(
+      () => expect(router.currentRoute.value.fullPath).toBe('/community/write?board=FREE'),
+      { timeout: 10000 },
     )
   })
 
